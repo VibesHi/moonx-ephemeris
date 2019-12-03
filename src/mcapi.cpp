@@ -57,3 +57,58 @@ mcStatus mcSetLocation(MCObject* mcApi, double longitudeDeg, double latitudeDeg)
     return mcStatus::Success;
 }
 
+mcStatus mcSetTime(MCObject* mcApi, double timeInSecondsSinceJ2000)
+{
+    CHECK(mcApi);
+    return mcStatus::NotImplemented;
+}
+
+mcStatus mcGetEclipticPosition(MCObject* mcApi, double& lon, double& lat, double& distance)
+{
+    CHECK(mcApi);
+    return mcStatus::NotImplemented;
+}
+
+mcStatus mcGetEquatorialPosition(MCObject* mcApi, double& ra, double& dec, double& distance)
+{
+    CHECK(mcApi);
+    return mcStatus::NotImplemented;
+}
+
+mcStatus mcGetElongation(MCObject* mcApi, double& elongation)
+{
+    CHECK(mcApi);
+    return mcStatus::NotImplemented;
+}
+
+mcStatus mcGetElongationPrecise(MCObject* mcApi, double& elongation)
+{
+    CHECK(mcApi);
+    return mcStatus::NotImplemented;
+}
+
+mcStatus mcGetPhaseInformation(MCObject* mcApi, double& phase, double& age, double& luminance)
+{
+    CHECK(mcApi);
+    return mcStatus::NotImplemented;
+}
+
+mcStatus mcRelativePlanetshine(MCObject* mcApi, double& planetshine)
+{
+    CHECK(mcApi);
+    return mcStatus::NotImplemented;
+}
+
+mcStatus mcGetHorizontalPosition(MCObject* mcApi, double& altitude, double& azimuth)
+{
+    CHECK(mcApi);
+    return mcStatus::NotImplemented;
+}
+
+mcStatus mcGetRiseSet(MCObject* mcApi, double& rise, double& set)
+{
+    CHECK(mcApi);
+    return mcStatus::NotImplemented;
+}
+
+
