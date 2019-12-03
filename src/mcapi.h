@@ -23,6 +23,8 @@ int mcGetApiBufferSize();
 
 mcStatus mcInit(void* mcApi);
 
+mcStatus mcDestroy(MCObject*);
+
 mcStatus mcSetLocation(MCObject*, double longitudeDeg, double latitudeDeg);
 
 mcStatus mcSetTime(MCObject*, double timeInSecondsSinceJ2000);
@@ -37,7 +39,7 @@ mcStatus mcGetElongationPrecise(MCObject*, double& elongation);
 
 mcStatus mcGetPhaseInformation(MCObject*, double& phase, double& age, double& luminance);
 
-mcStatus mcRelativePlanetshine(MCObject*, double& planetshine);
+mcStatus mcGetRelativePlanetshine(MCObject*, double& planetshine);
 
 mcStatus mcGetHorizontalPosition(MCObject*, double& altitude, double& azimuth, double& posAngleDeg);
 

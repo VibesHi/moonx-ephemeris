@@ -64,6 +64,13 @@ mcStatus mcInit(void* mcApi)
     return mcStatus::Success;
 }
 
+mcStatus mcDestroy(MCObject* mcApi)
+{
+    CHECK(mcApi);
+    mcApi->~MCObject();
+    return mcStatus::Success;
+}
+
 mcStatus mcSetLocation(MCObject* mcApi, double longitudeDeg, double latitudeDeg)
 {
     CHECK(mcApi);
@@ -106,7 +113,7 @@ mcStatus mcGetPhaseInformation(MCObject* mcApi, double& phase, double& age, doub
     return mcStatus::NotImplemented;
 }
 
-mcStatus mcRelativePlanetshine(MCObject* mcApi, double& planetshine)
+mcStatus mcGetRelativePlanetshine(MCObject* mcApi, double& planetshine)
 {
     CHECK(mcApi);
     return mcStatus::NotImplemented;
