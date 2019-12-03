@@ -13,10 +13,11 @@ class MCObject
     unsigned status;
     double longitude;
     double latitude;
+    double time;
 public:
 
     MCObject()
-        : signature(Signature), status(), longitude(), latitude()
+        : signature(Signature), status(), longitude(), latitude(), time()
     {
     }
 
@@ -26,11 +27,27 @@ public:
     }
 
 
-    void SetLocation(double longitude, double latitude)
+    mcStatus SetLocation(double longitudeDeg, double latitudeDeg)
     {
-        this->longitude = longitude;
-        this->latitude = latitude;
+        if (longitudeDeg < -180 || longitudeDeg >= 360) return mcStatus::ArgumentRange;
+        if (latitudeDeg < -90 || latitudeDeg >= 90) return mcStatus::ArgumentRange;
+        if (longitudeDeg > 180) longitudeDeg -= 360;
+
+        this->longitude = longitudeDeg / 180 * pi;
+        this->latitude = latitudeDeg / 180 * pi;
         this->status |= StatusLocation;
+
+        return mcStatus::Success;
+    }
+
+
+    mcStatus SetTime(double timeInSecondsSinceJ2000)
+    {
+        const double time = timeInSecondsSinceJ2000 / (86400. * 365.25);
+        if (time < -1 || time > 1) return mcStatus::ArgumentRange;
+        this->time = time;
+        this->status |= StatusTime;
+        return mcStatus::Success;
     }
 };
 
@@ -50,17 +67,13 @@ mcStatus mcInit(void* mcApi)
 mcStatus mcSetLocation(MCObject* mcApi, double longitudeDeg, double latitudeDeg)
 {
     CHECK(mcApi);
-    if (longitudeDeg < -180 || longitudeDeg >= 360) return mcStatus::ArgumentRange;
-    if (latitudeDeg < -90 || latitudeDeg >= 90) return mcStatus::ArgumentRange;
-    if (longitudeDeg > 180) longitudeDeg -= 360;
-    mcApi->SetLocation(longitudeDeg / 180 * pi, latitudeDeg / 180 * pi);
-    return mcStatus::Success;
+    return mcApi->SetLocation(longitudeDeg, latitudeDeg);
 }
 
 mcStatus mcSetTime(MCObject* mcApi, double timeInSecondsSinceJ2000)
 {
     CHECK(mcApi);
-    return mcStatus::NotImplemented;
+    return mcApi->SetTime(timeInSecondsSinceJ2000);
 }
 
 mcStatus mcGetEclipticPosition(MCObject* mcApi, double& lon, double& lat, double& distance)
@@ -99,7 +112,7 @@ mcStatus mcRelativePlanetshine(MCObject* mcApi, double& planetshine)
     return mcStatus::NotImplemented;
 }
 
-mcStatus mcGetHorizontalPosition(MCObject* mcApi, double& altitude, double& azimuth)
+mcStatus mcGetHorizontalPosition(MCObject* mcApi, double& altitude, double& azimuth, double& posAngle)
 {
     CHECK(mcApi);
     return mcStatus::NotImplemented;

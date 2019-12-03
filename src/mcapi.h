@@ -39,7 +39,7 @@ mcStatus mcGetPhaseInformation(MCObject*, double& phase, double& age, double& lu
 
 mcStatus mcRelativePlanetshine(MCObject*, double& planetshine);
 
-mcStatus mcGetHorizontalPosition(MCObject*, double& altitude, double& azimuth);
+mcStatus mcGetHorizontalPosition(MCObject*, double& altitude, double& azimuth, double& posAngleDeg);
 
 // NaN - Moon does not rise or set this day
 mcStatus mcGetRiseSet(MCObject*, double& rise, double& set);
