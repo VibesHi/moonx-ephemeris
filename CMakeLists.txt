@@ -13,6 +13,6 @@ set_property(TARGET mcApi PROPERTY CXX_STANDARD 11)
 file(GLOB DEMO demo.cpp)
 
 add_executable(mcApi-demo ${DEMO})
-set_property(TARGET mcApi-demo PROPERTY CXX_STANDARD 11)
+set_property(TARGET mcApi-demo PROPERTY CXX_STANDARD 17)
 
 target_link_libraries(mcApi-demo mcApi)
