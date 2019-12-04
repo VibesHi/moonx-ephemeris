@@ -2,6 +2,7 @@
 #ifndef _MC_OBJECT_H_
 #define _MC_OBJECT_H_
 #include "mcapi.h"
+#include "status.h"
 
 class MCObject
 {
@@ -29,9 +30,9 @@ public:
 
     MCObject();
 
-    inline static bool Check(const MCObject* mcApi)
+    inline static bool Check(const void* mcApi)
     {
-        return (mcApi != nullptr) && (mcApi->signature == Signature);
+        return (mcApi != nullptr) && (reinterpret_cast<const MCObject*>(mcApi)->signature == Signature);
     }
 
 

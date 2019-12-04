@@ -2,89 +2,92 @@
 #include "mcobject.h"
 #include <new>
 
-#define CHECK(obj) do{if (!MCObject::Check(obj)) return mcStatus::InvalidObject;}while(false)
+#include "status.h"
+
+#define CHECK(obj) if (!MCObject::Check(obj)) return int(mcStatus::InvalidObject);
 
 int mcGetApiBufferSize()
 {
     return sizeof(MCObject);
 }
 
-MCObject* mcInit(void* mcApi)
+int mcInit(void* mcApi)
 {
-    return new(mcApi)MCObject();
+    (void)new(mcApi)MCObject();
+    return int(mcStatus::Success);
 }
 
-mcStatus mcDestroy(MCObject* mcApi)
+int mcDestroy(void* mcApi)
 {
     CHECK(mcApi);
-    mcApi->~MCObject();
-    return mcStatus::Success;
+    reinterpret_cast<MCObject*>(mcApi)->~MCObject();
+    return int(mcStatus::Success);
 }
 
-mcStatus mcSetLocation(MCObject* mcApi, double longitudeDeg, double latitudeDeg)
+int mcSetLocation(void* mcApi, double longitudeDeg, double latitudeDeg)
 {
     CHECK(mcApi);
-    return mcApi->SetLocation(longitudeDeg, latitudeDeg);
+    return int(reinterpret_cast<MCObject*>(mcApi)->SetLocation(longitudeDeg, latitudeDeg));
 }
 
-mcStatus mcSetTime(MCObject* mcApi, double timeInSecondsSinceJ2000)
+int mcSetTime(void* mcApi, double timeInSecondsSinceJ2000)
 {
     CHECK(mcApi);
-    return mcApi->SetTime(timeInSecondsSinceJ2000);
+    return int(reinterpret_cast<MCObject*>(mcApi)->SetTime(timeInSecondsSinceJ2000));
 }
 
-mcStatus mcGetEclipticPosition(MCObject* mcApi, double& lon, double& lat, double& distance)
+int mcGetEclipticPosition(void* mcApi, double& lon, double& lat, double& distance)
 {
     CHECK(mcApi);
-    return mcApi->GetEclipticPosition(lon, lat, distance);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetEclipticPosition(lon, lat, distance));
 }
 
-mcStatus mcGetEquatorialPosition(MCObject* mcApi, double& ra, double& dec, double& distance)
+int mcGetEquatorialPosition(void* mcApi, double& ra, double& dec, double& distance)
 {
     CHECK(mcApi);
-    return mcApi->GetEquatorialPosition(ra, dec, distance);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetEquatorialPosition(ra, dec, distance));
 }
 
-mcStatus mcGetElongation(MCObject* mcApi, double& elongation)
+int mcGetElongation(void* mcApi, double& elongation)
 {
     CHECK(mcApi);
-    return mcApi->GetElongation(elongation);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetElongation(elongation));
 }
 
-mcStatus mcGetElongationPrecise(MCObject* mcApi, double& elongation)
+int mcGetElongationPrecise(void* mcApi, double& elongation)
 {
     CHECK(mcApi);
-    return mcApi->GetElongationPrecise(elongation);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetElongationPrecise(elongation));
 }
 
-mcStatus mcGetPhaseInformation(MCObject* mcApi, double& phase, double& age, double& luminance)
+int mcGetPhaseInformation(void* mcApi, double& phase, double& age, double& luminance)
 {
     CHECK(mcApi);
-    return mcApi->GetPhaseInformation(phase, age, luminance);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetPhaseInformation(phase, age, luminance));
 }
 
-mcStatus mcGetPhaseInformationPrecise(MCObject* mcApi, double& phase, double& age, double& luminance)
+int mcGetPhaseInformationPrecise(void* mcApi, double& phase, double& age, double& luminance)
 {
     CHECK(mcApi);
-    return mcApi->GetPhaseInformationPrecise(phase, age, luminance);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetPhaseInformationPrecise(phase, age, luminance));
 }
 
-mcStatus mcGetRelativePlanetshine(MCObject* mcApi, double& planetshine)
+int mcGetRelativePlanetshine(void* mcApi, double& planetshine)
 {
     CHECK(mcApi);
-    return mcApi->GetRelativePlanetshine(planetshine);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetRelativePlanetshine(planetshine));
 }
 
-mcStatus mcGetHorizontalPosition(MCObject* mcApi, double& altitude, double& azimuth, double& posAngle)
+int mcGetHorizontalPosition(void* mcApi, double& altitude, double& azimuth, double& posAngle)
 {
     CHECK(mcApi);
-    return mcApi->GetHorizontalPosition(altitude, azimuth, posAngle);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetHorizontalPosition(altitude, azimuth, posAngle));
 }
 
-mcStatus mcGetRiseSet(MCObject* mcApi, double& rise, double& set)
+int mcGetRiseSet(void* mcApi, double& rise, double& set)
 {
     CHECK(mcApi);
-    return mcApi->GetRiseSet(rise, set);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetRiseSet(rise, set));
 }
 
 

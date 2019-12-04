@@ -2,12 +2,12 @@
 #include <iostream>
 #include <functional>
 
-void CallFunction(MCObject* obj, const char* function, mcStatus(*f)(MCObject*, double&))
+void CallFunction(void* obj, const char* function, int(*f)(void*, double&))
 {
     double v1;
-    mcStatus status = f(obj, v1);
-    std::cout << function << ": " << int(status) << std::endl;
-    if (status == mcStatus::Success)
+    int status = f(obj, v1);
+    std::cout << function << ": " << status << std::endl;
+    if (status == 0)
     {
         std::cout << v1 << std::endl;
     }
@@ -15,12 +15,12 @@ void CallFunction(MCObject* obj, const char* function, mcStatus(*f)(MCObject*, d
     std::cout << std::endl;
 }
 
-void CallFunction(MCObject* obj, const char* function, mcStatus(*f)(MCObject*, double&, double&))
+void CallFunction(void* obj, const char* function, int(*f)(void*, double&, double&))
 {
     double v1, v2;
-    mcStatus status = f(obj, v1, v2);
-    std::cout << function << ": " << int(status) << std::endl;
-    if (status == mcStatus::Success)
+    int status = f(obj, v1, v2);
+    std::cout << function << ": " << status << std::endl;
+    if (status == 0)
     {
         std::cout << v1 << std::endl;
         std::cout << v2 << std::endl;
@@ -29,12 +29,12 @@ void CallFunction(MCObject* obj, const char* function, mcStatus(*f)(MCObject*, d
     std::cout << std::endl;
 }
 
-void CallFunction(MCObject* obj, const char* function, mcStatus(*f)(MCObject*, double&, double&, double&))
+void CallFunction(void* obj, const char* function, int(*f)(void*, double&, double&, double&))
 {
     double v1, v2, v3;
-    mcStatus status = f(obj, v1, v2, v3);
+    int status = f(obj, v1, v2, v3);
     std::cout << function << ": " << int(status) << std::endl;
-    if (status == mcStatus::Success)
+    if (status == 0)
     {
         std::cout << v1 << std::endl;
         std::cout << v2 << std::endl;
@@ -49,7 +49,8 @@ void CallFunction(MCObject* obj, const char* function, mcStatus(*f)(MCObject*, d
 int main()
 {
     int size = mcGetApiBufferSize();
-    auto* obj = mcInit(new char[size]);
+    void* obj = new char[size];
+    mcInit(obj);
     mcSetTime(obj, 86400*1461*5 + 3600); // Jan 1, 2020, 13.00 GMT
     mcSetLocation(obj, 27.33, 53.90); // Minsk
 
