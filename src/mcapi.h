@@ -28,10 +28,19 @@ extern "C" {
 
     int mcGetRelativePlanetshine(void*, double& planetshine);
 
-    int mcGetHorizontalPosition(void*, double& altitude, double& azimuth, double& posAngleDeg);
+    int mcGetMoonHorizontalPosition(void*, double& altitude, double& azimuth, double& posAngleDeg);
 
     // NaN - Moon does not rise or set this day
-    int mcGetRiseSet(void*, double& rise, double& set);
+    int mcMoonGetRiseSet(void*, double& rise, double& set);
+
+    int mcGetSunHorizontalPosition(void*, double& altitude, double& azimuth, double& posAngleDeg);
+
+    // NaN - Moon does not rise or set this day
+    int mcGetSunRiseSet(void*, double& rise, double& set);
+
+    int mcEnumeratePhases(void* mcApi, double dateStart, double dateEnd);
+
+    int mcNextPhase(void* mcApi, double& when, int& phaseKind);
 }
 
 #endif

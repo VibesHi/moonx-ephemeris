@@ -7,13 +7,13 @@ enum class mcStatus
     NotImplemented = -1,
 
     Success = 0,
+
+    Complete,
+
     InvalidObject,
-
     InvalidDate,
-
     LocationRequired,
     ArgumentRange,
-
 };
 
 #endif

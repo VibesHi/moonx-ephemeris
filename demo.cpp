@@ -51,7 +51,8 @@ int main()
     int size = mcGetApiBufferSize();
     void* obj = new char[size];
     mcInit(obj);
-    mcSetTime(obj, 86400*1461*5 + 3600); // Jan 1, 2020, 13.00 GMT
+    auto time = 86400 * 1461 * 5 + 3600;
+    mcSetTime(obj, time); // Jan 1, 2020, 13.00 GMT
     mcSetLocation(obj, 27.33, 53.90); // Minsk
 
     CheckFunction(obj, mcGetEclipticPosition);
@@ -61,8 +62,18 @@ int main()
     CheckFunction(obj, mcGetPhaseInformation);
     CheckFunction(obj, mcGetPhaseInformationPrecise);
     CheckFunction(obj, mcGetRelativePlanetshine);
-    CheckFunction(obj, mcGetHorizontalPosition);
-    CheckFunction(obj, mcGetRiseSet);
+    CheckFunction(obj, mcGetMoonHorizontalPosition);
+    CheckFunction(obj, mcMoonGetRiseSet);
+    CheckFunction(obj, mcGetSunHorizontalPosition);
+    CheckFunction(obj, mcGetSunRiseSet);
+
+    mcEnumeratePhases(obj, time - 100 * 86400., time + 100 * 86400.);
+    double when;
+    int kind;
+    while (mcNextPhase(obj, when, kind) == 0)
+    {
+        std::cout << "Phase " << kind << " " << when << std::endl;
+    }
 
 	return 0;
 }

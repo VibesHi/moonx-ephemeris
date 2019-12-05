@@ -54,10 +54,17 @@ public:
 
     mcStatus GetRelativePlanetshine(double& planetshine) { return mcStatus::NotImplemented; }
 
-    mcStatus GetHorizontalPosition(double& altitude, double& azimuth, double& posAngle) { return mcStatus::NotImplemented; }
+    mcStatus GetMoonHorizontalPosition(double& altitude, double& azimuth, double& posAngle) { return mcStatus::NotImplemented; }
 
-    mcStatus GetRiseSet(double& rise, double& set) { return mcStatus::NotImplemented; }
+    mcStatus GetMoonRiseSet(double& rise, double& set) { return mcStatus::NotImplemented; }
+
+    mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth, double& posAngle) { return mcStatus::NotImplemented; }
+
+    mcStatus GetSunRiseSet(double& rise, double& set) { return mcStatus::NotImplemented; }
+
+    mcStatus EnumeratePhases(double dateStart, double dateEnd) { return  mcStatus::NotImplemented; }
+
+    mcStatus NextPhase(double& when, int& phaseKind) { return mcStatus::Complete; }
 };
-
 
 #endif

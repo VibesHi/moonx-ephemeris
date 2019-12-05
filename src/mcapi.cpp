@@ -78,16 +78,41 @@ int mcGetRelativePlanetshine(void* mcApi, double& planetshine)
     return int(reinterpret_cast<MCObject*>(mcApi)->GetRelativePlanetshine(planetshine));
 }
 
-int mcGetHorizontalPosition(void* mcApi, double& altitude, double& azimuth, double& posAngle)
+int mcGetMoonHorizontalPosition(void* mcApi, double& altitude, double& azimuth, double& posAngle)
 {
     CHECK(mcApi);
-    return int(reinterpret_cast<MCObject*>(mcApi)->GetHorizontalPosition(altitude, azimuth, posAngle));
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetMoonHorizontalPosition(altitude, azimuth, posAngle));
 }
 
-int mcGetRiseSet(void* mcApi, double& rise, double& set)
+int mcMoonGetRiseSet(void* mcApi, double& rise, double& set)
 {
     CHECK(mcApi);
-    return int(reinterpret_cast<MCObject*>(mcApi)->GetRiseSet(rise, set));
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetMoonRiseSet(rise, set));
 }
+
+int mcGetSunHorizontalPosition(void* mcApi, double& altitude, double& azimuth, double& posAngle)
+{
+    CHECK(mcApi);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetSunHorizontalPosition(altitude, azimuth, posAngle));
+}
+
+int mcGetSunRiseSet(void* mcApi, double& rise, double& set)
+{
+    CHECK(mcApi);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetSunRiseSet(rise, set));
+}
+
+int mcEnumeratePhases(void* mcApi, double dateStart, double dateEnd)
+{
+    CHECK(mcApi);
+    return int(reinterpret_cast<MCObject*>(mcApi)->EnumeratePhases(dateStart, dateEnd));
+}
+
+int mcNextPhase(void* mcApi, double& when, int& phaseKind)
+{
+    CHECK(mcApi);
+    return int(reinterpret_cast<MCObject*>(mcApi)->NextPhase(when, phaseKind));
+}
+
 
 
