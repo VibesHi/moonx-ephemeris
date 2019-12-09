@@ -20,6 +20,12 @@ double TimeEquationRad(double sunLongitudeRad)
     return HMS(0, 7.7) * sin(sunLongitudeRad + DMS(78)) - HMS(0, 9.5) *sin(2 * sunLongitudeRad);
 }
 
+double EclipticInclination(double time)
+{
+    double T = time / (36525.0 * 86400.) + 0.5;
+    return DMS(23, 26, 44.84) - sec(47) * T;
+}
+
 void q2h(double t, double delta, double phi, double lambda, double& azimuth, double& altitude)
 {
     const double cosZ = sin(phi) * sin(delta) + cos(phi) * cos(delta) * cos(t);

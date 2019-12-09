@@ -3,7 +3,72 @@
 
 const double pi = std::atan(1) * 4;
 
-MCObject::MCObject(): signature(Signature), status(), longitude(), latitude(), time()
+#define REQUIRE(what) { auto status = what; if (status != mcStatus::Success) return status; }
+
+mcStatus MCObject::GetEclipticInclination()
+{
+    REQUIRE(RequireTime());
+    
+    if ((status & StatusEclipticInclination) == 0)
+    {
+        epsilon = EclipticInclination(time);
+        status |= StatusEclipticInclination;
+    }
+
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::RequireSunPosition()
+{
+    REQUIRE(RequireTime());
+    REQUIRE(GetEclipticInclination());
+
+    if ((status & StatusSunPosition) == 0)
+    {
+        SunPos(this->time, sun.lambda, sun.distance);
+        e2q(sun.lambda, 0, epsilon, sun.alpha, sun.delta);
+        status |= StatusSunPosition;
+    }
+
+    return mcStatus::Success;
+}
+
+_NODISCARD mcStatus MCObject::RequireMoonPosition()
+{
+    REQUIRE(RequireTime());
+    REQUIRE(GetEclipticInclination());
+
+    if ((status & StatusMoonPosition) == 0)
+    {
+        MoonPos(time, moon.lambda, moon.beta, moon.distance);
+        e2q(moon.lambda, moon.beta, epsilon, moon.alpha, moon.delta);
+        status |= StatusMoonPosition;
+    }
+
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::RequireTime() const
+{
+    if ((status & StatusTime) == 0)
+    {
+        return mcStatus::InvalidDate;
+    }
+
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::RequireLocation() const
+{
+    if ((status & StatusLocation) == 0)
+    {
+        return mcStatus::LocationRequired;
+    }
+
+    return mcStatus::Success;
+}
+
+MCObject::MCObject(): signature(Signature)
 {
 }
 
@@ -28,5 +93,72 @@ mcStatus MCObject::SetTime(double timeInSecondsSinceJ2000)
     this->time = time;
     this->status |= StatusTime;
     this->status &= ~StatusResetTime;
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::GetEclipticPosition(double& lon, double& lat, double& distance)
+{
+    REQUIRE(RequireMoonPosition());
+    lon = moon.lambda;
+    lat = moon.beta;
+    distance = moon.distance;
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::GetEquatorialPosition(double& ra, double& dec, double& distance)
+{
+    REQUIRE(RequireMoonPosition());
+    ra = moon.alpha;
+    dec = moon.delta;
+    distance = moon.distance;
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::GetElongation(double& elongation)
+{
+    REQUIRE(RequireSunPosition());
+    REQUIRE(RequireMoonPosition());
+    elongation = norm(moon.lambda - sun.lambda + 360 * Deg(), 360 * Deg());
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::GetElongationPrecise(double& elongation)
+{
+    double ex;
+    REQUIRE(GetElongation(ex));
+    const double e = acos(cos(moon.beta) * cos(moon.lambda - sun.lambda));
+
+    elongation = ex > 180*Deg() ? 360 * Deg() - e : e;
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::GetPhaseInformation(double& phase, double& age, double& luminance)
+{
+    double e;
+    REQUIRE(GetElongation(e));
+
+    phase = e / (360 * Deg());
+
+    age = phase * 29.53;
+
+    const auto psi = cos(e / 2);
+    luminance = psi * psi;
+
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::GetPhaseInformationPrecise(double& phase, double& age, double& luminance)
+{
+    double ep, e;
+    REQUIRE(GetElongation(e));
+    REQUIRE(GetElongationPrecise(ep));
+
+    phase = e / (360 * Deg());
+
+    age = phase * 29.53;
+
+    const auto psi = cos(ep / 2);
+    luminance = psi * psi;
+
     return mcStatus::Success;
 }
