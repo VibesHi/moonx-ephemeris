@@ -168,7 +168,7 @@ public:
         return data.GetMoonRiseSet(rise, set);
     }
 
-    mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth, double& posAngle)
+    mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth)
     {
         return data.GetSunHorizontalPosition(altitude, azimuth);
     }
