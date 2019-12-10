@@ -5,7 +5,7 @@ const double pi = std::atan(1) * 4;
 
 #define REQUIRE(what) { auto status = what; if (status != mcStatus::Success) return status; }
 
-mcStatus MCObject::GetEclipticInclination()
+mcStatus MCObject::Data::GetEclipticInclination()
 {
     REQUIRE(RequireTime());
     
@@ -18,7 +18,7 @@ mcStatus MCObject::GetEclipticInclination()
     return mcStatus::Success;
 }
 
-mcStatus MCObject::RequireSunPosition()
+mcStatus MCObject::Data::RequireSunPosition()
 {
     REQUIRE(RequireTime());
     REQUIRE(GetEclipticInclination());
@@ -33,7 +33,7 @@ mcStatus MCObject::RequireSunPosition()
     return mcStatus::Success;
 }
 
-_NODISCARD mcStatus MCObject::RequireMoonPosition()
+_NODISCARD mcStatus MCObject::Data::RequireMoonPosition()
 {
     REQUIRE(RequireTime());
     REQUIRE(GetEclipticInclination());
@@ -48,7 +48,7 @@ _NODISCARD mcStatus MCObject::RequireMoonPosition()
     return mcStatus::Success;
 }
 
-mcStatus MCObject::RequireTime() const
+mcStatus MCObject::Data::RequireTime() const
 {
     if ((status & StatusTime) == 0)
     {
@@ -58,7 +58,7 @@ mcStatus MCObject::RequireTime() const
     return mcStatus::Success;
 }
 
-mcStatus MCObject::RequireLocation() const
+mcStatus MCObject::Data::RequireLocation() const
 {
     if ((status & StatusLocation) == 0)
     {
@@ -68,11 +68,7 @@ mcStatus MCObject::RequireLocation() const
     return mcStatus::Success;
 }
 
-MCObject::MCObject(): signature(Signature)
-{
-}
-
-mcStatus MCObject::SetLocation(double longitudeDeg, double latitudeDeg)
+mcStatus MCObject::Data::SetLocation(double longitudeDeg, double latitudeDeg)
 {
     if (longitudeDeg < -180 || longitudeDeg >= 360) return mcStatus::ArgumentRange;
     if (latitudeDeg < -90 || latitudeDeg >= 90) return mcStatus::ArgumentRange;
@@ -86,7 +82,7 @@ mcStatus MCObject::SetLocation(double longitudeDeg, double latitudeDeg)
     return mcStatus::Success;
 }
 
-mcStatus MCObject::SetTime(double timeInSecondsSinceJ2000)
+mcStatus MCObject::Data::SetTime(double timeInSecondsSinceJ2000)
 {
     const double time = timeInSecondsSinceJ2000 / (86400. * 36525);
     if (time < -1 || time > 1) return mcStatus::ArgumentRange;
@@ -96,7 +92,7 @@ mcStatus MCObject::SetTime(double timeInSecondsSinceJ2000)
     return mcStatus::Success;
 }
 
-mcStatus MCObject::GetEclipticPosition(double& lon, double& lat, double& distance)
+mcStatus MCObject::Data::GetEclipticPosition(double& lon, double& lat, double& distance)
 {
     REQUIRE(RequireMoonPosition());
     lon = moon.lambda;
@@ -105,7 +101,7 @@ mcStatus MCObject::GetEclipticPosition(double& lon, double& lat, double& distanc
     return mcStatus::Success;
 }
 
-mcStatus MCObject::GetEquatorialPosition(double& ra, double& dec, double& distance)
+mcStatus MCObject::Data::GetEquatorialPosition(double& ra, double& dec, double& distance)
 {
     REQUIRE(RequireMoonPosition());
     ra = moon.alpha;
@@ -114,7 +110,7 @@ mcStatus MCObject::GetEquatorialPosition(double& ra, double& dec, double& distan
     return mcStatus::Success;
 }
 
-mcStatus MCObject::GetElongation(double& elongation)
+mcStatus MCObject::Data::GetElongation(double& elongation)
 {
     REQUIRE(RequireSunPosition());
     REQUIRE(RequireMoonPosition());
@@ -122,7 +118,7 @@ mcStatus MCObject::GetElongation(double& elongation)
     return mcStatus::Success;
 }
 
-mcStatus MCObject::GetElongationPrecise(double& elongation)
+mcStatus MCObject::Data::GetElongationPrecise(double& elongation)
 {
     double ex;
     REQUIRE(GetElongation(ex));
@@ -132,7 +128,7 @@ mcStatus MCObject::GetElongationPrecise(double& elongation)
     return mcStatus::Success;
 }
 
-mcStatus MCObject::GetPhaseInformation(double& phase, double& age, double& luminance)
+mcStatus MCObject::Data::GetPhaseInformation(double& phase, double& age, double& luminance)
 {
     double e;
     REQUIRE(GetElongation(e));
@@ -147,7 +143,7 @@ mcStatus MCObject::GetPhaseInformation(double& phase, double& age, double& lumin
     return mcStatus::Success;
 }
 
-mcStatus MCObject::GetPhaseInformationPrecise(double& phase, double& age, double& luminance)
+mcStatus MCObject::Data::GetPhaseInformationPrecise(double& phase, double& age, double& luminance)
 {
     double ep, e;
     REQUIRE(GetElongation(e));
@@ -161,4 +157,9 @@ mcStatus MCObject::GetPhaseInformationPrecise(double& phase, double& age, double
     luminance = psi * psi;
 
     return mcStatus::Success;
+}
+
+
+MCObject::MCObject() : signature(Signature)
+{
 }

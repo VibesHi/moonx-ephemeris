@@ -20,7 +20,7 @@ class MCObject
     static constexpr unsigned StatusSunRiseSet = 0x400;
 
     static constexpr unsigned StatusMoonPosition = 0x1000;
-    static constexpr unsigned StatusMoonHorizontal = 0x2000;    
+    static constexpr unsigned StatusMoonHorizontal = 0x2000;
     static constexpr unsigned StatusMoonRiseSet = 0x4000;
 
     static constexpr unsigned StatusEclipticInclination = 0x100000;
@@ -37,39 +37,72 @@ class MCObject
 
 
     unsigned signature{};
-    unsigned status{};
-    double longitude{};
-    double latitude{};
-    double time{};
 
-    struct
+    struct Data
     {
-        double lambda;
-        double alpha;
-        double delta;
-        double distance;
-    } sun{};
+        unsigned status{};
 
-    struct
-    {
-        double lambda;
-        double beta;
-        double alpha;
-        double delta;
-        double distance;
-    } moon{};
+        double longitude{};
+        double latitude{};
+        double time{};
 
-    double epsilon{};
+        struct SunData
+        {
+            double lambda;
+            double alpha;
+            double delta;
+            double distance;
+        } sun{};
 
-    mcStatus RequireTime() const;
+        struct MoonData
+        {
+            double lambda;
+            double beta;
+            double alpha;
+            double delta;
+            double distance;
+        } moon{};
 
-    mcStatus RequireLocation() const;
+        double epsilon{};
 
-    mcStatus GetEclipticInclination();
+        mcStatus RequireTime() const;
 
-    mcStatus RequireSunPosition();
+        mcStatus RequireLocation() const;
 
-    mcStatus RequireMoonPosition();
+        mcStatus GetEclipticInclination();
+
+        mcStatus RequireSunPosition();
+
+        mcStatus RequireMoonPosition();
+
+        mcStatus SetLocation(double longitudeDeg, double latitudeDeg);
+
+        mcStatus SetTime(double timeInSecondsSinceJ2000);
+
+        mcStatus GetEclipticPosition(double& lon, double& lat, double& distance);
+
+        mcStatus GetEquatorialPosition(double& ra, double& dec, double& distance);
+
+        mcStatus GetElongation(double& elongation);
+
+        mcStatus GetElongationPrecise(double& elongation);
+
+        mcStatus GetPhaseInformation(double& phase, double& age, double& luminance);
+
+        mcStatus GetPhaseInformationPrecise(double& phase, double& age, double& luminance);
+
+        mcStatus GetRelativePlanetshine(double& planetshine) { return mcStatus::NotImplemented; }
+
+        mcStatus GetMoonHorizontalPosition(double& altitude, double& azimuth, double& posAngle) { return mcStatus::NotImplemented; }
+
+        mcStatus GetMoonRiseSet(double& rise, double& set) { return mcStatus::NotImplemented; }
+
+        mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth) { return mcStatus::NotImplemented; }
+
+        mcStatus GetSunRiseSet(double& rise, double& set) { return mcStatus::NotImplemented; }
+
+    } data;
+
 
 public:
 
@@ -80,35 +113,74 @@ public:
         return (mcApi != nullptr) && (reinterpret_cast<const MCObject*>(mcApi)->signature == Signature);
     }
 
-    mcStatus SetLocation(double longitudeDeg, double latitudeDeg);
+    inline mcStatus SetLocation(double longitudeDeg, double latitudeDeg)
+    {
+        return data.SetLocation(longitudeDeg, latitudeDeg);
+    }
 
-    mcStatus SetTime(double timeInSecondsSinceJ2000);
+    inline mcStatus SetTime(double timeInSecondsSinceJ2000)
+    {
+        return data.SetTime(timeInSecondsSinceJ2000);
+    }
 
-    mcStatus GetEclipticPosition(double& lon, double& lat, double& distance);
+    mcStatus GetEclipticPosition(double& lon, double& lat, double& distance)
+    {
+        return data.GetEclipticPosition(lon, lat, distance);
+    }
 
-    mcStatus GetEquatorialPosition(double& ra, double& dec, double& distance);
+    mcStatus GetEquatorialPosition(double& ra, double& dec, double& distance)
+    {
+        return data.GetEquatorialPosition(ra, dec, distance);
+    }
 
-    mcStatus GetElongation(double& elongation);
+    mcStatus GetElongation(double& elongation)
+    {
+        return data.GetElongation(elongation);
+    }
 
-    mcStatus GetElongationPrecise(double& elongation);
+    mcStatus GetElongationPrecise(double& elongation)
+    {
+        return data.GetElongationPrecise(elongation);
+    }
 
-    mcStatus GetPhaseInformation(double& phase, double& age, double& luminance);
+    mcStatus GetPhaseInformation(double& phase, double& age, double& luminance)
+    {
+        return data.GetPhaseInformation(phase, age, luminance);
+    }
 
-    mcStatus GetPhaseInformationPrecise(double& phase, double& age, double& luminance);
+    mcStatus GetPhaseInformationPrecise(double& phase, double& age, double& luminance)
+    {
+        return data.GetPhaseInformationPrecise(phase, age, luminance);
+    }
 
-    mcStatus GetRelativePlanetshine(double& planetshine) { return mcStatus::NotImplemented; }
+    mcStatus GetRelativePlanetshine(double& planetshine)
+    {
+        return data.GetRelativePlanetshine(planetshine);
+    }
 
-    mcStatus GetMoonHorizontalPosition(double& altitude, double& azimuth, double& posAngle) { return mcStatus::NotImplemented; }
+    mcStatus GetMoonHorizontalPosition(double& altitude, double& azimuth, double& posAngle)
+    {
+        return data.GetMoonHorizontalPosition(altitude, azimuth, posAngle);
+    }
 
-    mcStatus GetMoonRiseSet(double& rise, double& set) { return mcStatus::NotImplemented; }
+    mcStatus GetMoonRiseSet(double& rise, double& set)
+    {
+        return data.GetMoonRiseSet(rise, set);
+    }
 
-    mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth, double& posAngle) { return mcStatus::NotImplemented; }
+    mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth, double& posAngle)
+    {
+        return data.GetSunHorizontalPosition(altitude, azimuth);
+    }
 
-    mcStatus GetSunRiseSet(double& rise, double& set) { return mcStatus::NotImplemented; }
+    mcStatus GetSunRiseSet(double& rise, double& set)
+    {
+        return data.GetSunRiseSet(rise, set);
+    }
 
-    mcStatus EnumeratePhases(double dateStart, double dateEnd) { return  mcStatus::NotImplemented; }
+    mcStatus EnumeratePhases(double dateStart, double dateEnd) { return mcStatus::NotImplemented; }
 
-    mcStatus NextPhase(double& when, int& phaseKind) { return mcStatus::Complete; }
+    mcStatus NextPhase(double& when, int& phaseKind) { return  mcStatus::NotImplemented; }
 };
 
 #endif
