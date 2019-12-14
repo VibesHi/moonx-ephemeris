@@ -51,7 +51,7 @@ int main()
     int size = mcGetApiBufferSize();
     void* obj = new char[size];
     mcInit(obj);
-    auto time = 86400 * 1461 * 5 + 3600;
+    auto time = 86400. * 1461. * 5 + 3600.;
     mcSetTime(obj, time); // Jan 1, 2020, 13.00 GMT
     mcSetLocation(obj, 27.33, 53.90); // Minsk
 

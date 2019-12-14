@@ -91,7 +91,7 @@ class MCObject
 
         mcStatus GetPhaseInformationPrecise(double& phase, double& age, double& luminance);
 
-        mcStatus GetRelativePlanetshine(double& planetshine) { return mcStatus::NotImplemented; }
+        mcStatus GetRelativePlanetshine(double& planetshine);
 
         mcStatus GetMoonHorizontalPosition(double& altitude, double& azimuth, double& posAngle) { return mcStatus::NotImplemented; }
 

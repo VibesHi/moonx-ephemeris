@@ -8,11 +8,26 @@ double CorrectLatitude(double geographicalDeg)
     return phi - sec(692.72) * sin(2 * phi) + sec(1.16) * sin(4 * phi);
 }
 
-double StellarTime(double time)
+static double GetUTC(double time)
 {
-    double T = time / (36525.0 * 86400.0) + 1;
-    double A = HMS(18, 38, 45.836) + HMS(0, 0, 8640184.542) * T + HMS(0, 0, 0.093) * T * T;
+    const double days = time * 36525;
+    const double partOfDay = days - floor(days);
+    return partOfDay * 86400;
+}
+
+double GlobalStellarTime(double time)
+{
+    const double t = time * 36525;
+    const double T = time;
+    const double T0 = floor(t) / 36525;
+    const double utc = GetUTC(time);
+    const double A = 24110.54841 + 8640184.812866*T0 + 1.0027379093 * utc + 0.093104 * T * T - 6.2e-6 * T * T * T;
     return norm(A, 86400);
+}
+
+double LocalStellarTime(double time, double longitudeDeg)
+{
+    return GlobalStellarTime(time) + longitudeDeg / 360.0 * 86400;
 }
 
 double TimeEquationRad(double sunLongitudeRad)
@@ -22,8 +37,8 @@ double TimeEquationRad(double sunLongitudeRad)
 
 double EclipticInclination(double time)
 {
-    double T = time / (36525.0 * 86400.) + 0.5;
-    return DMS(23, 26, 44.84) - sec(47) * T;
+    double T = time;
+    return DMS(23.43929111) + sec(-46.8150 * T - 0.00059 * T * T - 0.001813 * T * T * T);
 }
 
 void q2h(double t, double delta, double phi, double lambda, double& azimuth, double& altitude)
@@ -34,6 +49,7 @@ void q2h(double t, double delta, double phi, double lambda, double& azimuth, dou
 
     azimuth = atan2(sinZsinA, sinZcosA);
     altitude = asin(cosZ);
+    if (azimuth < 0) azimuth += 360 * Deg();
 }
 
 void h2q(double azimuth, double altitude, double phi, double lambda, double& t, double& delta)
@@ -43,16 +59,21 @@ void h2q(double azimuth, double altitude, double phi, double lambda, double& t, 
     const double cosDcosT = sin(altitude) * cos(phi) + cos(altitude) * sin(phi) * cos(azimuth);
     delta = asin(sinD);
     t = atan2(cosDsinT, cosDcosT);
+    if (t < 0) t += 360 * Deg();
 }
 
 void e2q(double lambda, double beta, double epsilon, double& ra, double& dec)
 {
     const double sinDelta = cos(epsilon) * sin(beta) + sin(epsilon) * cos(beta) * sin(lambda);
     const double cosDeltaCosAlpha = cos(beta) * cos(lambda);
-    const double cosDeltaSinAlpha = -sin(lambda) * sin(epsilon) + cos(beta) * cos(epsilon) * sin(lambda);
+    const double cosDeltaSinAlpha = -sin(beta) * sin(epsilon) + cos(beta) * cos(epsilon) * sin(lambda);
+
+    double tmp = sinDelta * sinDelta + cosDeltaCosAlpha * cosDeltaCosAlpha + cosDeltaSinAlpha * cosDeltaSinAlpha;
+    (void)tmp;
 
     dec = asin(sinDelta);
-    ra = atan2(cosDeltaCosAlpha, cosDeltaSinAlpha);    
+    ra = atan2(cosDeltaSinAlpha, cosDeltaCosAlpha);
+    if (ra < 0) ra += 360 * Deg();
 }
 
 void q2e(double ra, double dec, double epsilon, double& lambda, double& beta)
@@ -62,6 +83,7 @@ void q2e(double ra, double dec, double epsilon, double& lambda, double& beta)
     const double cosBetaSinLambda = sin(dec) * sin(epsilon) + cos(dec) * cos(epsilon) * sin(ra);
 
     beta = asin(sinBeta);
-    lambda = atan2(cosBetaCosLambda, cosBetaSinLambda);
+    lambda = atan2(cosBetaSinLambda, cosBetaCosLambda);
+    if (lambda < 0) lambda += 360 * Deg();
 }
 

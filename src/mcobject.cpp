@@ -137,7 +137,7 @@ mcStatus MCObject::Data::GetPhaseInformation(double& phase, double& age, double&
 
     age = phase * 29.53;
 
-    const auto psi = cos(e / 2);
+    const auto psi = sin(e / 2);
     luminance = psi * psi;
 
     return mcStatus::Success;
@@ -153,9 +153,17 @@ mcStatus MCObject::Data::GetPhaseInformationPrecise(double& phase, double& age, 
 
     age = phase * 29.53;
 
-    const auto psi = cos(ep / 2);
+    const auto psi = sin(ep / 2);
     luminance = psi * psi;
 
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::Data::GetRelativePlanetshine(double& planetshine)
+{
+    double e;
+    REQUIRE(GetElongation(e));
+    planetshine = pow(abs(sin(e / 2)), 2.5);
     return mcStatus::Success;
 }
 

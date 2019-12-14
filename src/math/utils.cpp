@@ -3,7 +3,7 @@
 
 double Deg()
 {
-    static const double _rad = 45 / std::atan(1);
+    static const double _rad = std::atan(1) / 45;
     return _rad;
 }
 
