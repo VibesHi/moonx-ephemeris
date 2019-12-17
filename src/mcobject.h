@@ -115,7 +115,7 @@ class MCObject
 
         mcStatus GetMoonHorizontalPosition(double& altitude, double& azimuth, double& posAngle);
 
-        mcStatus GetMoonRiseSet(double& rise, double& set) { return mcStatus::NotImplemented; }
+        mcStatus GetMoonRiseSet(double& rise, double& set);
 
         mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth);
 
