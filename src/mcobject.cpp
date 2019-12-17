@@ -117,6 +117,16 @@ mcStatus MCObject::Data::SetTime(double timeInSecondsSinceJ2000)
     return mcStatus::Success;
 }
 
+void MCObject::Data::AdjustTime(double seconds)
+{
+    if (status & StatusTime)
+    {
+        time += seconds / 86400. / 36525.;
+        status &= ~StatusResetTime;
+    }
+}
+
+
 mcStatus MCObject::Data::GetEclipticPosition(double& lon, double& lat, double& distance)
 {
     REQUIRE(RequireMoonPosition());
@@ -250,8 +260,50 @@ mcStatus MCObject::Data::GetSunHorizontalPosition(double& altitude, double& azim
 
 mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
 {
-    return mcStatus::NotImplemented;
+    double alt, az;
+
+    REQUIRE(GetSunHorizontalPosition(alt, az));
+    REQUIRE(RequireLocation());
+
+    double dAz = 180 * Deg() - az;
+    Data newData = *this;
+    do
+    {
+        newData.AdjustTime(dAz / (360*Deg()) * 86400);
+        newData.GetSunHorizontalPosition(alt, az);
+        dAz = 180 * Deg() - az;
+    } while (abs(dAz) > 0.001 * Deg());
+
+    double cosT = (sin(-DMS(0, 51)) - sin(latitude) * sin(newData.sun.delta)) / (cos(latitude) * cos(newData.sun.delta));
+    if (abs(cosT) > 1)
+    {
+        rise = set = NAN;
+        return mcStatus::Success;
+    }
+
+    double t = acos(cosT) * 86400.0 * (86400. / 86401.84812866) / (360*Deg());
+
+    Data riseData = newData;
+
+    riseData.AdjustTime(-t);
+    riseData.RequireSunPosition();
+    riseData.GetSunHorizontalPosition(alt, az);
+    cosT = (sin(-DMS(0, 51)) - sin(latitude) * sin(riseData.sun.delta)) / (cos(latitude) * cos(riseData.sun.delta));
+    t = acos(cosT) * 86400.0 * (86400. / 86401.84812866) / (360 * Deg());
+    rise = newData.time * 86400. * 36525. - t;
+
+    Data setData = newData;
+
+    setData.AdjustTime(+t);
+    setData.RequireSunPosition();
+    setData.GetSunHorizontalPosition(alt, az);
+    cosT = (sin(-DMS(0, 51)) - sin(latitude) * sin(setData.sun.delta)) / (cos(latitude) * cos(setData.sun.delta));
+    t = acos(cosT) * 86400.0 * (86400. / 86401.84812866) / (360 * Deg());
+    set = newData.time * 86400. * 36525. + t;
+
+    return mcStatus::Success;
 }
+
 
 MCObject::MCObject() : signature(Signature)
 {

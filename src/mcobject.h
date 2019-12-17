@@ -120,6 +120,9 @@ class MCObject
         mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth);
 
         mcStatus GetSunRiseSet(double& rise, double& set);
+
+    private:
+        void AdjustTime(double seconds);
     } data;
 
 

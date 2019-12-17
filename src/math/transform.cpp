@@ -43,6 +43,7 @@ void q2h(double t, double delta, double phi, double lambda, double& azimuth, dou
 
     azimuth = atan2(sinZsinA, sinZcosA);
     altitude = asin(cosZ);
+    azimuth -= 180 * Deg();
     if (azimuth < 0) azimuth += 360 * Deg();
 }
 
