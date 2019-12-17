@@ -22,17 +22,23 @@ class MCObject
     static constexpr unsigned StatusMoonPosition = 0x1000;
     static constexpr unsigned StatusMoonHorizontal = 0x2000;
     static constexpr unsigned StatusMoonRiseSet = 0x4000;
+    static constexpr unsigned StatusMoonPlanetshine = 0x8000;
 
-    static constexpr unsigned StatusEclipticInclination = 0x100000;
+    static constexpr unsigned GlobalStellarTime = 0x100000;
+    static constexpr unsigned LocalStellarTime = 0x200000;
+
+    static constexpr unsigned StatusEclipticInclination = 0x10000000;
 
     static constexpr unsigned StatusResetTime = 0
         | StatusSunPosition | StatusSunHorizontal | StatusSunRiseSet
         | StatusMoonPosition | StatusMoonHorizontal | StatusMoonRiseSet
+        | GlobalStellarTime | LocalStellarTime
         | StatusEclipticInclination;
 
     static constexpr unsigned StatusResetLocation = 0
         | StatusMoonHorizontal | StatusMoonRiseSet
         | StatusSunHorizontal | StatusSunRiseSet
+        | LocalStellarTime
         ;
 
 
@@ -45,6 +51,9 @@ class MCObject
         double longitude{};
         double latitude{};
         double time{};
+        double stellarGlobal{};
+        double stellarLocal{};
+        double epsilon{};
 
         struct SunData
         {
@@ -52,6 +61,9 @@ class MCObject
             double alpha;
             double delta;
             double distance;
+
+            double azimuth;
+            double altitude;
         } sun{};
 
         struct MoonData
@@ -61,9 +73,13 @@ class MCObject
             double alpha;
             double delta;
             double distance;
-        } moon{};
 
-        double epsilon{};
+            double azimuth;
+            double altitude;
+            double posAngle;
+
+            double planetshine;
+        } moon{};
 
         mcStatus RequireTime() const;
 
@@ -74,6 +90,10 @@ class MCObject
         mcStatus RequireSunPosition();
 
         mcStatus RequireMoonPosition();
+
+        mcStatus RequireStellarTimeGlobal();
+
+        mcStatus RequireStellarTimeLocal();
 
         mcStatus SetLocation(double longitudeDeg, double latitudeDeg);
 
@@ -93,14 +113,13 @@ class MCObject
 
         mcStatus GetRelativePlanetshine(double& planetshine);
 
-        mcStatus GetMoonHorizontalPosition(double& altitude, double& azimuth, double& posAngle) { return mcStatus::NotImplemented; }
+        mcStatus GetMoonHorizontalPosition(double& altitude, double& azimuth, double& posAngle);
 
         mcStatus GetMoonRiseSet(double& rise, double& set) { return mcStatus::NotImplemented; }
 
-        mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth) { return mcStatus::NotImplemented; }
+        mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth);
 
-        mcStatus GetSunRiseSet(double& rise, double& set) { return mcStatus::NotImplemented; }
-
+        mcStatus GetSunRiseSet(double& rise, double& set);
     } data;
 
 

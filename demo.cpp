@@ -44,7 +44,7 @@ void CallFunction(void* obj, const char* function, int(*f)(void*, double&, doubl
     std::cout << std::endl;
 }
 
-#define CheckFunction(obj, F) CallFunction((obj), #F, F)
+#define CHECK_FUNCTION(obj, F) CallFunction((obj), #F, F)
 
 int main()
 {
@@ -55,17 +55,17 @@ int main()
     mcSetTime(obj, time); // Jan 1, 2020, 13.00 GMT
     mcSetLocation(obj, 27.33, 53.90); // Minsk
 
-    CheckFunction(obj, mcGetEclipticPosition);
-    CheckFunction(obj, mcGetEquatorialPosition);
-    CheckFunction(obj, mcGetElongation);
-    CheckFunction(obj, mcGetElongationPrecise);
-    CheckFunction(obj, mcGetPhaseInformation);
-    CheckFunction(obj, mcGetPhaseInformationPrecise);
-    CheckFunction(obj, mcGetRelativePlanetshine);
-    CheckFunction(obj, mcGetMoonHorizontalPosition);
-    CheckFunction(obj, mcMoonGetRiseSet);
-    CheckFunction(obj, mcGetSunHorizontalPosition);
-    CheckFunction(obj, mcGetSunRiseSet);
+    CHECK_FUNCTION(obj, mcGetEclipticPosition);
+    CHECK_FUNCTION(obj, mcGetEquatorialPosition);
+    CHECK_FUNCTION(obj, mcGetElongation);
+    CHECK_FUNCTION(obj, mcGetElongationPrecise);
+    CHECK_FUNCTION(obj, mcGetPhaseInformation);
+    CHECK_FUNCTION(obj, mcGetPhaseInformationPrecise);
+    CHECK_FUNCTION(obj, mcGetRelativePlanetshine);
+    CHECK_FUNCTION(obj, mcGetMoonHorizontalPosition);
+    CHECK_FUNCTION(obj, mcMoonGetRiseSet);
+    CHECK_FUNCTION(obj, mcGetSunHorizontalPosition);
+    CHECK_FUNCTION(obj, mcGetSunRiseSet);
 
     mcEnumeratePhases(obj, time - 100 * 86400., time + 100 * 86400.);
     double when;

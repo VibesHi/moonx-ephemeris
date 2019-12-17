@@ -2,9 +2,9 @@
 #ifndef _TRANSFORM_H_
 #define _TRANSFORM_H_
 
-double CorrectLatitude(double geographicalDeg);
+double GlobalStellarTime(double time);
 
-double StellarTime(double time);
+double LocalStellarTime(double time, double longitudeRad);
 
 double TimeEquationRad(double sunLongitudeRad);
 

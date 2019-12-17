@@ -90,10 +90,10 @@ int mcMoonGetRiseSet(void* mcApi, double& rise, double& set)
     return int(reinterpret_cast<MCObject*>(mcApi)->GetMoonRiseSet(rise, set));
 }
 
-int mcGetSunHorizontalPosition(void* mcApi, double& altitude, double& azimuth)
+int mcGetSunHorizontalPosition(void* mcApi, double& altitude, double& azimuthFromNorth)
 {
     CHECK(mcApi);
-    return int(reinterpret_cast<MCObject*>(mcApi)->GetSunHorizontalPosition(altitude, azimuth));
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetSunHorizontalPosition(altitude, azimuthFromNorth));
 }
 
 int mcGetSunRiseSet(void* mcApi, double& rise, double& set)

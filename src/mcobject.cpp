@@ -7,10 +7,10 @@ const double pi = std::atan(1) * 4;
 
 mcStatus MCObject::Data::GetEclipticInclination()
 {
-    REQUIRE(RequireTime());
-    
     if ((status & StatusEclipticInclination) == 0)
     {
+        REQUIRE(RequireTime());
+
         epsilon = EclipticInclination(time);
         status |= StatusEclipticInclination;
     }
@@ -20,11 +20,11 @@ mcStatus MCObject::Data::GetEclipticInclination()
 
 mcStatus MCObject::Data::RequireSunPosition()
 {
-    REQUIRE(RequireTime());
-    REQUIRE(GetEclipticInclination());
-
     if ((status & StatusSunPosition) == 0)
     {
+        REQUIRE(RequireTime());
+        REQUIRE(GetEclipticInclination());
+
         SunPos(this->time, sun.lambda, sun.distance);
         e2q(sun.lambda, 0, epsilon, sun.alpha, sun.delta);
         status |= StatusSunPosition;
@@ -35,11 +35,11 @@ mcStatus MCObject::Data::RequireSunPosition()
 
 _NODISCARD mcStatus MCObject::Data::RequireMoonPosition()
 {
-    REQUIRE(RequireTime());
-    REQUIRE(GetEclipticInclination());
-
     if ((status & StatusMoonPosition) == 0)
     {
+        REQUIRE(RequireTime());
+        REQUIRE(GetEclipticInclination());
+
         MoonPos(time, moon.lambda, moon.beta, moon.distance);
         e2q(moon.lambda, moon.beta, epsilon, moon.alpha, moon.delta);
         status |= StatusMoonPosition;
@@ -65,6 +65,31 @@ mcStatus MCObject::Data::RequireLocation() const
         return mcStatus::LocationRequired;
     }
 
+    return mcStatus::Success;
+}
+
+
+mcStatus MCObject::Data::RequireStellarTimeGlobal()
+{
+    if ((status & GlobalStellarTime) == 0)
+    {
+        REQUIRE(RequireTime());
+        this->stellarGlobal = ::GlobalStellarTime(this->time);
+        status |= GlobalStellarTime;
+    }
+    return mcStatus::Success;
+}
+
+
+mcStatus MCObject::Data::RequireStellarTimeLocal()
+{
+    if ((status & LocalStellarTime) == 0)
+    {
+        REQUIRE(RequireLocation());
+        REQUIRE(RequireTime());
+        this->stellarLocal = ::LocalStellarTime(this->time, this->longitude);
+        status |= LocalStellarTime;
+    }
     return mcStatus::Success;
 }
 
@@ -130,11 +155,11 @@ mcStatus MCObject::Data::GetElongationPrecise(double& elongation)
 
 mcStatus MCObject::Data::GetPhaseInformation(double& phase, double& age, double& luminance)
 {
+
     double e;
     REQUIRE(GetElongation(e));
 
     phase = e / (360 * Deg());
-
     age = phase * 29.53;
 
     const auto psi = sin(e / 2);
@@ -161,12 +186,72 @@ mcStatus MCObject::Data::GetPhaseInformationPrecise(double& phase, double& age, 
 
 mcStatus MCObject::Data::GetRelativePlanetshine(double& planetshine)
 {
-    double e;
-    REQUIRE(GetElongation(e));
-    planetshine = pow(abs(sin(e / 2)), 2.5);
+    if ((status & StatusMoonPlanetshine) == 0)
+    {
+        double e;
+        REQUIRE(GetElongation(e));
+        moon.planetshine = pow(abs(sin(e / 2)), 2.5);
+
+        status |= StatusMoonPlanetshine;
+    }
+
+    planetshine = moon.planetshine;
+
     return mcStatus::Success;
 }
 
+mcStatus MCObject::Data::GetMoonHorizontalPosition(double& altitude, double& azimuth, double& posAngle)
+{
+    if ((status & StatusMoonHorizontal) == 0)
+    {
+        REQUIRE(RequireLocation());
+        REQUIRE(RequireMoonPosition());
+        REQUIRE(RequireStellarTimeLocal());
+
+        const double tau = norm(stellarLocal / 86400 * 360 * Deg() - moon.alpha, 360 * Deg());
+
+        q2h(tau, moon.delta, latitude, longitude, moon.azimuth, moon.altitude);
+
+        const double parallax = asin(6378.0 / (384400.0 * moon.distance)) * cos(moon.altitude);
+        moon.altitude -= parallax;
+
+        moon.posAngle = 0; //TODO: Position angle
+
+        status |= StatusMoonHorizontal;
+    }
+
+    altitude = moon.altitude;
+    azimuth = moon.azimuth;
+    posAngle = moon.posAngle;
+
+    return mcStatus::Success;
+}
+
+
+mcStatus MCObject::Data::GetSunHorizontalPosition(double& altitude, double& azimuth)
+{
+    if ((status & StatusSunHorizontal) == 0)
+    {
+
+        REQUIRE(RequireLocation());
+        REQUIRE(RequireSunPosition());
+        REQUIRE(RequireStellarTimeLocal());
+
+        const double tau = norm(stellarLocal / 86400 * 360 * Deg() - sun.alpha, 360 * Deg());
+
+        q2h(tau, sun.delta, latitude, longitude, sun.azimuth, sun.altitude);
+    }
+
+    altitude = sun.altitude;
+    azimuth = sun.azimuth;
+
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
+{
+    return mcStatus::NotImplemented;
+}
 
 MCObject::MCObject() : signature(Signature)
 {

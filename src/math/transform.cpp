@@ -2,12 +2,6 @@
 #include "utils.h"
 #include <cmath>
 
-double CorrectLatitude(double geographicalDeg)
-{
-    auto phi = Deg() * geographicalDeg;
-    return phi - sec(692.72) * sin(2 * phi) + sec(1.16) * sin(4 * phi);
-}
-
 static double GetUTC(double time)
 {
     const double days = time * 36525;
@@ -21,13 +15,13 @@ double GlobalStellarTime(double time)
     const double T = time;
     const double T0 = floor(t) / 36525;
     const double utc = GetUTC(time);
-    const double A = 24110.54841 + 8640184.812866*T0 + 1.0027379093 * utc + 0.093104 * T * T - 6.2e-6 * T * T * T;
+    const double A = 86400.0 / 2 + 24110.54841 + 8640184.812866*T0 + 1.0027379093 * utc + 0.093104 * T * T - 6.2e-6 * T * T * T;
     return norm(A, 86400);
 }
 
-double LocalStellarTime(double time, double longitudeDeg)
+double LocalStellarTime(double time, double longitudeRad)
 {
-    return GlobalStellarTime(time) + longitudeDeg / 360.0 * 86400;
+    return GlobalStellarTime(time) + longitudeRad / (360 * Deg()) * 86400;
 }
 
 double TimeEquationRad(double sunLongitudeRad)
@@ -37,7 +31,7 @@ double TimeEquationRad(double sunLongitudeRad)
 
 double EclipticInclination(double time)
 {
-    double T = time;
+    const double T = time;
     return DMS(23.43929111) + sec(-46.8150 * T - 0.00059 * T * T - 0.001813 * T * T * T);
 }
 
