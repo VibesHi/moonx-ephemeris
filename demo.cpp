@@ -2,6 +2,19 @@
 #include <iostream>
 #include <functional>
 
+void CallFunction(void* obj, const char* function, int(*f)(void*, int&))
+{
+    int v1;
+    int status = f(obj, v1);
+    std::cout << function << ": " << status << std::endl;
+    if (status == 0)
+    {
+        std::cout << v1 << std::endl;
+    }
+
+    std::cout << std::endl;
+}
+
 void CallFunction(void* obj, const char* function, int(*f)(void*, double&))
 {
     double v1;
@@ -76,6 +89,8 @@ int main()
     {
         std::cout << "Phase\t" << kind << "\t" << when << std::endl;
     }
+
+    CHECK_FUNCTION(obj, mcGetRiseCount);
 
 	return 0;
 }

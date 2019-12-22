@@ -23,6 +23,7 @@ class MCObject
     static constexpr unsigned StatusMoonHorizontal = 0x2000;
     static constexpr unsigned StatusMoonRiseSet = 0x4000;
     static constexpr unsigned StatusMoonPlanetshine = 0x8000;
+    static constexpr unsigned StatusNewMoon = 0x10000;
 
     static constexpr unsigned GlobalStellarTime = 0x100000;
     static constexpr unsigned LocalStellarTime = 0x200000;
@@ -31,7 +32,7 @@ class MCObject
 
     static constexpr unsigned StatusResetTime = 0
         | StatusSunPosition | StatusSunHorizontal | StatusSunRiseSet
-        | StatusMoonPosition | StatusMoonHorizontal | StatusMoonRiseSet
+        | StatusMoonPosition | StatusMoonHorizontal | StatusMoonRiseSet | StatusNewMoon
         | GlobalStellarTime | LocalStellarTime
         | StatusEclipticInclination;
 
@@ -66,6 +67,9 @@ class MCObject
 
             double azimuth;
             double altitude;
+
+            double rise;
+            double set;
         } sun{};
 
         struct MoonData
@@ -81,7 +85,13 @@ class MCObject
             double posAngle;
 
             double planetshine;
+
+            double rise;
+            double set;
+
+            double newMoon;
         } moon{};
+
 
         mcStatus RequireTime() const;
 
@@ -128,6 +138,8 @@ class MCObject
         mcStatus NextPhase(double& when, int& phaseKind);
 
         mcStatus GetNewMoon(double &when);
+
+        mcStatus GetRiseCount(int& count);
 
     private:
         void AdjustTime(double seconds);
@@ -229,6 +241,11 @@ public:
     mcStatus GetNewMoon(double& when)
     {
         return data.GetNewMoon(when);
+    }
+
+    mcStatus GetRiseCount(int& count)
+    {
+        return data.GetRiseCount(count);
     }
 };
 

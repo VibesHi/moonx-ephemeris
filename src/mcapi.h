@@ -43,6 +43,8 @@ extern "C" {
     int mcNextPhase(void* mcApi, double& when, int& phaseKind);
 
     int mcGetNewMoon(void* mcApi, double& when);
+
+    int mcGetRiseCount(void* mcApi, int& count);
 }
 
 #endif

@@ -120,3 +120,9 @@ int mcGetNewMoon(void* mcApi, double& when)
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetNewMoon(when));
 }
+
+int mcGetRiseCount(void* mcApi, int& count)
+{
+    CHECK(mcApi);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetRiseCount(count));
+}
