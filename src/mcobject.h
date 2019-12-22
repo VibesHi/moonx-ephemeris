@@ -41,6 +41,8 @@ class MCObject
         | LocalStellarTime
         ;
 
+    static constexpr double FirstNewMoon = 454416.;
+    static constexpr double SynodicMonth = 29.5305882 * 86400.;
 
     unsigned signature{};
 
@@ -121,10 +123,24 @@ class MCObject
 
         mcStatus GetSunRiseSet(double& rise, double& set);
 
+        mcStatus EnumeratePhases(double dateStart, double dateEnd);
+
+        mcStatus NextPhase(double& when, int& phaseKind);
+
+        mcStatus GetNewMoon(double &when);
+
     private:
         void AdjustTime(double seconds);
-    } data;
 
+        struct
+        {
+            double start;
+            double end;
+            double current;
+            int currentPhase;
+        } phase {};
+
+    } data {};
 
 public:
 
@@ -200,9 +216,20 @@ public:
         return data.GetSunRiseSet(rise, set);
     }
 
-    mcStatus EnumeratePhases(double dateStart, double dateEnd) { return mcStatus::NotImplemented; }
+    mcStatus EnumeratePhases(double dateStart, double dateEnd)
+    {
+        return data.EnumeratePhases(dateStart, dateEnd);
+    }
 
-    mcStatus NextPhase(double& when, int& phaseKind) { return  mcStatus::NotImplemented; }
+    mcStatus NextPhase(double& when, int& phaseKind)
+    {
+        return data.NextPhase(when, phaseKind);
+    }
+
+    mcStatus GetNewMoon(double& when)
+    {
+        return data.GetNewMoon(when);
+    }
 };
 
 #endif

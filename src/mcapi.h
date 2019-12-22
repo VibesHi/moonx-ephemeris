@@ -41,6 +41,8 @@ extern "C" {
     int mcEnumeratePhases(void* mcApi, double dateStart, double dateEnd);
 
     int mcNextPhase(void* mcApi, double& when, int& phaseKind);
+
+    int mcGetNewMoon(void* mcApi, double& when);
 }
 
 #endif

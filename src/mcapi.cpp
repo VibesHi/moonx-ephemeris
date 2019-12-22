@@ -115,4 +115,8 @@ int mcNextPhase(void* mcApi, double& when, int& phaseKind)
 }
 
 
-
+int mcGetNewMoon(void* mcApi, double& when)
+{
+    CHECK(mcApi);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetNewMoon(when));
+}

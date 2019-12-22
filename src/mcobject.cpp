@@ -316,7 +316,6 @@ mcStatus MCObject::Data::GetSunHorizontalPosition(double& altitude, double& azim
 {
     if ((status & StatusSunHorizontal) == 0)
     {
-
         REQUIRE(RequireLocation());
         REQUIRE(RequireSunPosition());
         REQUIRE(RequireStellarTimeLocal());
@@ -376,6 +375,95 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
     cosT = CosT(-DMS(0, 51), latitude, setData.sun.delta);
     t = acos(cosT) * scale;
     set = newData.time * 86400. * 36525. + t;
+
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::Data::EnumeratePhases(double dateStart, double dateEnd)
+{
+    if (dateEnd <= dateStart)
+    {
+        return mcStatus::InvalidDate;
+    }
+
+    phase.start = dateStart;
+    phase.end = dateEnd;
+    phase.currentPhase = -1;
+    phase.current = dateStart;
+
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::Data::NextPhase(double& when, int& phaseKind)
+{
+    MCObject::Data testData;
+    double e;
+
+    if (phase.currentPhase == -1)
+    {
+        const double m = (phase.start - FirstNewMoon) / SynodicMonth;
+        const int n = lround(4 * m) % 4;
+        phase.current = (floor(m) + n * 0.25) * SynodicMonth + FirstNewMoon;
+        phase.currentPhase = n % 4;
+    }
+    else
+    {
+        phase.current += SynodicMonth / 4;
+        phase.currentPhase = (phase.currentPhase + 1) % 4;
+    }
+
+    if (phase.current > phase.end)
+    {
+        return mcStatus::Complete;
+    }
+
+    for (int i = 0; i < 10; ++i)
+    {
+        testData.SetTime(phase.current);
+        testData.GetElongation(e);
+        double correction = (phase.currentPhase * 90 * Deg() - e) / (360 * Deg()) * SynodicMonth;
+        if (correction < -SynodicMonth / 2)
+        {
+            correction += SynodicMonth;
+        }
+        phase.current += correction;
+        if (abs(correction) < 60) break;
+    }
+
+    testData.SetTime(phase.current);
+    testData.GetElongation(e);
+    when = phase.current;
+    phaseKind = phase.currentPhase;
+    if (phase.current > phase.end)
+    {
+        return mcStatus::Complete;
+    }
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::Data::GetNewMoon(double& when)
+{
+    REQUIRE(RequireTime());
+
+    const double m = floor((this->time * 86400. * 36525. - FirstNewMoon) / SynodicMonth);
+    MCObject::Data testData;
+
+    double t = FirstNewMoon + m * SynodicMonth;
+
+    for (int i = 0; i < 10; ++i)
+    {
+        double e;
+        testData.SetTime(t);
+        testData.GetElongation(e);
+        double correction = (phase.currentPhase * 90 * Deg() - e) / (360 * Deg()) * SynodicMonth;
+        if (correction < -SynodicMonth / 2)
+        {
+            correction += SynodicMonth;
+        }
+        t += correction;
+        if (abs(correction) < 60) break;
+    }
+    when = t;
 
     return mcStatus::Success;
 }

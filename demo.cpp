@@ -9,7 +9,7 @@ void CallFunction(void* obj, const char* function, int(*f)(void*, double&))
     std::cout << function << ": " << status << std::endl;
     if (status == 0)
     {
-        std::cout << v1 << std::endl;
+        std::cout << std::fixed << v1 << std::endl;
     }
 
     std::cout << std::endl;
@@ -22,8 +22,8 @@ void CallFunction(void* obj, const char* function, int(*f)(void*, double&, doubl
     std::cout << function << ": " << status << std::endl;
     if (status == 0)
     {
-        std::cout << v1 << std::endl;
-        std::cout << v2 << std::endl;
+        std::cout << std::fixed << v1 << std::endl;
+        std::cout << std::fixed << v2 << std::endl;
     }
 
     std::cout << std::endl;
@@ -36,9 +36,9 @@ void CallFunction(void* obj, const char* function, int(*f)(void*, double&, doubl
     std::cout << function << ": " << int(status) << std::endl;
     if (status == 0)
     {
-        std::cout << v1 << std::endl;
-        std::cout << v2 << std::endl;
-        std::cout << v3 << std::endl;
+        std::cout << std::fixed << v1 << std::endl;
+        std::cout << std::fixed << v2 << std::endl;
+        std::cout << std::fixed << v3 << std::endl;
     }
 
     std::cout << std::endl;
@@ -67,12 +67,14 @@ int main()
     CHECK_FUNCTION(obj, mcGetSunHorizontalPosition);
     CHECK_FUNCTION(obj, mcGetSunRiseSet);
 
-    mcEnumeratePhases(obj, time - 100 * 86400., time + 100 * 86400.);
+    CHECK_FUNCTION(obj, mcGetNewMoon);
+
+    mcEnumeratePhases(obj, time/* - 100 * 86400.*/, time + 100 * 86400.);
     double when;
     int kind;
     while (mcNextPhase(obj, when, kind) == 0)
     {
-        std::cout << "Phase " << kind << " " << when << std::endl;
+        std::cout << "Phase\t" << kind << "\t" << when << std::endl;
     }
 
 	return 0;
