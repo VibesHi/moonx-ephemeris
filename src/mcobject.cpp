@@ -218,14 +218,19 @@ mcStatus MCObject::Data::GetMoonHorizontalPosition(double& altitude, double& azi
         REQUIRE(RequireMoonPosition());
         REQUIRE(RequireStellarTimeLocal());
 
+        double sunAlt, sunAz;
+        REQUIRE(GetSunHorizontalPosition(sunAlt, sunAz));
+
         const double tau = norm(stellarLocal / 86400 * 360 * Deg() - moon.alpha, 360 * Deg());
 
         q2h(tau, moon.delta, latitude, longitude, moon.azimuth, moon.altitude);
 
+        
+        moon.posAngle = acos(cos(sunAlt) * cos(moon.altitude) * sin(sun.azimuth - moon.azimuth));
+
+
         const double parallax = asin(6378.0 / (384400.0 * moon.distance)) * cos(moon.altitude);
         moon.altitude -= parallax;
-
-        moon.posAngle = 0; //TODO: Position angle
 
         status |= StatusMoonHorizontal;
     }
