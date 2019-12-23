@@ -2,7 +2,6 @@
 #ifndef _MC_OBJECT_H_
 #define _MC_OBJECT_H_
 #include "mcapi.h"
-#include <yvals_core.h>
 #include "status.h"
 #include "sun/sunpos.h"
 #include "moon/moonpos.h"

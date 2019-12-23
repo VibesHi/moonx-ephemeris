@@ -33,7 +33,7 @@ mcStatus MCObject::Data::RequireSunPosition()
     return mcStatus::Success;
 }
 
-_NODISCARD mcStatus MCObject::Data::RequireMoonPosition()
+mcStatus MCObject::Data::RequireMoonPosition()
 {
     if ((status & StatusMoonPosition) == 0)
     {
