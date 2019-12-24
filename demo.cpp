@@ -66,7 +66,7 @@ int main()
     mcInit(obj);
     auto time = 86400. * 1461. * 5 + 3600.;
     mcSetTime(obj, time); // Jan 1, 2020, 13.00 GMT
-    mcSetLocation(obj, 27.33, 53.90); // Minsk
+    mcSetLocation(obj, 27.33, -60); // Minsk
 
     CHECK_FUNCTION(obj, mcGetEclipticPosition);
     CHECK_FUNCTION(obj, mcGetEquatorialPosition);
