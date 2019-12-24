@@ -249,7 +249,7 @@ static double CosT(double alt,double lat, double dec)
 
 mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
 {
-    if ((status & StatusMoonRiseSet) != 0)
+    if ((status & StatusMoonRiseSet) == 0)
     {
         const double altitude = -DMS(0, 50);
         const double scale = (366.2422 / 365.2422) * 86400 / (360 * Deg());
@@ -369,7 +369,7 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
         double cosT = CosT(-DMS(0, 51), latitude, newData.sun.delta);
         if (abs(cosT) > 1)
         {
-            moon.rise = moon.set = NAN;
+            sun.rise = sun.set = NAN;
             return mcStatus::Success;
         }
 
@@ -382,7 +382,7 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
         riseData.GetSunHorizontalPosition(alt, az);
         cosT = CosT(-DMS(0, 51), latitude, riseData.sun.delta);
         t = acos(cosT) * scale;
-        moon.rise = newData.time * 86400. * 36525. - t;
+        sun.rise = newData.time * 86400. * 36525. - t;
 
         Data setData = newData;
 
@@ -391,7 +391,7 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
         setData.GetSunHorizontalPosition(alt, az);
         cosT = CosT(-DMS(0, 51), latitude, setData.sun.delta);
         t = acos(cosT) * scale;
-        moon.set = newData.time * 86400. * 36525. + t;
+        sun.set = newData.time * 86400. * 36525. + t;
 
         status |= StatusSunRiseSet;
     }
