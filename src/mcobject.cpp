@@ -428,9 +428,13 @@ mcStatus MCObject::Data::NextPhase(double& when, int& phaseKind)
     if (phase.currentPhase == -1)
     {
         const double m = (phase.start - FirstNewMoon) / SynodicMonth;
-        const int n = lround(4 * m) % 4;
-        phase.current = (floor(m) + n * 0.25) * SynodicMonth + FirstNewMoon;
-        phase.currentPhase = n % 4;
+        int n = lround(4 * m) % 8;
+        if (n > 4)
+        {
+            n = n % 4;
+        }
+        phase.current = (floor(m) + (n - 1) * 0.25) * SynodicMonth + FirstNewMoon;
+        phase.currentPhase = (n + 3) % 4;
     }
     else
     {
@@ -456,8 +460,13 @@ mcStatus MCObject::Data::NextPhase(double& when, int& phaseKind)
         if (abs(correction) < 60) break;
     }
 
-    testData.SetTime(phase.current);
-    testData.GetElongation(e);
+    if (phase.current < phase.start)
+    {
+        return NextPhase(when, phaseKind);
+    }
+
+    /*testData.SetTime(phase.current);
+    testData.GetElongation(e);*/
     when = phase.current;
     phaseKind = phase.currentPhase;
     if (phase.current > phase.end)
