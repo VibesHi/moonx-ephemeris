@@ -140,6 +140,11 @@ class MCObject
 
         mcStatus GetRiseCount(int& count);
 
+        mcStatus GetGlobalStellarTime(double &globalStellarTime);
+
+        mcStatus GetLocalStellarTime(double &localStellarTime);
+
+
     private:
         void AdjustTime(double seconds);
 
@@ -246,6 +251,17 @@ public:
     {
         return data.GetRiseCount(count);
     }
+
+    mcStatus GetGlobalStellarTime(double &globalStellarTime)
+    {
+        return data.GetGlobalStellarTime(globalStellarTime);
+    }
+
+    mcStatus GetLocalStellarTime(double &localStellarTime)
+    {
+        return data.GetLocalStellarTime(localStellarTime);
+    }
+
 };
 
 #endif

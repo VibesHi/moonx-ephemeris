@@ -262,9 +262,15 @@ mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
         const double hemisphere = latitude < 0 ? -1 : 1;
 
         double dAz = 180 * Deg() - az;
+
         Data newData = *this;
         do
         {
+            if (abs(dAz) > 10 * Deg())
+            {
+                dAz = (dAz > 0 ? 1 : -1) * 10 * Deg();
+            }
+
             newData.AdjustTime(hemisphere * dAz / (360 * Deg()) * 86400 * 0.92); // 1/0.92 is approximately moon speed ratio.
             newData.GetMoonHorizontalPosition(alt, az, pos);
             dAz = 180 * Deg() - az;
@@ -552,6 +558,20 @@ mcStatus MCObject::Data::GetRiseCount(int& count)
         }
     }
 
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::Data::GetGlobalStellarTime(double& globalStellarTime)
+{
+    REQUIRE(RequireStellarTimeGlobal());
+    globalStellarTime = this->stellarGlobal;
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::Data::GetLocalStellarTime(double& localStellarTime)
+{
+    REQUIRE(RequireStellarTimeLocal());
+    localStellarTime = this->stellarLocal;
     return mcStatus::Success;
 }
 

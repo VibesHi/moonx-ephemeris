@@ -14,6 +14,10 @@ extern "C" {
 
     int mcSetTime(void*, double timeInSecondsSinceJ2000);
 
+    int mcGetGlobalStellarTime(void*, double& globalStellarTime);
+
+    int mcGetLocalStellarTime(void*, double& localStellarTime);
+
     int mcGetEclipticPosition(void*, double& lon, double& lat, double& distance);
 
     int mcGetEquatorialPosition(void*, double& ra, double& dec, double& distance);

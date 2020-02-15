@@ -126,3 +126,15 @@ int mcGetRiseCount(void* mcApi, int& count)
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetRiseCount(count));
 }
+
+int mcGetGlobalStellarTime(void* mcApi, double& globalStellarTime)
+{
+    CHECK(mcApi);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GlobalStellarTime(globalStellarTime));
+}
+
+int mcGetLocalStellarTime(void* mcApi, double& localStallarTime)
+{
+    CHECK(mcApi);
+    return int(reinterpret_cast<MCObject*>(mcApi)->LocalStellarTime(localStallarTime));
+}
