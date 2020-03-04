@@ -260,77 +260,72 @@ mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
 {
     if ((status & StatusMoonRiseSet) == 0)
     {
-        const double altitude = -DMS(0, 50);
-        const double scale = (366.2422 / 365.2422) * 86400 / (360 * Deg());
+        double alt, az;
 
-        double alt, az, pos;
-
-        REQUIRE(GetMoonHorizontalPosition(alt, az, pos));
         REQUIRE(RequireLocation());
+        //const double hemisphere = latitude < 0 ? -1 : 1;
 
-        const double hemisphere = latitude < 0 ? -1 : 1;
-
-        double dAz = 180 * Deg() - az;
-
-        Data newData = *this;
-        do
+        double step;
+        if (abs(this->latitude) > DMS(62))
         {
-            if (abs(dAz) > 10 * Deg())
-            {
-                dAz = (dAz > 0 ? 1 : -1) * 10 * Deg();
-            }
-
-            newData.AdjustTime(hemisphere * dAz / (360 * Deg()) * 86400 * 0.92); // 1/0.92 is approximately moon speed ratio.
-            newData.GetMoonHorizontalPosition(alt, az, pos);
-            dAz = 180 * Deg() - az;
-        } while (abs(dAz) > 0.1 * Deg());
-
-        double cosT = CosT(altitude, latitude, newData.moon.delta);
-        if (abs(cosT) > 1)
+            step = 900; // 15 minutes
+        }
+        else if (abs(this->latitude) > DMS(58))
         {
-            moon.rise = moon.set = NAN;
-            return mcStatus::Success;
+            step = 3600; // 1 hour
+        }
+        else
+        {
+            step = 3 * 3600; // 3 hours
         }
 
-        const double t0 = acos(cosT) * scale;
 
-        do
-        {
-            Data riseData = newData;
-            riseData.AdjustTime(-hemisphere * t0);
-            riseData.GetMoonHorizontalPosition(alt, az, pos);
-            const double w0 = alt - altitude;
-            cosT = CosT(altitude, latitude, riseData.moon.delta);
-            if (cosT > 1)
-            {
-                moon.rise = NAN;
-                break;
-            }
-            const double t1 = acos(cosT) * scale;
-            riseData.AdjustTime(hemisphere * (+t0 - t1));
-            riseData.GetMoonHorizontalPosition(alt, az, pos);
-            const double w1 = alt - altitude;
-            moon.rise = newData.time * 86400. * 36525. - (w1 * t0 - w0 * t1) / (w1 - w0);
-        } while (false);
+        double pa;
+        const double midnight = GetLocalMidnight();
+        moon.rise = std::nan("");
+        moon.set = std::nan("");
 
-        do
+        double prevAlt = std::nan("");
+        for (double t = 0; t < 86400 + step/2; t += step)
         {
-            Data setData = newData;
-            setData.AdjustTime(+hemisphere * t0);
-            setData.GetMoonHorizontalPosition(alt, az, pos);
-            const double w0 = alt - altitude;
-            cosT = CosT(altitude, latitude, setData.moon.delta);
-            if (cosT > 1)
+            Data newData = *this;
+            newData.SetTime(midnight + t, timeZone);
+            newData.GetMoonHorizontalPosition(alt, az, pa);
+
+            if (!isnan(prevAlt) && (prevAlt * alt < 0))
             {
-                moon.set = NAN;
-                break;
+                double& target = prevAlt < 0 ? moon.rise : moon.set;
+                double prevAlt2 = prevAlt;
+
+                double a = t - step;
+                double b = t;
+
+                while (b - a > 15)
+                {
+                    newData.SetTime(midnight + (a + b) / 2, timeZone);
+                    double alt2;
+                    newData.GetMoonHorizontalPosition(alt2, az, pa);
+                    if (prevAlt2 * alt2 < 0)
+                    {
+                        b = (a + b) / 2;
+                    }
+                    else
+                    {
+                        a = (a + b) / 2;
+                        prevAlt2 = alt2;
+                    }
+                }
+
+                target = midnight + (a + b) / 2;
+                if (!std::isnan(moon.rise) && !std::isnan(moon.set))
+                {
+                    break;
+                }
             }
-            const double t1 = acos(cosT) * scale;
-            setData.AdjustTime(hemisphere * (+t1 - t0));
-            setData.GetMoonHorizontalPosition(alt, az, pos);
-            const double w1 = alt - altitude;
-            moon.set = newData.time * 86400. * 36525. + (w1 * t0 - w0 * t1) / (w1 - w0);
-        } while (false);
+
+            prevAlt = alt;
+
+        }
 
         status |= StatusMoonRiseSet;
     }
@@ -372,15 +367,30 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
         REQUIRE(RequireLocation());
         //const double hemisphere = latitude < 0 ? -1 : 1;
 
+        double step;
+        if (abs(this->latitude) > DMS(66))
+        {
+            step = 900; // 15 minutes
+        }
+        else if (abs(this->latitude)> DMS(63))
+        {
+            step = 3600; // 1 hour
+        }
+        else
+        {
+            step = 3 * 3600; // 3 hours
+        }
+
+
         const double midnight = GetLocalMidnight();
         sun.rise = std::nan("");
         sun.set = std::nan("");
 
         double prevAlt = std::nan("");
-        for (int i = 0; i <= 24; ++i)
+        for (double t = 0; t < 86400 + step/2; t += step)
         {
             Data newData = *this;
-            newData.SetTime(midnight + i * 3600, timeZone);
+            newData.SetTime(midnight + t, timeZone);
             newData.GetSunHorizontalPosition(alt, az);
 
             if (!isnan(prevAlt) && (prevAlt * alt < 0))
@@ -388,22 +398,22 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
                 double& target = prevAlt < 0 ? sun.rise : sun.set;
                 double prevAlt2 = prevAlt;
 
-                double a = (i - 1) * 3600;
-                double b = i * 3600;
+                double a = t - step;
+                double b = t;
 
                 while (b - a > 15)
                 {
                     newData.SetTime(midnight + (a + b) / 2, timeZone);
-                    double alt;
-                    newData.GetSunHorizontalPosition(alt, az);
-                    if (prevAlt2 * alt < 0)
+                    double alt2;
+                    newData.GetSunHorizontalPosition(alt2, az);
+                    if (prevAlt2 * alt2 < 0)
                     {
                         b = (a + b) / 2;
                     }
                     else
                     {
                         a = (a + b) / 2;
-                        prevAlt2 = alt;
+                        prevAlt2 = alt2;
                     }
                 }
 

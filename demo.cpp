@@ -86,7 +86,7 @@ int main()
     //CHECK_FUNCTION(obj, mcGetPhaseInformationPrecise);
     //CHECK_FUNCTION(obj, mcGetRelativePlanetshine);
     //CHECK_FUNCTION(obj, mcGetMoonHorizontalPosition);
-    //CHECK_FUNCTION(obj, mcMoonGetRiseSet);
+    CHECK_FUNCTION(obj, mcMoonGetRiseSet);
     //CHECK_FUNCTION(obj, mcGetSunHorizontalPosition);
     CHECK_FUNCTION(obj, mcGetSunRiseSet);
 
