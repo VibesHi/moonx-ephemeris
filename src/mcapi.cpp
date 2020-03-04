@@ -30,10 +30,10 @@ int mcSetLocation(void* mcApi, double longitudeDeg, double latitudeDeg)
     return int(reinterpret_cast<MCObject*>(mcApi)->SetLocation(longitudeDeg, latitudeDeg));
 }
 
-int mcSetTime(void* mcApi, double timeInSecondsSinceJ2000)
+int mcSetTime(void* mcApi, double timeInSecondsSinceJ2000, double localTimeZone)
 {
     CHECK(mcApi);
-    return int(reinterpret_cast<MCObject*>(mcApi)->SetTime(timeInSecondsSinceJ2000));
+    return int(reinterpret_cast<MCObject*>(mcApi)->SetTime(timeInSecondsSinceJ2000, localTimeZone));
 }
 
 int mcGetEclipticPosition(void* mcApi, double& lon, double& lat, double& distance)
@@ -130,11 +130,11 @@ int mcGetRiseCount(void* mcApi, int& count)
 int mcGetGlobalStellarTime(void* mcApi, double& globalStellarTime)
 {
     CHECK(mcApi);
-    return int(reinterpret_cast<MCObject*>(mcApi)->GlobalStellarTime(globalStellarTime));
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetGlobalStellarTime(globalStellarTime));
 }
 
 int mcGetLocalStellarTime(void* mcApi, double& localStallarTime)
 {
     CHECK(mcApi);
-    return int(reinterpret_cast<MCObject*>(mcApi)->LocalStellarTime(localStallarTime));
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetLocalStellarTime(localStallarTime));
 }

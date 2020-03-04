@@ -12,7 +12,7 @@ extern "C" {
 
     int mcSetLocation(void*, double longitudeDeg, double latitudeDeg);
 
-    int mcSetTime(void*, double timeInSecondsSinceJ2000);
+    int mcSetTime(void*, double timeInSecondsSinceJ2000, double localTimeZone);
 
     int mcGetGlobalStellarTime(void*, double& globalStellarTime);
 

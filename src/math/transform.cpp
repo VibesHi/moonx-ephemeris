@@ -41,6 +41,9 @@ void q2h(double t, double delta, double phi, double lambda, double& azimuth, dou
     const double sinZsinA = cos(delta) * sin(t);
     const double sinZcosA = -cos(phi) * sin(delta) + sin(phi) * cos(delta) * cos(t);
 
+    double tmp = cosZ * cosZ + sinZsinA * sinZsinA + sinZcosA * sinZcosA;
+    (void)tmp;
+
     azimuth = atan2(sinZsinA, sinZcosA);
     altitude = asin(cosZ);
     azimuth -= 180 * Deg();

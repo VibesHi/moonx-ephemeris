@@ -69,9 +69,14 @@ int main()
     int size = mcGetApiBufferSize();
     void* obj = new char[size];
     mcInit(obj);
-    auto time = 630482784;// 86400. * 1461. * 5 + 3600.;
-    mcSetTime(obj, time); // Jan 1, 2020, 13.00 GMT
-    mcSetLocation(obj, 27.33, 80); // Minsk
+    const auto time = -12*3600 + 86400. * 1461. * 5 + /*(31 + 15) * 86400.*/ + 11 * 3600 + 23 * 60 + 21;
+    std::cout << sizeof(time) << std::endl;
+    std::cout << PrintTime(time) << std::endl;
+    mcSetTime(obj, time, -5);
+    //mcSetLocation(obj, 27.33, 80); // Minsk
+    mcSetLocation(obj, -74.1299, 40.8302);
+
+    CHECK_FUNCTION(obj, mcGetGlobalStellarTime);
 
     //CHECK_FUNCTION(obj, mcGetEclipticPosition);
     //CHECK_FUNCTION(obj, mcGetEquatorialPosition);
@@ -83,9 +88,10 @@ int main()
     //CHECK_FUNCTION(obj, mcGetMoonHorizontalPosition);
     //CHECK_FUNCTION(obj, mcMoonGetRiseSet);
     //CHECK_FUNCTION(obj, mcGetSunHorizontalPosition);
-    //CHECK_FUNCTION(obj, mcGetSunRiseSet);
+    CHECK_FUNCTION(obj, mcGetSunRiseSet);
 
-    //CHECK_FUNCTION(obj, mcGetNewMoon);
+    CHECK_FUNCTION(obj, mcGetNewMoon);
+    return 0;
 
     //mcEnumeratePhases(obj, time/* - 100 * 86400.*/, time + 100 * 86400.);
     std::cout << PrintTime(630649425) << "\t" << PrintTime(634537425) << std::endl;
@@ -116,11 +122,12 @@ std::time_t J2000()
 
 std::string PrintTime(double when)
 {
-    static const std::time_t g = J2000();
-    const std::time_t g2 = g + when + 0.5;
+    //static const std::time_t g = J2000();
+    //const std::time_t g2 = g + when + 0.5;
 
-    std::tm t2 = *std::gmtime(&g2);
+    //std::tm t2 = *std::gmtime(&g2);
     std::stringstream ss;
-    ss << std::put_time(&t2, "%F %T");
+    ss << (long)when;
+    //ss << std::put_time(&t2, "%F %T");
     return ss.str();
 }

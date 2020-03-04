@@ -107,11 +107,12 @@ mcStatus MCObject::Data::SetLocation(double longitudeDeg, double latitudeDeg)
     return mcStatus::Success;
 }
 
-mcStatus MCObject::Data::SetTime(double timeInSecondsSinceJ2000)
+mcStatus MCObject::Data::SetTime(double timeInSecondsSinceJ2000, double localTimeZone)
 {
     const double time = timeInSecondsSinceJ2000 / (86400. * 36525);
     if (time < -1 || time > 1) return mcStatus::ArgumentRange;
     this->time = time;
+    this->timeZone = localTimeZone;
     this->status |= StatusTime;
     this->status &= ~StatusResetTime;
     return mcStatus::Success;
@@ -124,6 +125,14 @@ void MCObject::Data::AdjustTime(double seconds)
         time += seconds / 86400. / 36525.;
         status &= ~StatusResetTime;
     }
+}
+
+double MCObject::Data::GetLocalMidnight() const
+{
+    const double tz = timeZone * 3600;
+    const double localTime = time * 36525. * 86400. + tz;
+    const double days = floor(localTime / 86400);
+    return days * 86400 - tz - 12 * 3600;
 }
 
 
@@ -159,7 +168,7 @@ mcStatus MCObject::Data::GetElongationPrecise(double& elongation)
     REQUIRE(GetElongation(ex));
     const double e = acos(cos(moon.beta) * cos(moon.lambda - sun.lambda));
 
-    elongation = ex > 180*Deg() ? 360 * Deg() - e : e;
+    elongation = ex > 180 * Deg() ? 360 * Deg() - e : e;
     return mcStatus::Success;
 }
 
@@ -225,7 +234,7 @@ mcStatus MCObject::Data::GetMoonHorizontalPosition(double& altitude, double& azi
 
         q2h(tau, moon.delta, latitude, longitude, moon.azimuth, moon.altitude);
 
-        
+
         moon.posAngle = acos(cos(sunAlt) * cos(moon.altitude) * sin(sun.azimuth - moon.azimuth));
 
 
@@ -242,7 +251,7 @@ mcStatus MCObject::Data::GetMoonHorizontalPosition(double& altitude, double& azi
     return mcStatus::Success;
 }
 
-static double CosT(double alt,double lat, double dec)
+static double CosT(double alt, double lat, double dec)
 {
     return (sin(alt) - sin(lat) * sin(dec)) / (cos(lat) * cos(dec));
 }
@@ -358,49 +367,56 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
 {
     if ((status & StatusSunRiseSet) == 0)
     {
-        const double scale = 366.2422 / 365.2422 * 86400 / (360 * Deg());
-
         double alt, az;
 
-        REQUIRE(GetSunHorizontalPosition(alt, az));
         REQUIRE(RequireLocation());
-        const double hemisphere = latitude < 0 ? -1 : 1;
+        //const double hemisphere = latitude < 0 ? -1 : 1;
 
-        double dAz = 180 * Deg() - az;
-        Data newData = *this;
-        do
+        const double midnight = GetLocalMidnight();
+        sun.rise = std::nan("");
+        sun.set = std::nan("");
+
+        double prevAlt = std::nan("");
+        for (int i = 0; i <= 24; ++i)
         {
-            newData.AdjustTime(hemisphere * dAz / (360 * Deg()) * 86400);
+            Data newData = *this;
+            newData.SetTime(midnight + i * 3600, timeZone);
             newData.GetSunHorizontalPosition(alt, az);
-            dAz = 180 * Deg() - az;
-        } while (abs(dAz) > 0.001 * Deg());
 
-        double cosT = CosT(-DMS(0, 51), latitude, newData.sun.delta);
-        if (abs(cosT) > 1)
-        {
-            sun.rise = sun.set = NAN;
-            return mcStatus::Success;
+            if (!isnan(prevAlt) && (prevAlt * alt < 0))
+            {
+                double& target = prevAlt < 0 ? sun.rise : sun.set;
+                double prevAlt2 = prevAlt;
+
+                double a = (i - 1) * 3600;
+                double b = i * 3600;
+
+                while (b - a > 15)
+                {
+                    newData.SetTime(midnight + (a + b) / 2, timeZone);
+                    double alt;
+                    newData.GetSunHorizontalPosition(alt, az);
+                    if (prevAlt2 * alt < 0)
+                    {
+                        b = (a + b) / 2;
+                    }
+                    else
+                    {
+                        a = (a + b) / 2;
+                        prevAlt2 = alt;
+                    }
+                }
+
+                target = midnight + (a + b) / 2;
+                if (!std::isnan(sun.rise) && !std::isnan(sun.set))
+                {
+                    break;
+                }
+            }
+
+            prevAlt = alt;
+
         }
-
-        double t = acos(cosT) *  scale;
-
-        Data riseData = newData;
-
-        riseData.AdjustTime(-hemisphere * t);
-        riseData.RequireSunPosition();
-        riseData.GetSunHorizontalPosition(alt, az);
-        cosT = CosT(-DMS(0, 51), latitude, riseData.sun.delta);
-        t = acos(cosT) * scale;
-        sun.rise = newData.time * 86400. * 36525. - t;
-
-        Data setData = newData;
-
-        setData.AdjustTime(+hemisphere * t);
-        setData.RequireSunPosition();
-        setData.GetSunHorizontalPosition(alt, az);
-        cosT = CosT(-DMS(0, 51), latitude, setData.sun.delta);
-        t = acos(cosT) * scale;
-        sun.set = newData.time * 86400. * 36525. + t;
 
         status |= StatusSunRiseSet;
     }
@@ -455,7 +471,7 @@ mcStatus MCObject::Data::NextPhase(double& when, int& phaseKind)
 
     for (int i = 0; i < 10; ++i)
     {
-        testData.SetTime(phase.current);
+        testData.SetTime(phase.current, this->timeZone);
         testData.GetElongation(e);
         double correction = (phase.currentPhase * 90 * Deg() - e) / (360 * Deg()) * SynodicMonth;
         if (correction < -SynodicMonth / 2)
@@ -496,7 +512,7 @@ mcStatus MCObject::Data::GetNewMoon(double& when)
         for (int i = 0; i < 10; ++i)
         {
             double e;
-            testData.SetTime(t);
+            testData.SetTime(t, this->timeZone);
             testData.GetElongation(e);
             double correction = -e / (360 * Deg()) * SynodicMonth;
             if (correction < -SynodicMonth / 2)
@@ -534,13 +550,13 @@ mcStatus MCObject::Data::GetRiseCount(int& count)
     count = 1;
 
     double alt, az, pos;
-    test.SetTime(start);
+    test.SetTime(start, this->timeZone);
     REQUIRE(test.GetMoonHorizontalPosition(alt, az, pos));
     prevNeg = (alt < 0);
 
     for (double t = start + 3600; t < now; t += 3600.)
     {
-        test.SetTime(t);
+        test.SetTime(t, this->timeZone);
         test.GetMoonHorizontalPosition(alt, az, pos);
         if (alt > 0 && prevNeg)
         {
@@ -550,7 +566,7 @@ mcStatus MCObject::Data::GetRiseCount(int& count)
     }
     if (prevNeg)
     {
-        test.SetTime(now);
+        test.SetTime(now, this->timeZone);
         test.GetMoonHorizontalPosition(alt, az, pos);
         if (alt > 0)
         {

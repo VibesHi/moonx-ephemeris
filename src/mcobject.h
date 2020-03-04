@@ -52,9 +52,13 @@ class MCObject
 
         double longitude{};
         double latitude{};
+
         double time{};
+        double timeZone;
+
         double stellarGlobal{};
         double stellarLocal{};
+
         double epsilon{};
 
         struct SunData
@@ -92,6 +96,7 @@ class MCObject
         } moon{};
 
 
+
         mcStatus RequireTime() const;
 
         mcStatus RequireLocation() const;
@@ -108,7 +113,7 @@ class MCObject
 
         mcStatus SetLocation(double longitudeDeg, double latitudeDeg);
 
-        mcStatus SetTime(double timeInSecondsSinceJ2000);
+        mcStatus SetTime(double timeInSecondsSinceJ2000, double localTimeZone);
 
         mcStatus GetEclipticPosition(double& lon, double& lat, double& distance);
 
@@ -130,6 +135,7 @@ class MCObject
 
         mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth);
 
+
         mcStatus GetSunRiseSet(double& rise, double& set);
 
         mcStatus EnumeratePhases(double dateStart, double dateEnd);
@@ -147,6 +153,10 @@ class MCObject
 
     private:
         void AdjustTime(double seconds);
+
+        double GetLocalMidnight() const;
+
+        double ApproximateSunCross(double prevAlt, double alt, double midnight, double timeShift);
 
         struct
         {
@@ -172,9 +182,9 @@ public:
         return data.SetLocation(longitudeDeg, latitudeDeg);
     }
 
-    inline mcStatus SetTime(double timeInSecondsSinceJ2000)
+    inline mcStatus SetTime(double timeInSecondsSinceJ2000, double localTimeZone)
     {
-        return data.SetTime(timeInSecondsSinceJ2000);
+        return data.SetTime(timeInSecondsSinceJ2000, localTimeZone);
     }
 
     mcStatus GetEclipticPosition(double& lon, double& lat, double& distance)
