@@ -133,7 +133,7 @@ class MCObject
 
         mcStatus GetMoonRiseSet(double& rise, double& set);
 
-        mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth);
+        mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth, double& distance);
 
 
         mcStatus GetSunRiseSet(double& rise, double& set);
@@ -232,9 +232,9 @@ public:
         return data.GetMoonRiseSet(rise, set);
     }
 
-    mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth)
+    mcStatus GetSunHorizontalPosition(double& altitude, double& azimuth, double& distance)
     {
-        return data.GetSunHorizontalPosition(altitude, azimuth);
+        return data.GetSunHorizontalPosition(altitude, azimuth, distance);
     }
 
     mcStatus GetSunRiseSet(double& rise, double& set)

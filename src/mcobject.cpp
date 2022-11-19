@@ -227,8 +227,8 @@ mcStatus MCObject::Data::GetMoonHorizontalPosition(double& altitude, double& azi
         REQUIRE(RequireMoonPosition());
         REQUIRE(RequireStellarTimeLocal());
 
-        double sunAlt, sunAz;
-        REQUIRE(GetSunHorizontalPosition(sunAlt, sunAz));
+        double sunAlt, sunAz, distance;
+        REQUIRE(GetSunHorizontalPosition(sunAlt, sunAz, distance));
 
         const double tau = norm(stellarLocal / 86400 * 360 * Deg() - moon.alpha, 360 * Deg());
 
@@ -251,10 +251,6 @@ mcStatus MCObject::Data::GetMoonHorizontalPosition(double& altitude, double& azi
     return mcStatus::Success;
 }
 
-static double CosT(double alt, double lat, double dec)
-{
-    return (sin(alt) - sin(lat) * sin(dec)) / (cos(lat) * cos(dec));
-}
 
 mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
 {
@@ -337,7 +333,7 @@ mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
 }
 
 
-mcStatus MCObject::Data::GetSunHorizontalPosition(double& altitude, double& azimuth)
+mcStatus MCObject::Data::GetSunHorizontalPosition(double& altitude, double& azimuth, double& distance)
 {
     if ((status & StatusSunHorizontal) == 0)
     {
@@ -354,6 +350,7 @@ mcStatus MCObject::Data::GetSunHorizontalPosition(double& altitude, double& azim
 
     altitude = sun.altitude;
     azimuth = sun.azimuth;
+    distance = sun.distance;
 
     return mcStatus::Success;
 }
@@ -362,7 +359,7 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
 {
     if ((status & StatusSunRiseSet) == 0)
     {
-        double alt, az;
+        double alt, az, distance;
 
         REQUIRE(RequireLocation());
         //const double hemisphere = latitude < 0 ? -1 : 1;
@@ -391,7 +388,7 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
         {
             Data newData = *this;
             newData.SetTime(midnight + t, timeZone);
-            newData.GetSunHorizontalPosition(alt, az);
+            newData.GetSunHorizontalPosition(alt, az, distance);
 
             if (!isnan(prevAlt) && (prevAlt * alt < 0))
             {
@@ -405,7 +402,7 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
                 {
                     newData.SetTime(midnight + (a + b) / 2, timeZone);
                     double alt2;
-                    newData.GetSunHorizontalPosition(alt2, az);
+                    newData.GetSunHorizontalPosition(alt2, az, distance);
                     if (prevAlt2 * alt2 < 0)
                     {
                         b = (a + b) / 2;
