@@ -42,7 +42,7 @@ class MCObject
         ;
 
     static constexpr double FirstNewMoon = 454416.;
-    static constexpr double SynodicMonth = 29.5305882 * 86400.;
+    static constexpr double SynodicMonth = 29.53058812 * 86400.;
 
     unsigned signature{};
 

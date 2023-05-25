@@ -511,23 +511,17 @@ mcStatus MCObject::Data::GetNewMoon(double& when)
     {
         REQUIRE(RequireTime());
 
-        const double m = floor((this->time * 86400. * 36525. - FirstNewMoon) / SynodicMonth);
         MCObject::Data testData;
 
-        double t = FirstNewMoon + m * SynodicMonth;
-
-        for (int i = 0; i < 10; ++i)
-        {
-            double e;
+        double t = this->time * 86400. * 36525.;
+        double correction = 100000;
+        
+        while (abs(correction) > 60) {
+            double e = 0;
             testData.SetTime(t, this->timeZone);
             testData.GetElongation(e);
-            double correction = -e / (360 * Deg()) * SynodicMonth;
-            if (correction < -SynodicMonth / 2)
-            {
-                correction += SynodicMonth;
-            }
+            correction = (-e / (360 * Deg()) * 100 / 180) * SynodicMonth;
             t += correction;
-            if (abs(correction) < 60) break;
         }
         moon.newMoon = t;
         status |= StatusNewMoon;
@@ -551,13 +545,13 @@ mcStatus MCObject::Data::GetRiseCount(int& count)
     bool prevNeg = 0;
 
     double rise, set;
-
-    REQUIRE(GetMoonRiseSet(rise, set));
-
-    count = 1;
-
     double alt, az, pos;
     test.SetTime(start, this->timeZone);
+
+    REQUIRE(test.GetMoonRiseSet(rise, set));
+    
+    count = 1;
+
     REQUIRE(test.GetMoonHorizontalPosition(alt, az, pos));
     prevNeg = (alt < 0);
 
