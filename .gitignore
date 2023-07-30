@@ -1,1 +1,6 @@
 build/
+.vs/*
+.idea/*
+*.sln
+demo.dSYM
+demo

@@ -62,72 +62,47 @@ void CallFunction(void* obj, const char* function, int(*f)(void*, double&, doubl
 
 #define CHECK_FUNCTION(obj, F) CallFunction((obj), #F, F)
 
-std::string PrintTime(double when);
+std::string PrintTime(double when, double tz);
 
 int main()
 {
     int size = mcGetApiBufferSize();
     void* obj = new char[size];
     mcInit(obj);
-    const auto time = -12*3600 + 86400. * 1461. * 5 + /*(31 + 15) * 86400.*/ + 11 * 3600 + 23 * 60 + 21;
-    std::cout << sizeof(time) << std::endl;
-    std::cout << PrintTime(time) << std::endl;
-    mcSetTime(obj, time, -5);
-    //mcSetLocation(obj, 27.33, 80); // Minsk
-    mcSetLocation(obj, -74.1299, 40.8302);
+    const double time = 7.43986491E8;
+    const double tz = 3.0;
+    std::cout << PrintTime(time, tz) << std::endl;
+
+    mcSetTime(obj, time, tz);
+    mcSetLocation(obj, 27.5589717, 53.9006);
 
     CHECK_FUNCTION(obj, mcGetGlobalStellarTime);
 
-    //CHECK_FUNCTION(obj, mcGetEclipticPosition);
-    //CHECK_FUNCTION(obj, mcGetEquatorialPosition);
-    //CHECK_FUNCTION(obj, mcGetElongation);
-    //CHECK_FUNCTION(obj, mcGetElongationPrecise);
-    //CHECK_FUNCTION(obj, mcGetPhaseInformation);
-    //CHECK_FUNCTION(obj, mcGetPhaseInformationPrecise);
-    //CHECK_FUNCTION(obj, mcGetRelativePlanetshine);
-    //CHECK_FUNCTION(obj, mcGetMoonHorizontalPosition);
+    CHECK_FUNCTION(obj, mcGetRiseCount);
     CHECK_FUNCTION(obj, mcMoonGetRiseSet);
-    //CHECK_FUNCTION(obj, mcGetSunHorizontalPosition);
-    CHECK_FUNCTION(obj, mcGetSunRiseSet);
+
+    const double riseFrom = 1690664400.0 - 946727936.0 - 4 * 60 * 60 -40 * 60 + 110;
+    double nextRise;
+    mcMoonGetNextRise(obj, riseFrom, nextRise);
+    std::cout << PrintTime(riseFrom, tz) << PrintTime(nextRise, tz) << std::endl << std::endl;
+    
+    double nr, ns;
+    mcMoonGetRiseSet(obj, nr, ns);
+    std::cout << PrintTime(nr, tz) << PrintTime(ns, tz) << std::endl;
 
     CHECK_FUNCTION(obj, mcGetNewMoon);
     return 0;
+}
 
-    //mcEnumeratePhases(obj, time/* - 100 * 86400.*/, time + 100 * 86400.);
-    std::cout << PrintTime(630649425) << "\t" << PrintTime(634537425) << std::endl;
-    mcEnumeratePhases(obj, 630649425, 634537425);
-    double when;
-    int kind;
-    while (mcNextPhase(obj, when, kind) == 0)
-    {
-        std::cout << "Phase\t" << kind << "\t" << PrintTime(when) << "\t" << std::fixed << when << std::endl;
+std::string PrintTime(double when, double tz)
+{
+    if (std::isnan(when)) {
+        return "nan";
     }
+    const double J2000Seconds = 946727936.0;
+    double localTimeSeconds = when + J2000Seconds + tz * 3600;
 
-    CHECK_FUNCTION(obj, mcGetRiseCount);
-
-	return 0;
-}
-
-std::time_t J2000()
-{
-    std::tm t{};
-    t.tm_year = 2000 - 1900;
-    t.tm_mon = 1;
-    t.tm_mday = 1;
-    t.tm_hour = 12;
-    t.tm_min = 0;
-    t.tm_sec = 0;
-    return mktime(&t);
-}
-
-std::string PrintTime(double when)
-{
-    //static const std::time_t g = J2000();
-    //const std::time_t g2 = g + when + 0.5;
-
-    //std::tm t2 = *std::gmtime(&g2);
-    std::stringstream ss;
-    ss << (long)when;
-    //ss << std::put_time(&t2, "%F %T");
-    return ss.str();
+    const time_t localTime = (time_t)localTimeSeconds;
+    struct tm *gmTime = gmtime(&localTime);
+    return asctime(gmTime);
 }
