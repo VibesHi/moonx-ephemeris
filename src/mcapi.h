@@ -39,6 +39,8 @@ extern "C" {
 
     int mcMoonGetNextRise(void*, double dateFrom, double& rise);
 
+    int mcGetNextMoonZodiacLon(void*, double dateFrom, double& occurTime, double& lon);
+
     int mcGetSunHorizontalPosition(void*, double& altitude, double& azimuthFromNorth, double& distance);
 
     // NaN - Moon does not rise or set this day

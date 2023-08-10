@@ -406,7 +406,51 @@ mcStatus MCObject::Data::GetMoonNextRise(double _dateFrom, double &_rise)
     return mcStatus::Success;
 }
 
-mcStatus MCObject::Data::GetSunHorizontalPosition(double& altitude, double& azimuth, double& distance)
+mcStatus MCObject::Data::GetNextMoonZodiacLon(double _dateFrom, double &_occurTime, double &_lon)
+{
+    double lambda, beta, distance;
+
+    Data newData = *this;
+    newData.SetTime(_dateFrom, timeZone);
+    newData.GetEclipticPosition(lambda, beta, distance);
+
+    double zodiacDegree = lambda * 180 / pi;
+    int resultDegree = (int) zodiacDegree - (int) zodiacDegree % 30 + 30;
+    if (resultDegree == 360) 
+    {
+        resultDegree = 0;
+    }
+
+    double a = 0;
+    double b = 3.5 * 24 * 3600; // 3.5 day
+    double step;
+
+    while (b - a > 60)
+    {
+        step = (a + b) / 2.0;
+
+        newData.SetTime(_dateFrom + step, timeZone);
+        newData.GetEclipticPosition(lambda, beta, distance);
+
+        zodiacDegree = lambda * 180 / pi;
+
+        if (resultDegree == 0 ? (zodiacDegree - 180 < 0) : (zodiacDegree > resultDegree))
+        {
+            b = step;
+        }
+        else
+        {
+            a = step;
+        }
+    }
+
+    _occurTime = _dateFrom + step;
+    _lon = resultDegree * Deg();
+
+    return mcStatus::Success;
+}
+
+mcStatus MCObject::Data::GetSunHorizontalPosition(double &altitude, double &azimuth, double &distance)
 {
     if ((status & StatusSunHorizontal) == 0)
     {

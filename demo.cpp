@@ -64,12 +64,14 @@ void CallFunction(void* obj, const char* function, int(*f)(void*, double&, doubl
 
 std::string PrintTime(double when, double tz);
 
+const double J2000Seconds = 946727936.0;
+
 int main()
 {
     int size = mcGetApiBufferSize();
     void* obj = new char[size];
     mcInit(obj);
-    const double time = 7.43986491E8;
+    const double time = 876507936 - J2000Seconds;
     const double tz = 3.0;
     std::cout << PrintTime(time, tz) << std::endl;
 
