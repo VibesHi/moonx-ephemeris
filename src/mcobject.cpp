@@ -110,7 +110,6 @@ mcStatus MCObject::Data::SetLocation(double longitudeDeg, double latitudeDeg)
 mcStatus MCObject::Data::SetTime(double timeInSecondsSinceJ2000, double localTimeZone)
 {
     const double time = timeInSecondsSinceJ2000 / (86400. * 36525);
-    if (time < -1 || time > 1) return mcStatus::ArgumentRange;
     this->time = time;
     this->timeZone = localTimeZone;
     this->status |= StatusTime;
@@ -602,7 +601,7 @@ mcStatus MCObject::Data::NextPhase(double& when, int& phaseKind)
     if (phase.currentPhase == -1)
     {
         const double m = (phase.start - FirstNewMoon) / SynodicMonth;
-        int n = lround(4 * m) % 8;
+        int n = abs(lround(4 * m) % 8);
         if (n > 4)
         {
             n = n % 4;
