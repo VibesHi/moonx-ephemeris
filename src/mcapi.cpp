@@ -96,6 +96,12 @@ int mcMoonGetNextRise(void* mcApi, double dateFrom, double& rise)
     return int(reinterpret_cast<MCObject*>(mcApi)->GetMoonNextRise(dateFrom, rise));
 }
 
+int mcGetNextMoonDayStart(void* mcApi, double dateFrom, double& time)
+{
+    CHECK(mcApi);
+    return int(reinterpret_cast<MCObject*>(mcApi)->GetNextMoonDayStart(dateFrom, time));
+}
+
 int mcGetNextMoonZodiacLon(void* mcApi, double dateFrom, double& occurTime, double& lon)
 {
     CHECK(mcApi);

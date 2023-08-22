@@ -406,6 +406,34 @@ mcStatus MCObject::Data::GetMoonNextRise(double _dateFrom, double &_rise)
     return mcStatus::Success;
 }
 
+mcStatus MCObject::Data::GetNextMoonDayStart(double _dateFrom, double &_time) {
+    Data newData = *this;
+    REQUIRE(newData.RequireLocation());
+
+    double newMoon;
+    int i = 0;
+    do  
+    {
+        newData.SetTime(_dateFrom + i * 29.53 * 24 * 3600, timeZone);
+        newData.GetNewMoon(newMoon);
+        i++;
+    } while (newMoon < _dateFrom);
+
+    double nextMoonRise; 
+    newData.GetMoonNextRise(_dateFrom, nextMoonRise);
+
+    if (newMoon < nextMoonRise) 
+    {
+        _time = newMoon;
+    } 
+    else 
+    {
+        _time = nextMoonRise;
+    }
+
+    return mcStatus::Success;
+}
+
 mcStatus MCObject::Data::GetNextMoonZodiacLon(double _dateFrom, double &_occurTime, double &_lon)
 {
     double lambda, beta, distance;
