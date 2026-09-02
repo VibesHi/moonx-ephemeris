@@ -1,6 +1,6 @@
 # MoonDataCalculator (mcApi)
 
-Dependency-free C++11 library computing Moon/Sun data for embedding: ecliptic/equatorial/horizontal
+Dependency-free C++17 library computing Moon/Sun data for embedding: ecliptic/equatorial/horizontal
 positions, rise/set, moon phase quantities and phase-event instants, lunar days, zodiac ingresses,
 sidereal time. The primary API since 2.0.0 is **[src/mdc.h](src/mdc.h)** — stateless `mdc*`
 functions, C-valid header, thread-safe by construction ([docs/api-v2.md](docs/api-v2.md)).
@@ -22,8 +22,7 @@ passes; deliberately changing a rule requires updating this section, the tests t
 the consumers. Every claim below is verified by the test suite or a recorded check.
 
 - **Language & ABI.** C++17 sources (floor raised from C++11 in refactor step A7; compile
-  verified with `-std=c++17 -fno-exceptions`), flat
-  `extern "C"` API, caller-allocated fixed-size object (`mcGetApiBufferSize` — always query,
+  verified with `-std=c++17 -fno-exceptions`), flat `extern "C"` API, caller-allocated fixed-size object (`mcGetApiBufferSize` — always query,
   never hardcode). No ownership crosses the boundary. The tree is embedded verbatim by
   emscripten (web) and the NDK (Android): nothing in `src/` may assume a hosted OS beyond
   `<cmath>` — no I/O, no clocks, no locale, no OS calls, no third-party headers.
@@ -35,10 +34,11 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   Non-finite time/location are currently accepted and silently yield NaN-with-Success
   (quirk D16) — callers must not rely on that; the fix phase adds rejection.
 - **Memory.** Zero dynamic allocation in the engine; all state lives in the caller's buffer;
-  the only globals are two lazily-initialized immutable constants. Stack is bounded: search
-  loops copy the ~250 B state per probe; the one recursion (`NextPhase`) is ≤ ~8 frames.
+  there is no global mutable state (the former runtime-initialized constants are
+  `constexpr` since A7). Stack is bounded: scans reuse one ~250 B probe copy; the one
+  recursion (`NextPhase`) is ≤ ~8 frames.
 - **Concurrency.** One object = one thread (mutable cache, no locks). Distinct objects share
-  no mutable state and are safe on different threads. Magic-static init is C++11-thread-safe.
+  no mutable state and are safe on different threads.
 - **Determinism.** Output is a pure function of (time, location, tz) and libm — no wall clock,
   no randomness, no environment. Same toolchain ⇒ bit-identical results (the characterization
   golden depends on this); across libms only last-ulp drift is acceptable.
@@ -92,9 +92,9 @@ tests/coverage.sh             # same + line-coverage report (llvm-cov)
 The suite pins the **current** behavior: USNO golden files for phase instants and rise/set
 (tolerances document today's measured errors), engine characterization goldens (exact regression
 lock), unit tests for the math layer, and API-contract tests including the known bugs asserted
-as documented current behavior. State at creation: **71 tests, ~4 880 checks, 0 failures,
-99.08 % line coverage** (only dead code uncovered). See [tests/README.md](tests/README.md),
-including the flip list for the fix phase.
+as documented current behavior. State after the A9 hygiene pass: **71 tests, ~4 890 checks,
+0 failures, 100.00 % line and function coverage of `src/`**. See
+[tests/README.md](tests/README.md), including the flip list for the fix phase.
 
 ## Documentation
 
@@ -103,13 +103,13 @@ coordinates, the Sun/Moon series with their book provenance, phases, rise/set, l
 zodiac, measured accuracy, references.
 
 Analysis and planning documents live in [_analysis/](_analysis/) — current-state survey with the
-defect register (D1–D15), and the phase-accuracy fix handoff.
+defect register (D1–D16), the phase-accuracy fix handoff, and the two phase plans.
 
 ## Repository layout
 
 ```
-src/            the engine (the only code consumers embed) — kept byte-diffable, do not
-                reformat casually; see docs/architecture.md §5
+src/            the engine (the only code consumers embed); this repo is its canonical
+                home — formatting governed by .clang-format, lint by .clang-tidy
 demo.cpp        manual smoke demo (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)
 tests/          native test suite + goldens + scripts

@@ -24,15 +24,16 @@ the planned fix swaps out (handoff §5.2).
 - The caller owns the memory: `mcGetApiBufferSize()` (= 264 bytes with this compiler; **not** a
   stable constant — always query) → `mcInit` placement-news an `MCObject` into it; `mcDestroy`
   destructs. No allocations inside; the object is trivially relocatable bytes.
-- Every entry checks a signature word (multi-char literal `'MCAO'` — implementation-defined value
-  but consistent within a build; a zeroed/foreign buffer fails with `InvalidObject` = 2, verified).
+- Every entry checks a signature word (`0x4D43414F`, "MCAO" — an explicit constant since A9;
+  a zeroed/foreign buffer fails with `InvalidObject` = 2, verified).
 - All outputs are by non-const reference; return is always `int(mcStatus)`:
   `Success=0, Complete=1, InvalidObject=2, InvalidDate=3, LocationRequired=4, ArgumentRange=5`
   (all verified; `NotImplemented=−1` is unused). On non-Success returns, out-params are
   unspecified — except the documented NaN convention for absent rise/set events, which comes with
   `Success`.
-- Thread-safety: none per object (mutable cache); distinct objects are independent. The former two lazily-initialized globals (`pi`, `Deg()`) are now `constexpr`
-  (bit-identical values, probe-verified) — no runtime initialization at all.
+- Thread-safety: none per object (mutable cache); distinct objects are independent. No
+  runtime-initialized globals remain: the former `pi`/`Deg()` are `constexpr` since A7
+  (bit-identical values, probe-verified).
 
 ## 3. The cache — status bits
 
@@ -59,9 +60,9 @@ the planned fix swaps out (handoff §5.2).
 Search algorithms (`NextPhase`, `GetNewMoon`, rise/set scans, `GetMoonNextRise`,
 `GetNextMoonDayStart`, `GetNextMoonZodiacLon`, `GetRiseCount`) never mutate the public object's
 time. They copy `Data` (or default-construct one), then repeatedly `SetTime` + query the copy.
-Costs: each probe recomputes positions from scratch (no memoization across probes), and
-`Data newData = *this` copies 248 bytes per loop iteration in the scan loops. Fine at current
-scales (a rise/set day scan ≈ a dozen probes; `GetRiseCount` ≈ 700).
+Costs: each probe recomputes positions from scratch (no memoization across probes); since A9
+the scan loops reuse a single hoisted `Data` copy. Fine at current scales (a rise/set day
+scan ≈ a dozen probes; `GetRiseCount` ≈ 700).
 
 Two initialization subtleties (D12): `timeZone` is the only member without a default initializer.
 The object-scope instance is value-initialized (`Data data{}` → 0.0), and locally-constructed
@@ -72,9 +73,9 @@ copies always `SetTime` before use — safe today, fragile under refactoring.
 This repo is the standalone home.
 
 
-
-
-
+Per fix-plan decision 0.1 this repo is the canonical home — the engine is developed here and
+vendored out, never the reverse; the refactor phase modifies `src/` under the characterization
+invariant (outputs pinned).
 
 ## 6. Build
 
