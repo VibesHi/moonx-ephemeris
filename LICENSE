@@ -1,0 +1,36 @@
+MIT License
+
+Copyright (c) 2026 VibesHi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+## Third-party components
+
+- `src/astronomy/` — **Astronomy Engine** by Don Cross, MIT License, Copyright (c) 2019-2023
+  Don Cross <cosinekitty@gmail.com>. Vendored verbatim at tag `v2.1.19`; ships as part of the
+  engine. The full copyright and permission notice is retained in the header comment of both
+  `src/astronomy/astronomy.c` and `src/astronomy/astronomy.h`, and is quoted in
+  [src/astronomy/README.md](src/astronomy/README.md) along with provenance and checksums.
+
+- `tests/third_party/catch2/` — **Catch2** by the Catch2 Authors, Boost Software License 1.0
+  (`SPDX-License-Identifier: BSL-1.0`, per the header of both amalgamated files). Test-only:
+  it is built by `tests/run_tests.sh` and `tests/coverage.sh` and is **not** part of the shipped
+  engine. Provenance and upgrade notes in
+  [tests/third_party/catch2/README.md](tests/third_party/catch2/README.md).

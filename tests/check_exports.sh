@@ -6,9 +6,15 @@ cd "$(dirname "$0")/.."
 mkdir -p tests/.build
 
 OUT=tests/.build/libmdc_check.so
+
+# Vendored astronomy-engine, compiled AS C with the SAME hidden-visibility flags. Without
+# -fvisibility=hidden here its 119 Astronomy_* symbols land in the shared object's export table.
+ASTRO_OBJ=tests/.build/astronomy_pic.o
+clang -std=c99 -O1 -fPIC -fvisibility=hidden -w -c src/astronomy/astronomy.c -o "$ASTRO_OBJ"
+
 clang++ -std=c++17 -O1 -shared -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -I. \
     src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
-    src/math/utils.cpp src/math/transform.cpp -o "$OUT"
+    src/math/utils.cpp src/math/transform.cpp "$ASTRO_OBJ" -o "$OUT"
 
 # Defined, external symbols; strip the platform underscore prefix; ignore linker-injected cruft.
 SYMS=$(nm -gU "$OUT" 2>/dev/null || nm -g --defined-only "$OUT")

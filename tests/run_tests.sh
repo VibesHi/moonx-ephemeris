@@ -21,5 +21,14 @@ if [ ! -f "$CATCH_OBJ" ] || [ "$CATCH_SRC" -nt "$CATCH_OBJ" ]; then
     clang++ -std=c++17 -O1 -w -c "$CATCH_SRC" -o "$CATCH_OBJ"
 fi
 
-clang++ -std=c++17 -O2 -g -Wall -Wextra -I. $SRCS $TESTS "$CATCH_OBJ" -o tests/.build/mc_tests
+# Vendored astronomy-engine TU, compiled AS C (upstream's tested configuration) and cached the same
+# way — it is large and never changes between runs. -w: third-party code is not ours to warn about.
+ASTRO_SRC=src/astronomy/astronomy.c
+ASTRO_OBJ=tests/.build/astronomy.o
+if [ ! -f "$ASTRO_OBJ" ] || [ "$ASTRO_SRC" -nt "$ASTRO_OBJ" ]; then
+    echo "compiling vendored astronomy-engine (one-time)..."
+    clang -std=c99 -O2 -g -w -c "$ASTRO_SRC" -o "$ASTRO_OBJ"
+fi
+
+clang++ -std=c++17 -O2 -g -Wall -Wextra -I. $SRCS $TESTS "$CATCH_OBJ" "$ASTRO_OBJ" -o tests/.build/mc_tests
 exec tests/.build/mc_tests "$@"
