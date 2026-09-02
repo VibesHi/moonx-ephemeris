@@ -36,8 +36,8 @@ TEST_CASE("newmoon_most_recent_at_or_before", "[newmoon]") {
             const double t = nms[i] + off;
             const double nm = EngineNewMoonAt(t);
             CHECK(nm <= t);
-            INFO(Str("probe %s: engine NM %s vs USNO %s",
-                     FmtUtc(t).c_str(), FmtUtc(nm).c_str(), FmtUtc(nms[i]).c_str()));
+            INFO(Str("probe %s: engine NM %s vs USNO %s", FmtUtc(t).c_str(), FmtUtc(nm).c_str(),
+                     FmtUtc(nms[i]).c_str()));
             CHECK_THAT(nm, WithinAbs(nms[i], 8 * 60.0));
             ++checked;
         }
@@ -60,11 +60,16 @@ TEST_CASE("newmoon_agrees_with_enumerator_within_solver_slop_D14", "[newmoon]") 
         const double viaGetter = EngineNewMoonAt(probe);
         Mc mc;
         mcEnumeratePhases(mc, nms[i] - 5 * 86400.0, nms[i] + 5 * 86400.0);
-        double best = 0; bool found = false;
+        double best = 0;
+        bool found = false;
         for (;;) {
-            double when = 0; int kind = -1;
+            double when = 0;
+            int kind = -1;
             if (mcNextPhase(mc, when, kind) != 0) break;
-            if (kind == 0) { best = when; found = true; }
+            if (kind == 0) {
+                best = when;
+                found = true;
+            }
         }
         CHECK(found);
         if (found) CHECK_THAT(viaGetter, WithinAbs(best, 90.0));
@@ -78,11 +83,11 @@ TEST_CASE("newmoon_caching_and_invalidation", "[newmoon]") {
     double a = 0, b = 0, c = 0, d = 0;
     mcGetNewMoon(mc, a);
     mcGetNewMoon(mc, b);
-    CHECK(a == b);                        // cached: bit-identical
-    mcSetTime(mc, t1 + 35 * 86400.0, 0);  // next lunation
+    CHECK(a == b);                       // cached: bit-identical
+    mcSetTime(mc, t1 + 35 * 86400.0, 0); // next lunation
     mcGetNewMoon(mc, c);
     CHECK_THAT(c - a, WithinAbs(kSynodicMonthSec, 86400.0));
-    mcSetTime(mc, t1, 0);                 // back: recomputed, deterministic
+    mcSetTime(mc, t1, 0); // back: recomputed, deterministic
     mcGetNewMoon(mc, d);
     CHECK(d == a);
 }

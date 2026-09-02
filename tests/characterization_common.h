@@ -23,8 +23,13 @@ struct CharScenario {
     int riseCount;
 };
 
-struct CharPhaseEvent { double when; int kind; };
-struct CharZodiacEvent { double when, lonDeg; };
+struct CharPhaseEvent {
+    double when;
+    int kind;
+};
+struct CharZodiacEvent {
+    double when, lonDeg;
+};
 
 inline void ComputeScenario(CharScenario& s) {
     Mc mc;
@@ -36,7 +41,7 @@ inline void ComputeScenario(CharScenario& s) {
     mcGetElongation(mc, s.elong);
     mcGetElongationPrecise(mc, s.elongPrecise);
     mcGetPhaseInformation(mc, s.phase, s.age, s.luminance);
-    {   // D3: planetshine caches at the first queried time per object — use a fresh object
+    { // D3: planetshine caches at the first queried time per object — use a fresh object
         Mc fresh;
         mcSetTime(fresh, s.t, s.tz);
         mcGetRelativePlanetshine(fresh, s.planetshine);
@@ -57,7 +62,8 @@ inline int ComputePhaseSequence(double start, int n, CharPhaseEvent* out) {
     mcEnumeratePhases(mc, start, start + (n + 4) * kSynodicMonthSec / 4);
     int i = 0;
     while (i < n) {
-        double when = 0; int kind = -1;
+        double when = 0;
+        int kind = -1;
         if (mcNextPhase(mc, when, kind) != 0) break;
         out[i++] = {when, kind};
     }

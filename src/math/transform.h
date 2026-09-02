@@ -19,5 +19,4 @@ void e2q(double lambda, double beta, double epsilon, double& ra, double& dec);
 void q2e(double ra, double dec, double epsilon, double& lambda, double& beta);
 
 
-
 #endif

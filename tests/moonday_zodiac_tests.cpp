@@ -2,8 +2,8 @@
 #include "testing.h"
 #include <cmath>
 
-using Catch::Matchers::WithinAbs;
 using Catch::Matchers::IsNaN;
+using Catch::Matchers::WithinAbs;
 
 static int RiseCountAt(double t, double lonDeg = 0.0, double latDeg = 51.48, double tz = 0.0) {
     Mc mc;
@@ -21,7 +21,7 @@ TEST_CASE("moonday_risecount_known_value_greenwich", "[moonday]") {
 }
 
 TEST_CASE("moonday_risecount_day1_right_after_new_moon", "[moonday]") {
-    CHECK(RiseCountAt(Eng(2026, 1, 18, 20, 32)) == 1);  // 40 min after the new moon
+    CHECK(RiseCountAt(Eng(2026, 1, 18, 20, 32)) == 1); // 40 min after the new moon
 }
 
 TEST_CASE("moonday_risecount_increments_across_a_moonrise", "[moonday]") {
@@ -45,12 +45,12 @@ TEST_CASE("moonday_day_start_is_min_of_new_moon_and_next_rise", "[moonday]") {
         CHECK(mcGetNextMoonDayStart(mc, from, ds) == 0);
         CHECK(mcMoonGetNextRise(mc, from, nr) == 0);
         CHECK(ds > from);
-        CHECK(ds <= nr);  // the boundary is the rise or an earlier new moon, never later
+        CHECK(ds <= nr); // the boundary is the rise or an earlier new moon, never later
         if (ds < nr - 1.0) {
             // new-moon branch: must sit on the engine's elongation zero (±0.1°)
             CHECK_THAT(std::remainder(ElongationDegAt(ds), 360.0), WithinAbs(0.0, 0.1));
         } else {
-            CHECK_THAT(ds, WithinAbs(nr, 1.0));  // rise branch: identical computation
+            CHECK_THAT(ds, WithinAbs(nr, 1.0)); // rise branch: identical computation
         }
     }
 }
@@ -114,11 +114,11 @@ TEST_CASE("zodiac_sequence_contract", "[zodiac]") {
         prevWhen = when;
         from = when + 60;
     }
-    CHECK(wraps >= 3);  // 40 ingresses ≈ 3.3 revolutions → the 360→0 wrap is exercised
+    CHECK(wraps >= 3); // 40 ingresses ≈ 3.3 revolutions → the 360→0 wrap is exercised
 }
 
 TEST_CASE("zodiac_needs_no_setup", "[zodiac]") {
-    Mc mc;  // no SetTime, no SetLocation — the call is self-contained (geocentric)
+    Mc mc; // no SetTime, no SetLocation — the call is self-contained (geocentric)
     double when = 0, lon = 0;
     CHECK(mcGetNextMoonZodiacLon(mc, Eng(2026, 6, 1), when, lon) == 0);
     CHECK_THAT(when, InRange(Eng(2026, 6, 1), Eng(2026, 6, 4, 12)));

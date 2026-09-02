@@ -3,7 +3,11 @@
 
 const double pi = std::atan(1) * 4;
 
-#define REQUIRE(what) { auto status = what; if (status != mcStatus::Success) return status; }
+#define REQUIRE(what)                                                                                        \
+    {                                                                                                        \
+        auto status = what;                                                                                  \
+        if (status != mcStatus::Success) return status;                                                      \
+    }
 
 mcStatus MCObject::Data::GetEclipticInclination()
 {
@@ -258,7 +262,7 @@ mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
         double alt, az;
 
         REQUIRE(RequireLocation());
-        //const double hemisphere = latitude < 0 ? -1 : 1;
+        // const double hemisphere = latitude < 0 ? -1 : 1;
 
         double step;
         if (abs(this->latitude) > DMS(62))
@@ -281,7 +285,7 @@ mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
         moon.set = std::nan("");
 
         double prevAlt = std::nan("");
-        for (double t = 0; t < 86400 + step/2; t += step)
+        for (double t = 0; t < 86400 + step / 2; t += step)
         {
             Data newData = *this;
             newData.SetTime(midnight + t, timeZone);
@@ -319,7 +323,6 @@ mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
             }
 
             prevAlt = alt;
-
         }
 
         status |= StatusMoonRiseSet;
@@ -331,7 +334,7 @@ mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
     return mcStatus::Success;
 }
 
-mcStatus MCObject::Data::GetMoonNextRise(double _dateFrom, double &_rise)
+mcStatus MCObject::Data::GetMoonNextRise(double _dateFrom, double& _rise)
 {
     double alt, az;
 
@@ -405,27 +408,28 @@ mcStatus MCObject::Data::GetMoonNextRise(double _dateFrom, double &_rise)
     return mcStatus::Success;
 }
 
-mcStatus MCObject::Data::GetNextMoonDayStart(double _dateFrom, double &_time) {
+mcStatus MCObject::Data::GetNextMoonDayStart(double _dateFrom, double& _time)
+{
     Data newData = *this;
     REQUIRE(newData.RequireLocation());
 
     double newMoon;
     int i = 0;
-    do  
+    do
     {
         newData.SetTime(_dateFrom + i * 29.53 * 24 * 3600, timeZone);
         newData.GetNewMoon(newMoon);
         i++;
     } while (newMoon < _dateFrom);
 
-    double nextMoonRise; 
+    double nextMoonRise;
     newData.GetMoonNextRise(_dateFrom, nextMoonRise);
 
-    if (newMoon < nextMoonRise) 
+    if (newMoon < nextMoonRise)
     {
         _time = newMoon;
-    } 
-    else 
+    }
+    else
     {
         _time = nextMoonRise;
     }
@@ -433,7 +437,7 @@ mcStatus MCObject::Data::GetNextMoonDayStart(double _dateFrom, double &_time) {
     return mcStatus::Success;
 }
 
-mcStatus MCObject::Data::GetNextMoonZodiacLon(double _dateFrom, double &_occurTime, double &_lon)
+mcStatus MCObject::Data::GetNextMoonZodiacLon(double _dateFrom, double& _occurTime, double& _lon)
 {
     double lambda, beta, distance;
 
@@ -442,8 +446,8 @@ mcStatus MCObject::Data::GetNextMoonZodiacLon(double _dateFrom, double &_occurTi
     newData.GetEclipticPosition(lambda, beta, distance);
 
     double zodiacDegree = lambda * 180 / pi;
-    int resultDegree = (int) zodiacDegree - (int) zodiacDegree % 30 + 30;
-    if (resultDegree == 360) 
+    int resultDegree = (int)zodiacDegree - (int)zodiacDegree % 30 + 30;
+    if (resultDegree == 360)
     {
         resultDegree = 0;
     }
@@ -477,7 +481,7 @@ mcStatus MCObject::Data::GetNextMoonZodiacLon(double _dateFrom, double &_occurTi
     return mcStatus::Success;
 }
 
-mcStatus MCObject::Data::GetSunHorizontalPosition(double &altitude, double &azimuth, double &distance)
+mcStatus MCObject::Data::GetSunHorizontalPosition(double& altitude, double& azimuth, double& distance)
 {
     if ((status & StatusSunHorizontal) == 0)
     {
@@ -506,14 +510,14 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
         double alt, az, distance;
 
         REQUIRE(RequireLocation());
-        //const double hemisphere = latitude < 0 ? -1 : 1;
+        // const double hemisphere = latitude < 0 ? -1 : 1;
 
         double step;
         if (abs(this->latitude) > DMS(66))
         {
             step = 900; // 15 minutes
         }
-        else if (abs(this->latitude)> DMS(63))
+        else if (abs(this->latitude) > DMS(63))
         {
             step = 3600; // 1 hour
         }
@@ -528,7 +532,7 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
         sun.set = std::nan("");
 
         double prevAlt = std::nan("");
-        for (double t = 0; t < 86400 + step/2; t += step)
+        for (double t = 0; t < 86400 + step / 2; t += step)
         {
             Data newData = *this;
             newData.SetTime(midnight + t, timeZone);
@@ -566,7 +570,6 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
             }
 
             prevAlt = alt;
-
         }
 
         status |= StatusSunRiseSet;
@@ -659,8 +662,9 @@ mcStatus MCObject::Data::GetNewMoon(double& when)
 
         double t = this->time * 86400. * 36525.;
         double correction = 100000;
-        
-        while (abs(correction) > 60) {
+
+        while (abs(correction) > 60)
+        {
             double e = 0;
             testData.SetTime(t, this->timeZone);
             testData.GetElongation(e);
@@ -693,7 +697,7 @@ mcStatus MCObject::Data::GetRiseCount(int& count)
     test.SetTime(start, this->timeZone);
 
     REQUIRE(test.GetMoonRiseSet(rise, set));
-    
+
     count = 1;
 
     REQUIRE(test.GetMoonHorizontalPosition(alt, az, pos));

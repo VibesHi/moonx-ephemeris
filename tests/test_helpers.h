@@ -6,10 +6,11 @@
 #include <cstdlib>
 #include <string>
 
-// Consumer epoch: 2000-01-01T11:58:56Z (J2000.0 in TT, rounded to the second) — see docs/time-and-coordinates.md
+// Consumer epoch: 2000-01-01T11:58:56Z (J2000.0 in TT, rounded to the second) — see
+// docs/time-and-coordinates.md
 constexpr double kEpochSeconds = 946727936.0;
 constexpr double kSynodicMonthSec = 29.53058812 * 86400.0;
-constexpr double kFirstNewMoonEng = 454416.0;  // engine's phase-grid anchor (2000-01-06)
+constexpr double kFirstNewMoonEng = 454416.0; // engine's phase-grid anchor (2000-01-06)
 constexpr double kPi = 3.141592653589793238462643383279502884;
 constexpr double kDeg = kPi / 180.0;
 
@@ -47,22 +48,31 @@ inline std::string FmtUtc(double engSec) {
     const double u = engSec + kEpochSeconds;
     const long long day = (long long)std::floor(u / 86400.0);
     const double sod = u - day * 86400.0;
-    int y; unsigned m, d;
+    int y;
+    unsigned m, d;
     CivilFromDays(day, y, m, d);
     char b[64];
-    std::snprintf(b, sizeof b, "%04d-%02u-%02u %02d:%02d:%06.3f", y, m, d,
-                  (int)(sod / 3600), (int)std::fmod(sod / 60, 60), std::fmod(sod, 60));
+    std::snprintf(b, sizeof b, "%04d-%02u-%02u %02d:%02d:%06.3f", y, m, d, (int)(sod / 3600),
+                  (int)std::fmod(sod / 60, 60), std::fmod(sod, 60));
     return b;
 }
 
 // RAII wrapper for the C API object.
 struct Mc {
     void* p;
-    Mc() { p = std::malloc((size_t)mcGetApiBufferSize()); mcInit(p); }
-    ~Mc() { mcDestroy(p); std::free(p); }
+    Mc() {
+        p = std::malloc((size_t)mcGetApiBufferSize());
+        mcInit(p);
+    }
+    ~Mc() {
+        mcDestroy(p);
+        std::free(p);
+    }
     Mc(const Mc&) = delete;
     Mc& operator=(const Mc&) = delete;
-    operator void*() const { return p; }
+    operator void*() const {
+        return p;
+    }
 };
 
 // Engine elongation in degrees [0,360) at an engine time (fresh object; geocentric).

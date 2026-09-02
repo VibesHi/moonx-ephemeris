@@ -29,17 +29,13 @@ class MCObject
 
     static constexpr unsigned StatusEclipticInclination = 0x10000000;
 
-    static constexpr unsigned StatusResetTime = 0
-        | StatusSunPosition | StatusSunHorizontal | StatusSunRiseSet
-        | StatusMoonPosition | StatusMoonHorizontal | StatusMoonRiseSet | StatusNewMoon
-        | GlobalStellarTime | LocalStellarTime
-        | StatusEclipticInclination;
+    static constexpr unsigned StatusResetTime = 0 | StatusSunPosition | StatusSunHorizontal |
+                                                StatusSunRiseSet | StatusMoonPosition | StatusMoonHorizontal |
+                                                StatusMoonRiseSet | StatusNewMoon | GlobalStellarTime |
+                                                LocalStellarTime | StatusEclipticInclination;
 
-    static constexpr unsigned StatusResetLocation = 0
-        | StatusMoonHorizontal | StatusMoonRiseSet
-        | StatusSunHorizontal | StatusSunRiseSet
-        | LocalStellarTime
-        ;
+    static constexpr unsigned StatusResetLocation = 0 | StatusMoonHorizontal | StatusMoonRiseSet |
+                                                    StatusSunHorizontal | StatusSunRiseSet | LocalStellarTime;
 
     static constexpr double FirstNewMoon = 454416.;
     static constexpr double SynodicMonth = 29.53058812 * 86400.;
@@ -96,7 +92,6 @@ class MCObject
         } moon{};
 
 
-
         mcStatus RequireTime() const;
 
         mcStatus RequireLocation() const;
@@ -148,16 +143,16 @@ class MCObject
 
         mcStatus NextPhase(double& when, int& phaseKind);
 
-        mcStatus GetNewMoon(double &when);
+        mcStatus GetNewMoon(double& when);
 
         mcStatus GetRiseCount(int& count);
 
-        mcStatus GetGlobalStellarTime(double &globalStellarTime);
+        mcStatus GetGlobalStellarTime(double& globalStellarTime);
 
-        mcStatus GetLocalStellarTime(double &localStellarTime);
+        mcStatus GetLocalStellarTime(double& localStellarTime);
 
 
-    private:
+        private:
         void AdjustTime(double seconds);
 
         double GetLocalMidnight() const;
@@ -170,12 +165,11 @@ class MCObject
             double end;
             double current;
             int currentPhase;
-        } phase {};
+        } phase{};
 
-    } data {};
+    } data{};
 
-public:
-
+    public:
     MCObject();
 
     inline static bool Check(const void* mcApi)
@@ -283,16 +277,15 @@ public:
         return data.GetRiseCount(count);
     }
 
-    mcStatus GetGlobalStellarTime(double &globalStellarTime)
+    mcStatus GetGlobalStellarTime(double& globalStellarTime)
     {
         return data.GetGlobalStellarTime(globalStellarTime);
     }
 
-    mcStatus GetLocalStellarTime(double &localStellarTime)
+    mcStatus GetLocalStellarTime(double& localStellarTime)
     {
         return data.GetLocalStellarTime(localStellarTime);
     }
-
 };
 
 #endif

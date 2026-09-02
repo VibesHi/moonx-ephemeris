@@ -1,0 +1,3 @@
+# Tests were written with attached braces; inherit everything else from the repo config.
+BasedOnStyle: InheritParentConfig
+BreakBeforeBraces: Attach

@@ -2,7 +2,8 @@
 #ifndef _MCAPI_H_
 #define _MCAPI_H_
 
-extern "C" {
+extern "C"
+{
 
     int mcGetApiBufferSize();
 

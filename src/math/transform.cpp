@@ -15,7 +15,8 @@ double GlobalStellarTime(double time)
     const double T = time;
     const double T0 = floor(t) / 36525;
     const double utc = GetUTC(time);
-    const double A = 86400.0 / 2 + 24110.54841 + 8640184.812866*T0 + 1.0027379093 * utc + 0.093104 * T * T - 6.2e-6 * T * T * T;
+    const double A = 86400.0 / 2 + 24110.54841 + 8640184.812866 * T0 + 1.0027379093 * utc + 0.093104 * T * T -
+                     6.2e-6 * T * T * T;
     return norm(A, 86400);
 }
 
@@ -26,7 +27,7 @@ double LocalStellarTime(double time, double longitudeRad)
 
 double TimeEquationRad(double sunLongitudeRad)
 {
-    return HMS(0, 7.7) * sin(sunLongitudeRad + DMS(78)) - HMS(0, 9.5) *sin(2 * sunLongitudeRad);
+    return HMS(0, 7.7) * sin(sunLongitudeRad + DMS(78)) - HMS(0, 9.5) * sin(2 * sunLongitudeRad);
 }
 
 double EclipticInclination(double time)
@@ -52,7 +53,7 @@ void q2h(double t, double delta, double phi, double lambda, double& azimuth, dou
 
 void h2q(double azimuth, double altitude, double phi, double lambda, double& t, double& delta)
 {
-    const double sinD = sin(phi) * sin(altitude) - cos(phi)*cos(altitude) * cos(azimuth);
+    const double sinD = sin(phi) * sin(altitude) - cos(phi) * cos(altitude) * cos(azimuth);
     const double cosDsinT = cos(altitude) * sin(azimuth);
     const double cosDcosT = sin(altitude) * cos(phi) + cos(altitude) * sin(phi) * cos(azimuth);
     delta = asin(sinD);
@@ -66,7 +67,8 @@ void e2q(double lambda, double beta, double epsilon, double& ra, double& dec)
     const double cosDeltaCosAlpha = cos(beta) * cos(lambda);
     const double cosDeltaSinAlpha = -sin(beta) * sin(epsilon) + cos(beta) * cos(epsilon) * sin(lambda);
 
-    double tmp = sinDelta * sinDelta + cosDeltaCosAlpha * cosDeltaCosAlpha + cosDeltaSinAlpha * cosDeltaSinAlpha;
+    double tmp =
+        sinDelta * sinDelta + cosDeltaCosAlpha * cosDeltaCosAlpha + cosDeltaSinAlpha * cosDeltaSinAlpha;
     (void)tmp;
 
     dec = asin(sinDelta);
@@ -84,4 +86,3 @@ void q2e(double ra, double dec, double epsilon, double& lambda, double& beta)
     lambda = atan2(cosBetaSinLambda, cosBetaCosLambda);
     if (lambda < 0) lambda += 360 * Deg();
 }
-

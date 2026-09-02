@@ -5,7 +5,7 @@
 #include <iomanip>
 #include <sstream>
 
-void CallFunction(void* obj, const char* function, int(*f)(void*, int&))
+void CallFunction(void* obj, const char* function, int (*f)(void*, int&))
 {
     int v1;
     int status = f(obj, v1);
@@ -18,7 +18,7 @@ void CallFunction(void* obj, const char* function, int(*f)(void*, int&))
     std::cout << std::endl;
 }
 
-void CallFunction(void* obj, const char* function, int(*f)(void*, double&))
+void CallFunction(void* obj, const char* function, int (*f)(void*, double&))
 {
     double v1;
     int status = f(obj, v1);
@@ -31,7 +31,7 @@ void CallFunction(void* obj, const char* function, int(*f)(void*, double&))
     std::cout << std::endl;
 }
 
-void CallFunction(void* obj, const char* function, int(*f)(void*, double&, double&))
+void CallFunction(void* obj, const char* function, int (*f)(void*, double&, double&))
 {
     double v1, v2;
     int status = f(obj, v1, v2);
@@ -45,7 +45,7 @@ void CallFunction(void* obj, const char* function, int(*f)(void*, double&, doubl
     std::cout << std::endl;
 }
 
-void CallFunction(void* obj, const char* function, int(*f)(void*, double&, double&, double&))
+void CallFunction(void* obj, const char* function, int (*f)(void*, double&, double&, double&))
 {
     double v1, v2, v3;
     int status = f(obj, v1, v2, v3);
@@ -83,11 +83,11 @@ int main()
     CHECK_FUNCTION(obj, mcGetRiseCount);
     CHECK_FUNCTION(obj, mcMoonGetRiseSet);
 
-    const double riseFrom = 1690664400.0 - 946727936.0 - 4 * 60 * 60 -40 * 60 + 110;
+    const double riseFrom = 1690664400.0 - 946727936.0 - 4 * 60 * 60 - 40 * 60 + 110;
     double nextRise;
     mcMoonGetNextRise(obj, riseFrom, nextRise);
     std::cout << PrintTime(riseFrom, tz) << PrintTime(nextRise, tz) << std::endl << std::endl;
-    
+
     double nr, ns;
     mcMoonGetRiseSet(obj, nr, ns);
     std::cout << PrintTime(nr, tz) << PrintTime(ns, tz) << std::endl;
@@ -98,13 +98,14 @@ int main()
 
 std::string PrintTime(double when, double tz)
 {
-    if (std::isnan(when)) {
+    if (std::isnan(when))
+    {
         return "nan";
     }
     const double J2000Seconds = 946727936.0;
     double localTimeSeconds = when + J2000Seconds + tz * 3600;
 
     const time_t localTime = (time_t)localTimeSeconds;
-    struct tm *gmTime = gmtime(&localTime);
+    struct tm* gmTime = gmtime(&localTime);
     return asctime(gmTime);
 }

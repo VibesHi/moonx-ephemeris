@@ -4,7 +4,8 @@
 
 #include "status.h"
 
-#define CHECK(obj) if (!MCObject::Check(obj)) return int(mcStatus::InvalidObject);
+#define CHECK(obj)                                                                                           \
+    if (!MCObject::Check(obj)) return int(mcStatus::InvalidObject);
 
 int mcGetApiBufferSize()
 {
@@ -13,7 +14,7 @@ int mcGetApiBufferSize()
 
 int mcInit(void* mcApi)
 {
-    (void)new(mcApi)MCObject();
+    (void)new (mcApi) MCObject();
     return int(mcStatus::Success);
 }
 
@@ -111,7 +112,8 @@ int mcGetNextMoonZodiacLon(void* mcApi, double dateFrom, double& occurTime, doub
 int mcGetSunHorizontalPosition(void* mcApi, double& altitude, double& azimuthFromNorth, double& distance)
 {
     CHECK(mcApi);
-    return int(reinterpret_cast<MCObject*>(mcApi)->GetSunHorizontalPosition(altitude, azimuthFromNorth, distance));
+    return int(
+        reinterpret_cast<MCObject*>(mcApi)->GetSunHorizontalPosition(altitude, azimuthFromNorth, distance));
 }
 
 int mcGetSunRiseSet(void* mcApi, double& rise, double& set)

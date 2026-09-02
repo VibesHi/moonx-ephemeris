@@ -19,12 +19,19 @@ inline std::string Str(const char* fmt, ...) {
 
 // CHECK_THAT(x, InRange(lo, hi)) — inclusive range matcher for any arithmetic type.
 class InRangeMatcher : public Catch::Matchers::MatcherGenericBase {
-public:
-    InRangeMatcher(double lo, double hi) : lo_(lo), hi_(hi) {}
-    template <typename T>
-    bool match(const T& x) const { return (double)x >= lo_ && (double)x <= hi_; }
-    std::string describe() const override { return Str("is in [%.10g, %.10g]", lo_, hi_); }
-private:
+    public:
+    InRangeMatcher(double lo, double hi) : lo_(lo), hi_(hi) {
+    }
+    template <typename T> bool match(const T& x) const {
+        return (double)x >= lo_ && (double)x <= hi_;
+    }
+    std::string describe() const override {
+        return Str("is in [%.10g, %.10g]", lo_, hi_);
+    }
+
+    private:
     double lo_, hi_;
 };
-inline InRangeMatcher InRange(double lo, double hi) { return InRangeMatcher(lo, hi); }
+inline InRangeMatcher InRange(double lo, double hi) {
+    return InRangeMatcher(lo, hi);
+}

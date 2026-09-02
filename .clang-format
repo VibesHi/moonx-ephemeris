@@ -1,0 +1,20 @@
+# Codifies the repo's existing style (Allman braces, 4-space indent) — chosen to minimize
+# reformat churn, not to impose a house style. See _analysis/04-architecture-refactor-plan.md A8.
+BasedOnStyle: LLVM
+Standard: c++17
+IndentWidth: 4
+ColumnLimit: 110
+BreakBeforeBraces: Allman
+PointerAlignment: Left
+ReferenceAlignment: Left
+AccessModifierOffset: 0
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: false
+SortIncludes: Never
+MaxEmptyLinesToKeep: 2
+IndentPPDirectives: None
+AlignAfterOpenBracket: Align
+BinPackArguments: true
+BinPackParameters: true
+SpaceAfterCStyleCast: false

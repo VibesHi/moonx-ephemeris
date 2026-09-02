@@ -9,7 +9,10 @@
 
 using Catch::Matchers::WithinAbs;
 
-struct Event { double when; int kind; };
+struct Event {
+    double when;
+    int kind;
+};
 
 // All engine events 2019-12..2031-01, enumerated once with a padded start (avoids D7).
 static const std::vector<Event>& EngineEvents() {
@@ -18,7 +21,8 @@ static const std::vector<Event>& EngineEvents() {
         Mc mc;
         mcEnumeratePhases(mc, Eng(2019, 12, 1), Eng(2031, 1, 31));
         for (;;) {
-            double when = 0; int kind = -1;
+            double when = 0;
+            int kind = -1;
             if (mcNextPhase(mc, when, kind) != 0) break;
             v.push_back({when, kind});
         }
@@ -44,8 +48,7 @@ TEST_CASE("phase_every_usno_2020_2030_matched_within_8min", "[phase]") {
     for (int i = 0; i < kUsnoPhaseCount; ++i) {
         const UsnoPhase& p = kUsnoPhases[i];
         if (p.year < 2020) continue;
-        INFO(Str("USNO %04d-%02d-%02d %02d:%02d kind %d",
-                 p.year, p.month, p.day, p.hour, p.minute, p.kind));
+        INFO(Str("USNO %04d-%02d-%02d %02d:%02d kind %d", p.year, p.month, p.day, p.hour, p.minute, p.kind));
         const Event* e = Match(p);
         CHECK(e != nullptr);
         if (!e) continue;
@@ -67,16 +70,17 @@ TEST_CASE("phase_current_accuracy_documented", "[phase]") {
         const Event* e = Match(p);
         if (!e) continue;
         const double err = (e->when - UsnoEng(p)) / 60.0;
-        sum += err; sumSq += err * err; ++n;
+        sum += err;
+        sumSq += err * err;
+        ++n;
         if (std::fabs(err) > 5.0) ++over5;
     }
     CHECK(n == 545);
     const double mean = sum / n, rms = std::sqrt(sumSq / n);
-    WARN(Str("phase err vs USNO: mean %+.2f min, RMS %.2f min, >5min: %d/%d",
-             mean, rms, over5, n));
+    WARN(Str("phase err vs USNO: mean %+.2f min, RMS %.2f min, >5min: %d/%d", mean, rms, over5, n));
     CHECK_THAT(mean, InRange(0.8, 2.4));
     CHECK_THAT(rms, InRange(2.0, 3.5));
-    CHECK(over5 <= 70);  // raw (unrounded) minutes; measured 59/545
+    CHECK(over5 <= 70); // raw (unrounded) minutes; measured 59/545
 }
 
 TEST_CASE("phase_pre2000_enumeration_1997", "[phase]") {
@@ -84,7 +88,8 @@ TEST_CASE("phase_pre2000_enumeration_1997", "[phase]") {
     mcEnumeratePhases(mc, Eng(1997, 9, 1), Eng(1997, 12, 1));
     std::vector<Event> got;
     for (;;) {
-        double when = 0; int kind = -1;
+        double when = 0;
+        int kind = -1;
         if (mcNextPhase(mc, when, kind) != 0) break;
         got.push_back({when, kind});
     }
@@ -95,12 +100,15 @@ TEST_CASE("phase_pre2000_enumeration_1997", "[phase]") {
         const double t = UsnoEng(p);
         bool found = false;
         for (const auto& e : got)
-            if (e.kind == p.kind && std::fabs(e.when - t) <= 8 * 60.0) { found = true; break; }
+            if (e.kind == p.kind && std::fabs(e.when - t) <= 8 * 60.0) {
+                found = true;
+                break;
+            }
         INFO(Str("1997 phase %02d-%02d %02d:%02d kind %d", p.month, p.day, p.hour, p.minute, p.kind));
         CHECK(found);
         ++checked;
     }
-    CHECK(checked == 13);  // USNO lists 13 phases in Sep-Nov 1997
+    CHECK(checked == 13); // USNO lists 13 phases in Sep-Nov 1997
 }
 
 TEST_CASE("phase_kinds_cycle_and_spacing", "[phase]") {
@@ -118,8 +126,7 @@ TEST_CASE("phase_solver_converges_on_engine_elongation", "[phase]") {
     int n = 0;
     for (const auto& e : EngineEvents()) {
         if (e.when < Eng(2026, 1, 1) || e.when > Eng(2026, 4, 1)) continue;
-        CHECK_THAT(std::remainder(ElongationDegAt(e.when) - e.kind * 90.0, 360.0),
-                   WithinAbs(0.0, 0.01));
+        CHECK_THAT(std::remainder(ElongationDegAt(e.when) - e.kind * 90.0, 360.0), WithinAbs(0.0, 0.01));
         ++n;
     }
     CHECK(n >= 11);
@@ -139,17 +146,21 @@ TEST_CASE("phase_seed_correct_outside_the_bad_window", "[phase]") {
     for (size_t i = 0; i < ev.size(); i += 7) {
         for (double off : {60.0, 6 * 3600.0, 2 * 86400.0}) {
             const double start = ev[i].when - off;
-            if (SeedIndexMod8(start) == 4) continue;  // D7 territory, covered below
+            if (SeedIndexMod8(start) == 4) continue; // D7 territory, covered below
             const Event* expect = nullptr;
-            for (const auto& e : ev) if (e.when >= start) { expect = &e; break; }
+            for (const auto& e : ev)
+                if (e.when >= start) {
+                    expect = &e;
+                    break;
+                }
             if (!expect) continue;
             Mc mc;
             mcEnumeratePhases(mc, start, start + 40 * 86400.0);
-            double when = 0; int kind = -1;
+            double when = 0;
+            int kind = -1;
             CHECK(mcNextPhase(mc, when, kind) == 0);
-            INFO(Str("start %s: got kind %d %s, expected kind %d %s",
-                     FmtUtc(start).c_str(), kind, FmtUtc(when).c_str(),
-                     expect->kind, FmtUtc(expect->when).c_str()));
+            INFO(Str("start %s: got kind %d %s, expected kind %d %s", FmtUtc(start).c_str(), kind,
+                     FmtUtc(when).c_str(), expect->kind, FmtUtc(expect->when).c_str()));
             CHECK((std::fabs(when - expect->when) < 90 && kind == expect->kind));
             ++checked;
         }
@@ -169,28 +180,28 @@ TEST_CASE("phase_seed_skip_bug_documented_D7", "[phase]") {
     const auto& ev = EngineEvents();
     int skips = 0, rescues = 0;
     for (const auto& e : ev) {
-        if (e.kind != 0) continue;                 // new moons only
+        if (e.kind != 0) continue; // new moons only
         const double start = e.when - 60.0;
-        if (SeedIndexMod8(start) != 4) continue;   // only the documented bad window
+        if (SeedIndexMod8(start) != 4) continue; // only the documented bad window
         const double m = (start - kFirstNewMoonEng) / kSynodicMonthSec;
         const bool expectSkip = std::floor(m) == (double)std::lround(m);
         Mc mc;
         mcEnumeratePhases(mc, start, start + 40 * 86400.0);
-        double when = 0; int kind = -1;
+        double when = 0;
+        int kind = -1;
         CHECK(mcNextPhase(mc, when, kind) == 0);
         INFO(Str("start %s expectSkip=%d", FmtUtc(start).c_str(), (int)expectSkip));
         if (expectSkip) {
-            CHECK(kind == 3);                      // the following last quarter…
-            CHECK_THAT((when - start) / kSynodicMonthSec, InRange(0.6, 0.9));  // ~0.75 mo ahead
+            CHECK(kind == 3);                                                 // the following last quarter…
+            CHECK_THAT((when - start) / kSynodicMonthSec, InRange(0.6, 0.9)); // ~0.75 mo ahead
             ++skips;
         } else {
-            CHECK(kind == 0);                      // rescued: the new moon itself
+            CHECK(kind == 0); // rescued: the new moon itself
             CHECK_THAT(when, WithinAbs(e.when, 90.0));
             ++rescues;
         }
     }
-    WARN(Str("D7 bad-window new moons 2020-2030: %d skip (~3 events each), %d rescued",
-             skips, rescues));
+    WARN(Str("D7 bad-window new moons 2020-2030: %d skip (~3 events each), %d rescued", skips, rescues));
     CHECK(skips >= 15);
     CHECK(rescues >= 15);
 }
@@ -204,14 +215,19 @@ TEST_CASE("phase_padded_enumeration_recovers_from_seed_skip", "[phase]") {
         const double start = e.when - 60.0;
         if (SeedIndexMod8(start) != 4) continue;
         const double m = (start - kFirstNewMoonEng) / kSynodicMonthSec;
-        if (std::floor(m) != (double)std::lround(m)) continue;  // only actual skip cases
+        if (std::floor(m) != (double)std::lround(m)) continue; // only actual skip cases
         Mc mc;
         mcEnumeratePhases(mc, start - 40 * 86400.0, start + 40 * 86400.0);
-        double firstAtOrAfter = 0; int kindAtOrAfter = -1;
+        double firstAtOrAfter = 0;
+        int kindAtOrAfter = -1;
         for (;;) {
-            double when = 0; int kind = -1;
+            double when = 0;
+            int kind = -1;
             if (mcNextPhase(mc, when, kind) != 0) break;
-            if (when >= start && kindAtOrAfter < 0) { firstAtOrAfter = when; kindAtOrAfter = kind; }
+            if (when >= start && kindAtOrAfter < 0) {
+                firstAtOrAfter = when;
+                kindAtOrAfter = kind;
+            }
         }
         CHECK(kindAtOrAfter == 0);
         CHECK_THAT(firstAtOrAfter, WithinAbs(e.when, 1.0));
@@ -224,7 +240,7 @@ TEST_CASE("phase_padded_enumeration_recovers_from_seed_skip", "[phase]") {
 
 TEST_CASE("phase_enumerate_rejects_empty_range", "[phase]") {
     Mc mc;
-    CHECK(mcEnumeratePhases(mc, 1000.0, 1000.0) == 3);   // InvalidDate
+    CHECK(mcEnumeratePhases(mc, 1000.0, 1000.0) == 3); // InvalidDate
     CHECK(mcEnumeratePhases(mc, 1000.0, 999.0) == 3);
 }
 
@@ -233,14 +249,16 @@ TEST_CASE("phase_complete_semantics_documented_D8", "[phase]") {
     // untouched or fill them with an event past the end — never a silent in-range event.
     const auto& ev = EngineEvents();
     size_t i = 1;
-    while (i < ev.size() && ev[i].when < Eng(2026, 1, 1)) ++i;
+    while (i < ev.size() && ev[i].when < Eng(2026, 1, 1))
+        ++i;
     const double gapStart = ev[i - 1].when + 86400.0, gapEnd = ev[i].when - 86400.0;
     CHECK(gapEnd > gapStart);
     Mc mc;
     CHECK(mcEnumeratePhases(mc, gapStart, gapEnd) == 0);
-    double when = -999; int kind = -999;
+    double when = -999;
+    int kind = -999;
     const int st = mcNextPhase(mc, when, kind);
-    CHECK(st == 1);  // Complete
+    CHECK(st == 1); // Complete
     CHECK((when == -999 || when > gapEnd || when < gapStart));
     // Once Complete, stays Complete.
     CHECK(mcNextPhase(mc, when, kind) == 1);
@@ -254,13 +272,14 @@ TEST_CASE("phase_complete_with_payload_flavor_D8", "[phase]") {
     int exercised = 0;
     for (size_t i = 1; i < ev.size() && exercised < 3; ++i) {
         if (ev[i].when - ev[i - 1].when < kSynodicMonthSec / 4 + 3 * 3600.0) continue;
-        const double endT = ev[i].when - 1800.0;   // grid slot < end < converged event
+        const double endT = ev[i].when - 1800.0; // grid slot < end < converged event
         Mc mc;
         CHECK(mcEnumeratePhases(mc, ev[i - 1].when - 3600.0, endT) == 0);
-        double when = -999; int kind = -999;
-        CHECK(mcNextPhase(mc, when, kind) == 0);   // the previous event, in range
-        CHECK(mcNextPhase(mc, when, kind) == 1);   // Complete…
-        CHECK_THAT(when, WithinAbs(ev[i].when, 90.0));  // …with the beyond-end event filled in
+        double when = -999;
+        int kind = -999;
+        CHECK(mcNextPhase(mc, when, kind) == 0);       // the previous event, in range
+        CHECK(mcNextPhase(mc, when, kind) == 1);       // Complete…
+        CHECK_THAT(when, WithinAbs(ev[i].when, 90.0)); // …with the beyond-end event filled in
         CHECK(kind == ev[i].kind);
         ++exercised;
     }
@@ -268,9 +287,10 @@ TEST_CASE("phase_complete_with_payload_flavor_D8", "[phase]") {
 }
 
 TEST_CASE("phase_enumeration_needs_no_prior_settime", "[phase]") {
-    Mc mc;  // fresh object: EnumeratePhases/NextPhase must work without mcSetTime
+    Mc mc; // fresh object: EnumeratePhases/NextPhase must work without mcSetTime
     CHECK(mcEnumeratePhases(mc, Eng(2026, 1, 1), Eng(2026, 3, 1)) == 0);
-    double when = 0; int kind = -1;
+    double when = 0;
+    int kind = -1;
     CHECK(mcNextPhase(mc, when, kind) == 0);
     CHECK_THAT(when, InRange(Eng(2025, 12, 25), Eng(2026, 3, 2)));
 }

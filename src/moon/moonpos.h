@@ -5,4 +5,3 @@
 void MoonPos(double time, double& lambda, double& beta, double& distance);
 
 #endif
-

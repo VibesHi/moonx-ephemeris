@@ -29,4 +29,3 @@ double sec(double s)
 {
     return s / 3600 * Deg();
 }
-

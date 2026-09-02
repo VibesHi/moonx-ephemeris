@@ -11,12 +11,16 @@
 
 using Catch::Matchers::WithinAbs;
 
-static double Cy(double engSeconds) { return engSeconds / (86400.0 * 36525.0); }
+static double Cy(double engSeconds) {
+    return engSeconds / (86400.0 * 36525.0);
+}
 
 TEST_CASE("position_sun_longitude_at_usno_cardinal_instants", "[position]") {
     // USNO 2026: equinoxes/solstices (UT). True λ is exactly k·90° there; the engine's error
     // is the geometric-vs-apparent gap: measured +2.8″…+48.8″ (bias ≈ missing aberration).
-    struct { double t, targetDeg; } cases[] = {
+    struct {
+        double t, targetDeg;
+    } cases[] = {
         {Eng(2026, 3, 20, 14, 46), 0},
         {Eng(2026, 6, 21, 8, 25), 90},
         {Eng(2026, 9, 23, 0, 5), 180},
@@ -26,7 +30,7 @@ TEST_CASE("position_sun_longitude_at_usno_cardinal_instants", "[position]") {
         double lon, dist;
         SunPos(Cy(c.t), lon, dist);
         const double errArcsec = std::remainder(lon / kDeg - c.targetDeg, 360.0) * 3600.0;
-        CHECK_THAT(errArcsec, InRange(-15.0, 75.0));  // current state; tighten to ±2″ after fix
+        CHECK_THAT(errArcsec, InRange(-15.0, 75.0)); // current state; tighten to ±2″ after fix
     }
 }
 
@@ -36,13 +40,19 @@ TEST_CASE("position_sun_distance_annual_sweep", "[position]") {
     for (int d = 0; d < 365; ++d) {
         double lon, dist;
         SunPos(Cy(Eng(2026, 1, 1) + d * 86400.0), lon, dist);
-        if (dist < mn) { mn = dist; mnDay = d; }
-        if (dist > mx) { mx = dist; mxDay = d; }
+        if (dist < mn) {
+            mn = dist;
+            mnDay = d;
+        }
+        if (dist > mx) {
+            mx = dist;
+            mxDay = d;
+        }
     }
-    CHECK_THAT(mn, InRange(0.982, 0.984));   // perihelion distance ~0.9833 AU
-    CHECK_THAT(mx, InRange(1.016, 1.018));   // aphelion ~1.0167 AU
-    CHECK_THAT(mnDay, InRange(0, 8));        // perihelion in early January
-    CHECK_THAT(mxDay, InRange(180, 190));    // aphelion in early July
+    CHECK_THAT(mn, InRange(0.982, 0.984)); // perihelion distance ~0.9833 AU
+    CHECK_THAT(mx, InRange(1.016, 1.018)); // aphelion ~1.0167 AU
+    CHECK_THAT(mnDay, InRange(0, 8));      // perihelion in early January
+    CHECK_THAT(mxDay, InRange(180, 190));  // aphelion in early July
 }
 
 TEST_CASE("position_moon_elongation_at_usno_new_moons", "[position]") {
@@ -55,7 +65,7 @@ TEST_CASE("position_moon_elongation_at_usno_new_moons", "[position]") {
         if (p.year != 2020 && p.year != 2023 && p.year != 2026 && p.year != 2030) continue;
         const double t = Eng(p.year, p.month, p.day, p.hour, p.minute);
         const double err = std::remainder(ElongationDegAt(t), 360.0);
-        CHECK_THAT(err, InRange(-0.07, 0.07));  // current state (≈ ±8 min of phase time)
+        CHECK_THAT(err, InRange(-0.07, 0.07)); // current state (≈ ±8 min of phase time)
         ++checked;
     }
     CHECK(checked >= 45);
@@ -69,11 +79,11 @@ TEST_CASE("position_moon_longitude_rate_and_ranges", "[position]") {
         MoonPos(Cy(t), lam, bet, dist);
         CHECK_THAT(lam, InRange(0.0, 2 * kPi));
         CHECK_THAT(bet / kDeg, InRange(-5.5, 5.5));
-        CHECK_THAT(dist, InRange(0.90, 1.07));            // units of 384400 km
+        CHECK_THAT(dist, InRange(0.90, 1.07)); // units of 384400 km
         CHECK_THAT(dist * 384400.0, InRange(350000.0, 411000.0));
         if (prevLam >= 0) {
             const double step = norm(lam - prevLam, 2 * kPi) / kDeg;
-            CHECK_THAT(step, InRange(11.0, 15.6));        // daily motion 11.8–14.9°/day + jitter
+            CHECK_THAT(step, InRange(11.0, 15.6)); // daily motion 11.8–14.9°/day + jitter
         }
         prevLam = lam;
     }

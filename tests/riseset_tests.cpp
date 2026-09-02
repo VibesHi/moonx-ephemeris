@@ -5,12 +5,17 @@
 #include <cmath>
 #include <cstring>
 
-using Catch::Matchers::WithinAbs;
 using Catch::Matchers::IsNaN;
+using Catch::Matchers::WithinAbs;
 
 // Engine events pushed across a midnight boundary by the systematic bias — the engine finds an
 // event on this UTC day where USNO lists none (verified 2026-09-02; see docs/rise-set.md §4).
-struct PresenceException { const char* loc; short y; unsigned char m, d; const char* field; };
+struct PresenceException {
+    const char* loc;
+    short y;
+    unsigned char m, d;
+    const char* field;
+};
 static const PresenceException kKnownPresenceExceptions[] = {
     {"minsk", 2026, 3, 10, "moonRise"},
     {"tromso", 2025, 8, 15, "moonRise"},
@@ -19,7 +24,8 @@ static const PresenceException kKnownPresenceExceptions[] = {
 static bool IsKnownException(const UsnoRiseSetDay& r, const char* field) {
     for (const auto& e : kKnownPresenceExceptions)
         if (!std::strcmp(e.loc, r.location) && e.y == r.year && e.m == r.month && e.d == r.day &&
-            !std::strcmp(e.field, field)) return true;
+            !std::strcmp(e.field, field))
+            return true;
     return false;
 }
 
@@ -29,12 +35,17 @@ TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
         Mc mc;
         mcSetLocation(mc, r.lonDeg, r.latDeg);
         const double dayStart = Eng(r.year, r.month, r.day);
-        mcSetTime(mc, dayStart + 18 * 3600.0, 0.0);  // after local-noon anchor → this UTC day
+        mcSetTime(mc, dayStart + 18 * 3600.0, 0.0); // after local-noon anchor → this UTC day
         double sr = 0, ss = 0, mr = 0, ms = 0;
         CHECK(mcGetSunRiseSet(mc, sr, ss) == 0);
         CHECK(mcMoonGetRiseSet(mc, mr, ms) == 0);
 
-        struct { const char* name; double got; short want; double lo, hi; } evs[] = {
+        struct {
+            const char* name;
+            double got;
+            short want;
+            double lo, hi;
+        } evs[] = {
             // bands = measured range (docs/accuracy.md §3) + ~2 min margin; tighten after fix
             {"sunRise", sr, r.sunRise, +0.5, +18.5},
             {"sunSet", ss, r.sunSet, -20.0, -2.0},
@@ -46,7 +57,7 @@ TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
             const bool engineHas = !std::isnan(e.got);
             const bool usnoHas = e.want >= 0;
             if (IsKnownException(r, e.name)) {
-                CHECK(engineHas != usnoHas);  // exception no longer applies if this fails
+                CHECK(engineHas != usnoHas); // exception no longer applies if this fails
                 continue;
             }
             CHECK(engineHas == usnoHas);
@@ -64,24 +75,24 @@ TEST_CASE("riseset_noon_anchored_window_documented_D4", "[riseset]") {
     {
         Mc mc;
         mcSetLocation(mc, 27.5590, 53.9006);
-        mcSetTime(mc, Eng(2026, 3, 10, 6), 3.0);  // 09:00 local
+        mcSetTime(mc, Eng(2026, 3, 10, 6), 3.0); // 09:00 local
         mcGetSunRiseSet(mc, srMorning, ssD);
         mcMoonGetRiseSet(mc, mrD, msD);
     }
     {
         Mc mc;
         mcSetLocation(mc, 27.5590, 53.9006);
-        mcSetTime(mc, Eng(2026, 3, 10, 12), 3.0);  // 15:00 local
+        mcSetTime(mc, Eng(2026, 3, 10, 12), 3.0); // 15:00 local
         mcGetSunRiseSet(mc, srAfternoon, ssD);
     }
-    CHECK_THAT(srMorning, InRange(Eng(2026, 3, 9), Eng(2026, 3, 10)));      // Mar 9 sunrise
-    CHECK_THAT(srAfternoon, InRange(Eng(2026, 3, 10), Eng(2026, 3, 11)));   // Mar 10 sunrise
+    CHECK_THAT(srMorning, InRange(Eng(2026, 3, 9), Eng(2026, 3, 10)));    // Mar 9 sunrise
+    CHECK_THAT(srAfternoon, InRange(Eng(2026, 3, 10), Eng(2026, 3, 11))); // Mar 10 sunrise
     CHECK_THAT(srAfternoon - srMorning, WithinAbs(86400.0, 15 * 60.0));
 }
 
 TEST_CASE("riseset_polar_night_all_nan", "[riseset]") {
     Mc mc;
-    mcSetLocation(mc, 18.9560, 69.6496);          // Tromsø
+    mcSetLocation(mc, 18.9560, 69.6496); // Tromsø
     mcSetTime(mc, Eng(2026, 1, 1, 11), 1.0);
     double sr, ss, mr, ms;
     CHECK(mcGetSunRiseSet(mc, sr, ss) == 0);
@@ -117,15 +128,20 @@ TEST_CASE("riseset_events_lie_on_the_altitude_zero_crossing", "[riseset]") {
         mcGetSunHorizontalPosition(m2, alt, az, d);
         return alt / kDeg;
     };
-    CHECK(!std::isnan(mr)); CHECK(!std::isnan(ms));
-    CHECK(!std::isnan(sr)); CHECK(!std::isnan(ss));
+    CHECK(!std::isnan(mr));
+    CHECK(!std::isnan(ms));
+    CHECK(!std::isnan(sr));
+    CHECK(!std::isnan(ss));
     CHECK_THAT(moonAltAt(mr), WithinAbs(0.0, 0.08));
     CHECK_THAT(moonAltAt(ms), WithinAbs(0.0, 0.08));
     CHECK_THAT(sunAltAt(sr), WithinAbs(0.0, 0.08));
     CHECK_THAT(sunAltAt(ss), WithinAbs(0.0, 0.08));
-    CHECK(moonAltAt(mr - 1800) < 0); CHECK(moonAltAt(mr + 1800) > 0);
-    CHECK(sunAltAt(sr - 1800) < 0); CHECK(sunAltAt(sr + 1800) > 0);
-    CHECK(sunAltAt(ss - 1800) > 0); CHECK(sunAltAt(ss + 1800) < 0);
+    CHECK(moonAltAt(mr - 1800) < 0);
+    CHECK(moonAltAt(mr + 1800) > 0);
+    CHECK(sunAltAt(sr - 1800) < 0);
+    CHECK(sunAltAt(sr + 1800) > 0);
+    CHECK(sunAltAt(ss - 1800) > 0);
+    CHECK(sunAltAt(ss + 1800) < 0);
 }
 
 TEST_CASE("riseset_next_rise_semantics", "[riseset]") {
@@ -135,7 +151,7 @@ TEST_CASE("riseset_next_rise_semantics", "[riseset]") {
     double nr = 0;
     CHECK(mcMoonGetNextRise(mc, Eng(2026, 1, 20, 12), nr) == 0);
     CHECK(nr > Eng(2026, 1, 20, 12));
-    CHECK(nr < Eng(2026, 1, 22));  // within its ~25 h scan horizon
+    CHECK(nr < Eng(2026, 1, 22)); // within its ~25 h scan horizon
     auto altAt = [](double t) {
         Mc m2;
         mcSetLocation(m2, 0.0, 51.48);
@@ -161,24 +177,24 @@ TEST_CASE("riseset_mid_band_latitudes_use_finer_steps", "[riseset]") {
     // Exercises the 1 h coarse-step bands: Moon 58–62° (Helsinki) and Sun 63–66° (Skellefteå).
     {
         Mc mc;
-        mcSetLocation(mc, 24.94, 60.17);           // Helsinki
+        mcSetLocation(mc, 24.94, 60.17); // Helsinki
         mcSetTime(mc, Eng(2026, 3, 10, 18), 0.0);
         double mr, ms;
         CHECK(mcMoonGetRiseSet(mc, mr, ms) == 0);
         CHECK((!std::isnan(mr) && !std::isnan(ms)));
         CHECK_THAT(mr - Eng(2026, 3, 10), InRange(0.0, 86400.0));
-        double nr = 0;  // GetMoonNextRise carries its own copy of the step-band selection
+        double nr = 0; // GetMoonNextRise carries its own copy of the step-band selection
         CHECK(mcMoonGetNextRise(mc, Eng(2026, 3, 10, 12), nr) == 0);
         CHECK((std::isnan(nr) || nr > Eng(2026, 3, 10, 12)));
     }
     {
         Mc mc;
-        mcSetLocation(mc, 20.95, 64.75);           // Skellefteå
+        mcSetLocation(mc, 20.95, 64.75); // Skellefteå
         mcSetTime(mc, Eng(2026, 3, 10, 18), 0.0);
         double sr, ss;
         CHECK(mcGetSunRiseSet(mc, sr, ss) == 0);
         CHECK((!std::isnan(sr) && !std::isnan(ss)));
-        CHECK_THAT((ss - sr) / 3600.0, InRange(9.0, 13.5));   // near-equinox day length
+        CHECK_THAT((ss - sr) / 3600.0, InRange(9.0, 13.5)); // near-equinox day length
     }
 }
 
@@ -188,10 +204,10 @@ TEST_CASE("riseset_southern_hemisphere_utc_window", "[riseset]") {
     // the southern-hemisphere scan bug fixed in c5c4a7a must stay fixed.
     Mc mc;
     mcSetLocation(mc, 151.2093, -33.8688);
-    mcSetTime(mc, Eng(2026, 6, 21, 18), 0.0);   // tz 0 → UTC-day window 2026-06-21
+    mcSetTime(mc, Eng(2026, 6, 21, 18), 0.0); // tz 0 → UTC-day window 2026-06-21
     double sr, ss;
     CHECK(mcGetSunRiseSet(mc, sr, ss) == 0);
     CHECK((!std::isnan(sr) && !std::isnan(ss)));
-    CHECK_THAT(ss - Eng(2026, 6, 21), InRange(5 * 3600.0, 9 * 3600.0));    // set ~07:0x UTC
-    CHECK_THAT(sr - Eng(2026, 6, 21), InRange(19 * 3600.0, 23 * 3600.0));  // rise ~21:0x UTC
+    CHECK_THAT(ss - Eng(2026, 6, 21), InRange(5 * 3600.0, 9 * 3600.0));   // set ~07:0x UTC
+    CHECK_THAT(sr - Eng(2026, 6, 21), InRange(19 * 3600.0, 23 * 3600.0)); // rise ~21:0x UTC
 }

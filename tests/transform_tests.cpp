@@ -6,7 +6,9 @@
 
 using Catch::Matchers::WithinAbs;
 
-static double Cy(double engSeconds) { return engSeconds / (86400.0 * 36525.0); }
+static double Cy(double engSeconds) {
+    return engSeconds / (86400.0 * 36525.0);
+}
 
 TEST_CASE("transform_obliquity_j2000_and_2026", "[transform]") {
     CHECK_THAT(EclipticInclination(0) / kDeg, WithinAbs(23.43929111, 1e-9));
@@ -37,8 +39,7 @@ TEST_CASE("transform_lmst_offset_is_longitude_in_sidereal_seconds", "[transform]
     const double g = GlobalStellarTime(t);
     CHECK_THAT(LocalStellarTime(t, 30 * kDeg) - g, WithinAbs(7200.0, 1e-6));
     // Unnormalized by design: can leave [0, 86400).
-    CHECK_THAT(LocalStellarTime(t, -78.4678 * kDeg) - g,
-               WithinAbs(-78.4678 / 360.0 * 86400.0, 1e-6));
+    CHECK_THAT(LocalStellarTime(t, -78.4678 * kDeg) - g, WithinAbs(-78.4678 / 360.0 * 86400.0, 1e-6));
 }
 
 TEST_CASE("transform_time_equation_is_dead_code_and_15x_too_small", "[transform]") {
@@ -48,7 +49,7 @@ TEST_CASE("transform_time_equation_is_dead_code_and_15x_too_small", "[transform]
     double peak = 0;
     for (int l = 0; l < 360; ++l)
         peak = std::fmax(peak, std::fabs(TimeEquationRad(l * kDeg)));
-    CHECK_THAT(peak, InRange(0.003, 0.006));   // documents the wrong scale — don't "fix" to 0.07
+    CHECK_THAT(peak, InRange(0.003, 0.006)); // documents the wrong scale — don't "fix" to 0.07
     CHECK_THAT(TimeEquationRad(0), WithinAbs(HMS(0, 7.7) * std::sin(DMS(78)), 1e-15));
 }
 
@@ -72,7 +73,7 @@ TEST_CASE("transform_e2q_conventions", "[transform]") {
     e2q(90 * kDeg, 0, eps, ra, dec);
     CHECK_THAT(ra / kDeg, WithinAbs(90.0, 1e-9));
     CHECK_THAT(dec, WithinAbs(eps, 1e-12));
-    e2q(0, 0, eps, ra, dec);  // vernal point maps to itself
+    e2q(0, 0, eps, ra, dec); // vernal point maps to itself
     CHECK_THAT(ra, WithinAbs(0.0, 1e-12));
     CHECK_THAT(dec, WithinAbs(0.0, 1e-12));
 }
