@@ -5,6 +5,18 @@
 namespace mdc
 {
 
+// asin's domain is [-1, 1]. The arguments below are sums of products of sines and cosines: each
+// term is within range, but their SUM can exceed 1 by an ulp when the true value is within an ulp
+// of it — a near-exact zenith passage. asin(1+ulp) is NaN, which would surface as a NaN altitude
+// WITH Success and, worse, silently disable sign-change detection in the rise/set scans (a NaN
+// makes every prevAlt*alt < 0 test false). Clamping costs one compare (audit G55).
+static double SafeAsin(double x)
+{
+    if (x <= -1.0) return -3.14159265358979323846 / 2;
+    if (x >= 1.0) return 3.14159265358979323846 / 2;
+    return asin(x);
+}
+
 static double GetUTC(double time)
 {
     const double days = time * 36525;
@@ -53,9 +65,8 @@ void q2h(double t, double delta, double phi, double& azimuth, double& altitude)
     const double sinZcosA = -cos(phi) * sin(delta) + sin(phi) * cos(delta) * cos(t);
 
     azimuth = atan2(sinZsinA, sinZcosA);
-    altitude = asin(cosZ);
-    azimuth -= 180 * Deg();
-    if (azimuth < 0) azimuth += 360 * Deg();
+    altitude = SafeAsin(cosZ);
+    azimuth = norm(azimuth - 180 * Deg(), 360 * Deg());   // G54: keeps azimuth in [0, 2pi)
 }
 
 void h2q(double azimuth, double altitude, double phi, double& t, double& delta)
@@ -63,9 +74,8 @@ void h2q(double azimuth, double altitude, double phi, double& t, double& delta)
     const double sinD = sin(phi) * sin(altitude) - cos(phi) * cos(altitude) * cos(azimuth);
     const double cosDsinT = cos(altitude) * sin(azimuth);
     const double cosDcosT = sin(altitude) * cos(phi) + cos(altitude) * sin(phi) * cos(azimuth);
-    delta = asin(sinD);
-    t = atan2(cosDsinT, cosDcosT);
-    if (t < 0) t += 360 * Deg();
+    delta = SafeAsin(sinD);
+    t = norm(atan2(cosDsinT, cosDcosT), 360 * Deg());
 }
 
 void e2q(double lambda, double beta, double epsilon, double& ra, double& dec)
@@ -74,9 +84,8 @@ void e2q(double lambda, double beta, double epsilon, double& ra, double& dec)
     const double cosDeltaCosAlpha = cos(beta) * cos(lambda);
     const double cosDeltaSinAlpha = -sin(beta) * sin(epsilon) + cos(beta) * cos(epsilon) * sin(lambda);
 
-    dec = asin(sinDelta);
-    ra = atan2(cosDeltaSinAlpha, cosDeltaCosAlpha);
-    if (ra < 0) ra += 360 * Deg();
+    dec = SafeAsin(sinDelta);
+    ra = norm(atan2(cosDeltaSinAlpha, cosDeltaCosAlpha), 360 * Deg());
 }
 
 void q2e(double ra, double dec, double epsilon, double& lambda, double& beta)
@@ -85,8 +94,7 @@ void q2e(double ra, double dec, double epsilon, double& lambda, double& beta)
     const double cosBetaCosLambda = cos(dec) * cos(ra);
     const double cosBetaSinLambda = sin(dec) * sin(epsilon) + cos(dec) * cos(epsilon) * sin(ra);
 
-    beta = asin(sinBeta);
-    lambda = atan2(cosBetaSinLambda, cosBetaCosLambda);
-    if (lambda < 0) lambda += 360 * Deg();
+    beta = SafeAsin(sinBeta);
+    lambda = norm(atan2(cosBetaSinLambda, cosBetaCosLambda), 360 * Deg());
 }
 } // namespace mdc

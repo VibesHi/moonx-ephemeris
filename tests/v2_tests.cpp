@@ -77,9 +77,17 @@ TEST_CASE("v2_positions_bit_equal_v1", "[v2]") {
         CHECK(e1 == e2);
         CHECK(ep1 == ep2);
         CHECK(ph1 == ph2);
-        CHECK(age1 == age2);
-        CHECK(lum1 == lum2);
         CHECK(g1 == g2);
+        // DELIBERATE v1/v2 differences since 2026-09-02 (audit G12/G13, owner decision):
+        //  - age: v1 returns phaseFraction x 29.53 mean days, an elongation rescaling that its own
+        //    docs describe as a mean age; v2 returns the real elapsed time since the new moon
+        //    (USNO's definition). They differ by up to 22.4 h across a lunation.
+        //  - illuminated fraction: v1 keeps sin^2(elongation/2), the formula its docs state
+        //    verbatim; v2 computes it from the true phase angle, up to 0.21 pp different.
+        // v1 is deprecated and removed at 3.0.0, and its documented contract defines these two by
+        // formula, so they stay as documented rather than changing under existing embedders.
+        CHECK(age1 != age2);
+        CHECK_THAT(lum1, WithinAbs(lum2, 0.003));   // same quantity, better formula
     }
 }
 
@@ -273,8 +281,13 @@ TEST_CASE("v2_earthshine_truths", "[v2]") {
     double esNew, esFull;
     (void)mdcEarthshine(Eng(2026, 1, 18, 19, 52), &esNew);    // USNO new moon
     (void)mdcEarthshine(Eng(2026, 1, 3, 10, 3), &esFull);     // USNO full moon
-    CHECK(esNew > 0.999);
-    CHECK(esFull < 0.001);
+    // Bands widened 2026-09-02 with the phase-angle correction (audit G12/G14): the extremes are
+    // no longer exactly 1 and 0. A "full moon" is defined by ecliptic LONGITUDE opposition, at
+    // which the true phase angle is a few degrees off 0 (the Moon is normally above or below the
+    // ecliptic and the Sun is at finite distance), so the Moon is not quite 100 % lit and Earth
+    // seen from it is not quite 0 % lit. That difference is the defect this fix corrects.
+    CHECK(esNew > 0.995);
+    CHECK(esFull < 0.005);
 }
 
 TEST_CASE("v2_bright_limb_angle_vector_crosscheck", "[v2]") {

@@ -48,6 +48,27 @@ constexpr double kSolarSemidiameterArcmin = 16.0;
 constexpr double kMoonRadiusKm = 1737.4;          // IAU mean lunar radius
 constexpr double kMoonMeanDistanceKm = 384400.0;  // the engine's native Moon distance unit
 constexpr double kNextRiseHorizonSeconds = 30 * 3600.0;   // G23, see MoonNextRise
+constexpr double kAstronomicalUnitKm = 149597870.7;   // IAU 2012 definition (the Sun's unit)
+
+// The Moon's PHASE ANGLE i: the Sun-Moon-Earth angle at the Moon, from the plane triangle
+//   tan i = R sin(psi) / (D - R cos(psi))
+// with psi the geocentric Sun-Moon elongation, D the Moon's distance and R the Sun's (Meeus ch. 48
+// family; derivable from first principles). Illuminated fraction is then (1 + cos i)/2 exactly.
+// This replaces sin^2(e/2), which used the ecliptic-LONGITUDE difference and so ignored the Moon's
+// latitude and the finite Sun distance: measured up to 0.213 pp off, and it reported a full moon as
+// exactly 1.000 where the truth is ~0.9981 (audit G12). Validated against the vendored engine's
+// independent Astronomy_Illumination: agreement <= 0.005 pp over 2020-2030.
+double PhaseAngleAt(double tSec)
+{
+    double moonLam, moonBeta, moonRatio, sunLam, sunAu;
+    MoonPos(Centuries(tSec), moonLam, moonBeta, moonRatio);
+    SunPos(Centuries(tSec), sunLam, sunAu);
+    const double cosPsi = cos(moonBeta) * cos(moonLam - sunLam);
+    const double psi = acos(cosPsi > 1 ? 1 : (cosPsi < -1 ? -1 : cosPsi));
+    const double distMoonKm = kMoonMeanDistanceKm * moonRatio;
+    const double distSunKm = kAstronomicalUnitKm * sunAu;
+    return atan2(distSunKm * sin(psi), distMoonKm - distSunKm * cos(psi));
+}
 
 double SunLimbHeightAt(double tSec, double lonRad, double latRad)
 {
@@ -104,21 +125,27 @@ double ElongationPreciseAt(double tSec)
 
 void PhaseInfoAt(double tSec, double& phaseFraction, double& ageDays, double& illuminatedFraction)
 {
-    const double e = ElongationAt(tSec);
-    phaseFraction = e / (360 * Deg());
-    ageDays = phaseFraction * 29.53;
-    const double psi = sin(e / 2);
-    illuminatedFraction = psi * psi;
+    // phaseFraction stays the elongation fraction (0 new, 0.25 first quarter, ...): a position in
+    // the cycle, exact by definition.
+    phaseFraction = ElongationAt(tSec) / (360 * Deg());
+    // ageDays is now the AGE: elapsed time since the actual new moon, which is what USNO's own
+    // definition says ("the Moon's 'age' - the time counted from New Moon"). It used to be
+    // phaseFraction x 29.53 mean days, a rescaled elongation that diverges from elapsed time by up
+    // to 22.4 h across a lunation because the Moon's angular rate varies ~22 %. Owner decision
+    // 2026-09-02 (audit G13); this costs a bounded solver call instead of a multiply.
+    ageDays = (tSec - MostRecentNewMoon(tSec)) / 86400.0;
+    illuminatedFraction = (1 + cos(PhaseAngleAt(tSec))) / 2;
 }
 
 double EarthshineAt(double tSec)
 {
     // Illuminated fraction of the Earth's disc as seen from the Moon — the physical driver of
-    // earthshine on the dark limb. Exactly complementary to the Moon's illuminated fraction:
-    // cos^2(e/2) = 1 - sin^2(e/2). (Replaces v1's misnamed "planetshine" = illum^1.25, which
-    // remains derivable as pow(illuminatedFraction, 1.25).)
-    const double c = cos(ElongationAt(tSec) / 2);
-    return c * c;
+    // earthshine on the dark limb, and the exact complement of the Moon's illuminated fraction.
+    // Earth's phase angle seen from the Moon is pi - i, so the fraction is (1 - cos i)/2.
+    // (Was cos^2(e/2), the longitude-only mirror of the old illumination formula: up to 0.232 pp
+    // off, audit G14. v1's misnamed "planetshine" display curve stays derivable as
+    // pow(illuminatedFraction, 1.25).)
+    return (1 - cos(PhaseAngleAt(tSec))) / 2;
 }
 
 double GmstAt(double tSec)
