@@ -6,6 +6,9 @@
 #include "math/utils.h"
 #include <cmath>
 
+namespace mdc
+{
+
 constexpr double pi = 3.14159265358979323846; // == the former std::atan(1)*4, bit-identical
 
 #define REQUIRE(what)                                                                                        \
@@ -83,7 +86,7 @@ mcStatus MCObject::Data::RequireStellarTimeGlobal()
     if ((status & GlobalStellarTime) == 0)
     {
         REQUIRE(RequireTime());
-        this->stellarGlobal = ::GlobalStellarTime(this->time);
+        this->stellarGlobal = mdc::GlobalStellarTime(this->time);
         status |= GlobalStellarTime;
     }
     return mcStatus::Success;
@@ -96,7 +99,7 @@ mcStatus MCObject::Data::RequireStellarTimeLocal()
     {
         REQUIRE(RequireLocation());
         REQUIRE(RequireTime());
-        this->stellarLocal = ::LocalStellarTime(this->time, this->longitude);
+        this->stellarLocal = mdc::LocalStellarTime(this->time, this->longitude);
         status |= LocalStellarTime;
     }
     return mcStatus::Success;
@@ -744,3 +747,4 @@ mcStatus MCObject::Data::GetLocalStellarTime(double& localStellarTime)
 MCObject::MCObject() : signature(Signature)
 {
 }
+} // namespace mdc

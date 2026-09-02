@@ -1,6 +1,9 @@
 #include "utils.h"
 #include <cmath>
 
+namespace mdc
+{
+
 double norm(double value, double range)
 {
     return value - floor(value / range) * range;
@@ -23,3 +26,4 @@ double sec(double s)
 {
     return s / 3600 * Deg();
 }
+} // namespace mdc

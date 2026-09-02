@@ -1,12 +1,14 @@
 #pragma once
 #ifndef MDC_MCOBJECT_H
 #define MDC_MCOBJECT_H
-#include "mcapi.h"
 #include "status.h"
 #include "sun/sunpos.h"
 #include "moon/moonpos.h"
 #include "math/transform.h"
 #include "math/utils.h"
+
+namespace mdc
+{
 
 class MCObject
 {
@@ -285,5 +287,7 @@ class MCObject
         return data.GetLocalStellarTime(localStellarTime);
     }
 };
+
+} // namespace mdc
 
 #endif

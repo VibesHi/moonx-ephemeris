@@ -1,0 +1,25 @@
+#!/bin/bash
+# A4 gate: with -fvisibility=hidden, a shared build of the engine must export ONLY the mc* API.
+# (Internals live in namespace mdc and must not leak into consumers' symbol tables.)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p tests/.build
+
+OUT=tests/.build/libmdc_check.so
+clang++ -std=c++17 -O1 -shared -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -I. \
+    src/mcapi.cpp src/mcobject.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+    src/math/utils.cpp src/math/transform.cpp -o "$OUT"
+
+# Defined, external symbols; strip the platform underscore prefix; ignore linker-injected cruft.
+SYMS=$(nm -gU "$OUT" 2>/dev/null || nm -g --defined-only "$OUT")
+BAD=$(echo "$SYMS" | awk '{print $NF}' | sed 's/^_//' \
+      | grep -vE '^(mc[A-Z][A-Za-z]*|__.*|OBJC_.*|\.objc.*)$' || true)
+
+echo "exported API symbols:"
+echo "$SYMS" | awk '{print "  " $NF}' | sed 's/^  _/  /' | grep -E '^  mc' || true
+if [ -n "$BAD" ]; then
+    echo "LEAKED non-API symbols:"
+    echo "$BAD" | sed 's/^/  /'
+    exit 1
+fi
+echo "check_exports: OK (only mc* exported)"

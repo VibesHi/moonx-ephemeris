@@ -2,6 +2,9 @@
 #include "../math/utils.h"
 #include <cmath>
 
+namespace mdc
+{
+
 void MoonPos(double time, double& lambda, double& beta, double& distance)
 {
     const double T = time;
@@ -30,3 +33,4 @@ void MoonPos(double time, double& lambda, double& beta, double& distance)
                     0.0030 * cos(2 * l) + 0.0009 * cos(l + 2 * D) + 0.0006 * cos(l1 - 2 * D) +
                     0.0004 * cos(l + l1 - 2 * D) + 0.0003 * cos(l - l1));
 }
+} // namespace mdc

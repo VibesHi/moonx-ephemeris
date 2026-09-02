@@ -4,6 +4,8 @@
 
 #include "status.h"
 
+using namespace mdc;
+
 #define CHECK(obj)                                                                                           \
     if (!MCObject::Check(obj)) return int(mcStatus::InvalidObject);
 

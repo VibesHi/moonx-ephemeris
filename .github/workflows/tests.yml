@@ -51,3 +51,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y clang-tidy
       - name: Lint (must be clean under the committed config)
         run: tests/run_tidy.sh
+
+  exports:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Symbol hygiene (only mc* exported under -fvisibility=hidden)
+        run: tests/check_exports.sh

@@ -2,6 +2,9 @@
 #ifndef MDC_MATH_UTILS_H
 #define MDC_MATH_UTILS_H
 
+namespace mdc
+{
+
 
 double DMS(double deg, double min = 0, double sec = 0);
 
@@ -16,5 +19,7 @@ constexpr double Deg() noexcept
 }
 
 double norm(double value, double range);
+
+} // namespace mdc
 
 #endif

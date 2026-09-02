@@ -2,60 +2,68 @@
 #ifndef MDC_MCAPI_H
 #define MDC_MCAPI_H
 
+// Only the mc* API is exported; internals live in namespace mdc and builds should use
+// -fvisibility=hidden (verified by tests/check_exports.sh).
+#if defined(__GNUC__) || defined(__clang__)
+#define MDC_API __attribute__((visibility("default")))
+#else
+#define MDC_API
+#endif
+
 extern "C"
 {
 
-    [[nodiscard]] int mcGetApiBufferSize() noexcept;
+    [[nodiscard]] MDC_API int mcGetApiBufferSize() noexcept;
 
-    int mcInit(void* mcApi) noexcept;
+    MDC_API int mcInit(void* mcApi) noexcept;
 
-    int mcDestroy(void*) noexcept;
+    MDC_API int mcDestroy(void*) noexcept;
 
-    [[nodiscard]] int mcSetLocation(void*, double longitudeDeg, double latitudeDeg) noexcept;
+    [[nodiscard]] MDC_API int mcSetLocation(void*, double longitudeDeg, double latitudeDeg) noexcept;
 
-    [[nodiscard]] int mcSetTime(void*, double timeInSecondsSinceJ2000, double localTimeZone) noexcept;
+    [[nodiscard]] MDC_API int mcSetTime(void*, double timeInSecondsSinceJ2000, double localTimeZone) noexcept;
 
-    [[nodiscard]] int mcGetGlobalStellarTime(void*, double& globalStellarTime) noexcept;
+    [[nodiscard]] MDC_API int mcGetGlobalStellarTime(void*, double& globalStellarTime) noexcept;
 
-    [[nodiscard]] int mcGetLocalStellarTime(void*, double& localStellarTime) noexcept;
+    [[nodiscard]] MDC_API int mcGetLocalStellarTime(void*, double& localStellarTime) noexcept;
 
-    [[nodiscard]] int mcGetEclipticPosition(void*, double& lon, double& lat, double& distance) noexcept;
+    [[nodiscard]] MDC_API int mcGetEclipticPosition(void*, double& lon, double& lat, double& distance) noexcept;
 
-    [[nodiscard]] int mcGetEquatorialPosition(void*, double& ra, double& dec, double& distance) noexcept;
+    [[nodiscard]] MDC_API int mcGetEquatorialPosition(void*, double& ra, double& dec, double& distance) noexcept;
 
-    [[nodiscard]] int mcGetElongation(void*, double& elongation) noexcept;
+    [[nodiscard]] MDC_API int mcGetElongation(void*, double& elongation) noexcept;
 
-    [[nodiscard]] int mcGetElongationPrecise(void*, double& elongation) noexcept;
+    [[nodiscard]] MDC_API int mcGetElongationPrecise(void*, double& elongation) noexcept;
 
-    [[nodiscard]] int mcGetPhaseInformation(void*, double& phase, double& age, double& luminance) noexcept;
+    [[nodiscard]] MDC_API int mcGetPhaseInformation(void*, double& phase, double& age, double& luminance) noexcept;
 
-    [[nodiscard]] int mcGetPhaseInformationPrecise(void*, double& phase, double& age, double& luminance) noexcept;
+    [[nodiscard]] MDC_API int mcGetPhaseInformationPrecise(void*, double& phase, double& age, double& luminance) noexcept;
 
-    [[nodiscard]] int mcGetRelativePlanetshine(void*, double& planetshine) noexcept;
+    [[nodiscard]] MDC_API int mcGetRelativePlanetshine(void*, double& planetshine) noexcept;
 
-    [[nodiscard]] int mcGetMoonHorizontalPosition(void*, double& altitude, double& azimuth, double& posAngleDeg) noexcept;
-
-    // NaN - Moon does not rise or set this day
-    [[nodiscard]] int mcMoonGetRiseSet(void*, double& rise, double& set) noexcept;
-
-    [[nodiscard]] int mcMoonGetNextRise(void*, double dateFrom, double& rise) noexcept;
-
-    [[nodiscard]] int mcGetNextMoonDayStart(void*, double dateFrom, double& time) noexcept;
-
-    [[nodiscard]] int mcGetNextMoonZodiacLon(void*, double dateFrom, double& occurTime, double& lon) noexcept;
-
-    [[nodiscard]] int mcGetSunHorizontalPosition(void*, double& altitude, double& azimuthFromNorth, double& distance) noexcept;
+    [[nodiscard]] MDC_API int mcGetMoonHorizontalPosition(void*, double& altitude, double& azimuth, double& posAngleDeg) noexcept;
 
     // NaN - Moon does not rise or set this day
-    [[nodiscard]] int mcGetSunRiseSet(void*, double& rise, double& set) noexcept;
+    [[nodiscard]] MDC_API int mcMoonGetRiseSet(void*, double& rise, double& set) noexcept;
 
-    [[nodiscard]] int mcEnumeratePhases(void* mcApi, double dateStart, double dateEnd) noexcept;
+    [[nodiscard]] MDC_API int mcMoonGetNextRise(void*, double dateFrom, double& rise) noexcept;
 
-    [[nodiscard]] int mcNextPhase(void* mcApi, double& when, int& phaseKind) noexcept;
+    [[nodiscard]] MDC_API int mcGetNextMoonDayStart(void*, double dateFrom, double& time) noexcept;
 
-    [[nodiscard]] int mcGetNewMoon(void* mcApi, double& when) noexcept;
+    [[nodiscard]] MDC_API int mcGetNextMoonZodiacLon(void*, double dateFrom, double& occurTime, double& lon) noexcept;
 
-    [[nodiscard]] int mcGetRiseCount(void* mcApi, int& count) noexcept;
+    [[nodiscard]] MDC_API int mcGetSunHorizontalPosition(void*, double& altitude, double& azimuthFromNorth, double& distance) noexcept;
+
+    // NaN - Moon does not rise or set this day
+    [[nodiscard]] MDC_API int mcGetSunRiseSet(void*, double& rise, double& set) noexcept;
+
+    [[nodiscard]] MDC_API int mcEnumeratePhases(void* mcApi, double dateStart, double dateEnd) noexcept;
+
+    [[nodiscard]] MDC_API int mcNextPhase(void* mcApi, double& when, int& phaseKind) noexcept;
+
+    [[nodiscard]] MDC_API int mcGetNewMoon(void* mcApi, double& when) noexcept;
+
+    [[nodiscard]] MDC_API int mcGetRiseCount(void* mcApi, int& count) noexcept;
 }
 
 #endif

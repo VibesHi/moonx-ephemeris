@@ -2,6 +2,9 @@
 #include "../math/utils.h"
 #include <cmath>
 
+namespace mdc
+{
+
 void SunPos(double time, double& longitude, double& distance)
 {
     const double M = norm(0.993133 + 99.997361 * time, 1) * 360 * Deg();
@@ -11,3 +14,4 @@ void SunPos(double time, double& longitude, double& distance)
 
     distance = 1.00014 - 0.01673 * cos(M) - 0.00014 * cos(2 * M);
 }
+} // namespace mdc

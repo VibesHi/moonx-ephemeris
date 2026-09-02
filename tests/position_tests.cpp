@@ -9,6 +9,8 @@
 #include "goldens/usno_phases.h"
 #include <cmath>
 
+using namespace mdc;
+
 using Catch::Matchers::WithinAbs;
 
 static double Cy(double engSeconds) {

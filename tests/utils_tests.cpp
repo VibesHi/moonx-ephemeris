@@ -3,6 +3,8 @@
 #include "../src/math/utils.h"
 #include <cmath>
 
+using namespace mdc;
+
 using Catch::Matchers::WithinAbs;
 
 TEST_CASE("utils_deg_is_radians_per_degree", "[utils]") {

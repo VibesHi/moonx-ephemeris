@@ -13,6 +13,8 @@ tests/run_tests.sh "[phase]"       # one area by tag: [utils] [transform] [posit
 tests/run_tests.sh "phase_*"       # or by test-name glob
 tests/run_tests.sh --reporter junit  # JUnit XML for CI (any Catch2 CLI flag works)
 tests/coverage.sh                  # instrumented build + llvm-cov line report for src/
+tests/run_tidy.sh                  # clang-tidy under the committed config (must be 0 findings)
+tests/check_exports.sh             # symbol hygiene: only mc* exported (-fvisibility=hidden)
 ```
 
 State (2026-09-02, after the A9 hygiene pass): **71 test cases, ~4 890 assertions,

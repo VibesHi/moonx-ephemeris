@@ -2,6 +2,9 @@
 #include "utils.h"
 #include <cmath>
 
+namespace mdc
+{
+
 static double GetUTC(double time)
 {
     const double days = time * 36525;
@@ -74,3 +77,4 @@ void q2e(double ra, double dec, double epsilon, double& lambda, double& beta)
     lambda = atan2(cosBetaSinLambda, cosBetaCosLambda);
     if (lambda < 0) lambda += 360 * Deg();
 }
+} // namespace mdc
