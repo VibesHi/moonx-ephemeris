@@ -640,11 +640,14 @@ mcStatus MCObject::Data::NextPhase(double& when, int& phaseKind)
     if (phase.currentPhase == -1)
     {
         const double m = (phase.start - FirstNewMoon) / SynodicMonth;
-        int n = (int)std::abs(lround(4 * m) % 8);
-        if (n > 4)
-        {
-            n = n % 4;
-        }
+        // Fold the quarter index into [0, 4) (defect D7, audit G25). The n == 4 case used to fall
+        // through unfolded and seed the cursor at (floor(m) + 0.75)·SM — three quarters of a month
+        // PAST the start whenever the new moon sat at or after its mean-grid slot, so the first
+        // reported event was the following last quarter and up to three events (~22 days) were
+        // silently skipped. Measured over 2020-2030: 69 starts hit the bad window, 23 of them
+        // skipped. Folding 4 -> 0 makes the seed land at or before `start` in every case; the
+        // catch-up recursion below then walks forward to the first event at/after it.
+        int n = (int)std::abs(lround(4 * m) % 8) % 4;
         phase.current = (floor(m) + (n - 1) * 0.25) * SynodicMonth + FirstNewMoon;
         phase.currentPhase = (n + 3) % 4;
     }
@@ -654,10 +657,11 @@ mcStatus MCObject::Data::NextPhase(double& when, int& phaseKind)
         phase.currentPhase = (phase.currentPhase + 1) % 4;
     }
 
-    if (phase.current > phase.end)
-    {
-        return mcStatus::Complete;
-    }
+    // NOTE (defect D8, audit G28): there used to be an early `if (phase.current > phase.end)
+    // return Complete;` here, which returned Complete with `when`/`phaseKind` UNWRITTEN, while the
+    // post-refinement check below returned Complete carrying a valid event past `end`. The two
+    // flavors were indistinguishable to callers. The early exit is removed: every Complete now
+    // carries a converged, range-checkable event. The cost is one extra refinement per enumeration.
 
     for (int i = 0; i < 10; ++i)
     {

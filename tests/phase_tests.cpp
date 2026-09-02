@@ -175,46 +175,62 @@ TEST_CASE("phase_seed_correct_outside_the_bad_window", "[phase]") {
     CHECK(checked >= 150);
 }
 
-TEST_CASE("phase_seed_skip_bug_documented_D7", "[phase]") {
-    // CURRENT BUG, asserted on purpose. A start just before a new moon with seed index
-    // n == 4 (odd lunation number) seeds the cursor at (floor(m) + 0.75)·SM:
-    //   - if the new moon sits AT/AFTER its mean-grid slot (floor(m) == lround(m)), that is
-    //     ~0.75 month past the start → the first reported event is the following LAST
-    //     QUARTER and everything in between is silently skipped;
-    //   - if it drifted BEFORE the slot (floor(m) == lround(m) − 1), the seed lands ~0.25
-    //     month before the start and the catch-up recursion rescues it (correct output).
-    // When the seed is fixed (fold n==4 → 0), FLIP the skip branch into its negation.
+TEST_CASE("phase_seed_skip_fixed_D7", "[phase]") {
+    // FLIPPED 2026-09-02 (defect D7 / audit G25 fixed by folding the quarter index n == 4 -> 0).
+    // This test used to assert the bug: for a start inside the bad window (seed index 4) whose
+    // new moon sat at/after its mean-grid slot, the enumerator seeded 0.75 month PAST the start
+    // and reported the following LAST QUARTER, silently skipping up to three events. Over
+    // 2020-2030, 23 of the 69 bad-window starts skipped; the other 46 were rescued by the
+    // catch-up recursion. Now every one of them must return the immediate next event.
     const auto& ev = EngineEvents();
-    int skips = 0, rescues = 0;
+    int checked = 0;
     for (const auto& e : ev) {
-        if (e.kind != 0) continue; // new moons only
-        const double start = e.when - 60.0;
-        if (SeedIndexMod8(start) != 4) continue; // only the documented bad window
-        const double m = (start - kFirstNewMoonEng) / kSynodicMonthSec;
-        const bool expectSkip = std::floor(m) == (double)std::lround(m);
+        if (e.kind != 0) continue;                  // new moons only
+        const double start = e.when - 60.0;         // one minute before the new moon
+        if (SeedIndexMod8(start) != 4) continue;    // the formerly-bad window
         Mc mc;
         (void)mcEnumeratePhases(mc, start, start + 40 * 86400.0);
         double when = 0;
         int kind = -1;
         CHECK(mcNextPhase(mc, when, kind) == 0);
-        INFO(Str("start %s expectSkip=%d", FmtUtc(start).c_str(), (int)expectSkip));
-        if (expectSkip) {
-            CHECK(kind == 3);                                                 // the following last quarter…
-            CHECK_THAT((when - start) / kSynodicMonthSec, InRange(0.6, 0.9)); // ~0.75 mo ahead
-            ++skips;
-        } else {
-            CHECK(kind == 0); // rescued: the new moon itself
-            CHECK_THAT(when, WithinAbs(e.when, 90.0));
-            ++rescues;
+        INFO(Str("start %s -> kind %d at %s", FmtUtc(start).c_str(), kind, FmtUtc(when).c_str()));
+        CHECK(kind == 0);                           // the new moon itself, never a jump ahead
+        CHECK_THAT(when, WithinAbs(e.when, 90.0));
+        ++checked;
+    }
+    CHECK(checked >= 30);   // the whole former bad window: 69 starts over 2020-2030
+}
+
+// Truth assertion (post-D7): from ANY start, the first reported event is the engine's own next
+// event — no window, seed index or lunation parity may change that.
+TEST_CASE("phase_first_event_is_always_the_next_one", "[phase]") {
+    const auto& ev = EngineEvents();
+    int checked = 0;
+    for (size_t i = 0; i < ev.size(); i += 3) {
+        for (double off : {60.0, 3 * 3600.0, 1.5 * 86400.0, 6.0 * 86400.0}) {
+            const double start = ev[i].when - off;
+            const Event* expect = nullptr;
+            for (const auto& e : ev)
+                if (e.when >= start) { expect = &e; break; }
+            if (!expect) continue;
+            Mc mc;
+            (void)mcEnumeratePhases(mc, start, start + 40 * 86400.0);
+            double when = 0;
+            int kind = -1;
+            CHECK(mcNextPhase(mc, when, kind) == 0);
+            INFO(Str("start %s: got kind %d %s, expected kind %d %s", FmtUtc(start).c_str(), kind,
+                     FmtUtc(when).c_str(), expect->kind, FmtUtc(expect->when).c_str()));
+            CHECK(kind == expect->kind);
+            CHECK_THAT(when, WithinAbs(expect->when, 90.0));
+            ++checked;
         }
     }
-    WARN(Str("D7 bad-window new moons 2020-2030: %d skip (~3 events each), %d rescued", skips, rescues));
-    CHECK(skips >= 15);
-    CHECK(rescues >= 15);
+    CHECK(checked >= 400);
 }
 
 TEST_CASE("phase_padded_enumeration_recovers_from_seed_skip", "[phase]") {
-    // A 40-day look-back pad (> 0.75·SM + SM/8) neutralizes D7.
+    // A 40-day look-back pad (> 0.75·SM + SM/8) neutralized D7. Kept after the fix
+    // as a compatibility check: padding must remain harmless.
     const auto& ev = EngineEvents();
     int checked = 0;
     for (const auto& e : ev) {
@@ -251,9 +267,12 @@ TEST_CASE("phase_enumerate_rejects_empty_range", "[phase]") {
     CHECK(mcEnumeratePhases(mc, 1000.0, 999.0) == 3);
 }
 
-TEST_CASE("phase_complete_semantics_documented_D8", "[phase]") {
-    // A range in the gap between two events: the single call may either leave the outputs
-    // untouched or fill them with an event past the end — never a silent in-range event.
+TEST_CASE("phase_complete_always_carries_a_range_checkable_event_D8", "[phase]") {
+    // FLIPPED 2026-09-02 (defect D8 / audit G28 fixed). There used to be TWO indistinguishable
+    // flavors of Complete: an early exit that returned with `when`/`kind` UNWRITTEN, and a
+    // post-refinement exit that returned a valid event past `end`. Callers could not tell which
+    // they had. The early exit is gone, so Complete now ALWAYS carries a converged event and the
+    // documented caller idiom (range-check `when`) always works.
     const auto& ev = EngineEvents();
     size_t i = 1;
     while (i < ev.size() && ev[i].when < Eng(2026, 1, 1))
@@ -265,8 +284,11 @@ TEST_CASE("phase_complete_semantics_documented_D8", "[phase]") {
     double when = -999;
     int kind = -999;
     const int st = mcNextPhase(mc, when, kind);
-    CHECK(st == 1); // Complete
-    CHECK((when == -999 || when > gapEnd || when < gapStart));
+    CHECK(st == 1);            // Complete
+    CHECK(when != -999);       // written, always (was: may be left untouched)
+    CHECK(kind >= 0);
+    CHECK(kind <= 3);
+    CHECK((when > gapEnd || when < gapStart));   // and never a silent in-range event
     // Once Complete, stays Complete.
     CHECK(mcNextPhase(mc, when, kind) == 1);
 }
