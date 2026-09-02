@@ -3,21 +3,25 @@
 ## 1. Layering
 
 ```
-mcapi.h / mcapi.cpp        extern "C" surface — 23 functions, all thin forwards
-        │                  (signature check → MCObject method → int(mcStatus))
-        ▼
-mcobject.h / mcobject.cpp  MCObject { Data } — all state, caching and algorithms:
-        │                  elongation/phase scalars, phase enumeration, new moon,
-        │                  horizontal positions, rise/set scans, moon days, zodiac
-        ▼
-sun/sunpos.*  moon/moonpos.*   pure functions: ecliptic positions from T (centuries)
+mdc.h / mdc.cpp            v2 PUBLIC surface (2.0.0+): stateless mdc* functions, C-valid
+        │                  header, validation + km conversion   ─┐
+        ▼                                                        │ both call
+core.h / core.cpp          mdc::core — pure functions of (t, lon, lat): positions,
+        ▲                  phase scalars, horizontal, windowed rise/set, events
+        │ (independent legacy path, pinned quirks)               │
+mcapi.h / mcapi.cpp        v1 surface (DEPRECATED, removed 3.0.0): 23 mc* forwards
+        ▼                                                        │
+mcobject.h / mcobject.cpp  MCObject { Data } — v1 state/caching layer + the v1 quirk
+        │                  behaviors, preserved verbatim until removal
+        ▼                                                        ▼
+sun/sunpos.*  moon/moonpos.*   pure ecliptic position series (T in centuries)
 math/transform.*  math/utils.* GMST, obliquity, rotations; angle helpers
-status.h                       mcStatus enum
+status.h                       mcStatus enum (namespace mdc)
 ```
 
-Dependencies point strictly downward; `sunpos`/`moonpos`/`math` are stateless and directly
-testable. The two position functions are the **sole** entry points for all astronomy — the pivot
-the planned fix swaps out (handoff §5.2).
+Dependencies point strictly downward. The two position functions remain the **sole** astronomy
+entry points — the pivot the accuracy phase swaps out (handoff §5.2), now upgrading v1 and v2
+at once through `core`.
 
 ## 2. Object model and ABI
 

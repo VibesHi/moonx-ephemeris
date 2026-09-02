@@ -7,7 +7,8 @@ measured numbers come from the comparisons described in [accuracy.md](accuracy.m
 | doc | contents |
 |---|---|
 | [architecture.md](architecture.md) | layering, object model/ABI, the status-bit cache, iteration pattern, build |
-| [api.md](api.md) | contract of all 23 `extern "C"` functions: units, requirements, status codes, quirks |
+| [api-v2.md](api-v2.md) | **the primary API since 2.0.0**: stateless `mdc*` surface — units, validation, equivalence to v1 |
+| [api.md](api.md) | v1 (`mc*`, deprecated, removed in 3.0.0): all 23 functions, units, status codes, quirks |
 | [time-and-coordinates.md](time-and-coordinates.md) | the J2000/TT epoch convention, sidereal time, obliquity, rotations, angle utilities |
 | [sun-position.md](sun-position.md) | MiniSun series — formula, provenance, what's missing, measured error |
 | [moon-position.md](moon-position.md) | truncated Brown/ILE (MiniMoon) series — arguments, terms, measured error |

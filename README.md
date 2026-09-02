@@ -53,23 +53,19 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   recorded in `_analysis/`; any output change requires a reviewed regeneration of the
   characterization golden ([tests/README.md](tests/README.md)).
 
-## Quick start
+## Quick start (v2 — C or C++)
 
-```cpp
-#include "src/mcapi.h"
+```c
+#include "src/mdc.h"
 
-void* api = malloc(mcGetApiBufferSize());
-mcInit(api);
-mcSetLocation(api, 27.559, 53.901);                 // lon E+, lat N+ (degrees)
-mcSetTime(api, unixSeconds - 946727936.0, 3.0);     // seconds since 2000-01-01T11:58:56Z, tz hours
-
-double phase, age, luminance;
-mcGetPhaseInformation(api, phase, age, luminance);  // radians/fractions; see docs/api.md
-
-mcDestroy(api); free(api);
+/* stateless: no objects, no lifecycle, any thread. radians / kilometers / engine-seconds. */
+double t = unixSeconds - 946727936.0;   /* seconds since 2000-01-01T11:58:56Z */
+double phase, age, illum, rise, set;
+mdcPhaseInfo(t, &phase, &age, &illum);
+mdcMoonRiseSet(dayStartT, 0.4810, 0.9408, &rise, &set);   /* explicit day window, radians */
 ```
 
-Time convention, units, and every function's contract: [docs/api.md](docs/api.md).
+Full v2 contract: [docs/api-v2.md](docs/api-v2.md). Legacy v1 (`mc*`): [docs/api.md](docs/api.md).
 
 ## Build
 
@@ -92,8 +88,8 @@ tests/coverage.sh             # same + line-coverage report (llvm-cov)
 The suite pins the **current** behavior: USNO golden files for phase instants and rise/set
 (tolerances document today's measured errors), engine characterization goldens (exact regression
 lock), unit tests for the math layer, and API-contract tests including the known bugs asserted
-as documented current behavior. State after the A9 hygiene pass: **71 tests, ~4 890 checks,
-0 failures, 100.00 % line and function coverage of `src/`**. See
+as documented current behavior. State after the refactor phase: **86 tests, ~6 700 checks,
+0 failures, 100.00 % line and function coverage of `src/`** (v1 + v2 surfaces). See
 [tests/README.md](tests/README.md), including the flip list for the fix phase.
 
 ## Documentation
@@ -119,10 +115,10 @@ _analysis/      surveys, defect register, fix planning
 ## Status / roadmap
 
 1. ✅ Baseline: documentation + tests pinning current behavior (this state; no engine changes).
-2. ⏭ **Architecture refactor** ([_analysis/04-architecture-refactor-plan.md](_analysis/04-architecture-refactor-plan.md)):
-   behavior-preserving — stateless core (v1 quirks preserved verbatim behind the shim), v2
-   explicit-parameters surface, symbol hygiene, C++17, tooling/CI (decisions A1–A9). Reviewed
-   as: structure changed, outputs unchanged (characterization golden must not move).
+2. ✅ **Architecture refactor** ([_analysis/04-architecture-refactor-plan.md](_analysis/04-architecture-refactor-plan.md)),
+   2026-09-02: stateless `mdc::core` + v2 `mdc.h` surface (v1 quirks preserved verbatim behind
+   the shim), symbol hygiene, C++17, tooling; invariant held — characterization golden never
+   moved, zero tolerance changes. CI workflow committed but unexercised until the first push.
 3. ⏭ **Accuracy & correctness fix** ([_analysis/02-fix-plan.md](_analysis/02-fix-plan.md)):
    swap the core's position functions for the production-proven astronomy-engine and fix the
    pinned behavioral defects; bug-documenting tests flip from "documents bug" to "asserts

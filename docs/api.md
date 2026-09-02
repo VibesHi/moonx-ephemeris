@@ -1,4 +1,7 @@
-# API reference — `src/mcapi.h`
+# API reference — v1 `src/mcapi.h` (DEPRECATED)
+
+> Deprecated as of 2.0.0; removed in 3.0.0. New integrations use the stateless v2 surface —
+> [api-v2.md](api-v2.md). Everything below stays true for v1 while it exists, quirks included.
 
 Conventions (details in [time-and-coordinates.md](time-and-coordinates.md)):
 

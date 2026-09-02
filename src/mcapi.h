@@ -2,6 +2,11 @@
 #ifndef MDC_MCAPI_H
 #define MDC_MCAPI_H
 
+// DEPRECATED (v1 surface). As of 2.0.0 the primary API is the stateless mdc.h (mdc* functions);
+// this mc* surface is scaffolding kept for existing embedders and is REMOVED in 3.0.0.
+// It is C++-only (reference out-params), stateful (one object = one thread), and carries the
+// pinned v1 quirks documented in docs/api.md. New integrations must use mdc.h.
+
 // Only the mc* API is exported; internals live in namespace mdc and builds should use
 // -fvisibility=hidden (verified by tests/check_exports.sh).
 #if defined(__GNUC__) || defined(__clang__)

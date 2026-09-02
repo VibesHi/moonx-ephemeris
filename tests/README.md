@@ -17,9 +17,8 @@ tests/run_tidy.sh                  # clang-tidy under the committed config (must
 tests/check_exports.sh             # symbol hygiene: only mc* exported (-fvisibility=hidden)
 ```
 
-State (2026-09-02, after the A9 hygiene pass): **71 test cases, ~4 890 assertions,
-0 failures; 100.00 % line and function coverage of `src/`** (the last uncovered lines were
-dead code, deleted in A9).
+State (2026-09-02, end of the refactor phase): **86 test cases, ~6 700 assertions, 0 failures;
+100.00 % line and function coverage of `src/`** — v1 and v2 surfaces both.
 Runtime ≈ 2 s (plus a one-time cached compile of the Catch2 TU), ≈ 30 s instrumented.
 Project-local test utilities live in [testing.h](testing.h) (engine time helpers via
 [test_helpers.h](test_helpers.h), an `InRange` matcher, printf-style `Str()` for `INFO`).
@@ -32,6 +31,7 @@ Project-local test utilities live in [testing.h](testing.h) (engine time helpers
 | External truth | `position_tests`, `phase_tests`, `newmoon_tests`, `riseset_tests` | **USNO** golden headers in [goldens/](goldens/) | measure accuracy against almanac truth; tolerance bands = today's measured error + margin |
 | Contract | `api_tests`, `moonday_zodiac_tests`, parts of `phase_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, quirks D3/D4/D7/D8 |
 | Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | exact regression lock: ANY output change fails until deliberately regenerated |
+| v2 surface | `v2_tests` | v1 bit-equivalence + USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |
 
 ## Tolerance philosophy
 
