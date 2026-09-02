@@ -26,11 +26,25 @@ resets the cursor. Each `NextPhase(when, kind)` call produces the next quarter-p
    `FirstNewMoon = 454416` engine-seconds (= 2000-01-06 18:12:32 UTC under the consumer epoch; the
    actual new moon was 18:14 UT) with `SynodicMonth = 29.53058812 d`. It computes
    m = (start − FirstNewMoon)/SM, derives a quarter index `n = abs(lround(4m) % 8)` (folded to
-   n%4 when > 4), and seeds cursor time and kind from it. This seed logic is the historically
-   buggy part (a 40-day look-back pad worked around dropped phases —
-   handoff §4.4; the 2023 `abs()` fix here addressed pre-2000 dates). Probing ±12 h/±3 d around a
-   2026 new moon did not reproduce a skip, but the seed remains unproven near lunation edges —
-   treat enumeration starts as needing the pad until the sweep in the test suite says otherwise.
+   n%4 when > 4), and seeds cursor time and kind from it.
+
+   **The seed skip (D7) — fully characterized by a 7 000-start sweep over 2020–2030:** the bad
+   case is `lround(4m) % 8 == 4` — a start within ±SM/8 ≈ ±3.69 days of a new moon whose
+   lunation number m is **odd**. There the `n == 4` branch seeds the cursor at
+   `(floor(m) + 0.75)·SM`, and two sub-cases follow:
+   - the new moon sits **at/after** its mean-grid slot (`floor(m) == lround(m)`): the seed lands
+     ~0.75 month *past* the start → the first reported event is the *following last quarter*,
+     silently skipping up to new moon + first quarter + full moon (~22 days of events);
+   - it drifted **before** the slot (`floor(m) == lround(m) − 1`): the seed lands ~0.25 month
+     before the start and the skip-back recursion rescues it — output is correct.
+   Starts near even-m new moons always seed backwards and are always rescued. Measured over
+   2020–2030: 69 new moons carry the bad window; **23 skip, 46 are rescued**; overall
+   125/4 977 near-event starts and 130/2 024 uniformly-spaced starts return a wrong first event.
+   This is the bug a 40-day look-back pad papers over (handoff
+   §4.4); the pad exceeds 0.75·SM + SM/8 ≈ 25.8 d, so padded enumeration recovers every event
+   (verified: 545/545 USNO phases matched with a padded start). The eventual fix is to fold
+   n = 4 → 0 so the seed always lands at-or-before `start` — deferred to the fix phase; the test
+   suite pins today's skip behavior exactly (`phase_seed_skip_bug_documented_D7`).
 2. **Stepping** (subsequent calls): cursor += SM/4, kind = (kind+1) % 4.
 3. **Refinement**: Newton iteration on the engine's elongation with the *mean* rate as slope:
    `correction = (kind·90° − e)/360° · SM`, wrapped up by +SM if < −SM/2, up to 10 iterations,

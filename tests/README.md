@@ -1,0 +1,70 @@
+# Test suite
+
+Native, dependency-free (clang++ + the vendored micro-framework in [framework.h](framework.h)).
+Built 2026-09-02 to pin the **current** behavior of the engine before any refactoring — bugs
+included, asserted deliberately.
+
+```bash
+tests/run_tests.sh                 # build + run everything (optional arg: name filter)
+tests/run_tests.sh phase_          # only the phase tests
+tests/coverage.sh                  # instrumented build + llvm-cov line report for src/
+```
+
+State at creation: **71 tests, ~4 880 checks, 0 failures; 99.08 % line coverage of `src/`** —
+the only uncovered lines are the dead `MCObject::Data::AdjustTime` (D13). Runtime ≈ 2 s
+(`run_tests.sh`), ≈ 30 s instrumented.
+
+## Layers
+
+| layer | files | oracle | purpose |
+|---|---|---|---|
+| Unit | `utils_tests`, `transform_tests` | math identities, published constants | pin the math layer incl. its traps (HMS ×15, azimuth conventions, +64 s GMST bias) |
+| External truth | `position_tests`, `phase_tests`, `newmoon_tests`, `riseset_tests` | **USNO** golden headers in [goldens/](goldens/) | measure accuracy against almanac truth; tolerance bands = today's measured error + margin |
+| Contract | `api_tests`, `moonday_zodiac_tests`, parts of `phase_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, quirks D3/D4/D7/D8 |
+| Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | exact regression lock: ANY output change fails until deliberately regenerated |
+
+## Tolerance philosophy
+
+Two kinds of assertions, explicitly marked in comments:
+
+1. **Truth assertions** — things that must hold for any correct engine (status codes, identities,
+   monotonicity, round-trips, self-consistency). Never loosen.
+2. **Current-state assertions** — tolerance bands and documented-bug checks that encode today's
+   measured errors (docs/accuracy.md). They exist so silent *worsening* fails CI. After the
+   accuracy fix they must be revisited — see the flip list.
+
+## The flip list (revisit when fixing)
+
+| test | documents | after the fix |
+|---|---|---|
+| `phase_every_usno_2020_2030_matched_within_8min` | ±8 min tolerance | tighten to ±1 min |
+| `phase_current_accuracy_documented` | mean +1.6/RMS 3.0 bands | retune to ~0 mean, RMS ≤ 0.5 |
+| `phase_seed_skip_bug_documented_D7` | the seed skip | flip: no skip anywhere |
+| `phase_complete_with_payload_flavor_D8` | Complete may carry a beyond-end event | keep or redesign with API |
+| `api_stale_planetshine_bug_D3_documented` | stale cache | flip: SetTime invalidates |
+| `riseset_usno_grid_within_documented_bands` | +5/−7 min bias bands, presence exceptions | tighten to ±1–2 min, drop exceptions |
+| `riseset_noon_anchored_window_documented_D4` | morning → previous day | flip if the anchor is fixed |
+| `transform_gmst_j2000_documents_64s_bias` | +64.18 s GMST | flip to the published value |
+| `transform_time_equation_is_dead_code_and_15x_too_small` | broken dead code | delete with the function |
+| `newmoon_most_recent_at_or_before` | ±8 min | tighten to ±1 min |
+| `position_sun_longitude_at_usno_cardinal_instants` | −15…+75″ band | tighten to ±2″ |
+| `position_moon_elongation_at_usno_new_moons` | ±0.07° | tighten to ±0.002° |
+| goldens/engine_characterization.h | every current output | regenerate ONCE, review the diff |
+
+## Goldens
+
+- `goldens/usno_phases.h` (595 rows: 1997 + 2020–2030) and `goldens/usno_riseset.h`
+  (5 locations × 8 dates, tz=0) — regenerate with `tests/gen_usno_goldens.py`
+  (network; caches JSON in `tests/.usno_cache/`, gitignored). USNO publishes UT rounded
+  to the minute.
+- `goldens/engine_characterization.h` — regenerate with `tests/regen_characterization.sh`
+  **only** when an engine output change is intended; review the diff like code.
+
+## Conventions
+
+- All times handled as engine seconds (consumer J2000 epoch, 2000-01-01T11:58:56Z) via
+  [test_helpers.h](test_helpers.h) — no OS timezone/`timegm` involvement anywhere.
+- Rise/set comparisons query at 18:00 UTC with tz=0 so the noon-anchored window (D4) equals the
+  USNO UTC day.
+- Tests avoid `mcGetRelativePlanetshine` on shared objects (D3) except where the bug itself is
+  under test.

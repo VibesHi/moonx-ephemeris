@@ -4,3 +4,5 @@ build/
 *.sln
 demo.dSYM
 demo
+tests/.build/
+tests/.usno_cache/

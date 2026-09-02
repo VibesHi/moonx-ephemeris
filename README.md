@@ -53,9 +53,10 @@ tests/coverage.sh             # same + line-coverage report (llvm-cov)
 
 The suite pins the **current** behavior: USNO golden files for phase instants and rise/set
 (tolerances document today's measured errors), engine characterization goldens (exact regression
-lock), unit tests for the math layer, and API-contract tests including the known bugs
-(kept failing-as-documented via explicit current-behavior assertions). See
-[tests/README.md](tests/README.md).
+lock), unit tests for the math layer, and API-contract tests including the known bugs asserted
+as documented current behavior. State at creation: **71 tests, ~4 880 checks, 0 failures,
+99.08 % line coverage** (only dead code uncovered). See [tests/README.md](tests/README.md),
+including the flip list for the fix phase.
 
 ## Documentation
 
