@@ -1,0 +1,60 @@
+// Gate program for tests/run_tsan.sh: exercises every v2 entry point that reaches the vendored
+// ephemeris from two threads at once. v2 promises thread-safety BY CONSTRUCTION (mdc.h, api-v2.md)
+// — this is the proof, not an assertion. Run under ThreadSanitizer; any race fails the gate.
+//
+// Why it exists: vendoring astronomy-engine introduced one real race (upstream's non-atomic
+// diagnostic global `_CalcMoonCount`, incremented on every Moon calculation), removed by the
+// recorded local patch in src/astronomy/patches/. Without this gate the next upgrade could
+// silently reintroduce it.
+#include "../src/mdc.h"
+#include <cstdio>
+#include <thread>
+
+namespace
+{
+
+void Hammer(int seed)
+{
+    // Distinct time streams per thread: no shared inputs, so any report is genuinely internal.
+    double a = 0, b = 0, c = 0;
+    for (int i = 0; i < 3000; ++i)
+    {
+        const double t = 8.0e8 + (seed * 7919 + i) * 613.0;
+        (void)mdcMoonEcliptic(t, &a, &b, &c);
+        (void)mdcMoonEquatorial(t, &a, &b, &c);
+        (void)mdcSunEcliptic(t, &a, &b);
+        (void)mdcElongation(t, &a);
+        (void)mdcPhaseInfo(t, &a, &b, &c);
+        (void)mdcEarthshine(t, &a);
+        (void)mdcGmst(t, &a);
+        (void)mdcMoonHorizontal(t, 0.4810, 0.9408, &a, &b);
+        (void)mdcSunHorizontal(t, 0.4810, 0.9408, &a, &b);
+        (void)mdcMoonBrightLimbAngle(t, 0.4810, 0.9408, &a);
+        if ((i % 200) == 0)
+        {
+            // the search-heavy paths, sampled (they are far slower than the getters)
+            (void)mdcMoonRiseSet(t, 0.4810, 0.9408, &a, &b);
+            (void)mdcSunRiseSet(t, 0.4810, 0.9408, &a, &b);
+            int kind = 0;
+            (void)mdcNextPhaseAfter(t, &a, &kind);
+            (void)mdcMostRecentNewMoon(t, &a);
+            (void)mdcNextZodiacIngress(t, &a, &b);
+        }
+    }
+}
+
+} // namespace
+
+int main()
+{
+    std::thread t1(Hammer, 1);
+    std::thread t2(Hammer, 2);
+    std::thread t3(Hammer, 3);
+    std::thread t4(Hammer, 4);
+    t1.join();
+    t2.join();
+    t3.join();
+    t4.join();
+    std::printf("thread_safety_check: 4 threads finished\n");
+    return 0;
+}
