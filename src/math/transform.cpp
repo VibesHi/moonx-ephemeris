@@ -14,6 +14,14 @@ static double GetUTC(double time)
 
 double GlobalStellarTime(double time)
 {
+    // Sidereal time is a function of UT, not of the engine's TT-flavoured scale. The engine's
+    // origin sits kEngineEpochToUtSeconds (64 s) before 2000-01-01T12:00 UT, and feeding the
+    // unshifted value into the IAU-1982 polynomial produced a constant +64.18 s sidereal bias —
+    // 64 s of UT times the 1.0027379 sidereal/solar ratio — i.e. +0.267° of hour angle on every
+    // horizontal position and rise/set scan (defect D5, audit G1).
+    // Verified after the shift: GMST(2000-01-01 12:00:00 UTC) = 67310.548 s = 18:41:50.548,
+    // matching the published value exactly.
+    time -= kEngineEpochToUtSeconds / (86400.0 * 36525.0);
     const double t = time * 36525;
     const double T = time;
     const double T0 = floor(t) / 36525;
@@ -30,8 +38,12 @@ double LocalStellarTime(double time, double longitudeRad)
 
 double EclipticInclination(double time)
 {
+    // IAU 1980 mean obliquity: 23°26'21.448" − 46.8150"T − 0.00059"T² + 0.001813"T³.
+    // The cubic term's sign was negative here (defect D11, audit G4 — a transcription error;
+    // effect ≤0.002"/century). Corroborated against the IAU 2006 polynomial carried by the
+    // vendored engine, whose cubic term is likewise positive.
     const double T = time;
-    return DMS(23.43929111) + sec(-46.8150 * T - 0.00059 * T * T - 0.001813 * T * T * T);
+    return DMS(23.43929111) + sec(-46.8150 * T - 0.00059 * T * T + 0.001813 * T * T * T);
 }
 
 void q2h(double t, double delta, double phi, double& azimuth, double& altitude)

@@ -21,10 +21,13 @@ TEST_CASE("transform_obliquity_j2000_and_2026", "[transform]") {
     CHECK(EclipticInclination(0.0) < EclipticInclination(-0.5));
 }
 
-TEST_CASE("transform_gmst_j2000_documents_64s_bias", "[transform]") {
-    // Engine feeds its TT-flavoured time into a UT formula (defect D5): at 2000-01-01 12:00 UTC
-    // (engine t = +64 s) the published GMST is 67310.548 s; the engine returns +64.18 s more.
-    CHECK_THAT(GlobalStellarTime(Cy(64.0)), WithinAbs(67310.548 + 64.18, 0.05));
+TEST_CASE("transform_gmst_matches_published_j2000_value", "[transform]") {
+    // FLIPPED 2026-09-02 (defect D5 / audit G1 fixed). The engine used to feed its TT-flavoured
+    // time into this UT formula and returned +64.18 s too much — 64 s of UT scaled by the
+    // 1.0027379 sidereal/solar ratio. It now shifts to UT first, and at 2000-01-01 12:00:00 UTC
+    // (engine t = +64 s) reproduces the published GMST 67310.548 s = 18:41:50.548 to the
+    // millisecond. Truth assertion: never loosen.
+    CHECK_THAT(GlobalStellarTime(Cy(64.0)), WithinAbs(67310.548, 0.005));
 }
 
 TEST_CASE("transform_gmst_daily_advance_is_sidereal", "[transform]") {
