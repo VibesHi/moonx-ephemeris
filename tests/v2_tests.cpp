@@ -122,9 +122,9 @@ TEST_CASE("v2_riseset_usno_grid_same_bands_as_v1", "[v2]") {
         double sr, ss, mr, ms;
         CHECK(mdcSunRiseSet(dayStart, V1Rad(r.lonDeg), V1Rad(r.latDeg), &sr, &ss) == 0);
         CHECK(mdcMoonRiseSet(dayStart, V1Rad(r.lonDeg), V1Rad(r.latDeg), &mr, &ms) == 0);
-        struct { double got; short want; double lo, hi; } evs[] = {
-            {sr, r.sunRise, +0.5, +18.5}, {ss, r.sunSet, -20.0, -2.0},
-            {mr, r.moonRise, -0.5, +23.0}, {ms, r.moonSet, -25.5, -2.0},
+        struct { double got; short want; double lo, hi; } evs[] = {   // tightened with D10/G20
+            {sr, r.sunRise, -1.0, +1.0}, {ss, r.sunSet, -1.0, +1.0},
+            {mr, r.moonRise, -1.0, +1.0}, {ms, r.moonSet, -1.0, +1.0},
         };
         for (auto& e : evs) {
             if (std::isnan(e.got) || e.want < 0) continue;   // presence parity covered by the v1 test

@@ -34,6 +34,36 @@ void MoonHorizontalGeometric(double tSec, double lonRad, double latRad, double& 
     q2h(tau, dec, latRad, azRad, altRad);
 }
 
+// Rise/set event condition, per the USNO published definition (aa.usno.navy.mil/faq/RST_defs):
+// the event is when the body's APPARENT UPPER LIMB touches the horizon. For the Sun the geometric
+// zenith distance of the centre is 90.8333°, i.e. the centre sits 50' below the horizon = 34'
+// mean horizontal refraction + 16' mean solar semidiameter. For the Moon the same refraction
+// applies but its semidiameter varies strongly with distance, and the correction is applied to the
+// TOPOCENTRIC altitude (its parallax is already removed). Before this, the engine used geometric
+// altitude 0 of the body's CENTRE, which made it rise late and set early by ~5-7 min at
+// mid-latitudes and up to 23 min at 70°N (defect D10, audit G20).
+// These helpers return the upper limb's height above the event horizon: zero exactly at the event.
+constexpr double kHorizonRefractionArcmin = 34.0;
+constexpr double kSolarSemidiameterArcmin = 16.0;
+constexpr double kMoonRadiusKm = 1737.4;          // IAU mean lunar radius
+constexpr double kMoonMeanDistanceKm = 384400.0;  // the engine's native Moon distance unit
+
+double SunLimbHeightAt(double tSec, double lonRad, double latRad)
+{
+    double alt, az;
+    SunHorizontalAt(tSec, lonRad, latRad, alt, az);
+    return alt + DMS(0, kHorizonRefractionArcmin + kSolarSemidiameterArcmin);
+}
+
+double MoonLimbHeightAt(double tSec, double lonRad, double latRad)
+{
+    double alt, az, distRatio;
+    MoonHorizontalGeometric(tSec, lonRad, latRad, alt, az, distRatio);
+    const double distKm = kMoonMeanDistanceKm * distRatio;
+    alt -= asin(6378.0 / distKm) * cos(alt);   // topocentric, identical to MoonHorizontalAt
+    return alt + DMS(0, kHorizonRefractionArcmin) + asin(kMoonRadiusKm / distKm);
+}
+
 } // namespace
 
 void MoonEclipticAt(double tSec, double& lonRad, double& latRad, double& distRatio)
@@ -187,21 +217,13 @@ void RiseSetScan(double windowStart, double latRad, double stepHi, double stepMi
 
 void MoonRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set)
 {
-    auto altAt = [&](double t) {
-        double alt, az;
-        MoonHorizontalAt(t, lonRad, latRad, alt, az);
-        return alt;
-    };
+    auto altAt = [&](double t) { return MoonLimbHeightAt(t, lonRad, latRad); };
     RiseSetScan(windowStart, latRad, 900, 3600, DMS(62), DMS(58), altAt, rise, set);
 }
 
 void SunRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set)
 {
-    auto altAt = [&](double t) {
-        double alt, az;
-        SunHorizontalAt(t, lonRad, latRad, alt, az);
-        return alt;
-    };
+    auto altAt = [&](double t) { return SunLimbHeightAt(t, lonRad, latRad); };
     RiseSetScan(windowStart, latRad, 900, 3600, DMS(66), DMS(63), altAt, rise, set);
 }
 
@@ -216,11 +238,7 @@ double MoonNextRise(double fromSec, double lonRad, double latRad)
     else
         step = 3 * 3600;
 
-    auto altAt = [&](double t) {
-        double alt, az;
-        MoonHorizontalAt(t, lonRad, latRad, alt, az);
-        return alt;
-    };
+    auto altAt = [&](double t) { return MoonLimbHeightAt(t, lonRad, latRad); };
 
     double prevAlt = std::nan("");
     for (int i = 0;; ++i)
@@ -329,11 +347,8 @@ int LunarDayNumber(double tSec, double lonRad, double latRad)
     // v1's GetRiseCount: 1 + moonrises since the most recent new moon (hourly scan).
     const double start = MostRecentNewMoon(tSec);
     int count = 1;
-    auto altAt = [&](double t) {
-        double alt, az;
-        MoonHorizontalAt(t, lonRad, latRad, alt, az);
-        return alt;
-    };
+    // The same upper-limb definition as the rise/set scans: "a moonrise" must mean one thing.
+    auto altAt = [&](double t) { return MoonLimbHeightAt(t, lonRad, latRad); };
     bool prevNeg = altAt(start) < 0;
     // accumulation kept to mirror v1 exactly (fractional start; see the A9 note in mcobject.cpp)
     for (double t = start + 3600; t < tSec; t += 3600.)

@@ -8,26 +8,11 @@
 using Catch::Matchers::IsNaN;
 using Catch::Matchers::WithinAbs;
 
-// Engine events pushed across a midnight boundary by the systematic bias — the engine finds an
-// event on this UTC day where USNO lists none (verified 2026-09-02; see docs/rise-set.md §4).
-struct PresenceException {
-    const char* loc;
-    short y;
-    unsigned char m, d;
-    const char* field;
-};
-static const PresenceException kKnownPresenceExceptions[] = {
-    {"minsk", 2026, 3, 10, "moonRise"},
-    {"tromso", 2025, 8, 15, "moonRise"},
-    {"tromso", 2025, 8, 15, "moonSet"},
-};
-static bool IsKnownException(const UsnoRiseSetDay& r, const char* field) {
-    for (const auto& e : kKnownPresenceExceptions)
-        if (!std::strcmp(e.loc, r.location) && e.y == r.year && e.m == r.month && e.d == r.day &&
-            !std::strcmp(e.field, field))
-            return true;
-    return false;
-}
+// There are no presence exceptions any more. Before the upper-limb fix (D10/G20) the engine's
+// systematic bias pushed three events across a midnight boundary — it reported a moonrise/moonset
+// on a UTC day where USNO lists none (minsk 2026-03-10, tromso 2025-08-15 x2). With the corrected
+// convention the engine agrees with USNO on the PRESENCE of every event in the grid, so the
+// exception list was deleted rather than adjusted.
 
 TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
     for (int i = 0; i < kUsnoRiseSetCount; ++i) {
@@ -46,21 +31,22 @@ TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
             short want;
             double lo, hi;
         } evs[] = {
-            // bands = measured range (docs/accuracy.md §3) + ~2 min margin; tighten after fix
-            {"sunRise", sr, r.sunRise, +0.5, +18.5},
-            {"sunSet", ss, r.sunSet, -20.0, -2.0},
-            {"moonRise", mr, r.moonRise, -0.5, +23.0},
-            {"moonSet", ms, r.moonSet, -25.5, -2.0},
+            // TIGHTENED 2026-09-02 (D10/G20 fixed). Was +0.5..+18.5 / -20..-2 / -0.5..+23 /
+            // -25.5..-2 min, documenting the missing 50' upper-limb convention. Measured now:
+            // sun rise +0.04 mean (worst +0.58), sun set +0.08 (+0.52), moon rise -0.05 (-0.50),
+            // moon set +0.11 (+0.48) — worst case 35 s across the whole grid INCLUDING the 70°N
+            // rows that previously ran to 23 min. One band for all four; USNO's own minute
+            // rounding contributes +-0.5 of it.
+            {"sunRise", sr, r.sunRise, -1.0, +1.0},
+            {"sunSet", ss, r.sunSet, -1.0, +1.0},
+            {"moonRise", mr, r.moonRise, -1.0, +1.0},
+            {"moonSet", ms, r.moonSet, -1.0, +1.0},
         };
         for (auto& e : evs) {
             INFO(Str("%s %04d-%02d-%02d %s", r.location, r.year, r.month, r.day, e.name));
             const bool engineHas = !std::isnan(e.got);
             const bool usnoHas = e.want >= 0;
-            if (IsKnownException(r, e.name)) {
-                CHECK(engineHas != usnoHas); // exception no longer applies if this fails
-                continue;
-            }
-            CHECK(engineHas == usnoHas);
+            CHECK(engineHas == usnoHas);   // no exceptions: presence now matches USNO everywhere
             if (!engineHas || !usnoHas) continue;
             const double errMin = (e.got - dayStart) / 60.0 - e.want;
             CHECK_THAT(errMin, InRange(e.lo, e.hi));
@@ -103,9 +89,11 @@ TEST_CASE("riseset_polar_night_all_nan", "[riseset]") {
     CHECK_THAT(ms, IsNaN());
 }
 
-TEST_CASE("riseset_events_lie_on_the_altitude_zero_crossing", "[riseset]") {
-    // Self-consistency: at a reported event the engine's own (parallax-corrected, unrefracted)
-    // altitude is ~0 (15 s bisection bracket → ≤ ~0.06°), with the right sign on either side.
+TEST_CASE("riseset_events_lie_on_the_upper_limb_horizon_crossing", "[riseset]") {
+    // Self-consistency, UPDATED 2026-09-02 for the USNO convention (D10/G20): a reported event is
+    // where the apparent UPPER LIMB touches the horizon, so the centre's altitude there is NOT 0 —
+    // it is -(34' refraction + semidiameter): -50' for the Sun, -(34' + ~15-17') for the Moon.
+    // The 15 s bisection bracket allows ~0.06° of slack either way.
     Mc mc;
     (void)mcSetLocation(mc, 0.0, 51.48);
     (void)mcSetTime(mc, Eng(2026, 3, 10, 18), 0.0);
@@ -132,16 +120,19 @@ TEST_CASE("riseset_events_lie_on_the_altitude_zero_crossing", "[riseset]") {
     CHECK(!std::isnan(ms));
     CHECK(!std::isnan(sr));
     CHECK(!std::isnan(ss));
-    CHECK_THAT(moonAltAt(mr), WithinAbs(0.0, 0.08));
-    CHECK_THAT(moonAltAt(ms), WithinAbs(0.0, 0.08));
-    CHECK_THAT(sunAltAt(sr), WithinAbs(0.0, 0.08));
-    CHECK_THAT(sunAltAt(ss), WithinAbs(0.0, 0.08));
-    CHECK(moonAltAt(mr - 1800) < 0);
-    CHECK(moonAltAt(mr + 1800) > 0);
-    CHECK(sunAltAt(sr - 1800) < 0);
-    CHECK(sunAltAt(sr + 1800) > 0);
-    CHECK(sunAltAt(ss - 1800) > 0);
-    CHECK(sunAltAt(ss + 1800) < 0);
+    // Sun: centre exactly 50' below the horizon at the event.
+    CHECK_THAT(sunAltAt(sr), WithinAbs(-50.0 / 60.0, 0.08));
+    CHECK_THAT(sunAltAt(ss), WithinAbs(-50.0 / 60.0, 0.08));
+    // Moon: 34' + its semidiameter, which ranges 14.7'-16.8' with distance -> -0.81..-0.85 deg.
+    CHECK_THAT(moonAltAt(mr), InRange(-0.93, -0.73));
+    CHECK_THAT(moonAltAt(ms), InRange(-0.93, -0.73));
+    // and the body is still climbing/sinking through it in the right direction
+    CHECK(moonAltAt(mr - 1800) < moonAltAt(mr));
+    CHECK(moonAltAt(mr + 1800) > moonAltAt(mr));
+    CHECK(sunAltAt(sr - 1800) < sunAltAt(sr));
+    CHECK(sunAltAt(sr + 1800) > sunAltAt(sr));
+    CHECK(sunAltAt(ss - 1800) > sunAltAt(ss));
+    CHECK(sunAltAt(ss + 1800) < sunAltAt(ss));
 }
 
 TEST_CASE("riseset_next_rise_semantics", "[riseset]") {

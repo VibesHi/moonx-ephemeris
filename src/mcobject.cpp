@@ -11,6 +11,33 @@ namespace mdc
 
 constexpr double pi = 3.14159265358979323846; // == the former std::atan(1)*4, bit-identical
 
+// Rise/set event condition per the USNO definition (aa.usno.navy.mil/faq/RST_defs): the apparent
+// UPPER LIMB touching the horizon — Sun centre at −50' (34' refraction + 16' mean semidiameter),
+// Moon topocentric centre at −(34' + its own, distance-dependent semidiameter). The engine used
+// geometric altitude 0 of the centre, rising late and setting early by ~5–7 min at mid-latitudes
+// and up to 23 min at 70°N (defect D10, audit G20). Mirrors mdc::core's helpers; v1 keeps its own
+// scan code until removal at 3.0.0.
+namespace
+{
+constexpr double kHorizonRefractionArcmin = 34.0;
+constexpr double kSolarSemidiameterArcmin = 16.0;
+constexpr double kMoonRadiusKm = 1737.4;
+constexpr double kMoonMeanDistanceKm = 384400.0;
+
+// `altitude` is the topocentric altitude the getter already returned; `distanceRatio` the Moon's
+// distance in mean-distance units.
+double MoonLimbHeight(double altitude, double distanceRatio)
+{
+    const double distKm = kMoonMeanDistanceKm * distanceRatio;
+    return altitude + DMS(0, kHorizonRefractionArcmin) + asin(kMoonRadiusKm / distKm);
+}
+
+double SunLimbHeight(double altitude)
+{
+    return altitude + DMS(0, kHorizonRefractionArcmin + kSolarSemidiameterArcmin);
+}
+} // namespace
+
 #define REQUIRE(what)                                                                                        \
     {                                                                                                        \
         auto status = what;                                                                                  \
@@ -290,6 +317,7 @@ mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
             if (!(t < 86400 + step / 2)) break;
             newData.SetTime(midnight + t, timeZone);
             newData.GetMoonHorizontalPosition(alt, az, pa);
+            alt = MoonLimbHeight(alt, newData.moon.distance);
 
             if (!std::isnan(prevAlt) && (prevAlt * alt < 0))
             {
@@ -304,6 +332,7 @@ mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
                     newData.SetTime(midnight + (a + b) / 2, timeZone);
                     double alt2 = 0;
                     newData.GetMoonHorizontalPosition(alt2, az, pa);
+                    alt2 = MoonLimbHeight(alt2, newData.moon.distance);
                     if (prevAlt2 * alt2 < 0)
                     {
                         b = (a + b) / 2;
@@ -365,6 +394,7 @@ mcStatus MCObject::Data::GetMoonNextRise(double _dateFrom, double& _rise)
         if (!(t < 24 * 60 * 60 + step * 2)) break;
         newData.SetTime(_dateFrom + t, timeZone);
         newData.GetMoonHorizontalPosition(alt, az, pa);
+        alt = MoonLimbHeight(alt, newData.moon.distance);
 
         if (!std::isnan(prevAlt) && (prevAlt * alt < 0))
         {
@@ -384,6 +414,7 @@ mcStatus MCObject::Data::GetMoonNextRise(double _dateFrom, double& _rise)
                 newData.SetTime(_dateFrom + (a + b) / 2, timeZone);
                 double alt2 = 0;
                 newData.GetMoonHorizontalPosition(alt2, az, pa);
+                alt2 = MoonLimbHeight(alt2, newData.moon.distance);
                 if (prevAlt2 * alt2 < 0)
                 {
                     b = (a + b) / 2;
@@ -540,6 +571,7 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
             if (!(t < 86400 + step / 2)) break;
             newData.SetTime(midnight + t, timeZone);
             newData.GetSunHorizontalPosition(alt, az, distance);
+            alt = SunLimbHeight(alt);
 
             if (!std::isnan(prevAlt) && (prevAlt * alt < 0))
             {
@@ -554,6 +586,7 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
                     newData.SetTime(midnight + (a + b) / 2, timeZone);
                     double alt2 = 0;
                     newData.GetSunHorizontalPosition(alt2, az, distance);
+                    alt2 = SunLimbHeight(alt2);
                     if (prevAlt2 * alt2 < 0)
                     {
                         b = (a + b) / 2;
@@ -702,7 +735,7 @@ mcStatus MCObject::Data::GetRiseCount(int& count)
     count = 1;
 
     REQUIRE(test.GetMoonHorizontalPosition(alt, az, pos));
-    prevNeg = (alt < 0);
+    prevNeg = (MoonLimbHeight(alt, test.moon.distance) < 0);
 
     // accumulation kept on purpose: start is fractional, and switching to start + i*3600.0
     // changes last-ulp rounding of the probe times (pinned behavior until the fix phase)
@@ -710,6 +743,7 @@ mcStatus MCObject::Data::GetRiseCount(int& count)
     {
         test.SetTime(t, this->timeZone);
         test.GetMoonHorizontalPosition(alt, az, pos);
+        alt = MoonLimbHeight(alt, test.moon.distance);
         if (alt > 0 && prevNeg)
         {
             ++count;
@@ -720,6 +754,7 @@ mcStatus MCObject::Data::GetRiseCount(int& count)
     {
         test.SetTime(now, this->timeZone);
         test.GetMoonHorizontalPosition(alt, az, pos);
+        alt = MoonLimbHeight(alt, test.moon.distance);
         if (alt > 0)
         {
             ++count;
