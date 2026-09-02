@@ -1,9 +1,10 @@
 // mcGetNewMoon: most recent new moon at/before the set time (damped backward solver).
-#include "framework.h"
-#include "test_helpers.h"
+#include "testing.h"
 #include "goldens/usno_phases.h"
 #include <cmath>
 #include <vector>
+
+using Catch::Matchers::WithinAbs;
 
 static std::vector<double> UsnoNewMoons(int yearFrom, int yearTo) {
     std::vector<double> v;
@@ -19,12 +20,11 @@ static double EngineNewMoonAt(double t, double tz = 0) {
     Mc mc;
     mcSetTime(mc, t, tz);
     double nm = 0;
-    const int st = mcGetNewMoon(mc, nm);
-    CHECK_EQ_INT(st, 0);
+    CHECK(mcGetNewMoon(mc, nm) == 0);
     return nm;
 }
 
-TEST(newmoon_most_recent_at_or_before) {
+TEST_CASE("newmoon_most_recent_at_or_before", "[newmoon]") {
     // Probe +1h, +2d, +14d, +28d after a sample of USNO new moons: the engine must return
     // THAT new moon (±8 min: series error, worst measured +6.4 min, + D14 solver slop),
     // and never a time after the probe.
@@ -36,22 +36,22 @@ TEST(newmoon_most_recent_at_or_before) {
             const double t = nms[i] + off;
             const double nm = EngineNewMoonAt(t);
             CHECK(nm <= t);
-            CHECK_MSG(std::fabs(nm - nms[i]) <= 8 * 60.0,
-                      "probe %s: engine NM %s vs USNO %s",
-                      FmtUtc(t).c_str(), FmtUtc(nm).c_str(), FmtUtc(nms[i]).c_str());
+            INFO(Str("probe %s: engine NM %s vs USNO %s",
+                     FmtUtc(t).c_str(), FmtUtc(nm).c_str(), FmtUtc(nms[i]).c_str()));
+            CHECK_THAT(nm, WithinAbs(nms[i], 8 * 60.0));
             ++checked;
         }
     }
     CHECK(checked >= 56);
 }
 
-TEST(newmoon_1997_pre2000) {
+TEST_CASE("newmoon_1997_pre2000", "[newmoon]") {
     // Demo-era case, verified by probe: USNO 1997-10-01 16:52 UT; engine ≈ 16:55.
     const double nm = EngineNewMoonAt(Eng(1997, 10, 10, 19, 45, 36), 3.0);
-    CHECK_NEAR(nm, Eng(1997, 10, 1, 16, 52), 5 * 60.0);
+    CHECK_THAT(nm, WithinAbs(Eng(1997, 10, 1, 16, 52), 5 * 60.0));
 }
 
-TEST(newmoon_agrees_with_enumerator_within_solver_slop_D14) {
+TEST_CASE("newmoon_agrees_with_enumerator_within_solver_slop_D14", "[newmoon]") {
     // GetNewMoon exits on step size (<60 s), stopping ~1 min short of the engine's own root;
     // the enumerator's Newton converges much tighter. Documents the ≤90 s gap (D14).
     const auto nms = UsnoNewMoons(2024, 2026);
@@ -67,11 +67,11 @@ TEST(newmoon_agrees_with_enumerator_within_solver_slop_D14) {
             if (kind == 0) { best = when; found = true; }
         }
         CHECK(found);
-        if (found) CHECK_NEAR(viaGetter, best, 90.0);
+        if (found) CHECK_THAT(viaGetter, WithinAbs(best, 90.0));
     }
 }
 
-TEST(newmoon_caching_and_invalidation) {
+TEST_CASE("newmoon_caching_and_invalidation", "[newmoon]") {
     Mc mc;
     const double t1 = Eng(2026, 1, 25, 12);
     mcSetTime(mc, t1, 0);
@@ -81,18 +81,18 @@ TEST(newmoon_caching_and_invalidation) {
     CHECK(a == b);                        // cached: bit-identical
     mcSetTime(mc, t1 + 35 * 86400.0, 0);  // next lunation
     mcGetNewMoon(mc, c);
-    CHECK_NEAR(c - a, kSynodicMonthSec, 86400.0);
+    CHECK_THAT(c - a, WithinAbs(kSynodicMonthSec, 86400.0));
     mcSetTime(mc, t1, 0);                 // back: recomputed, deterministic
     mcGetNewMoon(mc, d);
     CHECK(d == a);
 }
 
-TEST(newmoon_far_future_2126) {
+TEST_CASE("newmoon_far_future_2126", "[newmoon]") {
     // The 2023 fix (09e3e75) removed the ±100 y clamp; the solver must still terminate and
     // return a plausible at-or-before new moon (no USNO golden this far out).
     const double t = Eng(2126, 6, 15);
     const double nm = EngineNewMoonAt(t);
     CHECK(nm <= t);
     CHECK(t - nm <= 30 * 86400.0);
-    CHECK_NEAR(std::remainder(ElongationDegAt(nm), 360.0), 0.0, 0.05);
+    CHECK_THAT(std::remainder(ElongationDegAt(nm), 360.0), WithinAbs(0.0, 0.05));
 }

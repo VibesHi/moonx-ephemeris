@@ -1,18 +1,25 @@
 # Test suite
 
-Native, dependency-free (clang++ + the vendored micro-framework in [framework.h](framework.h)).
-Built 2026-09-02 to pin the **current** behavior of the engine before any refactoring — bugs
-included, asserted deliberately.
+Native, dependency-free beyond one vendored framework: **Catch2 v3.16.0**, checked in as the
+official two-file amalgamated distribution under [third_party/catch2/](third_party/catch2/)
+(BSL-1.0; provenance and upgrade notes in its README). Chosen 2026-09-02 after a
+maintenance/usage review of GoogleTest, Catch2 and doctest. Built to pin the **current**
+behavior of the engine before any refactoring — bugs included, asserted deliberately.
 
 ```bash
-tests/run_tests.sh                 # build + run everything (optional arg: name filter)
-tests/run_tests.sh phase_          # only the phase tests
+tests/run_tests.sh                 # build + run everything
+tests/run_tests.sh "[phase]"       # one area by tag: [utils] [transform] [position] [phase]
+                                   #   [newmoon] [riseset] [moonday] [zodiac] [api] [char]
+tests/run_tests.sh "phase_*"       # or by test-name glob
+tests/run_tests.sh --reporter junit  # JUnit XML for CI (any Catch2 CLI flag works)
 tests/coverage.sh                  # instrumented build + llvm-cov line report for src/
 ```
 
-State at creation: **71 tests, ~4 880 checks, 0 failures; 99.08 % line coverage of `src/`** —
-the only uncovered lines are the dead `MCObject::Data::AdjustTime` (D13). Runtime ≈ 2 s
-(`run_tests.sh`), ≈ 30 s instrumented.
+State at creation: **71 test cases, 4 879 assertions, 0 failures; 99.08 % line coverage of
+`src/`** — the only uncovered lines are the dead `MCObject::Data::AdjustTime` (D13).
+Runtime ≈ 2 s (plus a one-time cached compile of the Catch2 TU), ≈ 30 s instrumented.
+Project-local test utilities live in [testing.h](testing.h) (engine time helpers via
+[test_helpers.h](test_helpers.h), an `InRange` matcher, printf-style `Str()` for `INFO`).
 
 ## Layers
 

@@ -1,19 +1,22 @@
 // Exact regression lock: recompute every characterization scenario and compare against the
 // checked-in snapshot. ANY diff means engine behavior changed — regenerate deliberately with
 // tests/regen_characterization.sh and review the diff like code.
-#include "framework.h"
+#include "testing.h"
 #include "characterization_common.h"
 #include "goldens/engine_characterization.h"
 #include <cmath>
 
-TEST(characterization_scenarios_match_snapshot) {
+TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
     for (const CharScenario& want : kCharScenarios) {
         CharScenario got = {};
         got.name = want.name;
         got.t = want.t; got.lonDeg = want.lonDeg; got.latDeg = want.latDeg; got.tz = want.tz;
         ComputeScenario(got);
-#define CMP(field) CHECK_MSG(CharClose(got.field, want.field), "%s." #field ": got %.17g want %.17g", \
-                             want.name, got.field, want.field)
+#define CMP(field) do { \
+        INFO(Str("%s." #field ": got %.17g want %.17g", want.name, (double)got.field, \
+                 (double)want.field)); \
+        CHECK(CharClose(got.field, want.field)); \
+    } while (0)
         CMP(eclLon); CMP(eclLat); CMP(eclDist);
         CMP(ra); CMP(dec);
         CMP(elong); CMP(elongPrecise);
@@ -24,34 +27,36 @@ TEST(characterization_scenarios_match_snapshot) {
         CMP(sunRise); CMP(sunSet); CMP(moonRise); CMP(moonSet);
         CMP(newMoon);
 #undef CMP
-        CHECK_MSG(got.riseCount == want.riseCount, "%s.riseCount: got %d want %d",
-                  want.name, got.riseCount, want.riseCount);
+        INFO(Str("%s.riseCount: got %d want %d", want.name, got.riseCount, want.riseCount));
+        CHECK(got.riseCount == want.riseCount);
     }
 }
 
-TEST(characterization_phase_sequence_matches_snapshot) {
+TEST_CASE("characterization_phase_sequence_matches_snapshot", "[char]") {
     constexpr int n = (int)(sizeof(kCharPhasesFrom2026) / sizeof(kCharPhasesFrom2026[0]));
     CharPhaseEvent got[n];
-    CHECK_EQ_INT(ComputePhaseSequence(Eng(2026, 1, 1), n, got), n);
+    CHECK(ComputePhaseSequence(Eng(2026, 1, 1), n, got) == n);
     for (int i = 0; i < n; ++i) {
-        CHECK_MSG(CharClose(got[i].when, kCharPhasesFrom2026[i].when),
-                  "phase[%d].when: got %.17g want %.17g", i, got[i].when, kCharPhasesFrom2026[i].when);
-        CHECK_EQ_INT(got[i].kind, kCharPhasesFrom2026[i].kind);
+        INFO(Str("phase[%d].when: got %.17g want %.17g", i, got[i].when,
+                 kCharPhasesFrom2026[i].when));
+        CHECK(CharClose(got[i].when, kCharPhasesFrom2026[i].when));
+        CHECK(got[i].kind == kCharPhasesFrom2026[i].kind);
     }
 }
 
-TEST(characterization_zodiac_sequence_matches_snapshot) {
+TEST_CASE("characterization_zodiac_sequence_matches_snapshot", "[char]") {
     constexpr int n = (int)(sizeof(kCharZodiacFromMar2026) / sizeof(kCharZodiacFromMar2026[0]));
     CharZodiacEvent got[n];
-    CHECK_EQ_INT(ComputeZodiacSequence(Eng(2026, 3, 1), n, got), n);
+    CHECK(ComputeZodiacSequence(Eng(2026, 3, 1), n, got) == n);
     for (int i = 0; i < n; ++i) {
-        CHECK_MSG(CharClose(got[i].when, kCharZodiacFromMar2026[i].when),
-                  "zodiac[%d].when: got %.17g want %.17g", i, got[i].when, kCharZodiacFromMar2026[i].when);
-        CHECK_NEAR(got[i].lonDeg, kCharZodiacFromMar2026[i].lonDeg, 1e-9);
+        INFO(Str("zodiac[%d].when: got %.17g want %.17g", i, got[i].when,
+                 kCharZodiacFromMar2026[i].when));
+        CHECK(CharClose(got[i].when, kCharZodiacFromMar2026[i].when));
+        CHECK(CharClose(got[i].lonDeg, kCharZodiacFromMar2026[i].lonDeg));
     }
 }
 
-TEST(characterization_nextrise_daystart_match_snapshot) {
+TEST_CASE("characterization_nextrise_daystart_match_snapshot", "[char]") {
     {
         Mc mc;
         mcSetLocation(mc, 0.0, 51.48);

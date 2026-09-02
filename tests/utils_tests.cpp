@@ -1,45 +1,47 @@
 // Unit tests for src/math/utils.cpp — including its traps, asserted as current behavior.
-#include "framework.h"
+#include "testing.h"
 #include "../src/math/utils.h"
 #include <cmath>
 
-TEST(utils_deg_is_radians_per_degree) {
-    CHECK_NEAR(Deg() * 180.0, 3.14159265358979323846, 1e-15);
-    CHECK_NEAR(360 * Deg(), 2 * 3.14159265358979323846, 1e-15);
+using Catch::Matchers::WithinAbs;
+
+TEST_CASE("utils_deg_is_radians_per_degree", "[utils]") {
+    CHECK_THAT(Deg() * 180.0, WithinAbs(3.14159265358979323846, 1e-15));
+    CHECK_THAT(360 * Deg(), WithinAbs(2 * 3.14159265358979323846, 1e-15));
 }
 
-TEST(utils_norm_wraps_into_range_for_any_sign) {
-    CHECK_NEAR(norm(370, 360), 10, 1e-12);
-    CHECK_NEAR(norm(-10, 360), 350, 1e-12);
-    CHECK_NEAR(norm(720.5, 360), 0.5, 1e-12);
-    CHECK_NEAR(norm(-720.5, 360), 359.5, 1e-12);
-    CHECK_NEAR(norm(0, 360), 0, 0.0);
-    CHECK_NEAR(norm(360, 360), 0, 0.0);
-    CHECK_NEAR(norm(-1e-9, 360), 360.0 - 1e-9, 1e-15);
-    CHECK_NEAR(norm(5.5, 1.0), 0.5, 1e-12);
+TEST_CASE("utils_norm_wraps_into_range_for_any_sign", "[utils]") {
+    CHECK_THAT(norm(370, 360), WithinAbs(10, 1e-12));
+    CHECK_THAT(norm(-10, 360), WithinAbs(350, 1e-12));
+    CHECK_THAT(norm(720.5, 360), WithinAbs(0.5, 1e-12));
+    CHECK_THAT(norm(-720.5, 360), WithinAbs(359.5, 1e-12));
+    CHECK(norm(0, 360) == 0.0);
+    CHECK(norm(360, 360) == 0.0);
+    CHECK_THAT(norm(-1e-9, 360), WithinAbs(360.0 - 1e-9, 1e-15));
+    CHECK_THAT(norm(5.5, 1.0), WithinAbs(0.5, 1e-12));
 }
 
-TEST(utils_dms_sign_propagates_to_minutes_seconds) {
-    CHECK_NEAR(DMS(30) / Deg(), 30.0, 1e-12);
-    CHECK_NEAR(DMS(30, 30) / Deg(), 30.5, 1e-12);
-    CHECK_NEAR(DMS(-30, 30) / Deg(), -30.5, 1e-12);
-    CHECK_NEAR(DMS(23, 26, 21.448) / Deg(), 23.0 + 26.0 / 60 + 21.448 / 3600, 1e-12);
-    CHECK_NEAR(DMS(0, 30) / Deg(), 0.5, 1e-12);
+TEST_CASE("utils_dms_sign_propagates_to_minutes_seconds", "[utils]") {
+    CHECK_THAT(DMS(30) / Deg(), WithinAbs(30.0, 1e-12));
+    CHECK_THAT(DMS(30, 30) / Deg(), WithinAbs(30.5, 1e-12));
+    CHECK_THAT(DMS(-30, 30) / Deg(), WithinAbs(-30.5, 1e-12));
+    CHECK_THAT(DMS(23, 26, 21.448) / Deg(), WithinAbs(23.0 + 26.0 / 60 + 21.448 / 3600, 1e-12));
+    CHECK_THAT(DMS(0, 30) / Deg(), WithinAbs(0.5, 1e-12));
     // Trap (documented in docs/time-and-coordinates.md §5): a negative zero degree part cannot
     // carry its sign — DMS(-0.0, 30) is +0.5°, not −0.5°.
-    CHECK_NEAR(DMS(-0.0, 30) / Deg(), 0.5, 1e-12);
+    CHECK_THAT(DMS(-0.0, 30) / Deg(), WithinAbs(0.5, 1e-12));
 }
 
-TEST(utils_hms_scales_hours_but_not_minutes) {
-    CHECK_NEAR(HMS(1) / Deg(), 15.0, 1e-12);
-    CHECK_NEAR(HMS(24) / Deg(), 360.0, 1e-12);
+TEST_CASE("utils_hms_scales_hours_but_not_minutes", "[utils]") {
+    CHECK_THAT(HMS(1) / Deg(), WithinAbs(15.0, 1e-12));
+    CHECK_THAT(HMS(24) / Deg(), WithinAbs(360.0, 1e-12));
     // Trap: minutes are NOT scaled by 15 — HMS(1, 30) is 15.5°, not the 22.5° that
     // "1h30m of time" would be. This is what makes the dead TimeEquationRad 15x too small.
-    CHECK_NEAR(HMS(1, 30) / Deg(), 15.5, 1e-12);
+    CHECK_THAT(HMS(1, 30) / Deg(), WithinAbs(15.5, 1e-12));
 }
 
-TEST(utils_sec_converts_arcseconds) {
-    CHECK_NEAR(sec(3600) / Deg(), 1.0, 1e-12);
-    CHECK_NEAR(sec(-3600) / Deg(), -1.0, 1e-12);
-    CHECK_NEAR(sec(1296000) / Deg(), 360.0, 1e-9);
+TEST_CASE("utils_sec_converts_arcseconds", "[utils]") {
+    CHECK_THAT(sec(3600) / Deg(), WithinAbs(1.0, 1e-12));
+    CHECK_THAT(sec(-3600) / Deg(), WithinAbs(-1.0, 1e-12));
+    CHECK_THAT(sec(1296000) / Deg(), WithinAbs(360.0, 1e-9));
 }
