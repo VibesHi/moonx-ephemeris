@@ -24,7 +24,7 @@ Conventions (details in [time-and-coordinates.md](time-and-coordinates.md)):
 | function | requires | contract |
 |---|---|---|
 | `mcSetLocation(lonDeg, latDeg)` | – | Longitude **degrees**, East positive, accepted range **[−180, 360)** with values > 180 wrapped by −360; latitude **[−90, +90)** — note +90 is rejected, −90 accepted (verified; quirk). Invalidates location-dependent caches. |
-| `mcSetTime(secondsSinceJ2000, tzHours)` | – | Any double time accepted (the ±100 y clamp was removed in `09e3e75`). `tzHours` (e.g. +3) only anchors the local-day window for rise/set-family calls. Invalidates time-dependent caches — **except planetshine (D3)**. |
+| `mcSetTime(secondsSinceJ2000, tzHours)` | – | Any double time accepted (the ±100 y clamp was removed in `09e3e75`) — **including NaN/±inf (quirk D16): non-finite values are not rejected and silently yield NaN results with Success**; callers must pass finite values. `tzHours` (e.g. +3) only anchors the local-day window for rise/set-family calls. Invalidates time-dependent caches — **except planetshine (D3)**. |
 
 ## Sidereal time
 

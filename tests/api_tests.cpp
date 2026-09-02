@@ -168,6 +168,29 @@ TEST_CASE("api_sun_horizontal_stable_across_calls_D6", "[api]") {
     CHECK((a1 == a2 && z1 == z2 && d1 == d2));
 }
 
+TEST_CASE("api_nonfinite_inputs_documented_D16", "[api]") {
+    // CURRENT QUIRK, asserted on purpose: NaN/inf inputs pass the range checks (every
+    // comparison with NaN is false) and propagate NaN through results WITH Success status.
+    // No crash, no hang — but garbage marked as success. When SetTime/SetLocation gain
+    // finiteness checks (ArgumentRange), FLIP these assertions.
+    Mc mc;
+    double lam = 0, bet = 0, dist = 0, e = 0, when = 0, nm = 0;
+    int kind = -1;
+    CHECK(mcSetTime(mc, std::nan(""), 0) == 0);            // accepted (quirk)
+    CHECK(mcGetEclipticPosition(mc, lam, bet, dist) == 0);
+    CHECK_THAT(lam, Catch::Matchers::IsNaN());
+    CHECK(mcGetNewMoon(mc, nm) == 0);                      // terminates, no hang
+    CHECK_THAT(nm, Catch::Matchers::IsNaN());
+    CHECK(mcSetTime(mc, INFINITY, 0) == 0);
+    CHECK(mcGetElongation(mc, e) == 0);
+    CHECK_THAT(e, Catch::Matchers::IsNaN());
+    CHECK(mcSetLocation(mc, std::nan(""), 45.0) == 0);     // accepted (quirk)
+    CHECK(mcSetLocation(mc, 0.0, std::nan("")) == 0);
+    CHECK(mcEnumeratePhases(mc, std::nan(""), 1e9) == 0);  // accepted (quirk)
+    CHECK(mcNextPhase(mc, when, kind) == 0);               // terminates, no hang
+    CHECK_THAT(when, Catch::Matchers::IsNaN());
+}
+
 TEST_CASE("api_riseset_without_settime_quirk", "[api]") {
     // GetMoonRiseSet/GetSunRiseSet gate only on location; without mcSetTime they scan the
     // day window around the zero-initialized epoch (t=0 ≈ 2000-01-01) and return Success.

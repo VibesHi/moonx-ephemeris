@@ -15,6 +15,43 @@ rise/set **±5–23 min** (no refraction/semidiameter convention). Illuminated-f
 accurate. The full trust table is [docs/accuracy.md](docs/accuracy.md); the planned fix is
 [_analysis/01-handoff-phase-accuracy-fix.md](_analysis/01-handoff-phase-accuracy-fix.md).
 
+## Engineering contract (normative)
+
+The load-bearing rules of this library. A change that violates one is wrong even if every test
+passes; deliberately changing a rule requires updating this section, the tests that pin it, and
+the consumers. Every claim below is verified by the test suite or a recorded check.
+
+- **Language & ABI.** C++11 sources (compile verified with `-std=c++11 -fno-exceptions`), flat
+  `extern "C"` API, caller-allocated fixed-size object (`mcGetApiBufferSize` — always query,
+  never hardcode). No ownership crosses the boundary. The tree is embedded verbatim by
+  emscripten (web) and the NDK (Android): nothing in `src/` may assume a hosted OS beyond
+  `<cmath>` — no I/O, no clocks, no locale, no OS calls, no third-party headers.
+- **Errors & safety.** A native fault here surfaces as an opaque crash in JS/Kotlin — so:
+  **no exceptions, no `abort`/`exit`, no heap allocation; every failure is an `mcStatus`
+  return code** (verified: zero throw/malloc/abort sites; builds under `-fno-exceptions`).
+  Out-params are unspecified on non-Success — always check the status. Absent rise/set events
+  are NaN *with* Success (the one NaN-by-design case). **Precondition: finite inputs.**
+  Non-finite time/location are currently accepted and silently yield NaN-with-Success
+  (quirk D16) — callers must not rely on that; the fix phase adds rejection.
+- **Memory.** Zero dynamic allocation in the engine; all state lives in the caller's buffer;
+  the only globals are two lazily-initialized immutable constants. Stack is bounded: search
+  loops copy the ~250 B state per probe; the one recursion (`NextPhase`) is ≤ ~8 frames.
+- **Concurrency.** One object = one thread (mutable cache, no locks). Distinct objects share
+  no mutable state and are safe on different threads. Magic-static init is C++11-thread-safe.
+- **Determinism.** Output is a pure function of (time, location, tz) and libm — no wall clock,
+  no randomness, no environment. Same toolchain ⇒ bit-identical results (the characterization
+  golden depends on this); across libms only last-ulp drift is acceptable.
+- **Performance.** Plain getters are O(1) series evaluations (microseconds). Search calls are
+  bounded scans (costs per call in [docs/api.md](docs/api.md); worst is `mcGetRiseCount`,
+  ≈ 700 evaluations). Every loop must stay provably bounded — `mcGetNewMoon`'s uncapped loop
+  is the known exception to close (D14). WASM size is budgeted (~34 KB today);
+  any engine change must report its size delta.
+- **Math precision.** Every formula cites a published source ([docs/references.md](docs/references.md));
+  accuracy is *measured* against USNO/JPL, never asserted from theory
+  ([docs/accuracy.md](docs/accuracy.md)); test tolerances only tighten, unless a decision is
+  recorded in `_analysis/`; any output change requires a reviewed regeneration of the
+  characterization golden ([tests/README.md](tests/README.md)).
+
 ## Quick start
 
 ```cpp
