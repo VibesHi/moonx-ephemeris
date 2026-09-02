@@ -118,13 +118,13 @@ _analysis/      surveys, defect register, fix planning
 ## Status / roadmap
 
 1. ✅ Baseline: documentation + tests pinning current behavior (this state; no engine changes).
-2. ⏭ **Accuracy & correctness fix** ([_analysis/02-fix-plan.md](_analysis/02-fix-plan.md)):
-   port the production-proven astronomy-engine positions and fix the behavioral defects —
-   **inside the existing structure**; bug-documenting tests flip from "documents bug" to
-   "asserts fix". Reviewed as: numbers changed, structure untouched.
-3. ⏭ **Architecture refactor** ([_analysis/04-architecture-refactor-plan.md](_analysis/04-architecture-refactor-plan.md)):
-   behavior-preserving — stateless core, v2 explicit-parameters surface, symbol hygiene,
-   C++17, tooling/CI (decisions A1–A9). Reviewed as: structure changed, outputs bit-identical
-   (characterization golden must not move). Separate phase; never mixed with 2.
+2. ⏭ **Architecture refactor** ([_analysis/04-architecture-refactor-plan.md](_analysis/04-architecture-refactor-plan.md)):
+   behavior-preserving — stateless core (v1 quirks preserved verbatim behind the shim), v2
+   explicit-parameters surface, symbol hygiene, C++17, tooling/CI (decisions A1–A9). Reviewed
+   as: structure changed, outputs unchanged (characterization golden must not move).
+3. ⏭ **Accuracy & correctness fix** ([_analysis/02-fix-plan.md](_analysis/02-fix-plan.md)):
+   swap the core's position functions for the production-proven astronomy-engine and fix the
+   pinned behavioral defects; bug-documenting tests flip from "documents bug" to "asserts
+   fix". Reviewed as: numbers changed, structure untouched. Separate phase; never mixed with 2.
 
 No license file is present; add one before any external distribution (D15).
