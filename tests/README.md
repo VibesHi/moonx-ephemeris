@@ -47,8 +47,8 @@ Two kinds of assertions, explicitly marked in comments:
 
 | test | documents | after the fix |
 |---|---|---|
-| `phase_every_usno_2020_2030_matched_within_8min` | ±8 min tolerance | tighten to ±1 min |
-| `phase_current_accuracy_documented` | mean +1.6/RMS 3.0 bands | retune to ~0 mean, RMS ≤ 0.5 |
+| ~~`phase_every_usno_2020_2030_matched_within_8min`~~ | ±8 min tolerance | **done** — renamed `…_within_1min`, band ±1.5 min (swap, 2026-09-02) |
+| ~~`phase_current_accuracy_documented`~~ | mean +1.6/RMS 3.0 bands | **done** — measured mean +0.058, RMS 0.293, 0/545 beyond 5 min |
 | `phase_seed_skip_bug_documented_D7` | the seed skip | flip: no skip anywhere |
 | `phase_complete_with_payload_flavor_D8` | Complete may carry a beyond-end event | keep or redesign with API |
 | `api_stale_planetshine_bug_D3_documented` | stale cache | flip: SetTime invalidates |
@@ -57,8 +57,8 @@ Two kinds of assertions, explicitly marked in comments:
 | `transform_gmst_j2000_documents_64s_bias` | +64.18 s GMST | flip to the published value |
 | ~~`transform_time_equation_…`~~ | broken dead code | done — deleted with the function (A9, 2026-09-02) |
 | `newmoon_most_recent_at_or_before` | ±8 min | tighten to ±1 min |
-| `position_sun_longitude_at_usno_cardinal_instants` | −15…+75″ band | tighten to ±2″ |
-| `position_moon_elongation_at_usno_new_moons` | ±0.07° | tighten to ±0.002° |
+| ~~`position_sun_longitude_at_usno_cardinal_instants`~~ | −15…+75″ band | **done** — band ±2.5″, measured worst 1.57″ |
+| ~~`position_moon_elongation_at_usno_new_moons`~~ | ±0.07° | **done** — band ±0.006°, measured worst 0.00495° (USNO minute-rounding floor, not engine error) |
 | goldens/engine_characterization.h | every current output | regenerate ONCE, review the diff |
 
 ## Goldens

@@ -43,7 +43,10 @@ static const Event* Match(const UsnoPhase& p) {
     return nullptr;
 }
 
-TEST_CASE("phase_every_usno_2020_2030_matched_within_8min", "[phase]") {
+TEST_CASE("phase_every_usno_2020_2030_matched_within_1min", "[phase]") {
+    // TIGHTENED 2026-09-02 with the position swap: the ±8 min band documented the truncated
+    // series; every one of the 545 events now lands within ±1 min of USNO (raw, unrounded —
+    // and ±0.5 min of that is USNO publishing rounded minutes).
     int matched = 0;
     for (int i = 0; i < kUsnoPhaseCount; ++i) {
         const UsnoPhase& p = kUsnoPhases[i];
@@ -54,14 +57,18 @@ TEST_CASE("phase_every_usno_2020_2030_matched_within_8min", "[phase]") {
         if (!e) continue;
         ++matched;
         const double errMin = (e->when - UsnoEng(p)) / 60.0;
-        CHECK_THAT(errMin, InRange(-8.0, 8.0));
+        CHECK_THAT(errMin, InRange(-1.5, 1.5));
     }
     CHECK(matched == 545);
 }
 
 TEST_CASE("phase_current_accuracy_documented", "[phase]") {
-    // Documents the measured baseline (mean +1.61, RMS 2.98, ≤8 min): a fix will FAIL the
-    // bias band below — that is intended; retune to the fixed engine then (mean ~0, RMS ≤0.5).
+    // FLIPPED 2026-09-02 with the astronomy-engine position swap (audit G6/G9). Was documenting
+    // the truncated-series baseline (mean +1.61, RMS 2.98, 59/545 beyond 5 min); now pins the
+    // fixed engine. Measured on the swapped core: mean +0.058 min, RMS 0.293 min, 0/545 beyond
+    // 5 min — raw (unrounded) error against USNO's published minutes, so ±0.5 min of the spread
+    // is USNO's own rounding. Bands are the measured values plus a small margin and may only
+    // ever tighten (tests/README.md).
     double sum = 0, sumSq = 0;
     int n = 0, over5 = 0;
     for (int i = 0; i < kUsnoPhaseCount; ++i) {
@@ -78,9 +85,9 @@ TEST_CASE("phase_current_accuracy_documented", "[phase]") {
     CHECK(n == 545);
     const double mean = sum / n, rms = std::sqrt(sumSq / n);
     WARN(Str("phase err vs USNO: mean %+.2f min, RMS %.2f min, >5min: %d/%d", mean, rms, over5, n));
-    CHECK_THAT(mean, InRange(0.8, 2.4));
-    CHECK_THAT(rms, InRange(2.0, 3.5));
-    CHECK(over5 <= 70); // raw (unrounded) minutes; measured 59/545
+    CHECK_THAT(mean, InRange(-0.2, 0.2));  // measured +0.058
+    CHECK_THAT(rms, InRange(0.0, 0.45));   // measured 0.293
+    CHECK(over5 == 0);                     // measured 0/545 (was 59/545)
 }
 
 TEST_CASE("phase_pre2000_enumeration_1997", "[phase]") {
