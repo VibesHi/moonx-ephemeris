@@ -1,0 +1,87 @@
+# Architecture
+
+## 1. Layering
+
+```
+mcapi.h / mcapi.cpp        extern "C" surface — 23 functions, all thin forwards
+        │                  (signature check → MCObject method → int(mcStatus))
+        ▼
+mcobject.h / mcobject.cpp  MCObject { Data } — all state, caching and algorithms:
+        │                  elongation/phase scalars, phase enumeration, new moon,
+        │                  horizontal positions, rise/set scans, moon days, zodiac
+        ▼
+sun/sunpos.*  moon/moonpos.*   pure functions: ecliptic positions from T (centuries)
+math/transform.*  math/utils.* GMST, obliquity, rotations; angle helpers
+status.h                       mcStatus enum
+```
+
+Dependencies point strictly downward; `sunpos`/`moonpos`/`math` are stateless and directly
+testable. The two position functions are the **sole** entry points for all astronomy — the pivot
+the planned fix swaps out (handoff §5.2).
+
+## 2. Object model and ABI
+
+- The caller owns the memory: `mcGetApiBufferSize()` (= 264 bytes with this compiler; **not** a
+  stable constant — always query) → `mcInit` placement-news an `MCObject` into it; `mcDestroy`
+  destructs. No allocations inside; the object is trivially relocatable bytes.
+- Every entry checks a signature word (multi-char literal `'MCAO'` — implementation-defined value
+  but consistent within a build; a zeroed/foreign buffer fails with `InvalidObject` = 2, verified).
+- All outputs are by non-const reference; return is always `int(mcStatus)`:
+  `Success=0, Complete=1, InvalidObject=2, InvalidDate=3, LocationRequired=4, ArgumentRange=5`
+  (all verified; `NotImplemented=−1` is unused). On non-Success returns, out-params are
+  unspecified — except the documented NaN convention for absent rise/set events, which comes with
+  `Success`.
+- Thread-safety: none per object (mutable cache); distinct objects are independent. Two lazy
+  globals (`pi` in mcobject.cpp, `Deg()`'s static) are initialized thread-safely under C++11 magic
+  statics.
+
+## 3. The cache — status bits
+
+`Data::status` guards compute-once members; `SetTime`/`SetLocation` clear dependents:
+
+| bit | guards | reset on SetTime | reset on SetLocation |
+|---|---|---|---|
+| StatusTime / StatusLocation | inputs valid | — | — |
+| StatusSunPosition (0x100) | λ,α,δ,r of Sun | ✓ | – (correct: geocentric) |
+| StatusSunHorizontal (0x200) | az/alt of Sun | ✓ | ✓ — but **never set** (D6: wrong bit set by the getter → cache never engages, recomputes every call, results correct) |
+| StatusSunRiseSet (0x400) | sun.rise/set | ✓ | ✓ |
+| StatusMoonPosition (0x1000) | λ,β,α,δ,r of Moon | ✓ | – |
+| StatusMoonHorizontal (0x2000) | az/alt/posAngle | ✓ | ✓ |
+| StatusMoonRiseSet (0x4000) | moon.rise/set | ✓ | ✓ |
+| StatusMoonPlanetshine (0x8000) | planetshine | **✗ — MISSING (bug D3)**: stale value returned after SetTime (verified) | – (correct) |
+| StatusNewMoon (0x10000) | newMoon | ✓ | – (correct: geocentric) |
+| Global/LocalStellarTime | GMST/LMST | ✓ | local only ✓ |
+| StatusEclipticInclination | ε | ✓ | – |
+
+`RequireTime`/`RequireLocation` turn missing inputs into `InvalidDate`/`LocationRequired`.
+
+## 4. The internal-iteration pattern
+
+Search algorithms (`NextPhase`, `GetNewMoon`, rise/set scans, `GetMoonNextRise`,
+`GetNextMoonDayStart`, `GetNextMoonZodiacLon`, `GetRiseCount`) never mutate the public object's
+time. They copy `Data` (or default-construct one), then repeatedly `SetTime` + query the copy.
+Costs: each probe recomputes positions from scratch (no memoization across probes), and
+`Data newData = *this` copies 248 bytes per loop iteration in the scan loops. Fine at current
+scales (a rise/set day scan ≈ a dozen probes; `GetRiseCount` ≈ 700).
+
+Two initialization subtleties (D12): `timeZone` is the only member without a default initializer.
+The object-scope instance is value-initialized (`Data data{}` → 0.0), and locally-constructed
+copies always `SetTime` before use — safe today, fragile under refactoring.
+
+## 5. Canonical home
+
+This repo is the standalone home.
+
+
+
+
+
+
+## 6. Build
+
+- `CMakeLists.txt`: static lib `mcApi` (C++11) + `mcApi-demo` (C++17). Requires CMake ≥ 3.5
+  (works with Android SDK cmake 3.31.5 and 4.1.2; verified).
+- Or directly: `clang++ -std=c++17 -O2 -I. demo.cpp src/*.cpp src/{sun,moon,math}/*.cpp` — no
+  dependencies beyond libm.
+- Consumers compile the sources with emscripten (web) / NDK (Android); nothing here may assume a
+  hosted OS beyond `<cmath>`.
