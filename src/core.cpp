@@ -273,13 +273,16 @@ double MoonNextRise(double fromSec, double lonRad, double latRad)
 
 double MostRecentNewMoon(double tSec)
 {
-    // v1's damped backward solver, verbatim expressions (D14 semantics preserved for v1-parity;
-    // the accuracy phase revisits the tolerance).
+    // Damped backward solver. D14/G27: it used to exit on STEP size (<60 s) and so stopped ~50 s
+    // short of its own root, with no iteration cap (audit G53). It now exits on the RESIDUAL —
+    // the elongation itself — and is bounded. Kept in step with v1's copy in mcobject.cpp.
     double t = tSec;
     double correction = 100000;
-    while (std::fabs(correction) > 60)
+    for (int i = 0; i < 60 && std::fabs(correction) > 0.05; ++i)
     {
         const double e = ElongationAt(t);
+        const double residual = e > 180 * Deg() ? e - 360 * Deg() : e;   // signed, [-180,180)
+        if (std::fabs(residual) < sec(0.1)) break;
         correction = (-e / (360 * Deg()) * 100 / 180) * kSynodicMonthSec;
         t += correction;
     }
@@ -294,7 +297,11 @@ void NextPhaseAfter(double fromSec, double& when, int& kind)
     // answer. Newton refinement identical to v1's (mean elongation rate, 60 s step tolerance).
     const double q = kSynodicMonthSec / 4;
     long long slot = (long long)std::ceil((fromSec - kFirstNewMoonSec) / q) - 2;
-    for (;; ++slot)
+    // Bounded (audit G53): the walk advances a quarter month per slot from at most two slots
+    // before `fromSec`, so a handful of iterations always suffices; the cap only exists so that a
+    // pathological input can never spin forever. The public surface restricts `fromSec` to the
+    // supported domain, which also keeps the cast above inside long long.
+    for (int guard = 0; guard < 16; ++guard, ++slot)
     {
         double current = kFirstNewMoonSec + (double)slot * q;
         const int targetKind = (int)(((slot % 4) + 4) % 4);
@@ -313,6 +320,8 @@ void NextPhaseAfter(double fromSec, double& when, int& kind)
             return;
         }
     }
+    when = std::nan("");   // unreachable for supported inputs; never silently loop
+    kind = -1;
 }
 
 double NextZodiacIngress(double fromSec, double& boundaryRad)
@@ -364,13 +373,15 @@ int LunarDayNumber(double tSec, double lonRad, double latRad)
 double NextLunarDayStart(double fromSec, double lonRad, double latRad)
 {
     // v1 semantics: the earlier of the next new moon at/after `fromSec` and the next moonrise.
+    // Probe forward a synodic month at a time until the "most recent" new moon lands at/after
+    // `fromSec`. Bounded (audit G30/G53): the probe step is slightly shorter than the longest real
+    // synodic month (29.83 d), so this needs at most three passes; the cap is a backstop only.
     double newMoon = 0;
-    int i = 0;
-    do
+    for (int i = 0; i < 8; ++i)
     {
-        newMoon = MostRecentNewMoon(fromSec + i * 29.53 * 24 * 3600);
-        i++;
-    } while (newMoon < fromSec);
+        newMoon = MostRecentNewMoon(fromSec + i * kSynodicMonthSec);
+        if (newMoon >= fromSec) break;
+    }
 
     const double nextRise = MoonNextRise(fromSec, lonRad, latRad);
     if (newMoon < nextRise) return newMoon;

@@ -168,38 +168,67 @@ TEST_CASE("api_sun_horizontal_stable_across_calls_D6", "[api]") {
     CHECK((a1 == a2 && z1 == z2 && d1 == d2));
 }
 
-TEST_CASE("api_nonfinite_inputs_documented_D16", "[api]") {
-    // CURRENT QUIRK, asserted on purpose: NaN/inf inputs pass the range checks (every
-    // comparison with NaN is false) and propagate NaN through results WITH Success status.
-    // No crash, no hang — but garbage marked as success. When SetTime/SetLocation gain
-    // finiteness checks (ArgumentRange), FLIP these assertions.
+TEST_CASE("api_rejects_nonfinite_and_out_of_domain_inputs_D16", "[api]") {
+    // FLIPPED 2026-09-02 (defect D16 / audit G34, plus the domain rule G47). These inputs used to
+    // be ACCEPTED with Success: every comparison with NaN is false, so they slipped through the
+    // range checks and propagated garbage — after the position swap they no longer even produced
+    // NaN, but plausible-looking zeros, which is worse. They are now ArgumentRange (5).
     Mc mc;
     double lam = 0, bet = 0, dist = 0, e = 0, when = 0, nm = 0;
     int kind = -1;
-    CHECK(mcSetTime(mc, std::nan(""), 0) == 0); // accepted (quirk)
-    CHECK(mcGetEclipticPosition(mc, lam, bet, dist) == 0);
-    CHECK_THAT(lam, Catch::Matchers::IsNaN());
-    CHECK(mcGetNewMoon(mc, nm) == 0); // terminates, no hang
-    CHECK_THAT(nm, Catch::Matchers::IsNaN());
-    CHECK(mcSetTime(mc, INFINITY, 0) == 0);
+    CHECK(mcSetTime(mc, std::nan(""), 0) == 5);
+    CHECK(mcSetTime(mc, INFINITY, 0) == 5);
+    CHECK(mcSetTime(mc, -INFINITY, 0) == 5);
+    CHECK(mcSetTime(mc, 0.0, std::nan("")) == 5);          // the timezone argument too
+    CHECK(mcSetLocation(mc, std::nan(""), 45.0) == 5);
+    CHECK(mcSetLocation(mc, 0.0, std::nan("")) == 5);
+    CHECK(mcEnumeratePhases(mc, std::nan(""), 1e9) == 5);
+    CHECK(mcEnumeratePhases(mc, 0.0, std::nan("")) == 5);
+    CHECK(mcMoonGetNextRise(mc, std::nan(""), when) == 5);
+    CHECK(mcGetNextMoonDayStart(mc, std::nan(""), when) == 5);
+    CHECK(mcGetNextMoonZodiacLon(mc, std::nan(""), when, lam) == 5);
+
+    // Out-of-domain finite times are rejected the same way (audit G47): the ephemeris' DeltaT
+    // model is published for -1999..+3000 and beyond it no accuracy statement holds. This also
+    // means no search loop can be entered with a value it could not terminate on (audit G53).
+    CHECK(mcSetTime(mc, 1e18, 0) == 5);
+    CHECK(mcSetTime(mc, -1e18, 0) == 5);
+    CHECK(mcSetTime(mc, 1e30, 0) == 5);
+    CHECK(mcEnumeratePhases(mc, 0.0, 1e24) == 5);
+
+    // A rejected setter leaves the object without a time: dependent getters say so.
+    CHECK(mcGetEclipticPosition(mc, lam, bet, dist) == 3);   // InvalidDate
+    CHECK(mcGetNewMoon(mc, nm) == 3);
+    CHECK(mcGetElongation(mc, e) == 3);
+    CHECK(mcNextPhase(mc, when, kind) == 1);                 // no enumeration was ever accepted
+
+    // And the wide, useful range consumers actually rely on still works (the 2023 fix that
+    // removed the +-100-year clamp is preserved).
+    CHECK(mcSetTime(mc, Eng(1600, 1, 1), 0) == 0);
+    CHECK(mcSetTime(mc, Eng(2500, 6, 15), 0) == 0);
     CHECK(mcGetElongation(mc, e) == 0);
-    CHECK_THAT(e, Catch::Matchers::IsNaN());
-    CHECK(mcSetLocation(mc, std::nan(""), 45.0) == 0); // accepted (quirk)
-    CHECK(mcSetLocation(mc, 0.0, std::nan("")) == 0);
-    CHECK(mcEnumeratePhases(mc, std::nan(""), 1e9) == 0); // accepted (quirk)
-    CHECK(mcNextPhase(mc, when, kind) == 0);              // terminates, no hang
-    CHECK_THAT(when, Catch::Matchers::IsNaN());
+    CHECK(std::isfinite(e));
 }
 
-TEST_CASE("api_riseset_without_settime_quirk", "[api]") {
-    // GetMoonRiseSet/GetSunRiseSet gate only on location; without mcSetTime they scan the
-    // day window around the zero-initialized epoch (t=0 ≈ 2000-01-01) and return Success.
-    // Documented quirk — a time gate would be the reasonable fix-phase behavior.
+TEST_CASE("api_init_rejects_null_buffer_G49", "[api]") {
+    // G49: mcInit was the one entry point that dereferenced its argument unchecked, so
+    // mcInit(nullptr) crashed instead of returning a status. Every failure is an mcStatus.
+    CHECK(mcInit(nullptr) == 2);   // InvalidObject
+}
+
+TEST_CASE("api_riseset_requires_settime_G52", "[api]") {
+    // FLIPPED 2026-09-02 (audit G52). GetMoonRiseSet/GetSunRiseSet gated only on location, so
+    // without mcSetTime they silently scanned the day window around the zero-initialized epoch
+    // (t = 0, i.e. 2000-01-01) and returned Success — while docs/api.md claimed they require a
+    // time. They now return InvalidDate, matching every other time-dependent getter.
     Mc mc;
     (void)mcSetLocation(mc, 0.0, 51.48);
     double r = 0, s = 0;
+    CHECK(mcMoonGetRiseSet(mc, r, s) == 3);
+    CHECK(mcGetSunRiseSet(mc, r, s) == 3);
+    // with a time set, they work as before
+    CHECK(mcSetTime(mc, Eng(2026, 3, 10, 18), 0.0) == 0);
     CHECK(mcMoonGetRiseSet(mc, r, s) == 0);
-    const double window = 3 * 86400.0;
-    if (!std::isnan(r)) CHECK_THAT(r, InRange(-window, window)); // events near the epoch day
-    if (!std::isnan(s)) CHECK_THAT(s, InRange(-window, window));
+    CHECK(mcGetSunRiseSet(mc, r, s) == 0);
 }
+

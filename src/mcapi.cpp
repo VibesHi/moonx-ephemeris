@@ -16,6 +16,10 @@ int mcGetApiBufferSize() noexcept
 
 int mcInit(void* mcApi) noexcept
 {
+    // G49: the only entry point that used to dereference its argument unchecked — mcInit(nullptr)
+    // crashed, against the contract that every failure is an mcStatus. (Alignment and buffer size
+    // remain documented caller preconditions; they are not portably checkable.)
+    if (mcApi == nullptr) return int(mcStatus::InvalidObject);
     (void)new (mcApi) MCObject();
     return int(mcStatus::Success);
 }

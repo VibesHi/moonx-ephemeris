@@ -26,8 +26,9 @@ static double EngineNewMoonAt(double t, double tz = 0) {
 
 TEST_CASE("newmoon_most_recent_at_or_before", "[newmoon]") {
     // Probe +1h, +2d, +14d, +28d after a sample of USNO new moons: the engine must return
-    // THAT new moon (±8 min: series error, worst measured +6.4 min, + D14 solver slop),
-    // and never a time after the probe.
+    // THAT new moon, and never a time after the probe. TIGHTENED 2026-09-02: the ±8 min band
+    // covered the truncated series (worst +6.4 min) plus the D14 solver slop; with both fixed the
+    // worst measured deviation from USNO is 32.6 s, of which ±30 s is USNO's own minute rounding.
     const auto nms = UsnoNewMoons(2020, 2030);
     CHECK(nms.size() >= 130);
     int checked = 0;
@@ -38,7 +39,7 @@ TEST_CASE("newmoon_most_recent_at_or_before", "[newmoon]") {
             CHECK(nm <= t);
             INFO(Str("probe %s: engine NM %s vs USNO %s", FmtUtc(t).c_str(), FmtUtc(nm).c_str(),
                      FmtUtc(nms[i]).c_str()));
-            CHECK_THAT(nm, WithinAbs(nms[i], 8 * 60.0));
+            CHECK_THAT(nm, WithinAbs(nms[i], 60.0));
             ++checked;
         }
     }
@@ -51,9 +52,12 @@ TEST_CASE("newmoon_1997_pre2000", "[newmoon]") {
     CHECK_THAT(nm, WithinAbs(Eng(1997, 10, 1, 16, 52), 5 * 60.0));
 }
 
-TEST_CASE("newmoon_agrees_with_enumerator_within_solver_slop_D14", "[newmoon]") {
-    // GetNewMoon exits on step size (<60 s), stopping ~1 min short of the engine's own root;
-    // the enumerator's Newton converges much tighter. Documents the ≤90 s gap (D14).
+TEST_CASE("newmoon_agrees_with_enumerator_D14", "[newmoon]") {
+    // FLIPPED 2026-09-02 (defect D14 / audit G27). GetNewMoon used to exit on STEP size (<60 s),
+    // stopping ~50 s short of its own root, and the band here documented the resulting ≤90 s gap
+    // against the enumerator. It now exits on the RESIDUAL (elongation < 0.1″) and is bounded by
+    // an iteration cap; measured worst gap 8.7 s over 37 new moons — the two solvers now agree to
+    // a few seconds, so the band is 15 s.
     const auto nms = UsnoNewMoons(2024, 2026);
     for (size_t i = 0; i < nms.size(); i += 5) {
         const double probe = nms[i] + 5 * 86400.0;
@@ -72,7 +76,7 @@ TEST_CASE("newmoon_agrees_with_enumerator_within_solver_slop_D14", "[newmoon]") 
             }
         }
         CHECK(found);
-        if (found) CHECK_THAT(viaGetter, WithinAbs(best, 90.0));
+        if (found) CHECK_THAT(viaGetter, WithinAbs(best, 15.0));
     }
 }
 

@@ -134,6 +134,9 @@ mcStatus MCObject::Data::RequireStellarTimeLocal()
 
 mcStatus MCObject::Data::SetLocation(double longitudeDeg, double latitudeDeg)
 {
+    // Non-finite values fail every comparison below, so they used to sail through as Success and
+    // poison later results with NaN (defect D16, audit G34). Reject them explicitly.
+    if (!std::isfinite(longitudeDeg) || !std::isfinite(latitudeDeg)) return mcStatus::ArgumentRange;
     if (longitudeDeg < -180 || longitudeDeg >= 360) return mcStatus::ArgumentRange;
     if (latitudeDeg < -90 || latitudeDeg >= 90) return mcStatus::ArgumentRange;
     if (longitudeDeg > 180) longitudeDeg -= 360;
@@ -148,6 +151,10 @@ mcStatus MCObject::Data::SetLocation(double longitudeDeg, double latitudeDeg)
 
 mcStatus MCObject::Data::SetTime(double timeInSecondsSinceJ2000, double localTimeZone)
 {
+    // D16/G34 + G47: reject non-finite and out-of-domain times instead of returning Success and
+    // producing garbage. TimeSupported() is false for NaN and +-inf by construction.
+    if (!TimeSupported(timeInSecondsSinceJ2000)) return mcStatus::ArgumentRange;
+    if (!std::isfinite(localTimeZone)) return mcStatus::ArgumentRange;
     const double time = timeInSecondsSinceJ2000 / (86400. * 36525);
     this->time = time;
     this->timeZone = localTimeZone;
@@ -287,7 +294,8 @@ mcStatus MCObject::Data::GetMoonRiseSet(double& _rise, double& _set)
     {
         double alt = 0, az = 0;
 
-        REQUIRE(RequireLocation());
+        REQUIRE(RequireTime());   // G52: the window comes from the set time; without one this
+        REQUIRE(RequireLocation());   // silently computed the 2000-01-01 epoch day and said Success
 
         double step;
         if (std::fabs(this->latitude) > DMS(62))
@@ -367,6 +375,7 @@ mcStatus MCObject::Data::GetMoonNextRise(double _dateFrom, double& _rise)
 {
     double alt = 0, az = 0;
 
+    if (!TimeSupported(_dateFrom)) return mcStatus::ArgumentRange;   // D16/G34 + G47
     REQUIRE(RequireLocation());
 
     double step;
@@ -443,6 +452,7 @@ mcStatus MCObject::Data::GetMoonNextRise(double _dateFrom, double& _rise)
 
 mcStatus MCObject::Data::GetNextMoonDayStart(double _dateFrom, double& _time)
 {
+    if (!TimeSupported(_dateFrom)) return mcStatus::ArgumentRange;   // D16/G34 + G47
     Data newData = *this;
     REQUIRE(newData.RequireLocation());
 
@@ -472,6 +482,7 @@ mcStatus MCObject::Data::GetNextMoonDayStart(double _dateFrom, double& _time)
 
 mcStatus MCObject::Data::GetNextMoonZodiacLon(double _dateFrom, double& _occurTime, double& _lon)
 {
+    if (!TimeSupported(_dateFrom)) return mcStatus::ArgumentRange;   // D16/G34 + G47
     double lambda = 0, beta = 0, distance = 0;
 
     Data newData = *this;
@@ -542,6 +553,7 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
     {
         double alt = 0, az = 0, distance = 0;
 
+        REQUIRE(RequireTime());   // G52, as in GetMoonRiseSet
         REQUIRE(RequireLocation());
 
         double step;
@@ -619,6 +631,9 @@ mcStatus MCObject::Data::GetSunRiseSet(double& rise, double& set)
 
 mcStatus MCObject::Data::EnumeratePhases(double dateStart, double dateEnd)
 {
+    // D16/G34 + G47: NaN endpoints used to pass (every comparison with NaN is false) and produce
+    // a cursor that never terminated a range check.
+    if (!TimeSupported(dateStart) || !TimeSupported(dateEnd)) return mcStatus::ArgumentRange;
     if (dateEnd <= dateStart)
     {
         return mcStatus::InvalidDate;
@@ -647,7 +662,7 @@ mcStatus MCObject::Data::NextPhase(double& when, int& phaseKind)
         // silently skipped. Measured over 2020-2030: 69 starts hit the bad window, 23 of them
         // skipped. Folding 4 -> 0 makes the seed land at or before `start` in every case; the
         // catch-up recursion below then walks forward to the first event at/after it.
-        int n = (int)std::abs(lround(4 * m) % 8) % 4;
+        const int n = (int)std::abs(lround(4 * m) % 8) % 4;
         phase.current = (floor(m) + (n - 1) * 0.25) * SynodicMonth + FirstNewMoon;
         phase.currentPhase = (n + 3) % 4;
     }
@@ -699,13 +714,19 @@ mcStatus MCObject::Data::GetNewMoon(double& when)
         MCObject::Data testData;
 
         double t = this->time * 86400. * 36525.;
+        // D14/G27: the loop used to exit on STEP size (<60 s), which left it systematically ~50 s
+        // short of its own root, and it had no iteration cap at all (audit G53: for very large t a
+        // 60 s step is below one ulp, so `t += correction` stops moving and the loop never ends —
+        // now unreachable anyway, since SetTime rejects out-of-domain times). It now exits on the
+        // RESIDUAL: the elongation itself, folded to +-180 deg, driven under 0.1 arcsec.
         double correction = 100000;
-
-        while (std::fabs(correction) > 60)
+        for (int i = 0; i < 60 && std::fabs(correction) > 0.05; ++i)
         {
             double e = 0;
-            testData.SetTime(t, this->timeZone);
+            if (testData.SetTime(t, this->timeZone) != mcStatus::Success) break;
             testData.GetElongation(e);
+            const double residual = e > 180 * Deg() ? e - 360 * Deg() : e;   // signed, [-180,180)
+            if (std::fabs(residual) < sec(0.1)) break;
             correction = (-e / (360 * Deg()) * 100 / 180) * SynodicMonth;
             t += correction;
         }

@@ -51,12 +51,12 @@ Two kinds of assertions, explicitly marked in comments:
 | ~~`phase_current_accuracy_documented`~~ | mean +1.6/RMS 3.0 bands | **done** — measured mean +0.058, RMS 0.293, 0/545 beyond 5 min |
 | ~~`phase_seed_skip_bug_documented_D7`~~ | the seed skip | **done** — flipped to `phase_seed_skip_fixed_D7`; new truth test `phase_first_event_is_always_the_next_one` (400+ starts) |
 | ~~`phase_complete_semantics_documented_D8`~~ | two indistinguishable Complete flavors | **done** — early exit removed; flipped to `phase_complete_always_carries_a_range_checkable_event_D8` |
-| `api_stale_planetshine_bug_D3_documented` | stale cache | flip: SetTime invalidates |
+| `api_stale_planetshine_bug_D3_documented` | stale cache | pending (cache-hygiene commit) |
 | ~~`riseset_usno_grid_within_documented_bands`~~ | +5/−7 min bias bands, presence exceptions | **done** — all four bands ±1 min (worst measured 35 s); the 3 presence exceptions deleted |
 | `riseset_noon_anchored_window_documented_D4` | morning → previous day | flip if the anchor is fixed |
 | ~~`transform_gmst_j2000_documents_64s_bias`~~ | +64.18 s GMST | **done** — flipped to `transform_gmst_matches_published_j2000_value`, ±0.005 s of the published 67310.548 |
 | ~~`transform_time_equation_…`~~ | broken dead code | done — deleted with the function (A9, 2026-09-02) |
-| `newmoon_most_recent_at_or_before` | ±8 min | tighten to ±1 min |
+| ~~`newmoon_most_recent_at_or_before`~~ | ±8 min | **done** — ±1 min (measured worst 32.6 s, of which ±30 s is USNO rounding) |
 | ~~`position_sun_longitude_at_usno_cardinal_instants`~~ | −15…+75″ band | **done** — band ±2.5″, measured worst 1.57″ |
 | ~~`position_moon_elongation_at_usno_new_moons`~~ | ±0.07° | **done** — band ±0.006°, measured worst 0.00495° (USNO minute-rounding floor, not engine error) |
 | goldens/engine_characterization.h | every current output | regenerate ONCE, review the diff |

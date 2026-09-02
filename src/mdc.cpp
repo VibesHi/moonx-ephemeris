@@ -2,7 +2,7 @@
 #include "mdc.h"
 #include "core.h"
 #include "status.h"
-#include <cmath>
+#include "math/utils.h"
 
 namespace
 {
@@ -13,9 +13,12 @@ constexpr double kMoonMeanDistanceKm = 384400.0;     // the engine's native Moon
 constexpr double kAstronomicalUnitKm = 149597870.7;  // IAU 2012 exact definition
 constexpr double kPi = 3.14159265358979323846;
 
+// Every public entry point validates its time argument with this: finite AND inside the supported
+// domain (audit G47). NaN and +-inf fail the range comparison, so one predicate covers both, and
+// no search loop can be reached with an input it cannot terminate on (audit G53).
 bool Finite(double v)
 {
-    return std::isfinite(v);
+    return mdc::TimeSupported(v);
 }
 
 bool ValidLocation(double lonRad, double latRad)
