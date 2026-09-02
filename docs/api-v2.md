@@ -10,8 +10,11 @@ the v1 `mc*` surface ([api.md](api.md)) is deprecated and removed in 3.0.0.
   **radians** for every angle in and out; **kilometers** for every distance; **engine-seconds**
   for time (seconds since the consumer J2000 epoch 2000-01-01T11:58:56Z —
   [time-and-coordinates.md](time-and-coordinates.md) §1); fractions and days dimensionless.
-- Longitude east-positive, latitude north-positive (`[-π/2, π/2]`), azimuth from North increasing
-  eastward `[0, 2π)`.
+- Longitude east-positive, accepted `[−π, 2π]` (the radian mirror of v1's historical range;
+  values are used as-is, not wrapped); latitude north-positive `[−π/2, +π/2]` — **both poles
+  valid** (a deliberate v1 difference: v1 rejected +90°). Azimuth from North, eastward, `[0, 2π)`.
+- Output ranges: longitudes/RA `[0, 2π)`; latitudes/declinations/altitudes signed; azimuth
+  `[0, 2π)`; bright-limb χ `(−π, π]`; GMST `[0, 86400)`; fractions `[0, 1]`.
 - **Returns**: `0` Success · `3` InvalidDate (empty range) · `5` ArgumentRange (non-finite input,
   null output pointer, out-of-range location). Unlike v1, non-finite inputs are **rejected**, not
   silently propagated. Absent rise/set events are **NaN with Success**.
@@ -25,7 +28,7 @@ the v1 `mc*` surface ([api.md](api.md)) is deprecated and removed in 3.0.0.
 | `mdcVersion(&maj, &min, &pat)` | compiled-library version; assert against `MDC_VERSION_*` header macros to catch a header/binary mismatch (sqlite idiom) |
 | `mdcMoonEcliptic(t, &lon, &lat, &distKm)` | geocentric, equinox of date; distance = ratio × 384 400 km |
 | `mdcMoonEquatorial(t, &ra, &dec, &distKm)` | via mean obliquity (no nutation) |
-| `mdcSunEcliptic(t, &lon, &distKm)` | geometric longitude; distance = AU × 149 597 870.7 km |
+| `mdcSunEcliptic(t, &lon, &distKm)` | geometric longitude; distance = AU × 149 597 870.7 km. No latitude out-param: the model treats solar β ≡ 0 (≤1.2″ physically) |
 | `mdcElongation(t, &e)` | λ_moon − λ_sun mod 2π |
 | `mdcElongationPrecise(t, &e)` | great-circle separation, folded to the waning half |
 | `mdcPhaseInfo(t, &phase, &age, &illum)` | phase = e/2π; age = phase·29.53 mean days; illum = sin²(e/2) |
@@ -37,7 +40,7 @@ the v1 `mc*` surface ([api.md](api.md)) is deprecated and removed in 3.0.0.
 | `mdcSunRiseSet(dayStart, lon, lat, &rise, &set)` | same window semantics |
 | `mdcMoonNextRise(from, lon, lat, &rise)` | first rise within ~25 h; NaN when none |
 | `mdcNextPhaseAfter(from, &when, &kind)` | next quarter event strictly after `from`; kinds 0 new / 1 FQ / 2 full / 3 LQ. **No v1 seed skip** (D7-immune by design, proven in tests) |
-| `mdcPhasesInRange(t0, t1, out[], cap, &n)` | batch form; `InvalidDate` when t1 ≤ t0 |
+| `mdcPhasesInRange(t0, t1, out[], cap, &n)` | batch form; `InvalidDate` when t1 ≤ t0. **If n == cap the range may hold more** — continue from `out[n-1].when + 60` (documented idiom; truncation is not an error) |
 | `mdcMostRecentNewMoon(t, &when)` | new moon at/before t (v1-equivalent solver semantics for now) |
 | `mdcNextZodiacIngress(from, &when, &boundary)` | next tropical 30°-multiple crossing; boundary is the exact multiple in radians |
 | `mdcLunarDayNumber(t, lon, lat, &day)` | traditional lunar day: 1 at the new moon, +1 per moonrise |
@@ -60,5 +63,5 @@ if (mdcPhaseInfo(unixSeconds - 946727936.0, &phase, &age, &illum) == 0) {
 Positions, elongations, phase info, GMST, horizontal coordinates, matched-window rise/set,
 most-recent new moon, zodiac ingress and lunar-day values are **bit-equal** to v1 for identical
 inputs. Phase events agree within the shared 60 s solver tolerance. The deliberate differences:
-input validation (D16 fixed here), explicit day windows (no D4 anchor), no D7 seed skip, and the
-two corrected functions above.
+input validation (D16 fixed here), explicit day windows (no D4 anchor), no D7 seed skip, both
+poles accepted, and the two corrected functions above.

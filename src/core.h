@@ -2,7 +2,9 @@
 #ifndef MDC_CORE_H
 #define MDC_CORE_H
 
-// The stateless computation core (refactor decision A3, design _analysis/05-v2-api-design.md).
+// INTERNAL — no API-stability promise; embedders must use the public surfaces (mdc.h, or the
+// deprecated mcapi.h). The stateless computation core (refactor decision A3, design
+// _analysis/05-v2-api-design.md).
 // Every function is a pure function of its arguments: no state, no caching, thread-safe.
 // Internal units here mirror the engine's native ones: radians, engine-seconds (consumer J2000
 // epoch), Moon distance as a fraction of the mean distance, Sun distance in AU. The public v2

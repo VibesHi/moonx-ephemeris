@@ -19,7 +19,7 @@ tests/check_exports.sh             # symbol hygiene: only mc* exported (-fvisibi
 
 State (2026-09-02, end of the refactor phase): **86 test cases, ~6 700 assertions, 0 failures;
 100.00 % line and function coverage of `src/`** — v1 and v2 surfaces both.
-Runtime ≈ 2 s (plus a one-time cached compile of the Catch2 TU), ≈ 30 s instrumented.
+Runtime ≈ 3 s (plus a one-time cached compile of the Catch2 TU), ≈ 40 s instrumented.
 Project-local test utilities live in [testing.h](testing.h) (engine time helpers via
 [test_helpers.h](test_helpers.h), an `InRange` matcher, printf-style `Str()` for `INFO`).
 

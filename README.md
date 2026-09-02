@@ -106,7 +106,7 @@ defect register (D1–D16), the phase-accuracy fix handoff, and the two phase pl
 ```
 src/            the engine (the only code consumers embed); this repo is its canonical
                 home — formatting governed by .clang-format, lint by .clang-tidy
-demo.cpp        manual smoke demo (prints values, asserts nothing)
+demo.cpp        manual smoke demo of the DEPRECATED v1 surface (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)
 tests/          native test suite + goldens + scripts
 _analysis/      surveys, defect register, fix planning

@@ -7,7 +7,8 @@
  * state, safe from any thread. Units, uniformly: RADIANS for every angle (in and out),
  * KILOMETERS for every distance, engine-seconds for time (seconds since the consumer J2000
  * epoch 2000-01-01T11:58:56Z; see docs/time-and-coordinates.md). Longitude east-positive,
- * latitude north-positive, azimuth from North increasing eastward.
+ * accepted range [-pi, 2*pi] (the radian mirror of the historical v1 range); latitude
+ * north-positive, [-pi/2, +pi/2] (both poles valid); azimuth from North increasing eastward.
  *
  * Returns: int status — 0 Success, 3 InvalidDate, 5 ArgumentRange (non-finite input, null
  * output pointer, or out-of-range location). Absent rise/set events are NaN WITH Success.
@@ -71,6 +72,8 @@ extern "C"
         int kind;
     } MdcPhaseEvent;
     MDC_API int mdcNextPhaseAfter(double from, double* when, int* kind);
+    /* Fills up to `capacity` events. When *count == capacity the range may hold more events:
+     * continue with t0 = out[*count-1].when + 60 (past the 60 s solver tolerance). */
     MDC_API int mdcPhasesInRange(double t0, double t1, MdcPhaseEvent* out, int capacity, int* count);
     MDC_API int mdcMostRecentNewMoon(double t, double* when);
 

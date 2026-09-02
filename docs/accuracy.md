@@ -1,5 +1,8 @@
 # Accuracy — measured, current state
 
+> Applies to **both** API surfaces: v1 (`mc*`) and v2 (`mdc*`) compute through the same core
+> and series, verified bit-equal where quirk-free (`tests/v2_tests.cpp`).
+
 Everything here was **measured on this repo's code** (2026-09-02, native clang build, macOS/arm64)
 against external truth, or carried over from the instrumented 2026-09-01 investigation
 ([`_analysis/01-handoff-phase-accuracy-fix.md`](../_analysis/01-handoff-phase-accuracy-fix.md))

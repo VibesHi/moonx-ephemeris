@@ -9,10 +9,12 @@
 
 // Only the mc* API is exported; internals live in namespace mdc and builds should use
 // -fvisibility=hidden (verified by tests/check_exports.sh).
+#ifndef MDC_API
 #if defined(__GNUC__) || defined(__clang__)
 #define MDC_API __attribute__((visibility("default")))
 #else
 #define MDC_API
+#endif
 #endif
 
 extern "C"

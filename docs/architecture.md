@@ -23,7 +23,7 @@ Dependencies point strictly downward. The two position functions remain the **so
 entry points — the pivot the accuracy phase swaps out (handoff §5.2), now upgrading v1 and v2
 at once through `core`.
 
-## 2. Object model and ABI
+## 2. Object model and ABI (v1 surface only — v2 has no objects)
 
 - The caller owns the memory: `mcGetApiBufferSize()` (= 264 bytes with this compiler; **not** a
   stable constant — always query) → `mcInit` placement-news an `MCObject` into it; `mcDestroy`
