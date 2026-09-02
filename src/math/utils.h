@@ -1,6 +1,6 @@
 #pragma once
-#ifndef _UTILS_H_
-#define _UTILS_H_
+#ifndef MDC_MATH_UTILS_H
+#define MDC_MATH_UTILS_H
 
 
 double DMS(double deg, double min = 0, double sec = 0);

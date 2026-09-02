@@ -1,6 +1,6 @@
 #pragma once
-#ifndef _STATUS_H_
-#define _STATUS_H_
+#ifndef MDC_STATUS_H
+#define MDC_STATUS_H
 
 enum class mcStatus
 {

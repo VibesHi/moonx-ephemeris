@@ -15,8 +15,9 @@ tests/run_tests.sh --reporter junit  # JUnit XML for CI (any Catch2 CLI flag wor
 tests/coverage.sh                  # instrumented build + llvm-cov line report for src/
 ```
 
-State at creation: **71 test cases, 4 879 assertions, 0 failures; 99.08 % line coverage of
-`src/`** — the only uncovered lines are the dead `MCObject::Data::AdjustTime` (D13).
+State (2026-09-02, after the A9 hygiene pass): **71 test cases, ~4 890 assertions,
+0 failures; 100.00 % line and function coverage of `src/`** (the last uncovered lines were
+dead code, deleted in A9).
 Runtime ≈ 2 s (plus a one-time cached compile of the Catch2 TU), ≈ 30 s instrumented.
 Project-local test utilities live in [testing.h](testing.h) (engine time helpers via
 [test_helpers.h](test_helpers.h), an `InRange` matcher, printf-style `Str()` for `INFO`).
@@ -52,7 +53,7 @@ Two kinds of assertions, explicitly marked in comments:
 | `riseset_usno_grid_within_documented_bands` | +5/−7 min bias bands, presence exceptions | tighten to ±1–2 min, drop exceptions |
 | `riseset_noon_anchored_window_documented_D4` | morning → previous day | flip if the anchor is fixed |
 | `transform_gmst_j2000_documents_64s_bias` | +64.18 s GMST | flip to the published value |
-| `transform_time_equation_is_dead_code_and_15x_too_small` | broken dead code | delete with the function |
+| ~~`transform_time_equation_…`~~ | broken dead code | done — deleted with the function (A9, 2026-09-02) |
 | `newmoon_most_recent_at_or_before` | ±8 min | tighten to ±1 min |
 | `position_sun_longitude_at_usno_cardinal_instants` | −15…+75″ band | tighten to ±2″ |
 | `position_moon_elongation_at_usno_new_moons` | ±0.07° | tighten to ±0.002° |

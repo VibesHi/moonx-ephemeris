@@ -1,6 +1,6 @@
 #include "mcapi.h"
 #include "mcobject.h"
-#include <new>
+#include <new> // NOLINT(misc-include-cleaner) — required for placement new
 
 #include "status.h"
 

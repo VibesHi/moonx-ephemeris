@@ -1,6 +1,6 @@
 #pragma once
-#ifndef _MOONPOS_H_
-#define _MOONPOS_H_
+#ifndef MDC_MOON_MOONPOS_H
+#define MDC_MOON_MOONPOS_H
 
 void MoonPos(double time, double& lambda, double& beta, double& distance);
 

@@ -33,8 +33,8 @@ coefficient was compared, not just the leading one.
    23.43929111° − 46.8150″T − 0.00059″T² ± 0.001813″T³. The code's T³ sign is **negative**; IAU 1980
    has +0.001813″T³. Effect ≤ 0.002″ per century — negligible, but a transcription error (defect D11).
 
-5. **Equation of time, 2-term almanac approximation** — `TimeEquationRad` (7.7 min·sin(L+78°) −
-   9.5 min·sin 2L). Dead code: never called.
+5. **Equation of time, 2-term almanac approximation** — was `TimeEquationRad`; dead and
+   numerically wrong (15× under-scaled), removed in the 2026-09 refactor (A9).
 
 ## Terms the code does NOT implement (and the sources for them)
 

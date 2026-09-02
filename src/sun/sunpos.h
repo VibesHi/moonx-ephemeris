@@ -1,7 +1,6 @@
 #pragma once
-#ifndef _SUNPOS_H_
-#define _SUNPOS_H_
-#include "sunpos.h"
+#ifndef MDC_SUN_SUNPOS_H
+#define MDC_SUN_SUNPOS_H
 
 void SunPos(double time, double& longitude, double& distance);
 

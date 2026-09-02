@@ -9,6 +9,9 @@
 #                                          behavior (see A9 note in the refactor plan)
 #   misc-no-recursion                   — NextPhase's bounded catch-up recursion is pinned v1
 #                                          behavior; the cursor design is superseded in A3
+#   clang-analyzer-security.FloatLoopCounter — base check of the cert-flp30-c alias (same rationale)
+#   misc-non-private-member-variables-in-classes — v1's Data struct layout is pinned until A3
+#   performance-enum-size               — mcStatus crosses the C ABI as int by design
 Checks: >
   -*,
   bugprone-*,
@@ -22,7 +25,10 @@ Checks: >
   -misc-use-anonymous-namespace,
   -bugprone-easily-swappable-parameters,
   -cert-flp30-c,
-  -misc-no-recursion
+  -misc-no-recursion,
+  -clang-analyzer-security.FloatLoopCounter,
+  -misc-non-private-member-variables-in-classes,
+  -performance-enum-size
 WarningsAsErrors: 'clang-analyzer-*,bugprone-*'
-HeaderFilterRegex: '^(src|tests)/'
+HeaderFilterRegex: '(src|tests)/'
 FormatStyle: file

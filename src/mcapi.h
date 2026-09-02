@@ -1,6 +1,6 @@
 #pragma once
-#ifndef _MCAPI_H_
-#define _MCAPI_H_
+#ifndef MDC_MCAPI_H
+#define MDC_MCAPI_H
 
 extern "C"
 {

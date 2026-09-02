@@ -25,25 +25,17 @@ double LocalStellarTime(double time, double longitudeRad)
     return GlobalStellarTime(time) + longitudeRad / (360 * Deg()) * 86400;
 }
 
-double TimeEquationRad(double sunLongitudeRad)
-{
-    return HMS(0, 7.7) * sin(sunLongitudeRad + DMS(78)) - HMS(0, 9.5) * sin(2 * sunLongitudeRad);
-}
-
 double EclipticInclination(double time)
 {
     const double T = time;
     return DMS(23.43929111) + sec(-46.8150 * T - 0.00059 * T * T - 0.001813 * T * T * T);
 }
 
-void q2h(double t, double delta, double phi, double lambda, double& azimuth, double& altitude)
+void q2h(double t, double delta, double phi, double& azimuth, double& altitude)
 {
     const double cosZ = sin(phi) * sin(delta) + cos(phi) * cos(delta) * cos(t);
     const double sinZsinA = cos(delta) * sin(t);
     const double sinZcosA = -cos(phi) * sin(delta) + sin(phi) * cos(delta) * cos(t);
-
-    double tmp = cosZ * cosZ + sinZsinA * sinZsinA + sinZcosA * sinZcosA;
-    (void)tmp;
 
     azimuth = atan2(sinZsinA, sinZcosA);
     altitude = asin(cosZ);
@@ -51,7 +43,7 @@ void q2h(double t, double delta, double phi, double lambda, double& azimuth, dou
     if (azimuth < 0) azimuth += 360 * Deg();
 }
 
-void h2q(double azimuth, double altitude, double phi, double lambda, double& t, double& delta)
+void h2q(double azimuth, double altitude, double phi, double& t, double& delta)
 {
     const double sinD = sin(phi) * sin(altitude) - cos(phi) * cos(altitude) * cos(azimuth);
     const double cosDsinT = cos(altitude) * sin(azimuth);
@@ -66,10 +58,6 @@ void e2q(double lambda, double beta, double epsilon, double& ra, double& dec)
     const double sinDelta = cos(epsilon) * sin(beta) + sin(epsilon) * cos(beta) * sin(lambda);
     const double cosDeltaCosAlpha = cos(beta) * cos(lambda);
     const double cosDeltaSinAlpha = -sin(beta) * sin(epsilon) + cos(beta) * cos(epsilon) * sin(lambda);
-
-    double tmp =
-        sinDelta * sinDelta + cosDeltaCosAlpha * cosDeltaCosAlpha + cosDeltaSinAlpha * cosDeltaSinAlpha;
-    (void)tmp;
 
     dec = asin(sinDelta);
     ra = atan2(cosDeltaSinAlpha, cosDeltaCosAlpha);

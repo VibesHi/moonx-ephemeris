@@ -58,12 +58,11 @@ Standard spherical rotations, all angles radians:
 
 - `e2q(λ, β, ε) → (α, δ)` — ecliptic → equatorial. `q2e` is its inverse. (`q2e` and `h2q` are
   currently **dead code** — implemented, never called.)
-- `q2h(τ, δ, φ, λ_geo) → (azimuth, altitude)` — hour angle/declination → horizontal. The raw
+- `q2h(τ, δ, φ) → (azimuth, altitude)` — hour angle/declination → horizontal. The raw
   formula yields azimuth from **South**; the code subtracts 180° and normalizes so the public
-  convention is **azimuth from North, [0, 2π), increasing eastward**. The `λ_geo` parameter is
-  unused (longitude already entered via LMST). Altitude is geometric — no refraction anywhere in
-  the library.
-- Two `(void)tmp` leftovers compute the quadrance for debugging; harmless.
+  convention is **azimuth from North, [0, 2π), increasing eastward**. Altitude is geometric —
+  no refraction anywhere in the library. (An unused geographic-longitude parameter and two
+  `(void)tmp` debug leftovers were removed in the 2026-09 refactor, A9.)
 
 ## 5. Angle utilities — `math/utils.cpp`
 
@@ -76,9 +75,8 @@ Standard spherical rotations, all angles radians:
   (which would be 1.925°). Only safe for whole-hour arguments.
 - `sec(x)` = x arcseconds → radians.
 
-## 6. Equation of time — `TimeEquationRad`
+## 6. Equation of time — removed
 
-Intended as the standard 2-term approximation, EoT ≈ 7.7min·sin(L+78°) − 9.5min·sin(2L), but
-written as `HMS(0, 7.7)·…` — which, per the `HMS` trap above, makes both amplitudes **15× too
-small**. Doubly harmless because the function is **never called** (D13), but do not revive it
-as-is.
+`TimeEquationRad` — intended as the standard 2-term approximation but, per the `HMS` trap
+above, 15× too small in amplitude — was dead code (D13) and was **deleted in the 2026-09
+refactor (A9)**. If an equation of time is ever needed, write it fresh against a source.

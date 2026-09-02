@@ -1,6 +1,6 @@
 #pragma once
-#ifndef _MC_OBJECT_H_
-#define _MC_OBJECT_H_
+#ifndef MDC_MCOBJECT_H
+#define MDC_MCOBJECT_H
 #include "mcapi.h"
 #include "status.h"
 #include "sun/sunpos.h"
@@ -10,7 +10,7 @@
 
 class MCObject
 {
-    static constexpr unsigned Signature = 'MCAO';
+    static constexpr unsigned Signature = 0x4D43414FU; // "MCAO" (was a multi-char literal)
     static constexpr unsigned StatusTime = 1;
     static constexpr unsigned StatusLocation = 2;
 
@@ -153,11 +153,9 @@ class MCObject
 
 
         private:
-        void AdjustTime(double seconds);
 
         double GetLocalMidnight() const;
 
-        double ApproximateSunCross(double prevAlt, double alt, double midnight, double timeShift);
 
         struct
         {

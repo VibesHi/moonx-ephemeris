@@ -42,17 +42,6 @@ TEST_CASE("transform_lmst_offset_is_longitude_in_sidereal_seconds", "[transform]
     CHECK_THAT(LocalStellarTime(t, -78.4678 * kDeg) - g, WithinAbs(-78.4678 / 360.0 * 86400.0, 1e-6));
 }
 
-TEST_CASE("transform_time_equation_is_dead_code_and_15x_too_small", "[transform]") {
-    // TimeEquationRad is never called by the engine (dead code, D13) AND its amplitudes are
-    // 15× too small: HMS(0, 7.7) is 7.7 arcminutes, not 7.7 minutes of time (docs §6).
-    // A correct 2-term EoT peaks near ±16 min of time ≈ 0.07 rad; this peaks ≈ 0.0047 rad.
-    double peak = 0;
-    for (int l = 0; l < 360; ++l)
-        peak = std::fmax(peak, std::fabs(TimeEquationRad(l * kDeg)));
-    CHECK_THAT(peak, InRange(0.003, 0.006)); // documents the wrong scale — don't "fix" to 0.07
-    CHECK_THAT(TimeEquationRad(0), WithinAbs(HMS(0, 7.7) * std::sin(DMS(78)), 1e-15));
-}
-
 TEST_CASE("transform_e2q_q2e_roundtrip", "[transform]") {
     const double eps = 23.44 * kDeg;
     for (int li = 0; li < 360; li += 37) {
@@ -83,14 +72,14 @@ TEST_CASE("transform_q2h_conventions", "[transform]") {
     // azimuth 180° (from North), altitude 90° − φ + δ.
     const double phi = 51.48 * kDeg;
     double az, alt;
-    q2h(0.0, 0.0, phi, 0.0, az, alt);
+    q2h(0.0, 0.0, phi, az, alt);
     CHECK_THAT(az / kDeg, WithinAbs(180.0, 1e-9));
     CHECK_THAT(alt / kDeg, WithinAbs(90.0 - 51.48, 1e-9));
     // 6h after culmination (τ=90°) the object is setting in the west: azimuth ∈ (180°, 360°).
-    q2h(90 * kDeg, 0.0, phi, 0.0, az, alt);
+    q2h(90 * kDeg, 0.0, phi, az, alt);
     CHECK_THAT(az / kDeg, InRange(180.0, 360.0));
     // Circumpolar object due north below the pole: azimuth 0/360.
-    q2h(180 * kDeg, 80 * kDeg, phi, 0.0, az, alt);
+    q2h(180 * kDeg, 80 * kDeg, phi, az, alt);
     CHECK((std::fabs(az) < 1e-9 || std::fabs(az - 2 * kPi) < 1e-9));
 }
 
@@ -102,8 +91,8 @@ TEST_CASE("transform_q2h_h2q_roundtrip_south_azimuth_convention", "[transform]")
     for (double tau : {10.0, 100.0, 200.0, 350.0}) {
         for (double dec : {-60.0, -10.0, 0.0, 30.0, 75.0}) {
             double az, alt, tau2, dec2;
-            q2h(tau * kDeg, dec * kDeg, phi, 0.0, az, alt);
-            h2q(az + 180 * kDeg, alt, phi, 0.0, tau2, dec2);
+            q2h(tau * kDeg, dec * kDeg, phi, az, alt);
+            h2q(az + 180 * kDeg, alt, phi, tau2, dec2);
             CHECK_THAT(std::remainder(tau2 - tau * kDeg, 2 * kPi), WithinAbs(0.0, 1e-10));
             CHECK_THAT(dec2, WithinAbs(dec * kDeg, 1e-11));
         }
