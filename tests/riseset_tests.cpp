@@ -54,9 +54,12 @@ TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
     }
 }
 
-TEST_CASE("riseset_noon_anchored_window_documented_D4", "[riseset]") {
-    // Same Minsk calendar day queried at local 09:00 vs 15:00: the morning query returns the
-    // PREVIOUS day's events (verified; docs/rise-set.md §2). Flip when/if the anchor is fixed.
+TEST_CASE("riseset_window_is_the_local_civil_day_D4", "[riseset]") {
+    // FLIPPED 2026-09-02 (defect D4 / audit G21, per fix-plan decision 0.2 — a documented
+    // breaking change). The window used to be anchored on the engine's noon-based origin, so any
+    // query between local 00:00 and 11:59 returned the PREVIOUS calendar day's events: an app
+    // asking "today" at 9 a.m. showed yesterday's sunrise. The window is now the local CIVIL day
+    // containing the queried time, so morning and afternoon queries of the same day agree.
     double srMorning, ssD, mrD, msD, srAfternoon;
     {
         Mc mc;
@@ -71,9 +74,12 @@ TEST_CASE("riseset_noon_anchored_window_documented_D4", "[riseset]") {
         (void)mcSetTime(mc, Eng(2026, 3, 10, 12), 3.0); // 15:00 local
         (void)mcGetSunRiseSet(mc, srAfternoon, ssD);
     }
-    CHECK_THAT(srMorning, InRange(Eng(2026, 3, 9), Eng(2026, 3, 10)));    // Mar 9 sunrise
-    CHECK_THAT(srAfternoon, InRange(Eng(2026, 3, 10), Eng(2026, 3, 11))); // Mar 10 sunrise
-    CHECK_THAT(srAfternoon - srMorning, WithinAbs(86400.0, 15 * 60.0));
+    // Both queries fall on Minsk's Mar 10, so both must return Mar 10's sunrise, identically.
+    CHECK_THAT(srMorning, InRange(Eng(2026, 3, 10), Eng(2026, 3, 11)));
+    CHECK_THAT(srAfternoon, InRange(Eng(2026, 3, 10), Eng(2026, 3, 11)));
+    CHECK(srMorning == srAfternoon);
+    // The moon events from the morning query belong to the same civil day as well.
+    CHECK((std::isnan(mrD) || (mrD >= Eng(2026, 3, 9, 21) && mrD < Eng(2026, 3, 10, 21))));
 }
 
 TEST_CASE("riseset_polar_night_all_nan", "[riseset]") {

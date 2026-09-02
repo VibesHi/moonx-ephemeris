@@ -47,6 +47,7 @@ constexpr double kHorizonRefractionArcmin = 34.0;
 constexpr double kSolarSemidiameterArcmin = 16.0;
 constexpr double kMoonRadiusKm = 1737.4;          // IAU mean lunar radius
 constexpr double kMoonMeanDistanceKm = 384400.0;  // the engine's native Moon distance unit
+constexpr double kNextRiseHorizonSeconds = 30 * 3600.0;   // G23, see MoonNextRise
 
 double SunLimbHeightAt(double tSec, double lonRad, double latRad)
 {
@@ -244,7 +245,7 @@ double MoonNextRise(double fromSec, double lonRad, double latRad)
     for (int i = 0;; ++i)
     {
         const double t = i * step;
-        if (!(t < 24 * 60 * 60 + step * 2)) break;
+        if (!(t < kNextRiseHorizonSeconds)) break;   // G23: flat 30 h, not 24 h + 2 latitude-steps
         const double alt = altAt(fromSec + t);
         if (!std::isnan(prevAlt) && (prevAlt * alt < 0) && prevAlt < 0)
         {

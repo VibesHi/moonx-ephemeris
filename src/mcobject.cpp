@@ -23,6 +23,7 @@ constexpr double kHorizonRefractionArcmin = 34.0;
 constexpr double kSolarSemidiameterArcmin = 16.0;
 constexpr double kMoonRadiusKm = 1737.4;
 constexpr double kMoonMeanDistanceKm = 384400.0;
+constexpr double kNextRiseHorizonSeconds = 30 * 3600.0;   // G23, see GetMoonNextRise
 
 // `altitude` is the topocentric altitude the getter already returned; `distanceRatio` the Moon's
 // distance in mean-distance units.
@@ -165,10 +166,19 @@ mcStatus MCObject::Data::SetTime(double timeInSecondsSinceJ2000, double localTim
 
 double MCObject::Data::GetLocalMidnight() const
 {
+    // Start of the local CIVIL day containing the set time (defect D4, audit G21, fixed per
+    // fix-plan decision 0.2 — a documented breaking change).
+    //
+    // The engine's t = 0 is 2000-01-01T11:58:56Z, i.e. nearly local NOON at Greenwich, and this
+    // function used to floor local time on that origin. Its boundaries therefore fell at local
+    // noon, so any query between local 00:00 and 11:59 returned the PREVIOUS calendar day's
+    // rise/set events. Flooring on the preceding UTC midnight instead puts the boundary at local
+    // 00:00, which is what "the day" means to every caller and to the almanacs.
+    constexpr double kEpochFromUtcMidnight = 12 * 3600.0 - kEngineEpochToUtSeconds;   // 43136 s
     const double tz = timeZone * 3600;
-    const double localTime = time * 36525. * 86400. + tz;
-    const double days = floor(localTime / 86400);
-    return days * 86400 - tz - 12 * 3600;
+    const double localSinceMidnight = time * 36525. * 86400. + kEpochFromUtcMidnight + tz;
+    const double days = floor(localSinceMidnight / 86400);
+    return days * 86400 - kEpochFromUtcMidnight - tz;
 }
 
 
@@ -400,7 +410,10 @@ mcStatus MCObject::Data::GetMoonNextRise(double _dateFrom, double& _rise)
     for (int i = 0;; ++i)
     {
         const double t = i * step; // exact: step and bounds are integer-valued
-        if (!(t < 24 * 60 * 60 + step * 2)) break;
+        // G23: the horizon used to be 24 h + 2 steps, i.e. 24.25 h at high latitude but 27 h at
+        // mid-latitude — step-dependent and, at the pole-ward end, shorter than the interval over
+        // which the Moon can stay down. It is a flat 30 h now, documented as such.
+        if (!(t < kNextRiseHorizonSeconds)) break;
         newData.SetTime(_dateFrom + t, timeZone);
         newData.GetMoonHorizontalPosition(alt, az, pa);
         alt = MoonLimbHeight(alt, newData.moon.distance);
@@ -460,7 +473,7 @@ mcStatus MCObject::Data::GetNextMoonDayStart(double _dateFrom, double& _time)
     int i = 0;
     do
     {
-        newData.SetTime(_dateFrom + i * 29.53 * 24 * 3600, timeZone);
+        newData.SetTime(_dateFrom + i * SynodicMonth, timeZone);   // G48: one constant, not 29.53
         newData.GetNewMoon(newMoon);
         i++;
     } while (newMoon < _dateFrom);
@@ -537,7 +550,11 @@ mcStatus MCObject::Data::GetSunHorizontalPosition(double& altitude, double& azim
 
         q2h(tau, sun.delta, latitude, sun.azimuth, sun.altitude);
 
-        status |= StatusSunPosition;
+        // D6/G32: this set StatusSunPosition — the bit for the GEOCENTRIC position, which is
+        // already set by RequireSunPosition — so StatusSunHorizontal never got set and the cache
+        // never engaged: correct values, recomputed on every call (and ~700 times per
+        // GetRiseCount, which also drags the Sun through every Moon probe).
+        status |= StatusSunHorizontal;
     }
 
     altitude = sun.altitude;

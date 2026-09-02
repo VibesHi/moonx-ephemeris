@@ -31,10 +31,13 @@ class MCObject
 
     static constexpr unsigned StatusEclipticInclination = 0x10000000;
 
+    // D3/G31: StatusMoonPlanetshine was missing from this mask, so mcGetRelativePlanetshine kept
+    // returning the value computed at the FIRST time ever queried on the object, for the life of
+    // the object, no matter how often the caller called mcSetTime.
     static constexpr unsigned StatusResetTime = 0 | StatusSunPosition | StatusSunHorizontal |
                                                 StatusSunRiseSet | StatusMoonPosition | StatusMoonHorizontal |
-                                                StatusMoonRiseSet | StatusNewMoon | GlobalStellarTime |
-                                                LocalStellarTime | StatusEclipticInclination;
+                                                StatusMoonRiseSet | StatusMoonPlanetshine | StatusNewMoon |
+                                                GlobalStellarTime | LocalStellarTime | StatusEclipticInclination;
 
     static constexpr unsigned StatusResetLocation = 0 | StatusMoonHorizontal | StatusMoonRiseSet |
                                                     StatusSunHorizontal | StatusSunRiseSet | LocalStellarTime;
@@ -52,7 +55,7 @@ class MCObject
         double latitude{};
 
         double time{};
-        double timeZone;
+        double timeZone{};   // D12/G33: the one member that lacked an initializer
 
         double stellarGlobal{};
         double stellarLocal{};

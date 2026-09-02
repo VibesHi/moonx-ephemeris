@@ -15,7 +15,14 @@ namespace
 {
 constexpr double kV1Pi = 3.14159265358979323846;  // v1's constant, for identical deg->rad inputs
 double V1Rad(double deg) { return deg / 180 * kV1Pi; }  // exactly v1 SetLocation's conversion
-double UtcDayStart(double engSec) { return std::floor(engSec / 86400.0) * 86400.0 - 43200.0; }
+// Engine time of the UTC midnight starting the day that contains `engSec`. The engine epoch sits
+// 43136 s after a UTC midnight (2000-01-01T11:58:56Z = midnight + 11h58m56s), so UTC day starts are
+// congruent to -43136 mod 86400. Updated 2026-09-02: this used to subtract 43200, matching v1's
+// old NOON-anchored window (defect D4), which is now the local civil day.
+constexpr double kEpochFromUtcMidnight = 12 * 3600.0 - 64.0;   // 43136
+double UtcDayStart(double engSec) {
+    return std::floor((engSec + kEpochFromUtcMidnight) / 86400.0) * 86400.0 - kEpochFromUtcMidnight;
+}
 } // namespace
 
 TEST_CASE("v2_version_matches_header", "[v2]") {
@@ -95,8 +102,9 @@ TEST_CASE("v2_horizontal_bit_equal_v1", "[v2]") {
 }
 
 TEST_CASE("v2_riseset_bit_equal_v1_on_matching_window", "[v2]") {
-    // v1's tz=0 noon-anchored window for an afternoon query equals the UTC day; feed v2 the
-    // same window start -> identical scan -> bit-equal events.
+    // With D4 fixed, v1's tz=0 window IS the UTC civil day for a query at any hour; feed v2 that
+    // same window start -> identical scan -> bit-equal events. (Before the fix this equivalence
+    // only held for afternoon queries, which is what D4 was.)
     const double q = Eng(2026, 3, 10, 18);
     Mc mc;
     (void)mcSetLocation(mc, 0.0, 51.48);

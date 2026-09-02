@@ -100,10 +100,10 @@ TEST_CASE("api_settime_accepts_any_epoch_distance", "[api]") {
     CHECK_THAT(lam, InRange(0.0, 2 * kPi));
 }
 
-TEST_CASE("api_stale_planetshine_bug_D3_documented", "[api]") {
-    // CURRENT BUG, asserted on purpose (docs/api.md): mcSetTime does NOT invalidate the
-    // planetshine cache, so the same object keeps returning the first queried time's value.
-    // When the reset mask gains StatusMoonPlanetshine, FLIP these assertions.
+TEST_CASE("api_planetshine_cache_invalidated_by_settime_D3", "[api]") {
+    // FLIPPED 2026-09-02 (defect D3 / audit G31 fixed). StatusMoonPlanetshine was missing from
+    // StatusResetTime, so mcGetRelativePlanetshine returned the value computed at the FIRST time
+    // ever queried on that object, forever. A reused object must now agree with a fresh one.
     const double t1 = Eng(2026, 1, 10, 12); // waxing gibbous-ish
     const double t2 = Eng(2026, 1, 3, 10);  // full moon
     Mc mc;
@@ -115,8 +115,8 @@ TEST_CASE("api_stale_planetshine_bug_D3_documented", "[api]") {
     Mc fresh;
     (void)mcSetTime(fresh, t2, 0);
     (void)mcGetRelativePlanetshine(fresh, psFresh);
-    CHECK(ps2 == ps1);                     // stale (the bug)
-    CHECK(std::fabs(psFresh - ps2) > 0.1); // a fresh object disagrees materially
+    CHECK(ps2 != ps1);            // recomputed for the new time, not the stale first value
+    CHECK(ps2 == psFresh);        // and bit-identical to a fresh object at the same time
 }
 
 TEST_CASE("api_phase_scalar_identities", "[api]") {
