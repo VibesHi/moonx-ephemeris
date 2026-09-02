@@ -1,12 +1,6 @@
 #include "utils.h"
 #include <cmath>
 
-double Deg()
-{
-    static const double _rad = std::atan(1) / 45;
-    return _rad;
-}
-
 double norm(double value, double range)
 {
     return value - floor(value / range) * range;

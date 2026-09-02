@@ -92,9 +92,9 @@ class MCObject
         } moon{};
 
 
-        mcStatus RequireTime() const;
+        [[nodiscard]] mcStatus RequireTime() const;
 
-        mcStatus RequireLocation() const;
+        [[nodiscard]] mcStatus RequireLocation() const;
 
         mcStatus GetEclipticInclination();
 
@@ -154,7 +154,7 @@ class MCObject
 
         private:
 
-        double GetLocalMidnight() const;
+        [[nodiscard]] double GetLocalMidnight() const;
 
 
         struct

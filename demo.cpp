@@ -70,13 +70,13 @@ int main()
 {
     int size = mcGetApiBufferSize();
     void* obj = new char[size];
-    mcInit(obj);
+    (void)mcInit(obj);
     const double time = 876507936 - J2000Seconds;
     const double tz = 3.0;
     std::cout << PrintTime(time, tz) << std::endl;
 
-    mcSetTime(obj, time, tz);
-    mcSetLocation(obj, 27.5589717, 53.9006);
+    (void)mcSetTime(obj, time, tz);
+    (void)mcSetLocation(obj, 27.5589717, 53.9006);
 
     CHECK_FUNCTION(obj, mcGetGlobalStellarTime);
 
@@ -85,11 +85,11 @@ int main()
 
     const double riseFrom = 1690664400.0 - 946727936.0 - 4 * 60 * 60 - 40 * 60 + 110;
     double nextRise;
-    mcMoonGetNextRise(obj, riseFrom, nextRise);
+    (void)mcMoonGetNextRise(obj, riseFrom, nextRise);
     std::cout << PrintTime(riseFrom, tz) << PrintTime(nextRise, tz) << std::endl << std::endl;
 
     double nr, ns;
-    mcMoonGetRiseSet(obj, nr, ns);
+    (void)mcMoonGetRiseSet(obj, nr, ns);
     std::cout << PrintTime(nr, tz) << PrintTime(ns, tz) << std::endl;
 
     CHECK_FUNCTION(obj, mcGetNewMoon);

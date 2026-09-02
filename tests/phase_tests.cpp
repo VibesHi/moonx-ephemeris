@@ -19,7 +19,7 @@ static const std::vector<Event>& EngineEvents() {
     static std::vector<Event> ev = [] {
         std::vector<Event> v;
         Mc mc;
-        mcEnumeratePhases(mc, Eng(2019, 12, 1), Eng(2031, 1, 31));
+        (void)mcEnumeratePhases(mc, Eng(2019, 12, 1), Eng(2031, 1, 31));
         for (;;) {
             double when = 0;
             int kind = -1;
@@ -85,7 +85,7 @@ TEST_CASE("phase_current_accuracy_documented", "[phase]") {
 
 TEST_CASE("phase_pre2000_enumeration_1997", "[phase]") {
     Mc mc;
-    mcEnumeratePhases(mc, Eng(1997, 9, 1), Eng(1997, 12, 1));
+    (void)mcEnumeratePhases(mc, Eng(1997, 9, 1), Eng(1997, 12, 1));
     std::vector<Event> got;
     for (;;) {
         double when = 0;
@@ -155,7 +155,7 @@ TEST_CASE("phase_seed_correct_outside_the_bad_window", "[phase]") {
                 }
             if (!expect) continue;
             Mc mc;
-            mcEnumeratePhases(mc, start, start + 40 * 86400.0);
+            (void)mcEnumeratePhases(mc, start, start + 40 * 86400.0);
             double when = 0;
             int kind = -1;
             CHECK(mcNextPhase(mc, when, kind) == 0);
@@ -186,7 +186,7 @@ TEST_CASE("phase_seed_skip_bug_documented_D7", "[phase]") {
         const double m = (start - kFirstNewMoonEng) / kSynodicMonthSec;
         const bool expectSkip = std::floor(m) == (double)std::lround(m);
         Mc mc;
-        mcEnumeratePhases(mc, start, start + 40 * 86400.0);
+        (void)mcEnumeratePhases(mc, start, start + 40 * 86400.0);
         double when = 0;
         int kind = -1;
         CHECK(mcNextPhase(mc, when, kind) == 0);
@@ -217,7 +217,7 @@ TEST_CASE("phase_padded_enumeration_recovers_from_seed_skip", "[phase]") {
         const double m = (start - kFirstNewMoonEng) / kSynodicMonthSec;
         if (std::floor(m) != (double)std::lround(m)) continue; // only actual skip cases
         Mc mc;
-        mcEnumeratePhases(mc, start - 40 * 86400.0, start + 40 * 86400.0);
+        (void)mcEnumeratePhases(mc, start - 40 * 86400.0, start + 40 * 86400.0);
         double firstAtOrAfter = 0;
         int kindAtOrAfter = -1;
         for (;;) {

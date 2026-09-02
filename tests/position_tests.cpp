@@ -105,10 +105,10 @@ TEST_CASE("position_moon_latitude_explores_full_range", "[position]") {
 TEST_CASE("position_api_equatorial_consistent_with_manual_e2q", "[position]") {
     for (double t : {Eng(2026, 9, 2, 8, 30), Eng(2020, 2, 2), Eng(1997, 10, 10, 19, 45, 36)}) {
         Mc mc;
-        mcSetTime(mc, t, 0);
+        (void)mcSetTime(mc, t, 0);
         double lam, bet, dist, ra, dec, dist2;
-        mcGetEclipticPosition(mc, lam, bet, dist);
-        mcGetEquatorialPosition(mc, ra, dec, dist2);
+        (void)mcGetEclipticPosition(mc, lam, bet, dist);
+        (void)mcGetEquatorialPosition(mc, ra, dec, dist2);
         double ra2, dec2;
         e2q(lam, bet, EclipticInclination(Cy(t)), ra2, dec2);
         CHECK_THAT(ra, WithinAbs(ra2, 1e-12));
@@ -120,11 +120,11 @@ TEST_CASE("position_api_equatorial_consistent_with_manual_e2q", "[position]") {
 TEST_CASE("position_api_stellar_time_matches_transform_layer", "[position]") {
     Mc mc;
     const double t = Eng(2026, 3, 10, 6);
-    mcSetTime(mc, t, 0);
-    mcSetLocation(mc, -78.4678, -0.1807);
+    (void)mcSetTime(mc, t, 0);
+    (void)mcSetLocation(mc, -78.4678, -0.1807);
     double g = 0, l = 0;
-    mcGetGlobalStellarTime(mc, g);
-    mcGetLocalStellarTime(mc, l);
+    (void)mcGetGlobalStellarTime(mc, g);
+    (void)mcGetLocalStellarTime(mc, l);
     CHECK_THAT(g, WithinAbs(GlobalStellarTime(Cy(t)), 1e-9));
     CHECK_THAT(l - g, WithinAbs(-78.4678 / 360.0 * 86400.0, 1e-6));
 }

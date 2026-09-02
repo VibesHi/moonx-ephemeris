@@ -48,7 +48,7 @@ TEST_CASE("api_gates_before_settime", "[api]") {
 
 TEST_CASE("api_gates_before_setlocation", "[api]") {
     Mc mc;
-    mcSetTime(mc, Eng(2026, 9, 2, 8, 30), 0);
+    (void)mcSetTime(mc, Eng(2026, 9, 2, 8, 30), 0);
     double a, b, c;
     int i;
     CHECK(mcGetMoonHorizontalPosition(mc, a, b, c) == 4);
@@ -79,14 +79,14 @@ TEST_CASE("api_setlocation_wraps_longitudes_above_180", "[api]") {
     {
         Mc mc;
         CHECK(mcSetLocation(mc, 200.0, 45.0) == 0);
-        mcSetTime(mc, t, 0);
-        mcGetMoonHorizontalPosition(mc, a1, z1, p1);
+        (void)mcSetTime(mc, t, 0);
+        (void)mcGetMoonHorizontalPosition(mc, a1, z1, p1);
     }
     {
         Mc mc;
         CHECK(mcSetLocation(mc, -160.0, 45.0) == 0);
-        mcSetTime(mc, t, 0);
-        mcGetMoonHorizontalPosition(mc, a2, z2, p2);
+        (void)mcSetTime(mc, t, 0);
+        (void)mcGetMoonHorizontalPosition(mc, a2, z2, p2);
     }
     CHECK((a1 == a2 && z1 == z2 && p1 == p2)); // bitwise: same wrapped longitude
 }
@@ -107,14 +107,14 @@ TEST_CASE("api_stale_planetshine_bug_D3_documented", "[api]") {
     const double t1 = Eng(2026, 1, 10, 12); // waxing gibbous-ish
     const double t2 = Eng(2026, 1, 3, 10);  // full moon
     Mc mc;
-    mcSetTime(mc, t1, 0);
+    (void)mcSetTime(mc, t1, 0);
     double ps1 = -1, ps2 = -1, psFresh = -1;
-    mcGetRelativePlanetshine(mc, ps1);
-    mcSetTime(mc, t2, 0);
-    mcGetRelativePlanetshine(mc, ps2);
+    (void)mcGetRelativePlanetshine(mc, ps1);
+    (void)mcSetTime(mc, t2, 0);
+    (void)mcGetRelativePlanetshine(mc, ps2);
     Mc fresh;
-    mcSetTime(fresh, t2, 0);
-    mcGetRelativePlanetshine(fresh, psFresh);
+    (void)mcSetTime(fresh, t2, 0);
+    (void)mcGetRelativePlanetshine(fresh, psFresh);
     CHECK(ps2 == ps1);                     // stale (the bug)
     CHECK(std::fabs(psFresh - ps2) > 0.1); // a fresh object disagrees materially
 }
@@ -122,16 +122,16 @@ TEST_CASE("api_stale_planetshine_bug_D3_documented", "[api]") {
 TEST_CASE("api_phase_scalar_identities", "[api]") {
     Mc mc;
     const double t = Eng(2026, 1, 10, 12);
-    mcSetTime(mc, t, 0);
+    (void)mcSetTime(mc, t, 0);
     double e, ep, phase, age, lum, phaseP, ageP, lumP, ps;
-    mcGetElongation(mc, e);
-    mcGetElongationPrecise(mc, ep);
-    mcGetPhaseInformation(mc, phase, age, lum);
-    mcGetPhaseInformationPrecise(mc, phaseP, ageP, lumP);
+    (void)mcGetElongation(mc, e);
+    (void)mcGetElongationPrecise(mc, ep);
+    (void)mcGetPhaseInformation(mc, phase, age, lum);
+    (void)mcGetPhaseInformationPrecise(mc, phaseP, ageP, lumP);
     {
         Mc fresh; // D3: planetshine must be read at this time on a fresh object
-        mcSetTime(fresh, t, 0);
-        mcGetRelativePlanetshine(fresh, ps);
+        (void)mcSetTime(fresh, t, 0);
+        (void)mcGetRelativePlanetshine(fresh, ps);
     }
     CHECK_THAT(phase, WithinAbs(e / (2 * kPi), 1e-12));
     CHECK_THAT(age, WithinAbs(phase * 29.53, 1e-9));
@@ -148,10 +148,10 @@ TEST_CASE("api_phase_scalar_identities", "[api]") {
 
 TEST_CASE("api_elongation_precise_folds_when_waning", "[api]") {
     Mc mc;
-    mcSetTime(mc, Eng(2026, 1, 10, 12), 0); // waning: e ∈ (180°, 360°)
+    (void)mcSetTime(mc, Eng(2026, 1, 10, 12), 0); // waning: e ∈ (180°, 360°)
     double e, ep;
-    mcGetElongation(mc, e);
-    mcGetElongationPrecise(mc, ep);
+    (void)mcGetElongation(mc, e);
+    (void)mcGetElongationPrecise(mc, ep);
     CHECK(e > kPi);
     CHECK(ep > kPi); // folded to the waning half, not the raw acos
 }
@@ -160,11 +160,11 @@ TEST_CASE("api_sun_horizontal_stable_across_calls_D6", "[api]") {
     // The sun-horizontal cache never engages (wrong status bit) — the value must still be
     // stable and correct across repeated calls.
     Mc mc;
-    mcSetLocation(mc, 27.5590, 53.9006);
-    mcSetTime(mc, Eng(2026, 3, 10, 12), 3);
+    (void)mcSetLocation(mc, 27.5590, 53.9006);
+    (void)mcSetTime(mc, Eng(2026, 3, 10, 12), 3);
     double a1, z1, d1, a2, z2, d2;
-    mcGetSunHorizontalPosition(mc, a1, z1, d1);
-    mcGetSunHorizontalPosition(mc, a2, z2, d2);
+    (void)mcGetSunHorizontalPosition(mc, a1, z1, d1);
+    (void)mcGetSunHorizontalPosition(mc, a2, z2, d2);
     CHECK((a1 == a2 && z1 == z2 && d1 == d2));
 }
 
@@ -196,7 +196,7 @@ TEST_CASE("api_riseset_without_settime_quirk", "[api]") {
     // day window around the zero-initialized epoch (t=0 ≈ 2000-01-01) and return Success.
     // Documented quirk — a time gate would be the reasonable fix-phase behavior.
     Mc mc;
-    mcSetLocation(mc, 0.0, 51.48);
+    (void)mcSetLocation(mc, 0.0, 51.48);
     double r = 0, s = 0;
     CHECK(mcMoonGetRiseSet(mc, r, s) == 0);
     const double window = 3 * 86400.0;

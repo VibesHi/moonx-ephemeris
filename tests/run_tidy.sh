@@ -16,7 +16,7 @@ fi
 OUT=$("$TIDY" --quiet \
     src/mcapi.cpp src/mcobject.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
     src/math/utils.cpp src/math/transform.cpp \
-    -- -std=c++11 -I. "${EXTRA[@]}" 2>/dev/null || true)
+    -- -std=c++17 -I. "${EXTRA[@]}" 2>/dev/null || true)
 
 echo "$OUT"
 COUNT=$(echo "$OUT" | grep -cE 'warning:|error:' || true)

@@ -7,8 +7,8 @@ using Catch::Matchers::WithinAbs;
 
 static int RiseCountAt(double t, double lonDeg = 0.0, double latDeg = 51.48, double tz = 0.0) {
     Mc mc;
-    mcSetLocation(mc, lonDeg, latDeg);
-    mcSetTime(mc, t, tz);
+    (void)mcSetLocation(mc, lonDeg, latDeg);
+    (void)mcSetTime(mc, t, tz);
     int c = -1;
     CHECK(mcGetRiseCount(mc, c) == 0);
     return c;
@@ -39,8 +39,8 @@ TEST_CASE("moonday_risecount_plausible_range", "[moonday]") {
 TEST_CASE("moonday_day_start_is_min_of_new_moon_and_next_rise", "[moonday]") {
     for (double from : {Eng(2026, 1, 20, 12), Eng(2026, 2, 10, 6), Eng(2026, 2, 16, 18)}) {
         Mc mc;
-        mcSetLocation(mc, 0.0, 51.48);
-        mcSetTime(mc, from, 0.0);
+        (void)mcSetLocation(mc, 0.0, 51.48);
+        (void)mcSetTime(mc, from, 0.0);
         double ds = 0, nr = 0;
         CHECK(mcGetNextMoonDayStart(mc, from, ds) == 0);
         CHECK(mcMoonGetNextRise(mc, from, nr) == 0);
@@ -60,8 +60,8 @@ TEST_CASE("moonday_day_start_new_moon_branch_concrete", "[moonday]") {
     // before the new moon, the next boundary must be the new moon itself, not the next rise.
     const double from = Eng(2026, 2, 17, 9, 0);
     Mc mc;
-    mcSetLocation(mc, 0.0, 51.48);
-    mcSetTime(mc, from, 0.0);
+    (void)mcSetLocation(mc, 0.0, 51.48);
+    (void)mcSetTime(mc, from, 0.0);
     double ds = 0, nr = 0;
     CHECK(mcGetNextMoonDayStart(mc, from, ds) == 0);
     CHECK(mcMoonGetNextRise(mc, from, nr) == 0);
@@ -78,8 +78,8 @@ TEST_CASE("moonday_day_start_nan_in_polar_night", "[moonday]") {
     // Tromsø polar night: no moonrise within the scan horizon → next-rise is NaN and the
     // NaN propagates through the min() (documented in docs/moon-days-and-zodiac.md §2).
     Mc mc;
-    mcSetLocation(mc, 18.9560, 69.6496);
-    mcSetTime(mc, Eng(2026, 1, 1, 11), 1.0);
+    (void)mcSetLocation(mc, 18.9560, 69.6496);
+    (void)mcSetTime(mc, Eng(2026, 1, 1, 11), 1.0);
     double ds = 0;
     CHECK(mcGetNextMoonDayStart(mc, Eng(2026, 1, 1, 12), ds) == 0);
     CHECK_THAT(ds, IsNaN());
@@ -102,9 +102,9 @@ TEST_CASE("zodiac_sequence_contract", "[zodiac]") {
         if (i) CHECK_THAT((when - prevWhen) / 86400.0, InRange(1.9, 2.9));
         // the Moon's longitude at the reported instant is on the boundary (60 s bisection)
         Mc probe;
-        mcSetTime(probe, when, 0);
+        (void)mcSetTime(probe, when, 0);
         double lam, bet, dist;
-        mcGetEclipticPosition(probe, lam, bet, dist);
+        (void)mcGetEclipticPosition(probe, lam, bet, dist);
         CHECK_THAT(std::remainder(lam / kDeg - lonDeg, 360.0), WithinAbs(0.0, 0.02));
         // consecutive boundaries advance by exactly 30° (mod 360)
         if (prevLonDeg >= 0)

@@ -21,7 +21,8 @@ The load-bearing rules of this library. A change that violates one is wrong even
 passes; deliberately changing a rule requires updating this section, the tests that pin it, and
 the consumers. Every claim below is verified by the test suite or a recorded check.
 
-- **Language & ABI.** C++11 sources (compile verified with `-std=c++11 -fno-exceptions`), flat
+- **Language & ABI.** C++17 sources (floor raised from C++11 in refactor step A7; compile
+  verified with `-std=c++17 -fno-exceptions`), flat
   `extern "C"` API, caller-allocated fixed-size object (`mcGetApiBufferSize` — always query,
   never hardcode). No ownership crosses the boundary. The tree is embedded verbatim by
   emscripten (web) and the NDK (Android): nothing in `src/` may assume a hosted OS beyond

@@ -6,7 +6,7 @@
 #include "math/utils.h"
 #include <cmath>
 
-const double pi = std::atan(1) * 4;
+constexpr double pi = 3.14159265358979323846; // == the former std::atan(1)*4, bit-identical
 
 #define REQUIRE(what)                                                                                        \
     {                                                                                                        \

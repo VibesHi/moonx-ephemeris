@@ -62,10 +62,10 @@ struct Mc {
     void* p;
     Mc() {
         p = std::malloc((size_t)mcGetApiBufferSize());
-        mcInit(p);
+        (void)mcInit(p);
     }
     ~Mc() {
-        mcDestroy(p);
+        (void)mcDestroy(p);
         std::free(p);
     }
     Mc(const Mc&) = delete;
@@ -78,8 +78,8 @@ struct Mc {
 // Engine elongation in degrees [0,360) at an engine time (fresh object; geocentric).
 inline double ElongationDegAt(double t) {
     Mc mc;
-    mcSetTime(mc, t, 0);
+    (void)mcSetTime(mc, t, 0);
     double e = 0;
-    mcGetElongation(mc, e);
+    (void)mcGetElongation(mc, e);
     return e / kDeg;
 }

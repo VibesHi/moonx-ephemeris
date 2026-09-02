@@ -18,7 +18,7 @@ static std::vector<double> UsnoNewMoons(int yearFrom, int yearTo) {
 
 static double EngineNewMoonAt(double t, double tz = 0) {
     Mc mc;
-    mcSetTime(mc, t, tz);
+    (void)mcSetTime(mc, t, tz);
     double nm = 0;
     CHECK(mcGetNewMoon(mc, nm) == 0);
     return nm;
@@ -59,7 +59,7 @@ TEST_CASE("newmoon_agrees_with_enumerator_within_solver_slop_D14", "[newmoon]") 
         const double probe = nms[i] + 5 * 86400.0;
         const double viaGetter = EngineNewMoonAt(probe);
         Mc mc;
-        mcEnumeratePhases(mc, nms[i] - 5 * 86400.0, nms[i] + 5 * 86400.0);
+        (void)mcEnumeratePhases(mc, nms[i] - 5 * 86400.0, nms[i] + 5 * 86400.0);
         double best = 0;
         bool found = false;
         for (;;) {
@@ -79,16 +79,16 @@ TEST_CASE("newmoon_agrees_with_enumerator_within_solver_slop_D14", "[newmoon]") 
 TEST_CASE("newmoon_caching_and_invalidation", "[newmoon]") {
     Mc mc;
     const double t1 = Eng(2026, 1, 25, 12);
-    mcSetTime(mc, t1, 0);
+    (void)mcSetTime(mc, t1, 0);
     double a = 0, b = 0, c = 0, d = 0;
-    mcGetNewMoon(mc, a);
-    mcGetNewMoon(mc, b);
+    (void)mcGetNewMoon(mc, a);
+    (void)mcGetNewMoon(mc, b);
     CHECK(a == b);                       // cached: bit-identical
-    mcSetTime(mc, t1 + 35 * 86400.0, 0); // next lunation
-    mcGetNewMoon(mc, c);
+    (void)mcSetTime(mc, t1 + 35 * 86400.0, 0); // next lunation
+    (void)mcGetNewMoon(mc, c);
     CHECK_THAT(c - a, WithinAbs(kSynodicMonthSec, 86400.0));
-    mcSetTime(mc, t1, 0); // back: recomputed, deterministic
-    mcGetNewMoon(mc, d);
+    (void)mcSetTime(mc, t1, 0); // back: recomputed, deterministic
+    (void)mcGetNewMoon(mc, d);
     CHECK(d == a);
 }
 

@@ -31,9 +31,8 @@ the planned fix swaps out (handoff §5.2).
   (all verified; `NotImplemented=−1` is unused). On non-Success returns, out-params are
   unspecified — except the documented NaN convention for absent rise/set events, which comes with
   `Success`.
-- Thread-safety: none per object (mutable cache); distinct objects are independent. Two lazy
-  globals (`pi` in mcobject.cpp, `Deg()`'s static) are initialized thread-safely under C++11 magic
-  statics.
+- Thread-safety: none per object (mutable cache); distinct objects are independent. The former two lazily-initialized globals (`pi`, `Deg()`) are now `constexpr`
+  (bit-identical values, probe-verified) — no runtime initialization at all.
 
 ## 3. The cache — status bits
 
@@ -79,7 +78,7 @@ This repo is the standalone home.
 
 ## 6. Build
 
-- `CMakeLists.txt`: static lib `mcApi` (C++11) + `mcApi-demo` (C++17). Requires CMake ≥ 3.5
+- `CMakeLists.txt`: static lib `mcApi` + `mcApi-demo`, both C++17 (floor raised in A7). Requires CMake ≥ 3.5
   (works with Android SDK cmake 3.31.5 and 4.1.2; verified).
 - Or directly: `clang++ -std=c++17 -O2 -I. demo.cpp src/*.cpp src/{sun,moon,math}/*.cpp` — no
   dependencies beyond libm.

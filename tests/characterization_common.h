@@ -33,33 +33,33 @@ struct CharZodiacEvent {
 
 inline void ComputeScenario(CharScenario& s) {
     Mc mc;
-    mcSetLocation(mc, s.lonDeg, s.latDeg);
-    mcSetTime(mc, s.t, s.tz);
+    (void)mcSetLocation(mc, s.lonDeg, s.latDeg);
+    (void)mcSetTime(mc, s.t, s.tz);
     double distDummy;
-    mcGetEclipticPosition(mc, s.eclLon, s.eclLat, s.eclDist);
-    mcGetEquatorialPosition(mc, s.ra, s.dec, distDummy);
-    mcGetElongation(mc, s.elong);
-    mcGetElongationPrecise(mc, s.elongPrecise);
-    mcGetPhaseInformation(mc, s.phase, s.age, s.luminance);
+    (void)mcGetEclipticPosition(mc, s.eclLon, s.eclLat, s.eclDist);
+    (void)mcGetEquatorialPosition(mc, s.ra, s.dec, distDummy);
+    (void)mcGetElongation(mc, s.elong);
+    (void)mcGetElongationPrecise(mc, s.elongPrecise);
+    (void)mcGetPhaseInformation(mc, s.phase, s.age, s.luminance);
     { // D3: planetshine caches at the first queried time per object — use a fresh object
         Mc fresh;
-        mcSetTime(fresh, s.t, s.tz);
-        mcGetRelativePlanetshine(fresh, s.planetshine);
+        (void)mcSetTime(fresh, s.t, s.tz);
+        (void)mcGetRelativePlanetshine(fresh, s.planetshine);
     }
-    mcGetGlobalStellarTime(mc, s.gmst);
-    mcGetLocalStellarTime(mc, s.lmst);
-    mcGetSunHorizontalPosition(mc, s.sunAlt, s.sunAz, s.sunDist);
-    mcGetMoonHorizontalPosition(mc, s.moonAlt, s.moonAz, s.posAngle);
-    mcGetSunRiseSet(mc, s.sunRise, s.sunSet);
-    mcMoonGetRiseSet(mc, s.moonRise, s.moonSet);
-    mcGetNewMoon(mc, s.newMoon);
-    mcGetRiseCount(mc, s.riseCount);
+    (void)mcGetGlobalStellarTime(mc, s.gmst);
+    (void)mcGetLocalStellarTime(mc, s.lmst);
+    (void)mcGetSunHorizontalPosition(mc, s.sunAlt, s.sunAz, s.sunDist);
+    (void)mcGetMoonHorizontalPosition(mc, s.moonAlt, s.moonAz, s.posAngle);
+    (void)mcGetSunRiseSet(mc, s.sunRise, s.sunSet);
+    (void)mcMoonGetRiseSet(mc, s.moonRise, s.moonSet);
+    (void)mcGetNewMoon(mc, s.newMoon);
+    (void)mcGetRiseCount(mc, s.riseCount);
 }
 
 // First `n` phase events from `start` (padded enumeration not applied — raw engine behavior).
 inline int ComputePhaseSequence(double start, int n, CharPhaseEvent* out) {
     Mc mc;
-    mcEnumeratePhases(mc, start, start + (n + 4) * kSynodicMonthSec / 4);
+    (void)mcEnumeratePhases(mc, start, start + (n + 4) * kSynodicMonthSec / 4);
     int i = 0;
     while (i < n) {
         double when = 0;

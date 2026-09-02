@@ -77,11 +77,11 @@ int main() {
 
     {
         Mc mc;
-        mcSetLocation(mc, 0.0, 51.48);
-        mcSetTime(mc, Eng(2026, 1, 20, 12), 0.0);
+        (void)mcSetLocation(mc, 0.0, 51.48);
+        (void)mcSetTime(mc, Eng(2026, 1, 20, 12), 0.0);
         double nr = 0, ds = 0;
-        mcMoonGetNextRise(mc, Eng(2026, 1, 20, 12), nr);
-        mcGetNextMoonDayStart(mc, Eng(2026, 1, 20, 12), ds);
+        (void)mcMoonGetNextRise(mc, Eng(2026, 1, 20, 12), nr);
+        (void)mcGetNextMoonDayStart(mc, Eng(2026, 1, 20, 12), ds);
         std::printf("inline const double kCharNextRiseGreenwich = ");
         P(nr);
         std::printf(";\n");
@@ -91,11 +91,11 @@ int main() {
     }
     {
         Mc mc;
-        mcSetLocation(mc, 18.9560, 69.6496);
-        mcSetTime(mc, Eng(2026, 1, 1, 11), 1.0);
+        (void)mcSetLocation(mc, 18.9560, 69.6496);
+        (void)mcSetTime(mc, Eng(2026, 1, 1, 11), 1.0);
         double nr = 0, ds = 0;
-        mcMoonGetNextRise(mc, Eng(2026, 1, 1, 12), nr);
-        mcGetNextMoonDayStart(mc, Eng(2026, 1, 1, 12), ds);
+        (void)mcMoonGetNextRise(mc, Eng(2026, 1, 1, 12), nr);
+        (void)mcGetNextMoonDayStart(mc, Eng(2026, 1, 1, 12), ds);
         std::printf("inline const double kCharNextRiseTromsoJan = ");
         P(nr);
         std::printf(";\n");

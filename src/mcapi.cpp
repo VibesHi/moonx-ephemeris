@@ -7,153 +7,153 @@
 #define CHECK(obj)                                                                                           \
     if (!MCObject::Check(obj)) return int(mcStatus::InvalidObject);
 
-int mcGetApiBufferSize()
+int mcGetApiBufferSize() noexcept
 {
     return sizeof(MCObject);
 }
 
-int mcInit(void* mcApi)
+int mcInit(void* mcApi) noexcept
 {
     (void)new (mcApi) MCObject();
     return int(mcStatus::Success);
 }
 
-int mcDestroy(void* mcApi)
+int mcDestroy(void* mcApi) noexcept
 {
     CHECK(mcApi);
     reinterpret_cast<MCObject*>(mcApi)->~MCObject();
     return int(mcStatus::Success);
 }
 
-int mcSetLocation(void* mcApi, double longitudeDeg, double latitudeDeg)
+int mcSetLocation(void* mcApi, double longitudeDeg, double latitudeDeg) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->SetLocation(longitudeDeg, latitudeDeg));
 }
 
-int mcSetTime(void* mcApi, double timeInSecondsSinceJ2000, double localTimeZone)
+int mcSetTime(void* mcApi, double timeInSecondsSinceJ2000, double localTimeZone) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->SetTime(timeInSecondsSinceJ2000, localTimeZone));
 }
 
-int mcGetEclipticPosition(void* mcApi, double& lon, double& lat, double& distance)
+int mcGetEclipticPosition(void* mcApi, double& lon, double& lat, double& distance) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetEclipticPosition(lon, lat, distance));
 }
 
-int mcGetEquatorialPosition(void* mcApi, double& ra, double& dec, double& distance)
+int mcGetEquatorialPosition(void* mcApi, double& ra, double& dec, double& distance) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetEquatorialPosition(ra, dec, distance));
 }
 
-int mcGetElongation(void* mcApi, double& elongation)
+int mcGetElongation(void* mcApi, double& elongation) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetElongation(elongation));
 }
 
-int mcGetElongationPrecise(void* mcApi, double& elongation)
+int mcGetElongationPrecise(void* mcApi, double& elongation) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetElongationPrecise(elongation));
 }
 
-int mcGetPhaseInformation(void* mcApi, double& phase, double& age, double& luminance)
+int mcGetPhaseInformation(void* mcApi, double& phase, double& age, double& luminance) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetPhaseInformation(phase, age, luminance));
 }
 
-int mcGetPhaseInformationPrecise(void* mcApi, double& phase, double& age, double& luminance)
+int mcGetPhaseInformationPrecise(void* mcApi, double& phase, double& age, double& luminance) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetPhaseInformationPrecise(phase, age, luminance));
 }
 
-int mcGetRelativePlanetshine(void* mcApi, double& planetshine)
+int mcGetRelativePlanetshine(void* mcApi, double& planetshine) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetRelativePlanetshine(planetshine));
 }
 
-int mcGetMoonHorizontalPosition(void* mcApi, double& altitude, double& azimuth, double& posAngle)
+int mcGetMoonHorizontalPosition(void* mcApi, double& altitude, double& azimuth, double& posAngle) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetMoonHorizontalPosition(altitude, azimuth, posAngle));
 }
 
-int mcMoonGetRiseSet(void* mcApi, double& rise, double& set)
+int mcMoonGetRiseSet(void* mcApi, double& rise, double& set) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetMoonRiseSet(rise, set));
 }
 
-int mcMoonGetNextRise(void* mcApi, double dateFrom, double& rise)
+int mcMoonGetNextRise(void* mcApi, double dateFrom, double& rise) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetMoonNextRise(dateFrom, rise));
 }
 
-int mcGetNextMoonDayStart(void* mcApi, double dateFrom, double& time)
+int mcGetNextMoonDayStart(void* mcApi, double dateFrom, double& time) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetNextMoonDayStart(dateFrom, time));
 }
 
-int mcGetNextMoonZodiacLon(void* mcApi, double dateFrom, double& occurTime, double& lon)
+int mcGetNextMoonZodiacLon(void* mcApi, double dateFrom, double& occurTime, double& lon) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetNextMoonZodiacLon(dateFrom, occurTime, lon));
 }
 
-int mcGetSunHorizontalPosition(void* mcApi, double& altitude, double& azimuthFromNorth, double& distance)
+int mcGetSunHorizontalPosition(void* mcApi, double& altitude, double& azimuthFromNorth, double& distance) noexcept
 {
     CHECK(mcApi);
     return int(
         reinterpret_cast<MCObject*>(mcApi)->GetSunHorizontalPosition(altitude, azimuthFromNorth, distance));
 }
 
-int mcGetSunRiseSet(void* mcApi, double& rise, double& set)
+int mcGetSunRiseSet(void* mcApi, double& rise, double& set) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetSunRiseSet(rise, set));
 }
 
-int mcEnumeratePhases(void* mcApi, double dateStart, double dateEnd)
+int mcEnumeratePhases(void* mcApi, double dateStart, double dateEnd) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->EnumeratePhases(dateStart, dateEnd));
 }
 
-int mcNextPhase(void* mcApi, double& when, int& phaseKind)
+int mcNextPhase(void* mcApi, double& when, int& phaseKind) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->NextPhase(when, phaseKind));
 }
 
 
-int mcGetNewMoon(void* mcApi, double& when)
+int mcGetNewMoon(void* mcApi, double& when) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetNewMoon(when));
 }
 
-int mcGetRiseCount(void* mcApi, int& count)
+int mcGetRiseCount(void* mcApi, int& count) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetRiseCount(count));
 }
 
-int mcGetGlobalStellarTime(void* mcApi, double& globalStellarTime)
+int mcGetGlobalStellarTime(void* mcApi, double& globalStellarTime) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetGlobalStellarTime(globalStellarTime));
 }
 
-int mcGetLocalStellarTime(void* mcApi, double& localStallarTime)
+int mcGetLocalStellarTime(void* mcApi, double& localStallarTime) noexcept
 {
     CHECK(mcApi);
     return int(reinterpret_cast<MCObject*>(mcApi)->GetLocalStellarTime(localStallarTime));

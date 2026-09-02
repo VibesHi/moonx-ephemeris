@@ -8,7 +8,7 @@ file(GLOB_RECURSE SOURCE src/*.cpp)
 file(GLOB_RECURSE HEADERS src/*.h)
 
 add_library(mcApi STATIC ${HEADERS} ${SOURCE})
-set_property(TARGET mcApi PROPERTY CXX_STANDARD 11)
+set_property(TARGET mcApi PROPERTY CXX_STANDARD 17)
 
 file(GLOB DEMO demo.cpp)
 

@@ -57,7 +57,8 @@ No nutation in obliquity.
 Standard spherical rotations, all angles radians:
 
 - `e2q(λ, β, ε) → (α, δ)` — ecliptic → equatorial. `q2e` is its inverse. (`q2e` and `h2q` are
-  currently **dead code** — implemented, never called.)
+  not used by the engine itself; kept deliberately as the tested inverse transforms of the
+  math layer.)
 - `q2h(τ, δ, φ) → (azimuth, altitude)` — hour angle/declination → horizontal. The raw
   formula yields azimuth from **South**; the code subtracts 180° and normalizes so the public
   convention is **azimuth from North, [0, 2π), increasing eastward**. Altitude is geometric —

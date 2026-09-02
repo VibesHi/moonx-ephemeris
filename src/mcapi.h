@@ -5,57 +5,57 @@
 extern "C"
 {
 
-    int mcGetApiBufferSize();
+    [[nodiscard]] int mcGetApiBufferSize() noexcept;
 
-    int mcInit(void* mcApi);
+    int mcInit(void* mcApi) noexcept;
 
-    int mcDestroy(void*);
+    int mcDestroy(void*) noexcept;
 
-    int mcSetLocation(void*, double longitudeDeg, double latitudeDeg);
+    [[nodiscard]] int mcSetLocation(void*, double longitudeDeg, double latitudeDeg) noexcept;
 
-    int mcSetTime(void*, double timeInSecondsSinceJ2000, double localTimeZone);
+    [[nodiscard]] int mcSetTime(void*, double timeInSecondsSinceJ2000, double localTimeZone) noexcept;
 
-    int mcGetGlobalStellarTime(void*, double& globalStellarTime);
+    [[nodiscard]] int mcGetGlobalStellarTime(void*, double& globalStellarTime) noexcept;
 
-    int mcGetLocalStellarTime(void*, double& localStellarTime);
+    [[nodiscard]] int mcGetLocalStellarTime(void*, double& localStellarTime) noexcept;
 
-    int mcGetEclipticPosition(void*, double& lon, double& lat, double& distance);
+    [[nodiscard]] int mcGetEclipticPosition(void*, double& lon, double& lat, double& distance) noexcept;
 
-    int mcGetEquatorialPosition(void*, double& ra, double& dec, double& distance);
+    [[nodiscard]] int mcGetEquatorialPosition(void*, double& ra, double& dec, double& distance) noexcept;
 
-    int mcGetElongation(void*, double& elongation);
+    [[nodiscard]] int mcGetElongation(void*, double& elongation) noexcept;
 
-    int mcGetElongationPrecise(void*, double& elongation);
+    [[nodiscard]] int mcGetElongationPrecise(void*, double& elongation) noexcept;
 
-    int mcGetPhaseInformation(void*, double& phase, double& age, double& luminance);
+    [[nodiscard]] int mcGetPhaseInformation(void*, double& phase, double& age, double& luminance) noexcept;
 
-    int mcGetPhaseInformationPrecise(void*, double& phase, double& age, double& luminance);
+    [[nodiscard]] int mcGetPhaseInformationPrecise(void*, double& phase, double& age, double& luminance) noexcept;
 
-    int mcGetRelativePlanetshine(void*, double& planetshine);
+    [[nodiscard]] int mcGetRelativePlanetshine(void*, double& planetshine) noexcept;
 
-    int mcGetMoonHorizontalPosition(void*, double& altitude, double& azimuth, double& posAngleDeg);
-
-    // NaN - Moon does not rise or set this day
-    int mcMoonGetRiseSet(void*, double& rise, double& set);
-
-    int mcMoonGetNextRise(void*, double dateFrom, double& rise);
-
-    int mcGetNextMoonDayStart(void*, double dateFrom, double& time);
-
-    int mcGetNextMoonZodiacLon(void*, double dateFrom, double& occurTime, double& lon);
-
-    int mcGetSunHorizontalPosition(void*, double& altitude, double& azimuthFromNorth, double& distance);
+    [[nodiscard]] int mcGetMoonHorizontalPosition(void*, double& altitude, double& azimuth, double& posAngleDeg) noexcept;
 
     // NaN - Moon does not rise or set this day
-    int mcGetSunRiseSet(void*, double& rise, double& set);
+    [[nodiscard]] int mcMoonGetRiseSet(void*, double& rise, double& set) noexcept;
 
-    int mcEnumeratePhases(void* mcApi, double dateStart, double dateEnd);
+    [[nodiscard]] int mcMoonGetNextRise(void*, double dateFrom, double& rise) noexcept;
 
-    int mcNextPhase(void* mcApi, double& when, int& phaseKind);
+    [[nodiscard]] int mcGetNextMoonDayStart(void*, double dateFrom, double& time) noexcept;
 
-    int mcGetNewMoon(void* mcApi, double& when);
+    [[nodiscard]] int mcGetNextMoonZodiacLon(void*, double dateFrom, double& occurTime, double& lon) noexcept;
 
-    int mcGetRiseCount(void* mcApi, int& count);
+    [[nodiscard]] int mcGetSunHorizontalPosition(void*, double& altitude, double& azimuthFromNorth, double& distance) noexcept;
+
+    // NaN - Moon does not rise or set this day
+    [[nodiscard]] int mcGetSunRiseSet(void*, double& rise, double& set) noexcept;
+
+    [[nodiscard]] int mcEnumeratePhases(void* mcApi, double dateStart, double dateEnd) noexcept;
+
+    [[nodiscard]] int mcNextPhase(void* mcApi, double& when, int& phaseKind) noexcept;
+
+    [[nodiscard]] int mcGetNewMoon(void* mcApi, double& when) noexcept;
+
+    [[nodiscard]] int mcGetRiseCount(void* mcApi, int& count) noexcept;
 }
 
 #endif
