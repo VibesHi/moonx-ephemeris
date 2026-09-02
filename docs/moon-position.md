@@ -1,86 +1,181 @@
 # Moon position — `src/moon/moonpos.cpp`
 
 `MoonPos(T, λ, β, distance)` returns the Moon's **geocentric ecliptic longitude λ** (radians,
-[0, 2π), equinox of date), **latitude β** (radians), and **distance** (units of the mean distance;
-multiply by 384 400 km). `T` is Julian centuries since the J2000 epoch (see
-[time-and-coordinates.md](time-and-coordinates.md)).
+[0, 2π)), **latitude β** (radians, signed) and **distance** in units of the mean distance
+384 400 km. `T` is Julian centuries since the engine epoch (see
+[time-and-coordinates.md](time-and-coordinates.md) §1). Signature, units and call sites are exactly
+what they were before 2026-09-02; only the body changed.
 
-Provenance: Brown's lunar theory as adapted in Montenbruck & Pfleger, with the periodic series
-truncated to the low-precision "MiniMoon" term set. See [references.md](references.md).
+The frame is the **true ecliptic and equinox of date** (the engine's "ECT"): precession *and*
+nutation applied, obliquity drift included. That is a change of frame from the old series, which
+were mean-of-date with no nutation — see §6.
 
-## 1. Fundamental arguments
+Provenance: the vendored [astronomy-engine](../src/astronomy/README.md) v2.1.19 (MIT, Don Cross),
+whose lunar model is the Nautical Almanac Office's *Improved Lunar Ephemeris* of 1954 (E. W.
+Brown's theory), adapted from Montenbruck & Pfleger — the **unabridged** form of the very series
+this file used to carry truncated. See [references.md](references.md).
 
-Five mean elements, degrees converted to radians, each normalized to [0°, 360°):
+## 1. What computes it
 
-| symbol | meaning | polynomial (deg, deg/cy, ″/cy²) |
+```c++
+const double ut = (time * (86400.0 * 36525.0) - kEngineEpochToUtSeconds) / 86400.0;
+const astro_spherical_t moon = Astronomy_EclipticGeoMoon(Astronomy_TimeFromDays(ut));
+```
+
+Everything else in the file is unit plumbing and a NaN guard. Inside the engine
+(`astronomy.c`, read 2026-09-02):
+
+| step | what happens |
+|---|---|
+| `CalcMoon(tt/36525)` | the ILE/Brown series: **104 `AddSol` rows** (λ, β, parallax coefficients together), 10 `SolarN` rows, a `Planetary()` perturbation block, and the eccentricity factor `E = 0.997504612 − 0.002495388·T` applied to every solar-argument term |
+| ECM → EQM | rotate to equatorial, **mean** obliquity of date |
+| + nutation | to true equator of date (EQD) |
+| EQD → ECT | back to ecliptic, **true** obliquity → the returned λ, β |
+| distance | `(ARC · EARTH_EQUATORIAL_RADIUS_AU) / (0.999953253 · SINPI)` — i.e. from the parallax series, in AU |
+
+The fundamental arguments are the same five mean elements as before, but with the **correct**
+solar mean-anomaly epoch: `LS = 2π·frac(0.99312619 + 99.99735956·T − 0.00000044·T²)` =
+357.52543°, where the old in-house copy had 357.32543° (§6).
+
+Our wrapper does three things to the engine's output: degrees → radians; `norm()` to the
+documented half-open [0, 2π) (the engine reports [0, 360] **inclusive**, and the zodiac boundary
+arithmetic depends on the half-open range); and AU → mean-distance ratio using **the engine's own**
+`KM_PER_AU = 1.4959787069098932e8`. That last choice is deliberate: the engine's Moon distance is
+*defined* through that constant (`EARTH_EQUATORIAL_RADIUS_AU = EARTH_EQUATORIAL_RADIUS_KM /
+KM_PER_AU`), so the round trip is exact. `mdc.cpp`'s IAU-2012 `kAstronomicalUnitKm` differs by 9 m
+and is used only for the Sun's public distance.
+
+Cost: **0.32 µs/call** (was 0.08 µs with the truncated series). The heaviest scan in the library
+(lunar-day counting, ~700 probes) stays ~0.4 ms.
+
+## 2. Units and measured ranges
+
+Measured here 2026-09-02, evaluating this file's own expressions hourly over 2000–2050
+(≈438 000 samples):
+
+| output | unit | measured range |
+|---|---|---|
+| λ | rad, [0, 2π) | full circle; the engine's own output is degrees in [0, 360] **inclusive**, which `norm()` closes to the half-open range |
+| β | rad, signed | −5.3020° … +5.3033° |
+| distance | mean-distance ratio | 0.92725 … 1.05800, i.e. 356 436 km … 406 695 km |
+
+β is **not** normalized — it is a small signed angle. Multiply `distance` by 384 400 km for
+kilometres; the v2 surface (`mdcMoonEcliptic`, `mdcMoonEquatorial`) does that for you and returns
+km directly ([api-v2.md](api-v2.md)).
+
+## 3. The time bridge
+
+`MoonPos` converts engine time to **UT days** and hands that to the engine, which applies ΔT
+itself:
+
+```
+ut = (t_seconds − 64) / 86400
+```
+
+The 64 s is `kEngineEpochToUtSeconds`: this library's t = 0 is the consumer epoch
+2000-01-01T11:58:56Z, exactly 64 s before the 2000-01-01T12:00:00 UT origin
+`Astronomy_TimeFromDays` expects. The constant was **settled by measurement**, not derivation —
+over the 545 USNO phase goldens 2020–2030 (minute-exact is the **ROUNDED** statistic: the engine
+instant rounded to the nearest minute in absolute UT matching USNO's published minute; measured on
+the v2 surface):
+
+| bridge offset | minute-exact phases |
+|---|---|
+| 0 s | 2.4 % |
+| **64 s** | **92.8 %** |
+| 64.184 s | 92.5 % |
+| 69.184 s (pre-applying today's ΔT) | 85.9 % |
+
+So ΔT must **not** be pre-applied here: the engine adds it internally (Espenak/Meeus). Full
+discussion, including ΔT's own measured drift, in [time-and-coordinates.md](time-and-coordinates.md)
+§1–§2.
+
+## 4. Accuracy, and what is still not modelled
+
+What the engine gives us that the old series did not: the complete periodic series with the E
+factor, precession, nutation, and the true ecliptic of date. The measured outcome across the
+library (phase instants 92.8 % minute-exact 2020–2030 on the v2 surface — minute-exact is the
+**ROUNDED** statistic, and the v1 surface reads 94.5 % on the same rows — Moon–Sun elongation
+worst 0.00495° at USNO new moons, itself oracle-limited) is in [accuracy.md](accuracy.md).
+
+Still not modelled, each measured rather than asserted:
+
+- **No light-time / aberration for the Moon.** The engine retards the *Sun* by one light time but
+  returns the Moon geometrically. One light time at mean distance is 1.282 s; measured, evaluating
+  λ one light time earlier moves it by at most **0.762″** (2020–2030, 3-hourly).
+- **Not topocentric.** λ, β, distance are geocentric. Consumers that need altitude subtract an
+  altitude-only, spherical-Earth parallax term ([rise-set.md](rise-set.md)); measured against the
+  engine's rigorous topocentric chain that approximation errs **≤ 0.54′** above the horizon (the
+  rigorous parallax itself reaches 60.7′), and the topocentric **azimuth** shift, which this library
+  ignores entirely, is **≤ 0.20′** on-sky.
+- **The equatorial conversion downstream uses MEAN obliquity.** `e2q(λ, β, EclipticInclination(T))`
+  receives an ECT longitude but a mean obliquity, so equatorial outputs carry up to **8.88″** in δ
+  and 2.54″ in α of pure frame difference (measured against the engine's own rigorous chain, 1068
+  samples). Ecliptic outputs are arcsecond-class; equatorial ones are not. Kept deliberately —
+  the reasoning and the numbers are in [time-and-coordinates.md](time-and-coordinates.md) §3.
+- **ΔT drift.** The engine's Espenak/Meeus ΔT model reads 75.05 s for 2026 where the true
+  TT−UTC is 69.184 s (+5.87 s, growing). This is the dominant *long-term* error term of the whole
+  library — [time-and-coordinates.md](time-and-coordinates.md) §1.
+- **No direct JPL comparison yet.** Everything above is measured against USNO or against the
+  engine's own rigorous chain. A position-level comparison against JPL Horizons is **outstanding**
+  (network-blocked in the phase's sandbox) — [references.md](references.md).
+
+## 5. Where it is used
+
+Two funnels, one implementation:
+
+- v2 / core: `MoonEclipticAt`, `MoonEquatorialAt`, `MoonHorizontalGeometric`, `PhaseAngleAt`,
+  `ElongationAt`, `ElongationPreciseAt` and the zodiac scan in
+  [`core.cpp`](../src/core.cpp).
+- v1: `MCObject::Data::RequireMoonPosition` ([mcobject.cpp:76](../src/mcobject.cpp)), which caches
+  the result behind `StatusMoonPosition` and then calls `e2q`.
+
+Every Moon-derived quantity on both surfaces — phase instants, rise/set, zodiac ingresses, lunar
+days, distances, horizontal positions — comes through here, which is why swapping this one body
+upgraded all of them at once.
+
+## 6. History — the truncated series this file carried until 2026-09-02
+
+Kept for anyone reading or diffing against an older checkout of this library. **None of this is
+current behaviour**; it was replaced wholesale in commit `60e6137` ("Swap both position funnels to
+astronomy-engine").
+
+The file computed five mean elements and then a hand-truncated periodic series:
+
+| symbol | meaning | polynomial as carried (deg, deg/cy, ″/cy²) |
 |---|---|---|
 | L₀ | mean longitude of the Moon | 218.31617 + 481267.88088·T − 4.06″·T² |
 | l  | mean anomaly of the Moon   | 134.96292 + 477198.86753·T + 33.25″·T² |
-| l′ | mean anomaly of the Sun    | 357.32543 + 35999.04944·T − 0.58″·T² |
+| l′ | mean anomaly of the Sun    | **357.32543** + 35999.04944·T − 0.58″·T² |
 | F  | mean argument of latitude  | 93.27283 + 483202.01873·T − 11.53″·T² |
 | D  | mean elongation Moon−Sun   | 297.85027 + 445267.11135·T − 5.15″·T² |
 
-These are the *full* M&P MOON-routine (ILE) arguments — including the T² terms — even though the
-periodic series below is the truncated set. (Rationale unknown; harmless.)
-
-## 2. Longitude
-
-λ = L₀ + dL, with dL in arcseconds:
-
 ```
-dL =  22640·sin(l)        − 4586·sin(l−2D)      + 2370·sin(2D)
-    +   769·sin(2l)       −  668·sin(l′)        −  412·sin(2F)
-    −   212·sin(2l−2D)    −  206·sin(l+l′−2D)   +  192·sin(l+2D)
-    −   165·sin(l′−2D)    +  148·sin(l−l′)      −  125·sin(D)
-    −   110·sin(l+l′)     −   55·sin(2F−2D)
+dL (arcsec) =  22640·sin(l) − 4586·sin(l−2D) + 2370·sin(2D) + 769·sin(2l) − 668·sin(l′)
+             −   412·sin(2F) − 212·sin(2l−2D) − 206·sin(l+l′−2D) + 192·sin(l+2D)
+             −   165·sin(l′−2D) + 148·sin(l−l′) − 125·sin(D) − 110·sin(l+l′) − 55·sin(2F−2D)
+β  (arcsec) =  18461·sin(F) + 1010·sin(l+F) + 1000·sin(l−F) − 624·sin(F−2D)
+             −   199·sin(l−F−2D) − 167·sin(l+F−2D)
+distance    = 1 / (1 + 0.0545·cos(l) + 0.0100·cos(l−2D) + 0.0082·cos(2D) + 0.0030·cos(2l)
+                     + 0.0009·cos(l+2D) + 0.0006·cos(l′−2D) + 0.0004·cos(l+l′−2D)
+                     + 0.0003·cos(l−l′))
 ```
 
-**These are the 14 largest terms of a ~60-term theory. Rows 15–60 are absent, and there is no E
-eccentricity damping on the solar-argument terms.** The largest dropped terms are ~40″ each
-(l±2F, l−4D, 3l, 2l−4D, …). Measured against JPL DE441 over 2024–2029 (7 309 samples): error
-mean −15″, RMS 74″, extremes ±4.5′ (handoff §3). This single truncation is the dominant error
-source of the whole library — every derived quantity that *solves for a time* inherits it
-(see [accuracy.md](accuracy.md)).
+Those 14 longitude rows are the largest rows of the same ILE table the engine now evaluates in
+full — its rows for sin(l) and sin(l−2D) read `AddSol(22639.5000, 22609.0700, …)` and
+`AddSol(−4586.4650, −4578.1300, …)`, which the old file carried rounded to whole arcseconds. Rows
+15–~60 were absent, as was the E eccentricity factor; the last four parallax coefficients were
+rounded to one significant digit (~40 km of extra error).
 
-## 3. Latitude
+Measured cost of that truncation, against JPL DE441 over 2024–2029 (7 309 samples, from the
+2026-09-01 investigation): longitude mean −15″, RMS 74″, extremes ±4.5′; distance ~540 km RMS. It
+was the dominant error source of the entire library, because every quantity that *solves for a
+time* inherited it.
 
-β (arcseconds) — the six leading Brown/ILE latitude terms:
-
-```
-β = 18461·sin(F) + 1010·sin(l+F) + 1000·sin(l−F)
-  −   624·sin(F−2D) − 199·sin(l−F−2D) − 167·sin(l+F−2D)
-```
-
-Leading term 18461″ ≈ 5.13° = the Moon's orbital inclination. Truncated similarly to longitude
-(the full series has ~45 rows plus latitude-of-latitude cross terms); expected accuracy a few
-arcminutes. β is **not** normalized — it is a small signed angle.
-
-## 4. Distance
-
-Computed as the reciprocal of a normalized parallax series:
-
-```
-distance = 1 / (1 + 0.0545·cos(l) + 0.0100·cos(l−2D) + 0.0082·cos(2D) + 0.0030·cos(2l)
-             + 0.0009·cos(l+2D) + 0.0006·cos(l′−2D) + 0.0004·cos(l+l′−2D) + 0.0003·cos(l−l′))
-```
-
-Each coefficient is a leading ILE parallax term divided by the mean parallax 3422.6″
-(186.54″/3422.6 = 0.0545, 34.31″/3422.6 = 0.0100, …), so `distance` ≈ r/384400 km ∈ ~[0.94, 1.06].
-Note the last four coefficients are rounded to one significant digit (0.00090→0.0009 etc.), adding
-~10⁻⁴ relative error (~40 km) on top of the truncation error (~540 km RMS per earlier
-measurements). The horizontal-parallax correction in
-[`GetMoonHorizontalPosition`](rise-set.md) consumes this value as `asin(6378/(384400·distance))`.
-
-## 5. What is NOT modeled
-
-- Nutation (±17″ in λ), aberration, light-time.
-- Topocentric conversion is done downstream only as an altitude-parallax subtraction, not a full
-  topocentric position.
-- No terms beyond the sets above; no E factor.
-
-## 6. Where it is used
-
-`MCObject::Data::RequireMoonPosition` ([mcobject.cpp:36](../src/mcobject.cpp)) calls `MoonPos`,
-then `e2q` for equatorial coordinates. All Moon-related API flows through this one call site — which
-is why the planned fix (swap to astronomy-engine's `Astronomy_EclipticGeoMoon`) upgrades every
-consumer at once (handoff §5.2).
+**The l′ transcription error.** The published epoch is 357.52543°; the file carried 357.32543° — a
+5→3 digit slip, exactly −0.200°. It mis-phased every l′-bearing term (measured bound ≤4.53″ in λ,
+probe measured ≤4.47″, RMS 1.83″, with an annual signature), and it hid inside the 74″ RMS of the
+truncation. It matters here for two reasons: it is why the v1-era documentation's claim that
+"every coefficient was compared" was false (see [references.md](references.md)), and it is a
+worked example of why a coefficient table transcribed by hand is a liability that vendoring
+removes.

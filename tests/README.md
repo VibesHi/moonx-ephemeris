@@ -4,7 +4,9 @@ Native, dependency-free beyond one vendored framework: **Catch2 v3.16.0**, check
 official two-file amalgamated distribution under [third_party/catch2/](third_party/catch2/)
 (BSL-1.0; provenance and upgrade notes in its README). Chosen 2026-09-02 after a
 maintenance/usage review of GoogleTest, Catch2 and doctest. Built to pin the **current**
-behavior of the engine before any refactoring — bugs included, asserted deliberately.
+behavior of the engine before any refactoring — bugs included, asserted deliberately. Since the
+accuracy phase (2026-09-02) those bug assertions have been *flipped*: each one now asserts the
+fixed behavior, and the flip list below records the outcome of every single row.
 
 ```bash
 tests/run_tests.sh                 # build + run everything
@@ -14,24 +16,33 @@ tests/run_tests.sh "phase_*"       # or by test-name glob
 tests/run_tests.sh --reporter junit  # JUnit XML for CI (any Catch2 CLI flag works)
 tests/coverage.sh                  # instrumented build + llvm-cov line report for src/
 tests/run_tidy.sh                  # clang-tidy under the committed config (must be 0 findings)
-tests/check_exports.sh             # symbol hygiene: only mc* exported (-fvisibility=hidden)
+tests/check_exports.sh             # symbol hygiene: only mc*/mdc* exported (-fvisibility=hidden)
+tests/run_tsan.sh                  # ThreadSanitizer: v2's thread-safety contract (must be 0 races)
 ```
 
-State (2026-09-02, end of the refactor phase): **86 test cases, ~6 700 assertions, 0 failures;
-100.00 % line and function coverage of `src/`** — v1 and v2 surfaces both.
-Runtime ≈ 3 s (plus a one-time cached compile of the Catch2 TU), ≈ 40 s instrumented.
-Project-local test utilities live in [testing.h](testing.h) (engine time helpers via
-[test_helpers.h](test_helpers.h), an `InRange` matcher, printf-style `Str()` for `INFO`).
+State (2026-09-02, after the coverage sweep and the audit follow-up): **104 test cases,
+10 578 assertions, 0 failures**; tidy 0 findings, exports clean, TSan 0 races. The sweep added
+15 cases and the audit follow-up added 1 regression test
+(`api_next_moon_day_start_terminates_at_the_domain_edge`) to the 88 the accuracy phase closed
+with. Coverage of `src/` measured after the sweep: `core.cpp` 97.90 % regions / 100.00 %
+functions / 98.88 % lines, `mdc.cpp` 100 % on all four measures, `math/transform.cpp` 100 % —
+every function in `src/` is now executed. The vendored ephemeris is
+compiled uninstrumented and is not in the coverage report (8 rows, our own `.cpp` files).
+Runtime ≈ 3 s (plus a one-time cached compile of the Catch2 and astronomy-engine TUs),
+≈ 40 s instrumented. Project-local test utilities live in [testing.h](testing.h) (engine time
+helpers via [test_helpers.h](test_helpers.h), an `InRange` matcher, printf-style `Str()` for
+`INFO`).
 
 ## Layers
 
 | layer | files | oracle | purpose |
 |---|---|---|---|
-| Unit | `utils_tests`, `transform_tests` | math identities, published constants | pin the math layer incl. its traps (HMS ×15, azimuth conventions, +64 s GMST bias) |
+| Unit | `utils_tests`, `transform_tests` | math identities, published constants | pin the math layer incl. its traps (HMS ×15, azimuth conventions) and the published GMST value the +64 s bias used to miss |
 | External truth | `position_tests`, `phase_tests`, `newmoon_tests`, `riseset_tests` | **USNO** golden headers in [goldens/](goldens/) | measure accuracy against almanac truth; tolerance bands = today's measured error + margin |
-| Contract | `api_tests`, `moonday_zodiac_tests`, parts of `phase_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, quirks D3/D4/D7/D8 |
+| Contract | `api_tests`, `moonday_zodiac_tests`, parts of `phase_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, input rejection, the behaviors that were quirks D3/D4/D7/D8 until the accuracy phase, and **termination**: `api_next_moon_day_start_terminates_at_the_domain_edge` pins the post-audit fix to v1's `mcGetNextMoonDayStart`, which hung on valid input near the top of the supported time domain (see below) |
 | Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | exact regression lock: ANY output change fails until deliberately regenerated |
 | v2 surface | `v2_tests` | v1 bit-equivalence + USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |
+| Concurrency | `thread_safety_check.cpp` (via `run_tsan.sh`, not part of the Catch2 suite) | ThreadSanitizer | prove — not assert — that v2 is thread-safe by construction, through the vendored ephemeris as well |
 
 ## Tolerance philosophy
 
@@ -39,42 +50,93 @@ Two kinds of assertions, explicitly marked in comments:
 
 1. **Truth assertions** — things that must hold for any correct engine (status codes, identities,
    monotonicity, round-trips, self-consistency). Never loosen.
-2. **Current-state assertions** — tolerance bands and documented-bug checks that encode today's
-   measured errors (docs/accuracy.md). They exist so silent *worsening* fails CI. After the
-   accuracy fix they must be revisited — see the flip list.
+2. **Current-state assertions** — tolerance bands that encode today's measured errors
+   (docs/accuracy.md). They exist so silent *worsening* fails CI. The accuracy phase revisited
+   every one of them (the flip list); they may only ever tighten from here.
 
-## The flip list (revisit when fixing)
+## The flip list (the accuracy phase's own checklist — all rows closed 2026-09-02)
 
-| test | documents | after the fix |
+| test | documented | outcome |
 |---|---|---|
-| ~~`phase_every_usno_2020_2030_matched_within_8min`~~ | ±8 min tolerance | **done** — renamed `…_within_1min`, band ±1.5 min (swap, 2026-09-02) |
-| ~~`phase_current_accuracy_documented`~~ | mean +1.6/RMS 3.0 bands | **done** — measured mean +0.058, RMS 0.293, 0/545 beyond 5 min |
-| ~~`phase_seed_skip_bug_documented_D7`~~ | the seed skip | **done** — flipped to `phase_seed_skip_fixed_D7`; new truth test `phase_first_event_is_always_the_next_one` (400+ starts) |
-| ~~`phase_complete_semantics_documented_D8`~~ | two indistinguishable Complete flavors | **done** — early exit removed; flipped to `phase_complete_always_carries_a_range_checkable_event_D8` |
-| ~~`api_stale_planetshine_bug_D3_documented`~~ | stale cache | **done** — flipped to `api_planetshine_cache_invalidated_by_settime_D3` |
-| ~~`riseset_usno_grid_within_documented_bands`~~ | +5/−7 min bias bands, presence exceptions | **done** — all four bands ±1 min (worst measured 35 s); the 3 presence exceptions deleted |
-| ~~`riseset_noon_anchored_window_documented_D4`~~ | morning → previous day | **done** — flipped to `riseset_window_is_the_local_civil_day_D4` |
-| ~~`transform_gmst_j2000_documents_64s_bias`~~ | +64.18 s GMST | **done** — flipped to `transform_gmst_matches_published_j2000_value`, ±0.005 s of the published 67310.548 |
-| ~~`transform_time_equation_…`~~ | broken dead code | done — deleted with the function (A9, 2026-09-02) |
-| ~~`newmoon_most_recent_at_or_before`~~ | ±8 min | **done** — ±1 min (measured worst 32.6 s, of which ±30 s is USNO rounding) |
-| ~~`position_sun_longitude_at_usno_cardinal_instants`~~ | −15…+75″ band | **done** — band ±2.5″, measured worst 1.57″ |
-| ~~`position_moon_elongation_at_usno_new_moons`~~ | ±0.07° | **done** — band ±0.006°, measured worst 0.00495° (USNO minute-rounding floor, not engine error) |
-| goldens/engine_characterization.h | every current output | regenerate ONCE, review the diff |
+| ~~`phase_every_usno_2020_2030_matched_within_8min`~~ | ±8 min tolerance | **done** — renamed `phase_every_usno_2020_2030_matched_within_1min`, band ±1.5 min |
+| `phase_current_accuracy_documented` | mean +1.6 / RMS 3.0 min bands | **done** — same name, now pins the fixed state: **RAW** mean +0.0580, RMS 0.2925 min, 0/545 beyond 5 min, from the v1 enumerator (the test computes the unrounded error, so it is RAW by construction). The v2 surface over the same 545 rows: **RAW** mean +0.0793 / RMS 0.2987, **ROUNDED** mean +0.0642 / RMS 0.2675. Quoting a v1 RAW mean beside a v2 ROUNDED one, unlabelled, is what the audit caught here |
+| ~~`phase_seed_skip_bug_documented_D7`~~ | the seed skip | **done** — flipped to `phase_seed_skip_fixed_D7`; new truth test `phase_first_event_is_always_the_next_one` (400+ starts) supersedes the whole bug class |
+| ~~`phase_complete_semantics_documented_D8`~~ | two indistinguishable Complete flavors | **done** — early exit removed; flipped to `phase_complete_always_carries_a_range_checkable_event_D8` (`phase_complete_with_payload_flavor_D8` covers the surviving flavor) |
+| ~~`api_stale_planetshine_bug_D3_documented`~~ | stale cache | **done** — flipped to `api_planetshine_cache_invalidated_by_settime_D3`: a reused object must differ from its own stale value *and* be bit-identical to a fresh one |
+| `riseset_usno_grid_within_documented_bands` | +5/−7 min bias bands, 3 presence exceptions | **done** — same name, all four bands now ±1 min (worst measured 35 s); the presence exceptions deleted, the engine agrees with USNO on every event in the grid |
+| ~~`riseset_noon_anchored_window_documented_D4`~~ | morning query → previous day | **done** — flipped to `riseset_window_is_the_local_civil_day_D4`, asserting the morning and afternoon queries are now bit-identical |
+| ~~`riseset_events_lie_on_the_altitude_zero_crossing`~~ | geometric centre at altitude 0 | **done** — renamed `…_on_the_upper_limb_horizon_crossing`; asserts the USNO convention itself (Sun centre at −50′, Moon centre at −(34′ + semidiameter)) plus the crossing direction |
+| ~~`transform_gmst_j2000_documents_64s_bias`~~ | +64.18 s GMST | **done** — flipped to `transform_gmst_matches_published_j2000_value`, ±0.005 s of the published 67310.548, marked a truth assertion that may never be loosened |
+| ~~`transform_time_equation_…`~~ | broken dead code | done — deleted with the function (A9, refactor phase) |
+| `newmoon_most_recent_at_or_before` | ±8 min | **done** — ±1 min. The figure justifying the band is **35.29 s**, the worst \|engine − USNO\| over 2020–2030 at the four probe offsets the test uses (+1 h, +2 d, +14 d, +28 d), of which ±30 s is USNO's own minute rounding. The older 32.6 s came from a narrower 2024–2026 sample and must not be re-quoted |
+| ~~`newmoon_agrees_with_enumerator_within_solver_slop_D14`~~ | ~90 s of "solver slop" against the enumerator | **done** — D14 fixed (exit on the residual, not on step size); renamed `newmoon_agrees_with_enumerator_D14`, band 15 s, since the slop it was named after no longer exists |
+| `position_sun_longitude_at_usno_cardinal_instants` | −15…+75″ band | **done** — band ±2.5″, measured worst 1.57″ |
+| `position_moon_elongation_at_usno_new_moons` | ±0.07° | **done** — band ±0.006°, measured worst 0.00495° (USNO minute-rounding floor, not engine error) |
+| ~~`api_nonfinite_inputs_documented_D16`~~ | non-finite input accepted with Success | **done** — flipped to `api_rejects_nonfinite_and_out_of_domain_inputs_D16`, which also pins the declared time domain and that the wide range consumers rely on still works |
+| ~~`api_riseset_without_settime_quirk`~~ | rise/set without `mcSetTime` returned Success | **done** — flipped to `api_riseset_requires_settime_G52` (now `InvalidDate`); joined by the new `api_init_rejects_null_buffer_G49` |
+| `api_sun_horizontal_stable_across_calls_D6` | a sun-horizontal cache that never engaged (wrong status bit) | **done** — D6 was wasted work, never a wrong value, so the assertion it makes (stability across repeated calls) held before and after and is unchanged; the fix is in the cache bit |
+| `goldens/engine_characterization.h` | every current output | **done** — regenerated ONCE at the end of the phase, diff reviewed field by field (below) |
+
+### One row the flip list could not have contained: the hang
+
+Added after the coverage sweep, by the post-phase audit rather than the phase's own checklist.
+v1's `mcGetNextMoonDayStart` probed forward one synodic month at a time and ignored `SetTime`'s
+status: near the top of the supported time domain the probe steps outside it, `SetTime` rejects
+and leaves the object's cached new moon untouched, and the loop **spun forever on valid input**.
+It is now bounded and status-checking, and `api_next_moon_day_start_terminates_at_the_domain_edge`
+is the regression test — a termination test, so it is a truth assertion, never to be loosened. Any
+document claiming every loop in this library was provably bounded was wrong until this landed.
+
+## The one golden regeneration
+
+Project rule: an output change requires a *reviewed* regeneration of the characterization golden,
+and the accuracy phase was allowed exactly one. It happened in the phase's last commit, after
+every fix had landed — so the four characterization tests were deliberately red from the position
+swap until then, and no fix could hide inside another's diff.
+
+The diff is 34 changed scenario lines. It was reviewed as code, not eyeballed: **every field's
+largest delta had to trace to the fix that caused it**, and none was left unexplained. The
+tracing, per field:
+
+- Positions (`eclLon` 1.59′, `eclLat` 2.56′, `eclDist` 255 km, `ra`/`dec` 1.74′/2.60′,
+  `elong` 2.36′) — the position swap; the old truncated series was up to ~4.5′ off in longitude
+  and ~540 km RMS in distance.
+- Derived v1 scalars (`phase` 0.000109 = the elongation change ÷ 360°, `age` 0.08 h,
+  `luminance` 0.000269, `planetshine` 0.000301, `posAngle` 6.62′) — v1 keeps its documented
+  formulas, so these move only with their inputs. v2's redefined age is not in this v1 snapshot.
+- `gmst`/`lmst` 64.175 s — exactly the D5 UT-feed fix, and nothing else.
+- Horizontal (`sunAlt` 12.22′, `moonAlt` 14.33′, `sunAz` 14.9′, `moonAz` 28.33′) — the D5 hour
+  angle shift plus the positions. The azimuth pair straddles north, so the raw numbers look like
+  a 2π jump; verified to be a 15′ move across the wrap, not a sign error.
+- `rise`/`set` ~24 h — D4: the events now belong to the correct local civil day.
+- `newMoon` 8.4 min — the position swap plus the D14 residual exit.
+- `riseCount` 1 — Tromsø polar night, from the rise/set convention and window changes.
+- `t`/`lon`/`lat`/`tz` unchanged, as inputs must be.
+
+Three NaN transitions, each checked individually and each a fix: Tromsø 2025-08-15 `moonRise` and
+`moonSet` went value → NaN (two of the exact three cases where the engine used to claim an event
+on a UTC day where USNO lists none — the presence exceptions deleted from `riseset_tests`), and
+Greenwich 1970 `moonRise` went NaN → a time (the D4 window fix moved the 24 h span onto the civil
+day that actually contains a moonrise).
+
+The same commit also repaired `regen_characterization.sh`, which still carried the pre-vendoring
+source list and could no longer link now that the position funnels reference the ephemeris.
 
 ## Goldens
 
 - `goldens/usno_phases.h` (595 rows: 1997 + 2020–2030) and `goldens/usno_riseset.h`
   (5 locations × 8 dates, tz=0) — regenerate with `tests/gen_usno_goldens.py`
   (network; caches JSON in `tests/.usno_cache/`, gitignored). USNO publishes UT rounded
-  to the minute.
+  to the minute, which is the accuracy floor of every comparison against them.
 - `goldens/engine_characterization.h` — regenerate with `tests/regen_characterization.sh`
-  **only** when an engine output change is intended; review the diff like code.
+  **only** when an engine output change is intended; review the diff like code, as above.
 
 ## Conventions
 
 - All times handled as engine seconds (consumer J2000 epoch, 2000-01-01T11:58:56Z) via
   [test_helpers.h](test_helpers.h) — no OS timezone/`timegm` involvement anywhere.
-- Rise/set comparisons query at 18:00 UTC with tz=0 so the noon-anchored window (D4) equals the
-  USNO UTC day.
-- Tests avoid `mcGetRelativePlanetshine` on shared objects (D3) except where the bug itself is
-  under test.
+- Rise/set comparisons query at 18:00 UTC with tz=0. Since the D4 fix the window is the local
+  civil day, so any hour of that day selects the same events; the 18:00 choice is retained from
+  the noon-anchored era, where it was what made the window equal the USNO UTC day.
+- `mcGetRelativePlanetshine` is safe on reused objects since D3 was fixed (2026-09-02); tests no
+  longer have to avoid it.

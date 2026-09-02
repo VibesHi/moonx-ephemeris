@@ -1,27 +1,53 @@
 # Documentation index
 
-Written 2026-09-02 as part of the baseline (docs + tests before any behavior change). Every
-behavioral claim in these pages is either verified by running the code or marked otherwise; the
-measured numbers come from the comparisons described in [accuracy.md](accuracy.md).
+Started 2026-09-02 as the docs+tests baseline (documentation before any behavior change) and
+rewritten the same day, page by page, as the accuracy phase, the architecture refactor, the
+coverage sweep and the post-sweep audit landed. Every behavioral claim in these pages is either
+verified by running the code or marked otherwise; the measured numbers come from the comparisons
+described in [accuracy.md](accuracy.md), which labels each time comparison against USNO as **RAW**
+(engine minus the published instant) or **ROUNDED** (engine rounded to the minute, minus the same
+instant) — the two are different statistics and are never mixed unlabelled.
 
 | doc | contents |
 |---|---|
-| [architecture.md](architecture.md) | layering, object model/ABI, the status-bit cache, iteration pattern, build |
-| [api-v2.md](api-v2.md) | **the primary API since 2.0.0**: stateless `mdc*` surface — units, validation, equivalence to v1 |
-| [api.md](api.md) | v1 (`mc*`, deprecated, removed in 3.0.0): all 23 functions, units, status codes, quirks |
-| [time-and-coordinates.md](time-and-coordinates.md) | the J2000/TT epoch convention, sidereal time, obliquity, rotations, angle utilities |
-| [sun-position.md](sun-position.md) | MiniSun series — formula, provenance, what's missing, measured error |
-| [moon-position.md](moon-position.md) | truncated Brown/ILE (MiniMoon) series — arguments, terms, measured error |
-| [phases-and-new-moon.md](phases-and-new-moon.md) | elongation-derived scalars, `mcEnumeratePhases`/`mcNextPhase`, `mcGetNewMoon` |
-| [rise-set.md](rise-set.md) | horizontal positions, the noon-anchored day window, scan+bisection, measured errors |
+| [architecture.md](architecture.md) | layering (v2 → core → the two position funnels → the vendored ephemeris), v1's object model/ABI and status-bit cache, the internal-iteration pattern, build, and the machine-checked gates |
+| [api-v2.md](api-v2.md) | **the primary API since 2.0.0**: stateless `mdc*` surface — radians/kilometers/engine-seconds, input validation and the supported time domain, per-function notes, measured accuracy, equivalence to v1 |
+| [api.md](api.md) | v1 (`mc*`, deprecated, removed in 3.0.0): every entry point in `src/mcapi.h` — 25 declared functions, counted in the header and all documented there — plus the 2026-09-02 behavior changes an embedder will see, status codes, and the quirks v1 keeps on purpose |
+| [time-and-coordinates.md](time-and-coordinates.md) | the J2000 epoch convention and the 64 s engine-time → UT bridge, the ephemeris's Espenak/Meeus ΔT model and its measured drift, the supported time domain, sidereal time, obliquity, rotations, angle utilities |
+| [sun-position.md](sun-position.md) | `SunPos` on the vendored engine's VSOP-derived **apparent** solar longitude (light time, precession, nutation); measured error, what is still not modelled, and the MiniSun series it replaced (kept as history) |
+| [moon-position.md](moon-position.md) | `MoonPos` on the vendored engine's **unabridged** Brown/ILE lunar theory, true ecliptic of date; the UT bridge, what is still not modelled, and the 14-term truncation it replaced (kept as history) |
+| [phases-and-new-moon.md](phases-and-new-moon.md) | elongation-derived scalars, phase-event enumeration (`mcEnumeratePhases`/`mcNextPhase`, `mdcNextPhaseAfter`/`mdcPhasesInRange`) and the damped most-recent-new-moon solver |
+| [rise-set.md](rise-set.md) | horizontal positions; the **local civil day** window on v1 and v2's explicit window; the scan + bisection; USNO's apparent-upper-limb event definition; the flat 30 h next-rise horizon; measured errors |
 | [moon-days-and-zodiac.md](moon-days-and-zodiac.md) | lunar-day numbering and boundaries, zodiac ingresses |
-| [accuracy.md](accuracy.md) | **the honest summary: what to trust, measured against USNO/JPL** |
-| [references.md](references.md) | books/sources each formula was identified against |
+| [accuracy.md](accuracy.md) | **the honest summary: what to trust, measured against USNO** — phase instants per surface and per method, rise/set, derived quantities, the residual error sources, and what is *not* measured (the JPL Horizons comparison is still outstanding) |
+| [references.md](references.md) | provenance: the vendored ephemeris and the models inside it, the formulas this repo still writes itself, which oracles were actually fetched — and the correction notice for what the previous edition certified wrongly |
 
 Related, outside `docs/`:
 
-- [`_analysis/00-current-state.md`](../_analysis/00-current-state.md) — the as-found survey and
-  defect register D1–D15 (referenced throughout as "D#").
+- [`../README.md`](../README.md) — the front page: what the library computes, the current accuracy
+  status, and the **engineering contract** (normative — language/ABI, the single vendored
+  dependency, the rules a change may not break).
+- [`../src/astronomy/README.md`](../src/astronomy/README.md) — the vendored ephemeris pin:
+  astronomy-engine v2.1.19, checksums, the one recorded patch, licence and upgrade procedure. It,
+  not `references.md`, is the authority on the pin.
+- [`../tests/README.md`](../tests/README.md) — the suite that pins all of this: layers, the defect
+  flip list, the gate scripts, and the current state (104 test cases, 10 578 assertions).
+- [`_analysis/00-current-state.md`](../_analysis/00-current-state.md) — the as-found survey and the
+  defect register **D1–D16** (referenced throughout as "D#").
 - [`_analysis/01-handoff-phase-accuracy-fix.md`](../_analysis/01-handoff-phase-accuracy-fix.md) —
-  the investigation handoff describing the planned accuracy fix.
-- `tests/` — the suite pinning all of this ([../tests/README.md](../tests/README.md)).
+  the investigation handoff that started the accuracy work, and the source of the pre-fix
+  JPL DE441 baseline numbers.
+- [`_analysis/02-fix-plan.md`](../_analysis/02-fix-plan.md) — the accuracy & correctness fix plan
+  (complete) and its acceptance criteria; criterion 2, the JPL Horizons measurement, is the one
+  still **not met**.
+- [`_analysis/03-architecture-review.md`](../_analysis/03-architecture-review.md) and
+  [`_analysis/04-architecture-refactor-plan.md`](../_analysis/04-architecture-refactor-plan.md) —
+  the architecture review and the behavior-preserving refactor it drove (decisions A1–A9).
+- [`_analysis/05-v2-api-design.md`](../_analysis/05-v2-api-design.md) — the v2 API design record
+  (owner-reviewed decisions V1–V9, including the radians/kilometers units rule and the
+  fix-don't-drop calls behind `mdcEarthshine` and `mdcMoonBrightLimbAngle`).
+- [`_analysis/06-refactor-review.md`](../_analysis/06-refactor-review.md) — the adversarial review
+  of what the refactor shipped (findings F1–F15).
+- [`_analysis/07-calculation-audit.md`](../_analysis/07-calculation-audit.md) — the calculation
+  audit and its gap register **G#** (closed; its pass 5 is what found the `mcGetNextMoonDayStart`
+  hang that [accuracy.md](accuracy.md) §5.4 records).

@@ -81,7 +81,8 @@ TEST_CASE("v2_positions_bit_equal_v1", "[v2]") {
         // DELIBERATE v1/v2 differences since 2026-09-02 (audit G12/G13, owner decision):
         //  - age: v1 returns phaseFraction x 29.53 mean days, an elongation rescaling that its own
         //    docs describe as a mean age; v2 returns the real elapsed time since the new moon
-        //    (USNO's definition). They differ by up to 22.4 h across a lunation.
+        //    (USNO's definition). They differ by 18.46 h across a single lunation, and by up to
+        //    22.64 h sampled hourly over 2020-2030.
         //  - illuminated fraction: v1 keeps sin^2(elongation/2), the formula its docs state
         //    verbatim; v2 computes it from the true phase angle, up to 0.21 pp different.
         // v1 is deprecated and removed at 3.0.0, and its documented contract defines these two by

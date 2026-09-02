@@ -1,47 +1,108 @@
 # Sun position — `src/sun/sunpos.cpp`
 
-`SunPos(T, longitude, distance)` returns the Sun's **geometric geocentric ecliptic longitude**
-(radians, [0, 2π), equinox of date) and **distance in AU**. `T` is Julian centuries since J2000.
-This is Montenbruck & Pfleger's low-precision **MiniSun** routine, verbatim
-(see [references.md](references.md)).
+`SunPos(T, longitude, distance)` returns the Sun's **apparent geocentric ecliptic longitude**
+(radians, [0, 2π), **true equinox of date**) and its **distance in AU**. `T` is Julian centuries
+since the engine epoch ([time-and-coordinates.md](time-and-coordinates.md) §1). Signature, units
+and call sites are unchanged from before 2026-09-02; only the body changed.
 
-## 1. The formula
+"Apparent" is the word that changed. The old MiniSun series returned *geometric* longitude with no
+aberration at all, which is what made every phase instant systematically late — see §6.
+
+Provenance: the vendored [astronomy-engine](../src/astronomy/README.md) v2.1.19 (MIT, Don Cross);
+its solar position is the geocentric inverse of a **VSOP87-derived** heliocentric Earth series
+(`CalcVsop(&vsop[BODY_EARTH])`), which upstream states is calibrated against JPL DE405 — a claim
+this repo has not re-derived. See [references.md](references.md).
+
+## 1. What computes it
+
+```c++
+const double ut = (time * (86400.0 * 36525.0) - kEngineEpochToUtSeconds) / 86400.0;
+const astro_ecliptic_t sun = Astronomy_SunPosition(Astronomy_TimeFromDays(ut));
+```
+
+`Astronomy_SunPosition` (read in `astronomy.c`, 2026-09-02) does, in order:
+
+1. steps back one light travel time — `AddDays(time, −1/C_AUDAY)`, ≈499 s — before evaluating the
+   Earth's position, which is how the *apparent* direction is obtained (the engine's own comment
+   notes that without it season instants come out ~8 minutes early);
+2. evaluates the VSOP-derived Earth series and negates it to get the geocentric Sun;
+3. applies **precession** and **nutation** to reach the true equator of date;
+4. rotates to ecliptic coordinates with the **true** obliquity.
+
+Measured size of the apparent-vs-geometric shift, using the engine's own `ABERRATION` /
+`NO_ABERRATION` switch on a geocentric Sun vector, 2000–2050 at 6 h steps: **−20.85″ … −20.14″** —
+the annual aberration the old series was missing.
+
+Our wrapper normalizes to [0, 2π) and takes the distance as the length of the returned vector.
+Because the vector is the light-time-retarded one, that distance is likewise retarded; measured,
+the retardation moves |r| by at most **1.7·10⁻⁶ AU (254 km)**.
+
+Cost: **0.28 µs/call** (was 0.05 µs).
+
+## 2. Units and measured ranges
+
+Measured here 2026-09-02, 6-hourly over 2000–2050:
+
+| output | unit | measured range |
+|---|---|---|
+| longitude | rad, [0, 2π) | full circle |
+| distance | AU | 0.983247 … 1.016757 |
+
+`mdcSunEcliptic` converts to km with the IAU-2012 astronomical unit
+(149 597 870.7 km) — [api-v2.md](api-v2.md).
+
+## 3. Ecliptic latitude is discarded
+
+`SunPos` returns longitude only, and every consumer feeds `e2q` with β = 0. That is not free but
+it is small: measured, the engine's own solar ecliptic latitude peaks at **0.285″** over 2020–2030
+— about 30× below the equatorial frame difference this library already carries
+([time-and-coordinates.md](time-and-coordinates.md) §3), so it is left as is.
+
+## 4. Accuracy, and what is still not modelled
+
+- **Measured against USNO's 2026 equinox and solstice instants: worst 1.57″** (was −15″…+75″ with
+  the old series). About 1″ of that residual is the oracle's own minute rounding — the Sun moves
+  ~2.5″ per minute of time. Details in [accuracy.md](accuracy.md).
+- **Solar parallax is not applied.** Sun positions are geocentric; the topocentric shift, up to
+  8.8″, is not modelled anywhere in the library. Accepted and documented.
+- **The equatorial conversion downstream uses MEAN obliquity** against this true-of-date longitude:
+  up to 8.88″ in δ, 2.54″ in α (measured) — [time-and-coordinates.md](time-and-coordinates.md) §3.
+- **ΔT drift** (+5.87 s in 2026 and growing) applies here exactly as it does to the Moon —
+  [time-and-coordinates.md](time-and-coordinates.md) §1. At the Sun's ~2.5″/min that is ~0.24″
+  today.
+- **No direct JPL comparison yet** — outstanding, see [references.md](references.md).
+
+## 5. Where it is used
+
+- v2 / core: `SunEclipticAt`, `SunHorizontalAt`, `PhaseAngleAt`, `ElongationAt`,
+  `ElongationPreciseAt` and the rise/set scans in [`core.cpp`](../src/core.cpp).
+- v1: `MCObject::Data::RequireSunPosition` ([mcobject.cpp:61](../src/mcobject.cpp)) → `e2q` with
+  β = 0, cached behind `StatusSunPosition`.
+
+Sun horizontal position, sunrise/set, elongation, phase angle and everything downstream flow
+through this single call site.
+
+## 6. History — the MiniSun series this file carried until 2026-09-02
+
+Kept for anyone diffing against an older copy. **Not current behaviour**; replaced in commit
+`60e6137`. It was Montenbruck & Pfleger's low-precision *MiniSun*, verbatim:
 
 ```
-M = 2π · frac(0.993133 + 99.997361·T)                    // mean anomaly, = 357.528° + 35999.050°·T
-L = M + 282.9403° + (6893″·sin M + 72″·sin 2M + 6191.2″·T) / 3600
-distance = 1.00014 − 0.01673·cos M − 0.00014·cos 2M      // AU
+M        = 2π · frac(0.993133 + 99.997361·T)                 // mean anomaly, = 357.528° + 35999.050°·T
+L        = M + 282.9403° + (6893″·sin M + 72″·sin 2M + 6191.2″·T) / 3600
+distance = 1.00014 − 0.01673·cos M − 0.00014·cos 2M          // AU
 ```
 
-Reading it:
-- **282.9403°** (0.7859453 rev) is the longitude of perihelion at J2000, so M + 282.94° is the mean
-  longitude reckoned via the anomaly.
-- **6893″·sin M + 72″·sin 2M** is a two-term equation of centre (2e·sin M + 1.25e²·sin 2M with
-  e = 0.016709 → 6892″ + 72″).
-- **6191.2″·T** (≈1.72°/century) converts the anomalistic rate to the tropical mean-longitude rate —
-  it accounts for perihelion drift plus precession of the equinox, keeping L tied to the equinox of
-  date.
-- The distance series is the standard 2-term ellipse expansion (1 − e·cos E ≈ …) in the mean anomaly.
+— a two-term equation of centre, a linear precession/perihelion drift term, a two-term ellipse for
+the distance, **geometric** longitude, no aberration, no planetary or lunar perturbations, no
+nutation.
 
-## 2. What is NOT modeled — and what that costs
+Measured error against JPL DE441 apparent longitude, 2024–2029 (2026-09-01 investigation):
+**+29.8″ constant bias** (about two thirds of it the missing aberration) plus a ~12.8″ annual
+oscillation; RMS 33.1″; range −4…+64″. Re-measured at the swap against USNO's 2026 equinox and
+solstice instants: **−15″…+75″**, against 1.57″ worst for the code that replaced it (§4).
 
-- **No stellar aberration.** Almanacs (USNO, Meeus) publish *apparent* longitude, which includes
-  −20.5″ of aberration. This engine returns geometric longitude.
-- **No higher equation-of-centre terms** (the e³ term is ~1″), no perturbations by the Moon/planets
-  (up to ~7″), no nutation (±17″).
-
-Measured error vs JPL DE441 apparent longitude, 2024–2029 (handoff §3): **+29.8″ constant bias
-(~⅔ of it the missing aberration) + ~12.8″ annual oscillation; RMS 33.1″; range −4…+64″.**
-Spot-checked in this repo against USNO 2026 equinox/solstice instants: +2.8″ … +48.8″ (see
-[accuracy.md](accuracy.md)).
-
-Because the phase solver works on elongation = λ_moon − λ_sun, this constant solar bias is what
-makes the engine's phase instants systematically **late** (+1.6 min mean), while the Moon truncation
-contributes the ±scatter.
-
-## 3. Where it is used
-
-`MCObject::Data::RequireSunPosition` ([mcobject.cpp:21](../src/mcobject.cpp)) → `e2q` with β = 0
-(the Sun's ecliptic latitude, ≤1.2″, is treated as zero — fine at this precision level).
-Sun horizontal position, sunrise/set, elongation and everything downstream flow through this single
-call site.
+That constant bias is why the phase solver — which works on the elongation λ_moon − λ_sun — ran
+systematically **late** (+1.64 min mean over 545 USNO phases), while the Moon's truncation
+supplied the scatter. Fixing both bodies together took the same 545-phase comparison from 12.8 %
+to 92.8 % minute-exact.

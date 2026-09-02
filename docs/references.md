@@ -1,62 +1,124 @@
 # References and provenance
 
-How each formula in `src/` was identified. Identification is **by exact coefficient match** against
-the published sources — the repo has no comments or history stating provenance, so it was
-reconstructed (2026-09-02) and verified numerically. When a claim below says "matches", every
-coefficient was compared, not just the leading one.
+Where each number the library computes with comes from. This page was rewritten on 2026-09-02,
+when the accuracy phase replaced both position series with a vendored ephemeris: most of the
+astronomy is now **third-party code with its own cited provenance**, and what this repo still
+writes by hand is a short list of standard formulas, identified — as before — by exact coefficient
+match against the published source.
 
-## Books / papers actually used by the code
+The previous edition of this page certified the old in-house series "coefficient by coefficient".
+That certification was wrong in one digit, and the error survived it. §5 says what happened; it is
+recorded here rather than quietly deleted, because it is the reason vendoring was preferred to
+extending the hand-transcribed tables.
 
-1. **Montenbruck, O. & Pfleger, T., *Astronomy on the Personal Computer* (Springer).**
-   The dominant source:
-   - `sun/sunpos.cpp` is the book's low-precision **MiniSun** routine, verbatim
-     (constants 0.993133/99.997361 rev, 0.7859453 rev, 6893″/72″/6191.2″).
-   - `moon/moonpos.cpp` periodic terms are the book's low-precision **MiniMoon** longitude set
-     (14 terms: 22640, −4586, 2370, 769, −668, −412, −212, −206, 192, −165, 148, −125, −110, −55 arcsec),
-     while the **fundamental arguments** carry the T² corrections of the book's *full* MOON routine
-     (Brown's theory via the *Improved Lunar Ephemeris*), converted from revolutions to degrees:
-     e.g. −0.00000313 rev = −4.06″ on L₀, +0.00002571 rev = +33.25″ on l. A hybrid, in other words.
-   - Coordinate-transform conventions (e2q/q2e/q2h/h2q, azimuth measured from North after a 180°
-     shift from the hour-angle formula) follow the book's chapter on coordinate systems.
+## 1. The ephemeris the code computes on
 
-2. **E. W. Brown's lunar theory / *Improved Lunar Ephemeris* (ILE, 1954)** — the ultimate source of
-   the lunar series. The 6-term latitude series and 8-term distance series in `moonpos.cpp` are the
-   leading ILE/Brown terms; the latitude terms equal the six largest rows of the table reproduced in
-   Meeus, *Astronomical Algorithms*, 2nd ed., ch. 47 (Σb table): 18461″ sin F, 1010″ sin(l+F),
-   1000″ sin(l−F), 624″ sin(2D−F), 199″ sin(2D−l+F), 167″ sin(2D−l−F).
+**[Astronomy Engine](https://github.com/cosinekitty/astronomy) v2.1.19, C/C++ edition** (MIT,
+Copyright © 2019-2023 Don Cross), vendored verbatim under [`src/astronomy/`](../src/astronomy/)
+with one recorded patch. Tag, release date, SHA-256 checksums, the patch, the licence text, the
+upgrade procedure and the measured object size are all in
+[`src/astronomy/README.md`](../src/astronomy/README.md) — that file, not this one, is the
+authority on the pin.
 
-3. **IAU 1982 GMST** (Aoki et al. 1982) — `math/transform.cpp:GlobalStellarTime` uses the standard
-   seconds-form polynomial 24110.54841 + 8640184.812866·T + 0.093104·T² − 6.2·10⁻⁶·T³, shifted by
-   +43200 s because the engine's day origin is noon-based.
+What it uses internally, read from `astronomy.c` on 2026-09-02:
 
-4. **IAU 1980 mean obliquity** (Lieske et al.) — `EclipticInclination`:
-   23.43929111° − 46.8150″T − 0.00059″T² ± 0.001813″T³. The code's T³ sign is **negative**; IAU 1980
-   has +0.001813″T³. Effect ≤ 0.002″ per century — negligible, but a transcription error (defect D11).
+| our call | engine's model | source it names |
+|---|---|---|
+| `Astronomy_EclipticGeoMoon` | `CalcMoon`: 104 `AddSol` rows, 10 `SolarN` rows, a `Planetary()` block, the E eccentricity factor; then ECM → EQM → nutation → ECT | Nautical Almanac Office, *Improved Lunar Ephemeris* (1954), from E. W. Brown's theory, adapted from Montenbruck & Pfleger, *Astronomy on the Personal Computer* |
+| `Astronomy_SunPosition` | VSOP-derived heliocentric Earth series (`CalcVsop(&vsop[BODY_EARTH])`), negated to geocentric, retarded one light time, then precession + nutation + true obliquity | VSOP87 |
+| ΔT (applied inside `Astronomy_TimeFromDays`) | `Astronomy_DeltaT_EspenakMeeus`, piecewise polynomials | Espenak & Meeus, *Five Millennium Canon of Solar Eclipses*; the source cites <https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html> |
+| precession (inside both) | four-angle ψ_A/ω_A/χ_A rotation with ε₀ = 84 381.406″ | the IAU 2006 obliquity constant, as carried in the engine's `mean_obliq` |
+| nutation (inside both) | `iau2000b`, described in its own comment as a truncated, hand-optimized model | IAU 2000B |
 
-5. **Equation of time, 2-term almanac approximation** — was `TimeEquationRad`; dead and
-   numerically wrong (15× under-scaled), removed in the 2026-09 refactor (A9).
+Upstream states that it is calibrated against JPL DE405. We have **not** re-derived that claim;
+see §3 for what this repo has actually measured.
 
-## Terms the code does NOT implement (and the sources for them)
+The ΔT model's published coverage (−1999…+3000) is what sets this library's supported time
+domain — [time-and-coordinates.md](time-and-coordinates.md) §1.
 
-These are what the planned fix adds; listed so the docs are honest about what's missing:
+## 2. Formulas this repo still writes itself
 
-- Lunar longitude rows 15–60 and the E eccentricity factor: Meeus ch. 47 (table 47.A) /
-  the full M&P MOON routine. Their absence is the ±4.5′ lunar longitude error.
-- Solar aberration (−20.5″) and higher equation-of-centre terms: Meeus ch. 25. Their absence is the
-  ~+30″ solar longitude bias.
-- Atmospheric refraction at the horizon (−34′) and semidiameter for rise/set: standard almanac
-  convention (USNO uses upper-limb −50′ for the Sun). Their absence is the ±5–7 min rise/set bias.
-- ΔT as a function of date (Espenak/Meeus polynomial): the consumer epoch constant bakes a fixed
-  TT−UTC = 64.184 s instead.
+| where | formula | source, and how it was identified |
+|---|---|---|
+| `math/transform.cpp: GlobalStellarTime` | 24110.54841 + 8640184.812866·T₀ + 1.0027379093·UT + 0.093104·T² − 6.2·10⁻⁶·T³, +43200 s for the noon-based day origin | **IAU 1982 GMST** (Aoki et al. 1982) — exact coefficient match. Fed **UT** since 2026-09-02 (defect D5); verified GMST(2000-01-01 12:00:00 UTC) = 67310.548 s = the published value |
+| `math/transform.cpp: EclipticInclination` | 23.43929111° − 46.8150″T − 0.00059″T² **+** 0.001813″T³ | **IAU 1980 mean obliquity** (Lieske et al.) — exact coefficient match. The cubic sign was negative here until 2026-09-02 (defect D11, ≤0.002″/century); corrected, and cross-checked against the vendored engine's own polynomial, whose cubic term is likewise positive |
+| `math/transform.cpp: e2q/q2e/q2h/h2q` | standard spherical rotations; azimuth from South, shifted 180° to read from North | Montenbruck & Pfleger, coordinate-systems chapter — convention match |
+| `core.cpp` rise/set event condition | Sun centre at −50′ = 34′ refraction + 16′ mean semidiameter; Moon topocentric centre at −(34′ + asin(1737.4 km / d)) | **USNO's own published definitions** (<https://aa.usno.navy.mil/faq/RST_defs>). Adopted 2026-09-02 (defect D10); 1737.4 km is the IAU mean lunar radius |
+| `core.cpp: PhaseAngleAt` | tan i = R·sin ψ / (D − R·cos ψ); illuminated fraction (1 + cos i)/2 | plane-triangle relation for the Sun–Moon–Earth angle (the Meeus ch. 48 family; derivable from first principles). **Numerically validated** against the engine's independent `Astronomy_Illumination`: max deviation 0.00513 pp, mean 0.00317 pp |
+| `core.cpp: EarthshineAt` | (1 − cos i)/2 | complement of the above by construction; verified bit-level that earthshine + illuminated = 1.0 |
+| `core.cpp: PhaseInfoAt` | age = elapsed time since the **actual** preceding new moon | USNO's definition of the Moon's age. Replaced phaseFraction × 29.53 mean days on 2026-09-02. The two diverge by up to **18.46 h** across a single lunation; the figure grows with the sample, to **22.50 h** sampled hourly through 2026 and **22.64 h** sampled hourly over 2020–2030 — quote whichever scope the sentence means, since a per-lunation claim of ~22.6 h is not what a single lunation shows |
+| `mdc.cpp` | astronomical unit 149 597 870.7 km | IAU 2012 definition. Used only for the Sun's public distance; the Moon's uses the engine's own `KM_PER_AU`, because the engine's Moon distance is defined through it |
 
-## Verification oracles used for the measured numbers in these docs
+Removed and not replaced: `TimeEquationRad`, intended as the standard two-term equation of time
+but 15× under-scaled by the `HMS` trap, dead code, deleted in the 2026-09 refactor (A9). If an
+equation of time is ever wanted, write it fresh against a source.
 
-- **USNO Astronomical Applications API** (`aa.usno.navy.mil/api`): moon phases
-  (`/moon/phases/year`), one-day rise/set (`/rstt/oneday`). Publishes UT minutes, rounded.
-- **JPL Horizons DE441** (`ssd.jpl.nasa.gov`) — used by the 2026-09-01 investigation for
-  the per-body longitude error attribution quoted in `accuracy.md`
-  (see `_analysis/01-handoff-phase-accuracy-fix.md` §3, §8).
-- **Reference implementation**: [astronomy-engine](https://github.com/cosinekitty/astronomy)
-  (MIT, Don Cross) — ILE/Brown via the same Montenbruck & Pfleger adaptation, unabridged, plus
-  VSOP87 for the Sun; calibrated against JPL DE405. This is the target of the
-  planned fix (handoff §5).
+## 3. Verification oracles — what was actually fetched, and what was not
+
+- **USNO Astronomical Applications API** (`aa.usno.navy.mil/api`) — the primary external oracle.
+  Fetched and stored as goldens: moon phases (`/moon/phases/year`, 595 rows incl. 1997 and
+  2020–2030) and one-day rise/set (`/rstt/oneday`, 5 locations × 8 dates 2024–2027 incl. 70°N).
+  USNO publishes **UT minutes, rounded**, and that rounding is now the limiting factor in two of
+  our comparisons: the Moon–Sun elongation residual at new moons (0.00495° worst, against ±0.0042°
+  of pure oracle rounding at 12.19°/day) and ~1″ of the 1.57″ solar-longitude residual.
+- **USNO rise/set definitions page** (`aa.usno.navy.mil/faq/RST_defs`) — a *convention* source, not
+  data: it is where the upper-limb/−50′ definition in §2 comes from, and its published lunar
+  parallax range (54′–61′) is the check that our rigorous-parallax probe (60.7′) was right.
+- **The vendored engine's own rigorous chain**, used as an *internal* oracle for our approximations
+  — `Astronomy_Illumination`, its topocentric equator/horizon path, its GAST. This is independent
+  of our transform code and our approximations, but **not** of the ephemeris: it cannot detect an
+  error in the engine itself. Everything it produced is labelled as such where quoted
+  ([time-and-coordinates.md](time-and-coordinates.md) §3, [accuracy.md](accuracy.md)).
+- **JPL Horizons (DE441)** — **outstanding**. The DE441 numbers that appear in these docs (Moon λ
+  RMS 74″/±4.5′, Sun λ +29.8″, distance ~540 km RMS) were measured by the 2026-09-01 investigation
+  and describe the **old** series only. The current code has **never** been compared against JPL
+  directly: the fetch was TLS-blocked in the sandbox this phase ran in. The fix plan's acceptance
+  criterion 2 ("measure at the swap and record") is therefore **not met**; it needs a
+  network-enabled run against `ssd.jpl.nasa.gov` and a recorded result. Do not read any statement
+  in these docs as a JPL-verified accuracy claim.
+- **Phase instants** — on the USNO
+  phase oracle, this repo measures 92.8 %
+  on the v2 surface and **94.5 % on the deprecated v1 surface** over 2020–2030 (n = 545) — v1 is
+  the better scorer here, and the two differ only in solver seeding. Minute-exact throughout is
+  the **ROUNDED** statistic (engine instant rounded to the nearest minute in absolute UT vs USNO's
+  published minute); the corresponding **RAW** residuals, unrounded against the same published
+  minutes, are v2 mean +0.0793 / RMS 0.2987 min and v1 mean +0.0580 / RMS 0.2925 min.
+
+## 4. What the code still does not model
+
+Each is measured and documented where it bites, not hidden here:
+
+| omission | measured size | documented in |
+|---|---|---|
+| ΔT model divergence from true TT−UTC | +5.87 s in 2026, growing (+23.78 s by 2050) | [time-and-coordinates.md](time-and-coordinates.md) §1 |
+| mean obliquity + mean sidereal time against true-of-date positions | α 2.54″, δ 8.88″, altitude 0.71′ | [time-and-coordinates.md](time-and-coordinates.md) §3 |
+| Moon light time / aberration | ≤0.762″ in λ | [moon-position.md](moon-position.md) §4 |
+| solar parallax | 8.8″, not applied | [sun-position.md](sun-position.md) §4 |
+| topocentric azimuth shift for the Moon | ≤0.20′ on-sky, ignored | [moon-position.md](moon-position.md) §4 |
+| altitude-only, spherical-Earth Moon parallax | ≤0.54′ above the horizon | [rise-set.md](rise-set.md) |
+| Sun's ecliptic latitude (β = 0 in `e2q`) | ≤0.285″ | [sun-position.md](sun-position.md) §3 |
+
+## 5. Correction notice — what the previous edition of this page got wrong
+
+This page used to open with: identification is by exact coefficient match, and "when a claim below
+says *matches*, every coefficient was compared, not just the leading one." That was not true, and
+the third audit pass proved it.
+
+`moonpos.cpp` carried the Sun's mean-anomaly epoch as **357.32543°** where the source has
+**357.52543°** — a 5→3 digit slip, exactly −0.200°. Three independent lines of evidence
+(audit G51): the same physical quantity in this repo's own `sunpos.cpp` read 0.993133 rev =
+357.52788°, i.e. the two files disagreed by 0.202°; astronomy-engine's lunar code, same
+ILE/M&P lineage, reads `Frac(0.99312619 + 99.99735956·T − 0.00000044·T²)` = 357.5254284°, whose
+linear rate is our digits exactly (99.99735956 rev/cy = 35999.04944°/cy) and whose T² term agrees
+with ours to 0.01″ — only the epoch differed; and the −0.2° mis-phasing of every l′-bearing term
+measured ≤4.47″ in λ (RMS 1.83″, annual signature), against a 4.53″ analytic bound. It hid inside
+the truncation's own 74″ RMS.
+
+The claim died with the series it certified — the whole table was replaced by the engine on
+2026-09-02 — but the lesson is kept: a hand-transcribed coefficient table is only as good as the
+last person who read it aloud, and this page's job is now to point at a checksummed upstream
+rather than to vouch for digits.
+
+Two smaller corrections from the same pass: this page previously listed "ΔT as a function of date"
+merely as *missing*; ΔT is now applied inside the engine, and has its own measured divergence
+(§4). And the equation-of-time entry described a formula that no longer exists (§2).

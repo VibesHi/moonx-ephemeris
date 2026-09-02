@@ -130,8 +130,9 @@ void PhaseInfoAt(double tSec, double& phaseFraction, double& ageDays, double& il
     phaseFraction = ElongationAt(tSec) / (360 * Deg());
     // ageDays is now the AGE: elapsed time since the actual new moon, which is what USNO's own
     // definition says ("the Moon's 'age' - the time counted from New Moon"). It used to be
-    // phaseFraction x 29.53 mean days, a rescaled elongation that diverges from elapsed time by up
-    // to 22.4 h across a lunation because the Moon's angular rate varies ~22 %. Owner decision
+    // phaseFraction x 29.53 mean days, a rescaled elongation that diverges from elapsed time by
+    // 18.46 h across a single lunation and up to 22.64 h sampled hourly over 2020-2030, because
+    // the Moon's angular rate varies ~22 %. Owner decision
     // 2026-09-02 (audit G13); this costs a bounded solver call instead of a multiply.
     ageDays = (tSec - MostRecentNewMoon(tSec)) / 86400.0;
     illuminatedFraction = (1 + cos(PhaseAngleAt(tSec))) / 2;

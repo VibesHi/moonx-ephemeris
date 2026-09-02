@@ -3,77 +3,146 @@
 ## 1. Horizontal position
 
 `mcGetSunHorizontalPosition` / `mcGetMoonHorizontalPosition`
-([mcobject.cpp:480](../src/mcobject.cpp), [mcobject.cpp:221](../src/mcobject.cpp)):
+([mcobject.cpp:541](../src/mcobject.cpp), [mcobject.cpp:268](../src/mcobject.cpp)); the v2
+equivalents are `mdcSunHorizontal` / `mdcMoonHorizontal`
+([core.cpp:164](../src/core.cpp), [core.cpp:156](../src/core.cpp)):
 
-1. hour angle τ = LMST·(2π/86400) − α (LMST carries the +64.18 s bias, D5 — a constant +0.267°
-   in τ);
-2. `q2h(τ, δ, φ)` → azimuth (from North, [0, 2π)) and geometric altitude;
+1. hour angle τ = LMST·(2π/86400) − α. **D5 fixed 2026-09-02**: sidereal time is now computed from
+   UT — the engine epoch sits 64 s before 2000-01-01 12:00 UT, and that shift is subtracted before
+   the IAU-1982 polynomial ([transform.cpp:27](../src/math/transform.cpp)). It removes a constant
+   **+64.18 s** sidereal bias, i.e. +0.267° of hour angle on every horizontal position and every
+   rise/set scan. Verified after the fix: GMST(2000-01-01 12:00:00 UTC) = 67310.548 s, the
+   published value exactly.
+2. `q2h(τ, δ, φ)` → azimuth (from North, [0, 2π)) and geometric altitude. The wrap goes through
+   `norm`, which since G54 guarantees the documented half-open range at the boundary
+   ([utils.cpp:7](../src/math/utils.cpp)), and the `asin` arguments are clamped so a near-exact
+   zenith passage cannot return NaN with `Success` (G55).
 3. **Moon only**: altitude −= asin(6378/(384400·distance))·cos(alt) — an approximate topocentric
-   parallax correction (up to ~1°). The Sun gets none (its parallax is 8.8″).
-4. **Moon only**: a "position angle" `posAngle = acos(cos(sunAlt)·cos(moonAlt)·sin(sunAz−moonAz))`,
-   computed *before* the parallax step. Provenance unidentified; the result is quadrant-ambiguous
-   ([0, π] only) and is not the Meeus ch. 48 bright-limb angle (D9). Treat as decorative.
+   parallax correction. The Sun gets none (its parallax is 8.8″).
+4. **Moon only, v1 only**: a "position angle"
+   `posAngle = acos(cos(sunAlt)·cos(moonAlt)·sin(sunAz−moonAz))`, computed *before* the parallax
+   step. Provenance unidentified; quadrant-ambiguous ([0, π] only) and not the Meeus ch. 48
+   bright-limb angle. **D9 is deliberately still pinned in v1** — the deprecated surface keeps its
+   documented output until v1 is removed at 3.0.0. v2 does not carry it: `mdcMoonBrightLimbAngle`
+   ([core.cpp:174](../src/core.cpp)) is the corrected replacement — the zenith-referenced bright-limb
+   position angle from the full-quadrant `atan2` form, range (−π, π].
 
-No refraction anywhere. Sun altitude refers to disc center, geometric.
+No refraction is applied to the reported altitudes; the rise/set search applies its own event
+threshold instead (§4). Sun altitude refers to disc centre, geometric.
 
-Caching quirk D6: `GetSunHorizontalPosition` sets the wrong status bit (`StatusSunPosition` instead
-of `StatusSunHorizontal`), so its cache never engages and it recomputes on every call — results stay
-correct, it's pure waste. The Moon path caches properly, and (defensively) also pulls the Sun's
-horizontal position first because `posAngle` needs it.
+**Caching — D6 fixed 2026-09-02.** `GetSunHorizontalPosition` used to set `StatusSunPosition` (the
+*geocentric* bit, already set by `RequireSunPosition`) instead of `StatusSunHorizontal`, so its
+cache never engaged and it recomputed on every call. Values were always correct; it was pure waste,
+and the waste was concentrated in the scans that call it hundreds of times. It now sets its own bit.
+The v1 Moon path still pulls the Sun's horizontal position first, because `posAngle` needs it —
+that coupling is v1's, not the cache's; v2's `mdcMoonHorizontal` computes the Moon only.
 
-## 2. The day window — noon-anchored (D4)
+**Accepted approximations, with their measured sizes** (all measured 2026-09-02 against the
+vendored engine's own rigorous chain, which computes the same quantities without these shortcuts):
 
-`GetMoonRiseSet` / `GetSunRiseSet` compute events for "the current local day", where
-`GetLocalMidnight()` ([mcobject.cpp:129](../src/mcobject.cpp)) derives the window start by flooring
-**local time at noon boundaries** (a consequence of the noon-based epoch): the window is the local
-calendar day containing the most recent local **noon**.
+| approximation | measured size |
+|---|---|
+| Moon parallax applied to altitude only, spherical Earth | ≤ **0.54′** above the horizon (the rigorous parallax itself reaches 60.7′, matching USNO's published 54–61′) |
+| topocentric azimuth shift not applied at all | ≤ **0.20′** on-sky |
+| solar parallax not applied | 8.8″ by definition (not applied, not measured further) |
+| frame: true-of-date λ/β through `e2q(`**mean**` ε)` and **mean** sidereal time | vs the engine's rigorous equator-of-date + GAST, 1068 samples: α 2.54″, δ **8.88″** (= the nutation-in-obliquity term), geometric altitude **42.5″ (0.71′)**, our GMST − its GAST 0.65 s (= the equation of the equinoxes) |
 
-Verified consequence: querying between local 00:00 and 11:59 returns the **previous** day's
-rise/set. Minsk (tz +3), 2026-03-10 09:00 local → the Mar 9 window (sunrise 04:44 UTC Mar 9);
-15:00 local → Mar 10. Consumers that always query "now" show yesterday's times all morning.
-Whether this is a bug or a convention must be settled
-during the fix phase; the test suite pins the current behavior either way.
+The frame pairing was **kept by measurement, not preference**: 42.5″ of altitude is worth ≈7 s of
+rise/set time, far inside the ±2 min acceptance target, so upgrading to true obliquity + GAST buys
+nothing here. The honest per-output statement is that ecliptic positions are arcsecond-class while
+the equatorial and horizontal outputs carry up to ~9″ of pure frame difference on top of the
+position error.
+
+## 2. The day window — the local civil day (D4 fixed)
+
+`GetMoonRiseSet` / `GetSunRiseSet` compute events for "the current local day". **Changed
+2026-09-02 (D4), a documented breaking change**: `GetLocalMidnight()`
+([mcobject.cpp:167](../src/mcobject.cpp)) now floors local time on the preceding **UTC midnight**
+(the engine epoch sits 43 136 s after one), so the window is the local **civil** day containing the
+set time.
+
+History, for anyone diffing against an older vendored copy: the engine's t = 0 is
+2000-01-01T11:58:56Z — nearly local *noon* at Greenwich — and this function used to floor local time
+on that origin, putting its boundaries at local noon. Any query between local 00:00 and 11:59
+therefore returned the **previous** calendar day's rise/set: an app asking for "today" at 9 a.m.
+showed yesterday's sunrise. The pinned example, Minsk (tz +3) 2026-03-10, used to return the Mar 9
+window at 09:00 local and the Mar 10 window at 15:00; both now return Mar 10, bit-identically
+(`riseset_window_is_the_local_civil_day_D4`).
+
+v2 was never affected: `mdcMoonRiseSet` / `mdcSunRiseSet` take an **explicit** window
+`[dayStart, dayStart + 86400)` and leave the calendar to the caller — see
+[api-v2.md](api-v2.md).
 
 ## 3. The scan — sign-change search + bisection
 
-For the 24 h window starting at that local midnight ([mcobject.cpp:254](../src/mcobject.cpp)):
+For the 24 h window starting at that local midnight ([mcobject.cpp:301](../src/mcobject.cpp);
+v2's shared implementation is `RiseSetScan`, [core.cpp:196](../src/core.cpp)):
 
-1. Sample altitude on a coarse grid. Step by latitude — Moon: 3 h below 58°, 1 h to 62°, 15 min
-   above; Sun: 3 h below 63°, 1 h to 66°, 15 min above (the Moon's thresholds are tighter because
-   it moves ~13°/day against the stars).
-2. On each sign change, bisect down to a **15 s** bracket; the event is the bracket midpoint.
+1. Sample the **upper-limb height** (§4) on a coarse grid. Step by latitude — Moon: 3 h below 58°,
+   1 h to 62°, 15 min above; Sun: 3 h below 63°, 1 h to 66°, 15 min above (the Moon's thresholds are
+   tighter because it moves ~13°/day against the stars).
+2. On each sign change, bisect down to a **15 s** bracket; the event is the bracket midpoint, so the
+   reported instant is within 7.5 s of the scan's own root.
 3. First rise and first set found are kept; the scan stops once both exist. Events that don't occur
    in the window stay **NaN** (status is still `Success`). Polar day/night verified: Tromsø
    2026-01-01 → all four NaN.
 
-Risks accepted by the design: a rise+set pair entirely inside one coarse step is missed (possible
-at mid-latitudes only for grazing geometry); only the *first* rise/set per window is reported.
+Risks accepted by the design, and what is known about them:
 
-`mcMoonGetNextRise(from)` is the same machinery scanning forward from an arbitrary time over
-~24 h + 2 steps, keeping only −→+ crossings; NaN when the Moon doesn't rise within the horizon
-(~25–27 h). `mcGetRiseCount`'s hourly scan reuses the altitude machinery too
-(see [moon-days-and-zodiac.md](moon-days-and-zodiac.md)).
+- **A rise+set pair entirely inside one coarse step is missed.** Not quantified: the only evidence
+  is that the engine now agrees with USNO on the *presence* of every event in the 5 locations ×
+  8 dates grid (it disagreed on three before the D10 fix). Outside that grid the risk is unmeasured.
+- **Only the *first* rise and the *first* set per window are reported**, by contract. A second rise
+  in the same civil day is not returned by these entry points; `mcMoonGetNextRise` /
+  `mdcMoonNextRise` is the way to walk events forward.
+
+`mcMoonGetNextRise(from)` ([mcobject.cpp:384](../src/mcobject.cpp),
+[core.cpp:258](../src/core.cpp)) is the same machinery scanning forward from an arbitrary time,
+keeping only −→+ crossings and returning NaN when it finds none.
+
+**The search horizon is now a flat 30 h (G23, changed 2026-09-02).** It used to be
+`24 h + 2 × step`, which — because probes land on the coarse step grid — put the last probe at
+24.25 h above 62°, 25 h in the 58–62° band and 27 h below 58°: step-dependent, and *shortest exactly
+where the Moon can stay down longest*. The bound is one constant now; the same grid quantization
+puts the last probe at 29.75 h, 29 h and 27 h respectively. Measured 2026-09-02 by calling the
+entry point at 8 743 times across 2026 (every 3 607 s, deliberately off the probe grid) per
+location:
+
+| location | longest reported (rise − from) | NaN rate |
+|---|---|---|
+| Greenwich 51.48°N (3 h step) | 25.50 h | 0 % |
+| Helsinki 60.17°N (1 h step) | **25.79 h** | 0 % |
+| Tromsø 69.65°N (15 min step) | **29.73 h** | 45.0 % |
+
+Helsinki is the case the fix bought: 25.79 h of lead exceeds the 25 h the old bound gave that band,
+so a real next moonrise could be reported as NaN. Tromsø's 45 % NaN rate is not a defect — moonrises
+there are genuinely days apart in winter (measured max interval between successive moonrises
+2026–2028: ≈200 h at Tromsø, ≈125 h at Reykjavík, against ≈25.7 h at Greenwich) — but it does mean
+callers **must** handle NaN at high latitude.
+
+`mcGetRiseCount`'s hourly scan reuses the same altitude machinery, and since 2026-09-02 the same
+upper-limb definition (see [moon-days-and-zodiac.md](moon-days-and-zodiac.md)).
 
 ## 4. What the times mean physically — and their measured error
 
-The engine's event is "geometric altitude of the body's **center** crosses 0, with lunar parallax
-applied". The almanac convention (USNO) is apparent **upper limb**: refraction −34′ plus
-semidiameter (Sun 16′, Moon ~15′) — i.e. USNO events happen when the center is ~50′ *below* the
-geometric horizon. The engine therefore rises **late** and sets **early**; the −64 s sidereal bias
-(D5) shifts both slightly early, giving the asymmetry below.
+**Changed 2026-09-02 (D10).** The event condition is now the almanac convention, quoted from USNO's
+own definition page ([aa.usno.navy.mil/faq/RST_defs](https://aa.usno.navy.mil/faq/RST_defs),
+fetched 2026-09-02): rise and set are when the body's **apparent upper limb** touches the horizon.
+As implemented ([core.cpp:73](../src/core.cpp), [core.cpp:80](../src/core.cpp),
+[mcobject.cpp:30](../src/mcobject.cpp)):
 
-Measured against USNO one-day data, 5 locations × 8 dates in 2024–2027 (34–37 events per class):
+- **Sun** — geometric zenith distance of the centre 90.8333°, i.e. the centre 50′ below the horizon
+  = 34′ mean horizontal refraction + 16′ mean solar semidiameter.
+- **Moon** — the same 34′ refraction plus its own semidiameter `asin(1737.4 km / dist_km)`, which
+  varies 14.7′–16.8′ with distance, applied to the **topocentric** altitude (parallax already
+  removed). 1737.4 km is the IAU mean lunar radius, also the vendored engine's
+  `MOON_MEAN_RADIUS_KM`.
 
-| event | mean | RMS | range | worst case |
-|---|---|---|---|---|
-| Sun rise | **+5.1 min** | 5.9 | +2.0 … +16.2 | Tromsø 2027-02-01 |
-| Sun set | **−7.0 min** | 7.6 | −17.9 … −4.0 | Tromsø 2027-02-01 |
-| Moon rise | **+5.1 min** | 6.1 | +1.8 … +21.0 | Tromsø 2026-01-05 |
-| Moon set | **−7.4 min** | 8.2 | −23.0 … −4.3 | Tromsø 2026-01-05 |
+Before this the engine's event was "geometric altitude of the body's **centre** crosses 0", i.e. it
+ignored ~50′ of convention, rose late and set early.
 
-Mid-latitude cases sit near ±4–6 min; high latitude blows up because the altitude curve crosses the
-horizon at a shallow angle, amplifying the 50′ convention gap. Three USNO/engine presence
-disagreements in the sample are the same bias pushing an event across a midnight boundary.
+Measured against the checked-in USNO one-day grid, 5 locations × 8 dates in 2024–2027 (the same
+rows before and after):
 
 | event | before (geometric centre) | after (upper limb) |
 |---|---|---|
