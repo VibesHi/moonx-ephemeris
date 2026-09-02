@@ -2,6 +2,7 @@
 // DOCUMENT the current truncated-series errors (see docs/accuracy.md). After the planned
 // fix these bands should be tightened by ~2 orders of magnitude.
 #include "testing.h"
+#include "../src/core.h"
 #include "../src/sun/sunpos.h"
 #include "../src/moon/moonpos.h"
 #include "../src/math/transform.h"
@@ -36,6 +37,39 @@ TEST_CASE("position_sun_longitude_at_usno_cardinal_instants", "[position]") {
         SunPos(Cy(c.t), lon, dist);
         const double errArcsec = std::remainder(lon / kDeg - c.targetDeg, 360.0) * 3600.0;
         CHECK_THAT(errArcsec, InRange(-2.5, 2.5)); // measured worst 1.57″
+    }
+}
+
+TEST_CASE("position_core_sun_ecliptic_is_the_sunpos_layer_verbatim", "[position]") {
+    // ADDED 2026-09-02 (audit G38): mdc::core::SunEclipticAt shipped with no test at all — the one
+    // core entry point the suite never called, hidden by a coverage report that was not reading
+    // this file. It is a straight delegation to SunPos, and the delegation is asserted BITWISE so
+    // that any future divergence (a unit change, a re-derivation, an added correction) shows up
+    // here rather than only in whatever the v2 surface happens to sample.
+    for (double t : {Eng(2026, 3, 20, 14, 46), Eng(1997, 10, 10, 19, 45, 36), Eng(2126, 6, 15)}) {
+        double lonCore = -1, auCore = -1, lonRef = -1, auRef = -1;
+        core::SunEclipticAt(t, lonCore, auCore);
+        SunPos(Cy(t), lonRef, auRef);
+        INFO(Str("t=%s", FmtUtc(t).c_str()));
+        CHECK(lonCore == lonRef);
+        CHECK(auCore == auRef);
+        CHECK_THAT(lonCore, InRange(0.0, 2 * kPi));   // documented [0, 2π) half-open range
+        CHECK_THAT(auCore, InRange(0.98, 1.02));      // AU here, not kilometres — the core's unit
+    }
+    // Truth band on the core itself, not only on the public wrapper: the same four USNO 2026
+    // cardinal instants and the same ±2.5″ band as the test above (measured worst 1.57″).
+    struct {
+        double t, targetDeg;
+    } cases[] = {
+        {Eng(2026, 3, 20, 14, 46), 0},
+        {Eng(2026, 6, 21, 8, 25), 90},
+        {Eng(2026, 9, 23, 0, 5), 180},
+        {Eng(2026, 12, 21, 20, 50), 270},
+    };
+    for (auto& c : cases) {
+        double lon = 0, au = 0;
+        core::SunEclipticAt(c.t, lon, au);
+        CHECK_THAT(std::remainder(lon / kDeg - c.targetDeg, 360.0) * 3600.0, InRange(-2.5, 2.5));
     }
 }
 

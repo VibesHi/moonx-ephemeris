@@ -88,6 +88,64 @@ TEST_CASE("transform_q2h_conventions", "[transform]") {
     CHECK((std::fabs(az) < 1e-9 || std::fabs(az - 2 * kPi) < 1e-9));
 }
 
+TEST_CASE("transform_safe_asin_clamps_at_exact_zenith_and_nadir_G55", "[transform]") {
+    // Audit G55, pinned 2026-09-02. q2h/e2q/q2e feed asin a SUM of products of sines and cosines:
+    // every term is inside [−1, 1], but the sum can round to just outside it when the true value is
+    // within an ulp of ±1 — an exact zenith or nadir passage. asin(1 + ulp) is NaN, and a NaN
+    // altitude would be returned WITH Success and, worse, silently disable the rise/set scans'
+    // sign-change test (every prevAlt·alt < 0 comparison against a NaN is false), so the body would
+    // simply never be seen to rise. SafeAsin clamps instead.
+
+    // Hand-built cos(zenith) slightly above 1: hour angle 0 with declination == latitude puts the
+    // body exactly overhead, so cos(zenith) is sin²φ + cos²φ. Measured 2026-09-02: 10 of the 181
+    // whole-degree latitudes in [−90°, +90°] make that sum round to 1 + 2.22e−16, whose bare
+    // std::asin is NaN — φ = ±8°, ±12°, ±28°, ±34°, ±63°.
+    int clamped = 0;
+    for (int i = -90; i <= 90; ++i) {
+        const double phi = i * kDeg;
+        const double cosZenith = std::sin(phi) * std::sin(phi) + std::cos(phi) * std::cos(phi) * std::cos(0.0);
+        double az = 0, alt = 0;
+        q2h(0.0, phi, phi, az, alt);   // τ = 0, δ = φ  →  the object is at the zenith
+        INFO(Str("phi=%d deg cosZenith-1=%.3e", i, cosZenith - 1.0));
+        CHECK(!std::isnan(alt));
+        // ulp-below-1 inputs give asin(1−ulp) = π/2 − 1.5e−8; the clamped ones give π/2 exactly.
+        CHECK_THAT(alt, WithinAbs(kPi / 2, 1e-7));
+        if (cosZenith > 1.0) {
+            CHECK(std::isnan(std::asin(cosZenith)));   // the unclamped call really would be NaN
+            CHECK(alt == kPi / 2);                     // the literal the clamp returns
+            ++clamped;
+        }
+    }
+    CHECK(clamped >= 1);   // not a vacuous sweep: the trap is live on this toolchain
+
+    // Same at the nadir (τ = 180°, δ = −φ  →  cos(zenith) = −(sin²φ + cos²φ)). Measured: 10 of the
+    // 181 latitudes give −1 − 2.22e−16 there too.
+    int clampedNadir = 0;
+    for (int i = -90; i <= 90; ++i) {
+        const double phi = i * kDeg;
+        const double cosZenith = std::sin(phi) * std::sin(-phi) + std::cos(phi) * std::cos(-phi) * std::cos(kPi);
+        double az = 0, alt = 0;
+        q2h(kPi, -phi, phi, az, alt);
+        INFO(Str("phi=%d deg cosZenith+1=%.3e", i, cosZenith + 1.0));
+        CHECK(!std::isnan(alt));
+        CHECK_THAT(alt, WithinAbs(-kPi / 2, 1e-7));
+        if (cosZenith < -1.0) {
+            CHECK(std::isnan(std::asin(cosZenith)));
+            CHECK(alt == -kPi / 2);
+            ++clampedNadir;
+        }
+    }
+    CHECK(clampedNadir >= 1);
+
+    // Toolchain-independent companions: with ε = 0 the e2q sum degenerates to sin(β) alone, so
+    // β = ±π/2 hands SafeAsin exactly ±1.0 — the clamp's boundary, taken on every platform.
+    double ra = 0, dec = 0;
+    e2q(90 * kDeg, kPi / 2, 0.0, ra, dec);
+    CHECK(dec == kPi / 2);
+    e2q(90 * kDeg, -kPi / 2, 0.0, ra, dec);
+    CHECK(dec == -kPi / 2);
+}
+
 TEST_CASE("transform_q2h_h2q_roundtrip_south_azimuth_convention", "[transform]") {
     // h2q (dead code) expects azimuth from SOUTH — the raw M&P convention — while q2h returns
     // azimuth from North. Round-trip therefore needs a 180° shift. Asserted so any future

@@ -48,9 +48,12 @@ extern "C"
 
     [[nodiscard]] MDC_API int mcGetRelativePlanetshine(void*, double& planetshine) noexcept;
 
-    [[nodiscard]] MDC_API int mcGetMoonHorizontalPosition(void*, double& altitude, double& azimuth, double& posAngleDeg) noexcept;
+    // posAngle is in RADIANS despite the historical name; it is also the quadrant-ambiguous v1
+    // formula (defect D9) — mdcMoonBrightLimbAngle in mdc.h is the corrected replacement.
+    [[nodiscard]] MDC_API int mcGetMoonHorizontalPosition(void*, double& altitude, double& azimuth, double& posAngleRad) noexcept;
 
-    // NaN - Moon does not rise or set this day
+    // NaN - Moon does not rise or set this day. Requires mcSetTime (returns InvalidDate without
+    // one, since 2.0.0); the window is the local CIVIL day containing the set time.
     [[nodiscard]] MDC_API int mcMoonGetRiseSet(void*, double& rise, double& set) noexcept;
 
     [[nodiscard]] MDC_API int mcMoonGetNextRise(void*, double dateFrom, double& rise) noexcept;
@@ -61,7 +64,8 @@ extern "C"
 
     [[nodiscard]] MDC_API int mcGetSunHorizontalPosition(void*, double& altitude, double& azimuthFromNorth, double& distance) noexcept;
 
-    // NaN - Moon does not rise or set this day
+    // NaN - Sun does not rise or set this day. Requires mcSetTime (returns InvalidDate without
+    // one, since 2.0.0); the window is the local CIVIL day containing the set time.
     [[nodiscard]] MDC_API int mcGetSunRiseSet(void*, double& rise, double& set) noexcept;
 
     [[nodiscard]] MDC_API int mcEnumeratePhases(void* mcApi, double dateStart, double dateEnd) noexcept;

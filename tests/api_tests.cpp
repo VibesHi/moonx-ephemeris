@@ -210,6 +210,31 @@ TEST_CASE("api_rejects_nonfinite_and_out_of_domain_inputs_D16", "[api]") {
     CHECK(std::isfinite(e));
 }
 
+TEST_CASE("api_next_moon_day_start_terminates_at_the_domain_edge", "[api]") {
+    // REGRESSION TEST for a hang introduced by the domain check (9441d1e) and caught by the
+    // post-phase audit. GetNextMoonDayStart probes forward a synodic month at a time; near the top
+    // of the supported domain a probe lands outside it, SetTime rejects, and the object keeps its
+    // previous time AND its cached new moon — so the original unchecked `do { } while (newMoon <
+    // dateFrom)` never advanced and spun forever on a perfectly valid in-domain input.
+    // If this ever regresses the suite HANGS here rather than failing, which is the loudest
+    // possible signal; that is deliberate.
+    const double domainMax = 10.0 * 86400.0 * 36525.0;   // +10 Julian centuries, the documented top
+    Mc mc;
+    CHECK(mcSetLocation(mc, 0.0, 51.48) == 0);
+    for (double offset : {10 * 86400.0, 3 * 86400.0, 43200.0, 0.0}) {
+        double when = 0;
+        INFO(Str("dateFrom = domainMax - %.0f s", offset));
+        CHECK(mcGetNextMoonDayStart(mc, domainMax - offset, when) == 0);
+        // A result is either a real boundary or NaN — the documented "no such event" convention —
+        // but the call must RETURN, and must never invent a time outside the supported domain.
+        CHECK((std::isnan(when) || when <= domainMax));
+    }
+    // The ordinary case is unaffected: a boundary within a lunar day of the query.
+    double when = 0;
+    CHECK(mcGetNextMoonDayStart(mc, Eng(2026, 1, 15), when) == 0);
+    CHECK_THAT(when, InRange(Eng(2026, 1, 15), Eng(2026, 1, 17)));
+}
+
 TEST_CASE("api_init_rejects_null_buffer_G49", "[api]") {
     // G49: mcInit was the one entry point that dereferenced its argument unchecked, so
     // mcInit(nullptr) crashed instead of returning a status. Every failure is an mcStatus.

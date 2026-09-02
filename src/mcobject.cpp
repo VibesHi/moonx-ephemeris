@@ -469,14 +469,21 @@ mcStatus MCObject::Data::GetNextMoonDayStart(double _dateFrom, double& _time)
     Data newData = *this;
     REQUIRE(newData.RequireLocation());
 
-    double newMoon = 0;
-    int i = 0;
-    do
+    // Probe forward a synodic month at a time until the "most recent" new moon lands at/after
+    // `_dateFrom`. Bounded, and it MUST honour SetTime's status: near the top of the supported time
+    // domain a probe steps outside it, SetTime then rejects and leaves the object's time — and its
+    // cached new moon — untouched, so an unchecked loop would spin forever on a perfectly valid
+    // input. (That is exactly what happened when the domain check was introduced; caught by the
+    // post-phase audit. The worst real case needs three passes — the probe step is slightly shorter
+    // than the longest synodic month, 29.83 d — so the cap is a backstop.)
+    double newMoon = std::nan("");
+    for (int i = 0; i < 8; ++i)
     {
-        newData.SetTime(_dateFrom + i * SynodicMonth, timeZone);   // G48: one constant, not 29.53
-        newData.GetNewMoon(newMoon);
-        i++;
-    } while (newMoon < _dateFrom);
+        if (newData.SetTime(_dateFrom + i * SynodicMonth, timeZone) != mcStatus::Success) break;
+        if (newData.GetNewMoon(newMoon) != mcStatus::Success) break;
+        if (newMoon >= _dateFrom) break;
+        newMoon = std::nan("");   // not usable unless a probe actually lands at/after _dateFrom
+    }
 
     double nextMoonRise = 0;
     newData.GetMoonNextRise(_dateFrom, nextMoonRise);

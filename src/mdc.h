@@ -10,8 +10,10 @@
  * accepted range [-pi, 2*pi] (the radian mirror of the historical v1 range); latitude
  * north-positive, [-pi/2, +pi/2] (both poles valid); azimuth from North increasing eastward.
  *
- * Returns: int status — 0 Success, 3 InvalidDate, 5 ArgumentRange (non-finite input, null
- * output pointer, or out-of-range location). Absent rise/set events are NaN WITH Success.
+ * Returns: int status — 0 Success, 3 InvalidDate, 5 ArgumentRange. ArgumentRange covers four
+ * cases: a non-finite argument, a time outside the supported domain (about years -1999..+3000,
+ * the published coverage of the ephemeris' Delta-T model), a null output pointer, and an
+ * out-of-range location. Absent rise/set events are NaN WITH Success.
  *
  * The mc* API (mcapi.h) is v1: deprecated as of 2.0.0, removed in 3.0.0.
  */
@@ -62,7 +64,8 @@ extern "C"
     /* rise/set in the EXPLICIT window [dayStart, dayStart + 86400); NaN = no such event there */
     MDC_API int mdcMoonRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
     MDC_API int mdcSunRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
-    /* first moonrise after `from` within ~25 h; NaN when none (polar night) */
+    /* first moonrise after `from`, searched over a flat 30 h horizon; NaN when none (polar
+     * night, or a high-latitude day on which the Moon does not rise) */
     MDC_API int mdcMoonNextRise(double from, double lonRad, double latRad, double* rise);
 
     /* phase events; kind: 0 new, 1 first quarter, 2 full, 3 last quarter */
