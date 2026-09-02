@@ -1,0 +1,53 @@
+# NOTE: written 2026-09-02 during the A8 tooling step; cannot be executed locally, so it is
+# best-effort until the first push. If a job fails on first run, fix the job — the suite and
+# scripts it calls are all verified locally.
+name: tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run test suite
+        run: tests/run_tests.sh
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ASan + UBSan (abort on UB)
+        run: |
+          clang++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -I. \
+            src/mcapi.cpp src/mcobject.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+            src/math/utils.cpp src/math/transform.cpp \
+            tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.cpp \
+            tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
+            tests/moonday_zodiac_tests.cpp tests/api_tests.cpp tests/characterization_tests.cpp \
+            tests/third_party/catch2/catch_amalgamated.cpp \
+            -o mc_tests_san
+          ./mc_tests_san
+
+  coverage:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Line coverage report (src/)
+        run: tests/coverage.sh
+
+  clang-tidy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang-tidy
+        run: sudo apt-get update && sudo apt-get install -y clang-tidy
+      - name: Lint (must be clean under the committed config)
+        run: tests/run_tidy.sh

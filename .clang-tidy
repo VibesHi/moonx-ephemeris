@@ -1,0 +1,28 @@
+# The exact check set the 2026-09-02 architecture review ran clean (analyzer/performance) —
+# committed so it stays clean. See _analysis/03-architecture-review.md and 04 plan item A8.
+#
+# Deliberately disabled:
+#   modernize-use-trailing-return-type  — style churn, no value here
+#   misc-use-anonymous-namespace        — superseded by the A4 namespacing work
+#   bugprone-easily-swappable-parameters — inherent to the C-ABI out-param surface (documented)
+#   cert-flp30-c                        — remaining FP loop counter is intentionally preserved
+#                                          behavior (see A9 note in the refactor plan)
+#   misc-no-recursion                   — NextPhase's bounded catch-up recursion is pinned v1
+#                                          behavior; the cursor design is superseded in A3
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  performance-*,
+  portability-*,
+  modernize-*,
+  misc-*,
+  clang-analyzer-*,
+  -modernize-use-trailing-return-type,
+  -misc-use-anonymous-namespace,
+  -bugprone-easily-swappable-parameters,
+  -cert-flp30-c,
+  -misc-no-recursion
+WarningsAsErrors: 'clang-analyzer-*,bugprone-*'
+HeaderFilterRegex: '^(src|tests)/'
+FormatStyle: file
