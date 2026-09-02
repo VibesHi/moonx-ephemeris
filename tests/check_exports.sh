@@ -7,19 +7,25 @@ mkdir -p tests/.build
 
 OUT=tests/.build/libmdc_check.so
 clang++ -std=c++17 -O1 -shared -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -I. \
-    src/mcapi.cpp src/mcobject.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+    src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
     src/math/utils.cpp src/math/transform.cpp -o "$OUT"
 
 # Defined, external symbols; strip the platform underscore prefix; ignore linker-injected cruft.
 SYMS=$(nm -gU "$OUT" 2>/dev/null || nm -g --defined-only "$OUT")
 BAD=$(echo "$SYMS" | awk '{print $NF}' | sed 's/^_//' \
-      | grep -vE '^(mc[A-Z][A-Za-z]*|__.*|OBJC_.*|\.objc.*)$' || true)
+      | grep -vE '^(mc[A-Z][A-Za-z]*|mdc[A-Z][A-Za-z]*|__.*|OBJC_.*|\.objc.*)$' || true)
 
 echo "exported API symbols:"
-echo "$SYMS" | awk '{print "  " $NF}' | sed 's/^  _/  /' | grep -E '^  mc' || true
+echo "$SYMS" | awk '{print "  " $NF}' | sed 's/^  _/  /' | grep -E '^  (mc|mdc)' || true
 if [ -n "$BAD" ]; then
     echo "LEAKED non-API symbols:"
     echo "$BAD" | sed 's/^/  /'
     exit 1
 fi
-echo "check_exports: OK (only mc* exported)"
+echo "check_exports: OK (only mc*/mdc* exported)"
+
+# v2 header must be valid C (design V1)
+CC=$(command -v clang || command -v cc)
+echo 'int main(void){return 0;}' > tests/.build/chdr.c
+"$CC" -x c -std=c11 -fsyntax-only -include src/mdc.h tests/.build/chdr.c
+echo "check_exports: mdc.h compiles as C11"

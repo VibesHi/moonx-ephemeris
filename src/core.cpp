@@ -1,0 +1,365 @@
+#include "core.h"
+#include "moon/moonpos.h"
+#include "sun/sunpos.h"
+#include "math/transform.h"
+#include "math/utils.h"
+#include <cmath>
+
+namespace mdc::core
+{
+
+namespace
+{
+
+constexpr double kSecondsPerCentury = 86400.0 * 36525.0;
+constexpr double kSynodicMonthSec = 29.53058812 * 86400.0;   // == v1 MCObject::SynodicMonth
+constexpr double kFirstNewMoonSec = 454416.0;                // == v1 MCObject::FirstNewMoon
+constexpr double kPi = 3.14159265358979323846;               // == v1 mcobject.cpp pi
+
+double Centuries(double tSec)
+{
+    return tSec / kSecondsPerCentury;
+}
+
+// Same expressions as v1's horizontal path (RequireStellarTimeLocal + q2h + Moon parallax),
+// pre-parallax altitude exposed for the bright-limb computation.
+void MoonHorizontalGeometric(double tSec, double lonRad, double latRad, double& altRad, double& azRad,
+                             double& distRatio)
+{
+    double lam, beta, ra, dec;
+    MoonPos(Centuries(tSec), lam, beta, distRatio);
+    e2q(lam, beta, EclipticInclination(Centuries(tSec)), ra, dec);
+    const double stellarLocal = LocalStellarTime(Centuries(tSec), lonRad);
+    const double tau = norm(stellarLocal / 86400 * 360 * Deg() - ra, 360 * Deg());
+    q2h(tau, dec, latRad, azRad, altRad);
+}
+
+} // namespace
+
+void MoonEclipticAt(double tSec, double& lonRad, double& latRad, double& distRatio)
+{
+    MoonPos(Centuries(tSec), lonRad, latRad, distRatio);
+}
+
+void MoonEquatorialAt(double tSec, double& raRad, double& decRad, double& distRatio)
+{
+    double lam, beta;
+    MoonPos(Centuries(tSec), lam, beta, distRatio);
+    e2q(lam, beta, EclipticInclination(Centuries(tSec)), raRad, decRad);
+}
+
+void SunEclipticAt(double tSec, double& lonRad, double& distAu)
+{
+    SunPos(Centuries(tSec), lonRad, distAu);
+}
+
+double ElongationAt(double tSec)
+{
+    double moonLam, moonBeta, moonDist, sunLam, sunDist;
+    MoonPos(Centuries(tSec), moonLam, moonBeta, moonDist);
+    SunPos(Centuries(tSec), sunLam, sunDist);
+    return norm(moonLam - sunLam + 360 * Deg(), 360 * Deg());
+}
+
+double ElongationPreciseAt(double tSec)
+{
+    double moonLam, moonBeta, moonDist, sunLam, sunDist;
+    MoonPos(Centuries(tSec), moonLam, moonBeta, moonDist);
+    SunPos(Centuries(tSec), sunLam, sunDist);
+    const double ex = norm(moonLam - sunLam + 360 * Deg(), 360 * Deg());
+    const double e = acos(cos(moonBeta) * cos(moonLam - sunLam));
+    return ex > 180 * Deg() ? 360 * Deg() - e : e;
+}
+
+void PhaseInfoAt(double tSec, double& phaseFraction, double& ageDays, double& illuminatedFraction)
+{
+    const double e = ElongationAt(tSec);
+    phaseFraction = e / (360 * Deg());
+    ageDays = phaseFraction * 29.53;
+    const double psi = sin(e / 2);
+    illuminatedFraction = psi * psi;
+}
+
+double EarthshineAt(double tSec)
+{
+    // Illuminated fraction of the Earth's disc as seen from the Moon — the physical driver of
+    // earthshine on the dark limb. Exactly complementary to the Moon's illuminated fraction:
+    // cos^2(e/2) = 1 - sin^2(e/2). (Replaces v1's misnamed "planetshine" = illum^1.25, which
+    // remains derivable as pow(illuminatedFraction, 1.25).)
+    const double c = cos(ElongationAt(tSec) / 2);
+    return c * c;
+}
+
+double GmstAt(double tSec)
+{
+    return GlobalStellarTime(Centuries(tSec));
+}
+
+void MoonHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad)
+{
+    double distRatio;
+    MoonHorizontalGeometric(tSec, lonRad, latRad, altRad, azRad, distRatio);
+    const double parallax = asin(6378.0 / (384400.0 * distRatio)) * cos(altRad);
+    altRad -= parallax;   // same approximate topocentric correction as v1
+}
+
+void SunHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad)
+{
+    double lam, dist, ra, dec;
+    SunPos(Centuries(tSec), lam, dist);
+    e2q(lam, 0, EclipticInclination(Centuries(tSec)), ra, dec);
+    const double stellarLocal = LocalStellarTime(Centuries(tSec), lonRad);
+    const double tau = norm(stellarLocal / 86400 * 360 * Deg() - ra, 360 * Deg());
+    q2h(tau, dec, latRad, azRad, altRad);
+}
+
+double MoonBrightLimbAngleAt(double tSec, double lonRad, double latRad)
+{
+    // Zenith-referenced position angle of the Moon's bright limb: the direction from the Moon's
+    // centre toward the Sun, measured at the Moon from the zenith direction, positive toward
+    // increasing azimuth. Standard spherical position-angle formula (the horizontal-frame
+    // analogue of Meeus ch. 48's equatorial bright-limb angle):
+    //   chi = atan2( cos(altS) * sin(azS - azM),
+    //                sin(altS) * cos(altM) - cos(altS) * sin(altM) * cos(azS - azM) )
+    // Full quadrant, range (-pi, pi]. Uses geometric (pre-parallax) altitudes for both bodies.
+    double altM, azM, distRatio, altS, azS;
+    MoonHorizontalGeometric(tSec, lonRad, latRad, altM, azM, distRatio);
+    SunHorizontalAt(tSec, lonRad, latRad, altS, azS);
+    const double dAz = azS - azM;
+    return atan2(cos(altS) * sin(dAz), sin(altS) * cos(altM) - cos(altS) * sin(altM) * cos(dAz));
+}
+
+namespace
+{
+
+// Shared rise/set scan over [windowStart, windowStart + 86400): the v1 algorithm (coarse
+// latitude-dependent step + 15 s bisection on sign changes) with an explicit window instead of
+// v1's timezone-derived noon-anchored midnight.
+template <typename AltitudeAt>
+void RiseSetScan(double windowStart, double latRad, double stepHi, double stepMid, double coarseLat,
+                 double midLat, AltitudeAt altitudeAt, double& rise, double& set)
+{
+    double step;
+    if (std::fabs(latRad) > coarseLat)
+        step = stepHi;
+    else if (std::fabs(latRad) > midLat)
+        step = stepMid;
+    else
+        step = 3 * 3600;
+
+    rise = std::nan("");
+    set = std::nan("");
+
+    double prevAlt = std::nan("");
+    for (int i = 0;; ++i)
+    {
+        const double t = i * step;
+        if (!(t < 86400 + step / 2)) break;
+        const double alt = altitudeAt(windowStart + t);
+
+        if (!std::isnan(prevAlt) && (prevAlt * alt < 0))
+        {
+            double& target = prevAlt < 0 ? rise : set;
+            double prevAlt2 = prevAlt;
+            double a = t - step;
+            double b = t;
+            while (b - a > 15)
+            {
+                const double alt2 = altitudeAt(windowStart + (a + b) / 2);
+                if (prevAlt2 * alt2 < 0)
+                {
+                    b = (a + b) / 2;
+                }
+                else
+                {
+                    a = (a + b) / 2;
+                    prevAlt2 = alt2;
+                }
+            }
+            target = windowStart + (a + b) / 2;
+            if (!std::isnan(rise) && !std::isnan(set)) break;
+        }
+        prevAlt = alt;
+    }
+}
+
+} // namespace
+
+void MoonRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set)
+{
+    auto altAt = [&](double t) {
+        double alt, az;
+        MoonHorizontalAt(t, lonRad, latRad, alt, az);
+        return alt;
+    };
+    RiseSetScan(windowStart, latRad, 900, 3600, DMS(62), DMS(58), altAt, rise, set);
+}
+
+void SunRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set)
+{
+    auto altAt = [&](double t) {
+        double alt, az;
+        SunHorizontalAt(t, lonRad, latRad, alt, az);
+        return alt;
+    };
+    RiseSetScan(windowStart, latRad, 900, 3600, DMS(66), DMS(63), altAt, rise, set);
+}
+
+double MoonNextRise(double fromSec, double lonRad, double latRad)
+{
+    // v1's GetMoonNextRise scan: forward from `fromSec` over ~24h + 2 steps, first -/+ crossing.
+    double step;
+    if (std::fabs(latRad) > DMS(62))
+        step = 900;
+    else if (std::fabs(latRad) > DMS(58))
+        step = 3600;
+    else
+        step = 3 * 3600;
+
+    auto altAt = [&](double t) {
+        double alt, az;
+        MoonHorizontalAt(t, lonRad, latRad, alt, az);
+        return alt;
+    };
+
+    double prevAlt = std::nan("");
+    for (int i = 0;; ++i)
+    {
+        const double t = i * step;
+        if (!(t < 24 * 60 * 60 + step * 2)) break;
+        const double alt = altAt(fromSec + t);
+        if (!std::isnan(prevAlt) && (prevAlt * alt < 0) && prevAlt < 0)
+        {
+            double prevAlt2 = prevAlt;
+            double a = t - step;
+            double b = t;
+            while (b - a > 15)
+            {
+                const double alt2 = altAt(fromSec + (a + b) / 2);
+                if (prevAlt2 * alt2 < 0)
+                {
+                    b = (a + b) / 2;
+                }
+                else
+                {
+                    a = (a + b) / 2;
+                    prevAlt2 = alt2;
+                }
+            }
+            return fromSec + (a + b) / 2;
+        }
+        prevAlt = alt;
+    }
+    return std::nan("");
+}
+
+double MostRecentNewMoon(double tSec)
+{
+    // v1's damped backward solver, verbatim expressions (D14 semantics preserved for v1-parity;
+    // the accuracy phase revisits the tolerance).
+    double t = tSec;
+    double correction = 100000;
+    while (std::fabs(correction) > 60)
+    {
+        const double e = ElongationAt(t);
+        correction = (-e / (360 * Deg()) * 100 / 180) * kSynodicMonthSec;
+        t += correction;
+    }
+    return t;
+}
+
+void NextPhaseAfter(double fromSec, double& when, int& kind)
+{
+    // Clean stateless seed (no v1 D7 skip): start two mean-grid quarter slots BEFORE `fromSec`
+    // (true events drift up to ~0.1 slot around the mean grid, so ceil() alone can land past a
+    // still-upcoming event) and walk forward; the first converged event after `fromSec` is the
+    // answer. Newton refinement identical to v1's (mean elongation rate, 60 s step tolerance).
+    const double q = kSynodicMonthSec / 4;
+    long long slot = (long long)std::ceil((fromSec - kFirstNewMoonSec) / q) - 2;
+    for (;; ++slot)
+    {
+        double current = kFirstNewMoonSec + (double)slot * q;
+        const int targetKind = (int)(((slot % 4) + 4) % 4);
+        for (int i = 0; i < 10; ++i)
+        {
+            const double e = ElongationAt(current);
+            double correction = (targetKind * 90 * Deg() - e) / (360 * Deg()) * kSynodicMonthSec;
+            if (correction < -kSynodicMonthSec / 2) correction += kSynodicMonthSec;
+            current += correction;
+            if (std::fabs(correction) < 60) break;
+        }
+        if (current > fromSec)
+        {
+            when = current;
+            kind = targetKind;
+            return;
+        }
+    }
+}
+
+double NextZodiacIngress(double fromSec, double& boundaryRad)
+{
+    // v1's bisection, verbatim expressions, minus the object plumbing.
+    double lam, beta, dist;
+    MoonPos(Centuries(fromSec), lam, beta, dist);
+
+    double zodiacDegree = lam * 180 / kPi;
+    int resultDegree = (int)zodiacDegree - (int)zodiacDegree % 30 + 30;
+    if (resultDegree == 360) resultDegree = 0;
+
+    double a = 0;
+    double b = 3.5 * 24 * 3600;
+    double step = 0;
+    while (b - a > 60)
+    {
+        step = (a + b) / 2.0;
+        MoonPos(Centuries(fromSec + step), lam, beta, dist);
+        zodiacDegree = lam * 180 / kPi;
+        if (resultDegree == 0 ? (zodiacDegree - 180 < 0) : (zodiacDegree > resultDegree))
+            b = step;
+        else
+            a = step;
+    }
+    boundaryRad = resultDegree * Deg();
+    return fromSec + step;
+}
+
+int LunarDayNumber(double tSec, double lonRad, double latRad)
+{
+    // v1's GetRiseCount: 1 + moonrises since the most recent new moon (hourly scan).
+    const double start = MostRecentNewMoon(tSec);
+    int count = 1;
+    auto altAt = [&](double t) {
+        double alt, az;
+        MoonHorizontalAt(t, lonRad, latRad, alt, az);
+        return alt;
+    };
+    bool prevNeg = altAt(start) < 0;
+    // accumulation kept to mirror v1 exactly (fractional start; see the A9 note in mcobject.cpp)
+    for (double t = start + 3600; t < tSec; t += 3600.)
+    {
+        const double alt = altAt(t);
+        if (alt > 0 && prevNeg) ++count;
+        prevNeg = alt < 0;
+    }
+    if (prevNeg && altAt(tSec) > 0) ++count;
+    return count;
+}
+
+double NextLunarDayStart(double fromSec, double lonRad, double latRad)
+{
+    // v1 semantics: the earlier of the next new moon at/after `fromSec` and the next moonrise.
+    double newMoon = 0;
+    int i = 0;
+    do
+    {
+        newMoon = MostRecentNewMoon(fromSec + i * 29.53 * 24 * 3600);
+        i++;
+    } while (newMoon < fromSec);
+
+    const double nextRise = MoonNextRise(fromSec, lonRad, latRad);
+    if (newMoon < nextRise) return newMoon;
+    return nextRise;   // NaN propagates when no rise is found (documented v1 semantics)
+}
+
+} // namespace mdc::core

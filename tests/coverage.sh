@@ -5,11 +5,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p tests/.build
 
-SRCS="src/mcapi.cpp src/mcobject.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+SRCS="src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
       src/math/utils.cpp src/math/transform.cpp"
 TESTS="tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.cpp \
        tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
-       tests/moonday_zodiac_tests.cpp tests/api_tests.cpp tests/characterization_tests.cpp"
+       tests/moonday_zodiac_tests.cpp tests/api_tests.cpp tests/characterization_tests.cpp \
+       tests/v2_tests.cpp"
 
 CATCH_SRC=tests/third_party/catch2/catch_amalgamated.cpp
 CATCH_OBJ=tests/.build/catch_amalgamated.o

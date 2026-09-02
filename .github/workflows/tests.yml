@@ -27,11 +27,11 @@ jobs:
       - name: ASan + UBSan (abort on UB)
         run: |
           clang++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -I. \
-            src/mcapi.cpp src/mcobject.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+            src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
             src/math/utils.cpp src/math/transform.cpp \
             tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.cpp \
             tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
-            tests/moonday_zodiac_tests.cpp tests/api_tests.cpp tests/characterization_tests.cpp \
+            tests/moonday_zodiac_tests.cpp tests/api_tests.cpp tests/characterization_tests.cpp tests/v2_tests.cpp \
             tests/third_party/catch2/catch_amalgamated.cpp \
             -o mc_tests_san
           ./mc_tests_san

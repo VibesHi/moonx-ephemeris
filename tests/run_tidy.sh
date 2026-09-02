@@ -14,7 +14,7 @@ if [ "$(uname)" = "Darwin" ]; then
 fi
 
 OUT=$("$TIDY" --quiet \
-    src/mcapi.cpp src/mcobject.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+    src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
     src/math/utils.cpp src/math/transform.cpp \
     -- -std=c++17 -I. "${EXTRA[@]}" 2>/dev/null || true)
 

@@ -1,0 +1,91 @@
+#ifndef MDC_MDC_H
+#define MDC_MDC_H
+
+/* MoonDataCalculator v2 public API — stateless, C-valid header (design: _analysis/05).
+ *
+ * Every function is a pure function of its arguments: no objects, no lifecycle, no hidden
+ * state, safe from any thread. Units, uniformly: RADIANS for every angle (in and out),
+ * KILOMETERS for every distance, engine-seconds for time (seconds since the consumer J2000
+ * epoch 2000-01-01T11:58:56Z; see docs/time-and-coordinates.md). Longitude east-positive,
+ * latitude north-positive, azimuth from North increasing eastward.
+ *
+ * Returns: int status — 0 Success, 3 InvalidDate, 5 ArgumentRange (non-finite input, null
+ * output pointer, or out-of-range location). Absent rise/set events are NaN WITH Success.
+ *
+ * The mc* API (mcapi.h) is v1: deprecated as of 2.0.0, removed in 3.0.0.
+ */
+
+/* NOLINTBEGIN(modernize-macro-to-enum) -- preprocessor-checkable version macros are the point
+   (C header; sqlite3 idiom) */
+#define MDC_VERSION_MAJOR 2
+#define MDC_VERSION_MINOR 0
+#define MDC_VERSION_PATCH 0
+/* NOLINTEND(modernize-macro-to-enum) */
+
+#ifndef MDC_API
+#if defined(__GNUC__) || defined(__clang__)
+#define MDC_API __attribute__((visibility("default")))
+#else
+#define MDC_API
+#endif
+#endif
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+    /* Version of the compiled library (the sqlite3 idiom: assert against the header macros to
+     * catch a header/binary mismatch in vendored builds). */
+    MDC_API int mdcVersion(int* major, int* minor, int* patch);
+
+    /* positions (geocentric, equinox of date) */
+    MDC_API int mdcMoonEcliptic(double t, double* lonRad, double* latRad, double* distKm);
+    MDC_API int mdcMoonEquatorial(double t, double* raRad, double* decRad, double* distKm);
+    MDC_API int mdcSunEcliptic(double t, double* lonRad, double* distKm);
+
+    /* phase scalars */
+    MDC_API int mdcElongation(double t, double* elongRad);
+    MDC_API int mdcElongationPrecise(double t, double* elongRad);
+    MDC_API int mdcPhaseInfo(double t, double* phaseFraction, double* ageDays, double* illuminatedFraction);
+    /* Illuminated fraction of Earth as seen from the Moon (cos^2(e/2)) — the physical earthshine
+     * driver. v1's "planetshine" display curve is derivable as pow(illuminatedFraction, 1.25). */
+    MDC_API int mdcEarthshine(double t, double* earthIlluminatedFraction);
+
+    /* topocentric */
+    MDC_API int mdcMoonHorizontal(double t, double lonRad, double latRad, double* altRad, double* azRad);
+    MDC_API int mdcSunHorizontal(double t, double lonRad, double latRad, double* altRad, double* azRad);
+    /* Zenith-referenced position angle of the bright limb, atan2 full-quadrant, (-pi, pi]. */
+    MDC_API int mdcMoonBrightLimbAngle(double t, double lonRad, double latRad, double* angleRad);
+
+    /* rise/set in the EXPLICIT window [dayStart, dayStart + 86400); NaN = no such event there */
+    MDC_API int mdcMoonRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
+    MDC_API int mdcSunRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
+    /* first moonrise after `from` within ~25 h; NaN when none (polar night) */
+    MDC_API int mdcMoonNextRise(double from, double lonRad, double latRad, double* rise);
+
+    /* phase events; kind: 0 new, 1 first quarter, 2 full, 3 last quarter */
+    typedef struct MdcPhaseEvent /* NOLINT(modernize-use-using) -- must stay valid C */
+    {
+        double when;
+        int kind;
+    } MdcPhaseEvent;
+    MDC_API int mdcNextPhaseAfter(double from, double* when, int* kind);
+    MDC_API int mdcPhasesInRange(double t0, double t1, MdcPhaseEvent* out, int capacity, int* count);
+    MDC_API int mdcMostRecentNewMoon(double t, double* when);
+
+    /* tropical-zodiac ingress: next multiple-of-30-degrees boundary crossing of the Moon */
+    MDC_API int mdcNextZodiacIngress(double from, double* when, double* boundaryRad);
+
+    /* traditional lunar day: day 1 starts at the new moon, later days at each moonrise */
+    MDC_API int mdcLunarDayNumber(double t, double lonRad, double latRad, int* day);
+    MDC_API int mdcNextLunarDayStart(double from, double lonRad, double latRad, double* when);
+
+    /* Greenwich mean sidereal time, seconds in [0, 86400) */
+    MDC_API int mdcGmst(double t, double* seconds);
+
+#ifdef __cplusplus
+} /* extern "C" */
+#endif
+
+#endif /* MDC_MDC_H */
