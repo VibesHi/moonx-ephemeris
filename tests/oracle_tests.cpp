@@ -58,7 +58,6 @@ namespace {
 constexpr double kAngleTolArcsec = 1.0e-6;
 constexpr double kDistTolMetres = 1.0;
 
-constexpr double kRadToArcsec = 180.0 * 3600.0 / kPi;
 constexpr double kMetresPerAu = mdc::kKmPerAu * 1000.0;
 
 // Sample plan. Two sweeps: the whole supported domain (about years -2000..+3000, where the ported
@@ -282,9 +281,10 @@ TEST_CASE("oracle_port_reproduces_the_reference_engine", "[oracle]") {
     CheckDistance(s.sunDist);
 }
 
-TEST_CASE("oracle_v1_position_funnels_match_the_reference_engine", "[oracle]") {
+TEST_CASE("oracle_position_funnels_match_the_reference_engine", "[oracle]") {
     // The same comparison one level up: through mdc::MoonPos / mdc::SunPos, the funnels the whole
-    // library computes on. This is what actually guards the switch — the test above could pass
+    // library computes on. (Named "..._v1_..." until 2026-09-03 — these funnels were never v1's,
+    // they are shared internals, and v1 no longer exists.) This is what actually guards the switch — the test above could pass
     // while a funnel converted units or normalized an angle differently. Driven in the funnels' own
     // argument (Julian centuries of engine time), so their time bridge is under test too.
     Stat lam{"MoonPos lambda", "arcsec"}, bet{"MoonPos beta", "arcsec"}, dis{"MoonPos distance", "m"};
