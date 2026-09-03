@@ -93,25 +93,29 @@ then build `tests/bench/` against each tree.
 
 | entry point | before `-O2` | after `-O2` | ×  | before `-Os` | after `-Os` | × |
 |---|---|---|---|---|---|---|
-| `mdcGmst` | 11.7 ns | 15.2 ns | 1.3 | 3.3 ns | 2.7 ns | 0.8 |
-| `mdcSunEcliptic` | 21.4 ns | 296.5 ns | **13.9** | 14.4 ns | 312.9 ns | **21.7** |
-| `mdcMoonEcliptic` | 135.6 ns | 387.3 ns | 2.9 | 94.7 ns | 646.7 ns | **6.8** |
-| `mdcMoonEquatorial` | 152.2 ns | 382.8 ns | 2.5 | 122.3 ns | 698.9 ns | 5.7 |
-| `mdcElongation` | 105.2 ns | 648.4 ns | 6.2 | 92.7 ns | 965.6 ns | 10.4 |
-| `mdcMoonHorizontal` | 197.0 ns | 471.7 ns | 2.4 | 195.3 ns | 767.4 ns | 3.9 |
-| `mdcNextZodiacIngress` | 1.133 µs | 6.069 µs | 5.4 | 1.139 µs | 11.496 µs | 10.1 |
-| `mdcMostRecentNewMoon` | 1.266 µs | 13.519 µs | **10.7** | 1.305 µs | 20.489 µs | **15.7** |
-| `mdcMoonRiseSet` | 4.635 µs | 12.380 µs | 2.7 | 4.750 µs | 20.886 µs | 4.4 |
-| `mdcLunarDayNumber` | 66.640 µs | 183.127 µs | 2.7 | 68.613 µs | 301.732 µs | 4.4 |
+| `mdcGmst` | 7.6 ns | 16.6 ns | 2.2 | 9.8 ns | 10.6 ns | 1.1 |
+| `mdcSunEcliptic` | 12.4 ns | 294.0 ns | **23.7** | 13.3 ns | 314.9 ns | **23.7** |
+| `mdcMoonEcliptic` | 136.4 ns | 387.2 ns | 2.8 | 138.0 ns | 653.7 ns | 4.7 |
+| `mdcMoonEquatorial` | 108.0 ns | 397.3 ns | 3.7 | 149.2 ns | 686.0 ns | 4.6 |
+| `mdcElongation` | 90.9 ns | 636.9 ns | 7.0 | 105.0 ns | 949.0 ns | 9.0 |
+| `mdcMoonHorizontal` | 187.7 ns | 474.0 ns | 2.5 | 200.5 ns | 760.8 ns | 3.8 |
+| `mdcNextZodiacIngress` | 1.112 µs | **1.465 µs** | **1.3** | 1.111 µs | 2.642 µs | 2.4 |
+| `mdcMostRecentNewMoon` | 1.252 µs | 4.302 µs | 3.4 | 1.259 µs | 6.453 µs | 5.1 |
+| `mdcMoonRiseSet` | 4.570 µs | 12.286 µs | 2.7 | 4.606 µs | 20.205 µs | 4.4 |
+| `mdcLunarDayNumber` | 65.225 µs | 172.560 µs | 2.6 | 65.907 µs | 282.362 µs | 4.3 |
 
-**This supersedes the figures this repository carried until 2026-09-03** ("Moon position
-0.08 → 0.32 µs, Sun 0.05 → 0.28 µs"). Those came from a harness that no longer exists and did not
-match this one — measured here the pre-swap Sun is 21.4 ns, not 50 ns. They also stated a single
-ratio where there are two, and the second one is the one that matters.
+**Re-measured 2026-09-03 after the solver-efficiency pass** (_analysis/12), both columns in the
+same session — the earlier revision of this table predated that pass, so its "after" column
+disagreed with the per-entry table above by up to 4×. The solver pass moved four rows here, and one
+headline: `mdcNextZodiacIngress` is back to **1.3× its pre-swap cost** despite every ephemeris
+evaluation inside it costing ~3× more — the bracketed secant needs 4 of them where the old
+bisection spent 17 on a cheaper series. (This table also supersedes the pre-2026-09-03 quoted
+figures "Moon 0.08 → 0.32 µs, Sun 0.05 → 0.28 µs", which came from a deleted harness and did not
+reproduce.)
 
 ### The Sun is the headline, and `-Os` is where it hurts
 
-- **The Sun costs 13.9× more at `-O2` and 21.7× at `-Os`.** The old solar series was a two-term
+- **The Sun costs ~24× more.** The old solar series was a two-term
   centre computation — 21 ns, essentially free. It is now a 51-term VSOP87 evaluation plus the full
   precession/nutation/obliquity chain and a light-time retardation. That bought the largest single
   accuracy gain in the library: solar longitude went from −15…+75″ to 1.57″ at the USNO cardinal
