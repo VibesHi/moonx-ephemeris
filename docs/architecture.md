@@ -41,7 +41,7 @@ upgrading v1 and v2 in the same commit; on 2026-09-03 both were repointed again,
 own transcription of that engine, with **no output change at all**. The layers above kept their
 structure through both; their own corrections — the rise/set convention, the solver exit
 conditions, the phase seeding, input validation — landed as separate commits and are documented
-per function in [api.md](api.md) and [api-v2.md](api-v2.md).
+per function in [api.md](api.md).
 
 **`src/` contains no third-party code.** The four ephemeris files above are this repo's own,
 transcribed term for term from astronomy-engine v2.1.19 and cited to the models they implement
@@ -209,4 +209,4 @@ The invariants above are machine-checked; each script is standalone and runs fro
 `run_tsan.sh` originally existed because vendoring introduced exactly one real data race
 (upstream's non-atomic `_CalcMoonCount`), removed by a recorded patch. That engine no longer
 ships, so the gate now proves the simpler and stronger thing: our own ephemeris holds no mutable
-state. The normative claim in [api-v2.md](api-v2.md) is only as good as the check that reproves it.
+state. The normative claim in [api.md](api.md) is only as good as the check that reproves it.

@@ -64,7 +64,7 @@ Measured here 2026-09-02, evaluating this file's own expressions hourly over 200
 
 β is **not** normalized — it is a small signed angle. Multiply `distance` by 384 400 km for
 kilometres; the v2 surface (`mdcMoonEcliptic`, `mdcMoonEquatorial`) does that for you and returns
-km directly ([api-v2.md](api-v2.md)).
+km directly ([api.md](api.md)).
 
 ## 3. The time bridge
 

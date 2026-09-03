@@ -52,7 +52,7 @@ Measured here 2026-09-02, 6-hourly over 2000–2050:
 | distance | AU | 0.983247 … 1.016757 |
 
 `mdcSunEcliptic` converts to km with the IAU-2012 astronomical unit
-(149 597 870.7 km) — [api-v2.md](api-v2.md).
+(149 597 870.7 km) — [api.md](api.md).
 
 ## 3. Ecliptic latitude is discarded
 

@@ -214,7 +214,7 @@ the Moon can stay below the horizon longest (G23).
 | planetshine (v1 `mcGetRelativePlanetshine`) | display heuristic `luminance^1.25` **plus** stale-cache defect D3 — it returned the value computed at the first time ever queried on an object, for that object's whole life | the heuristic is unchanged and still has no astronomical referent; D3 is fixed, so it now tracks `mcSetTime`. The physical quantity is v2's `mdcEarthshine` |
 
 Formulas and call contracts for this table: [phases-and-new-moon.md](phases-and-new-moon.md),
-[moon-days-and-zodiac.md](moon-days-and-zodiac.md), [api-v2.md](api-v2.md), [api.md](api.md).
+[moon-days-and-zodiac.md](moon-days-and-zodiac.md), [api.md](api.md).
 
 The illuminated-fraction and earthshine figures are agreement with the vendored engine's
 independent, NOVAS-derived `Astronomy_Illumination` over 3 946 samples — an oracle that shares no

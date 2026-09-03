@@ -71,7 +71,7 @@ window at 09:00 local and the Mar 10 window at 15:00; both now return Mar 10, bi
 
 v2 was never affected: `mdcMoonRiseSet` / `mdcSunRiseSet` take an **explicit** window
 `[dayStart, dayStart + 86400)` and leave the calendar to the caller — see
-[api-v2.md](api-v2.md).
+[api.md](api.md).
 
 ## 3. The scan — sign-change search + bisection
 
