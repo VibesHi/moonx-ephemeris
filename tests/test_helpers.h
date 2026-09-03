@@ -83,3 +83,17 @@ inline double ElongationDegAt(double t) {
     (void)mcGetElongation(mc, e);
     return e / kDeg;
 }
+
+
+// The local civil day containing `t` at UTC offset `tz` hours, as the instant a rise/set window
+// starts. Added 2026-09-03 with the removal of v1: v1's object carried a timezone and derived this
+// window internally, while the mdc* surface takes the window explicitly. This is the D4 semantics
+// made visible — the window is the LOCAL civil day.
+inline double CivilDayStart(double t, double tz) {
+    // NOTE the epoch offset. Engine t = 0 is 2000-01-01T11:58:56Z, NOT midnight, so flooring t
+    // itself onto an 86400 grid lands on 11:58:56 local, not on the civil day boundary. Shift into
+    // civil seconds (t + kEpochSeconds), floor there, and shift back.
+    const double tzSec = tz * 3600.0;
+    const double civil = t + kEpochSeconds + tzSec;
+    return std::floor(civil / 86400.0) * 86400.0 - kEpochSeconds - tzSec;
+}

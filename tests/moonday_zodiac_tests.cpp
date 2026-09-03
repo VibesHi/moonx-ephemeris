@@ -1,16 +1,14 @@
 // Lunar-day features (rise count, next day start) and zodiac ingresses.
 #include "testing.h"
+#include "../src/mdc.h"
 #include <cmath>
 
 using Catch::Matchers::IsNaN;
 using Catch::Matchers::WithinAbs;
 
-static int RiseCountAt(double t, double lonDeg = 0.0, double latDeg = 51.48, double tz = 0.0) {
-    Mc mc;
-    (void)mcSetLocation(mc, lonDeg, latDeg);
-    (void)mcSetTime(mc, t, tz);
+static int RiseCountAt(double t, double lonDeg = 0.0, double latDeg = 51.48) {
     int c = -1;
-    CHECK(mcGetRiseCount(mc, c) == 0);
+    CHECK(mdcLunarDayNumber(t, lonDeg * kDeg, latDeg * kDeg, &c) == 0);
     return c;
 }
 
@@ -38,12 +36,10 @@ TEST_CASE("moonday_risecount_plausible_range", "[moonday]") {
 
 TEST_CASE("moonday_day_start_is_min_of_new_moon_and_next_rise", "[moonday]") {
     for (double from : {Eng(2026, 1, 20, 12), Eng(2026, 2, 10, 6), Eng(2026, 2, 16, 18)}) {
-        Mc mc;
-        (void)mcSetLocation(mc, 0.0, 51.48);
-        (void)mcSetTime(mc, from, 0.0);
+
         double ds = 0, nr = 0;
-        CHECK(mcGetNextMoonDayStart(mc, from, ds) == 0);
-        CHECK(mcMoonGetNextRise(mc, from, nr) == 0);
+        CHECK(mdcNextLunarDayStart(from, 0.0, 51.48 * kDeg, &ds) == 0);
+        CHECK(mdcMoonNextRise(from, 0.0, 51.48 * kDeg, &nr) == 0);
         CHECK(ds > from);
         CHECK(ds <= nr); // the boundary is the rise or an earlier new moon, never later
         if (ds < nr - 1.0) {
@@ -59,12 +55,10 @@ TEST_CASE("moonday_day_start_new_moon_branch_concrete", "[moonday]") {
     // 2026-02-17: USNO new moon 12:01 UT. From a probe instant after that day's moonrise but
     // before the new moon, the next boundary must be the new moon itself, not the next rise.
     const double from = Eng(2026, 2, 17, 9, 0);
-    Mc mc;
-    (void)mcSetLocation(mc, 0.0, 51.48);
-    (void)mcSetTime(mc, from, 0.0);
+
     double ds = 0, nr = 0;
-    CHECK(mcGetNextMoonDayStart(mc, from, ds) == 0);
-    CHECK(mcMoonGetNextRise(mc, from, nr) == 0);
+    CHECK(mdcNextLunarDayStart(from, 0.0, 51.48 * kDeg, &ds) == 0);
+    CHECK(mdcMoonNextRise(from, 0.0, 51.48 * kDeg, &nr) == 0);
     if (nr < Eng(2026, 2, 17, 12, 1)) {
         // (guard: if a rise still precedes the new moon from this instant, the test's premise
         // is wrong — fail loudly so the instant gets re-picked, don't silently pass)
@@ -77,22 +71,19 @@ TEST_CASE("moonday_day_start_new_moon_branch_concrete", "[moonday]") {
 TEST_CASE("moonday_day_start_nan_in_polar_night", "[moonday]") {
     // Tromsø polar night: no moonrise within the scan horizon → next-rise is NaN and the
     // NaN propagates through the min() (documented in docs/moon-days-and-zodiac.md §2).
-    Mc mc;
-    (void)mcSetLocation(mc, 18.9560, 69.6496);
-    (void)mcSetTime(mc, Eng(2026, 1, 1, 11), 1.0);
+
     double ds = 0;
-    CHECK(mcGetNextMoonDayStart(mc, Eng(2026, 1, 1, 12), ds) == 0);
+    CHECK(mdcNextLunarDayStart(Eng(2026, 1, 1, 12), 18.9560 * kDeg, 69.6496 * kDeg, &ds) == 0);
     CHECK_THAT(ds, IsNaN());
 }
 
 TEST_CASE("zodiac_sequence_contract", "[zodiac]") {
-    Mc mc;
     double from = Eng(2026, 1, 1);
     double prevWhen = from;
     int wraps = 0, prevLonDeg = -1;
     for (int i = 0; i < 40; ++i) {
         double when = 0, lon = 0;
-        CHECK(mcGetNextMoonZodiacLon(mc, from, when, lon) == 0);
+        CHECK(mdcNextZodiacIngress(from, &when, &lon) == 0);
         const double lonDeg = lon / kDeg;
         // boundary is an exact multiple of 30° in [0, 330] (remainder: fmod(59.999…, 30)≈30)
         CHECK_THAT(std::remainder(lonDeg, 30.0), WithinAbs(0.0, 1e-9));
@@ -105,10 +96,8 @@ TEST_CASE("zodiac_sequence_contract", "[zodiac]") {
         // than the last probe): measured worst longitude residual over 643 ingresses went
         // 0.006354 deg -> 0.000397 deg, so 0.002 keeps ~5x margin. Current-state assertion — it
         // may only ever tighten.
-        Mc probe;
-        (void)mcSetTime(probe, when, 0);
         double lam, bet, dist;
-        (void)mcGetEclipticPosition(probe, lam, bet, dist);
+        CHECK(mdcMoonEcliptic(when, &lam, &bet, &dist) == 0);
         CHECK_THAT(std::remainder(lam / kDeg - lonDeg, 360.0), WithinAbs(0.0, 0.002));
         // consecutive boundaries advance by exactly 30° (mod 360)
         if (prevLonDeg >= 0)
@@ -122,9 +111,9 @@ TEST_CASE("zodiac_sequence_contract", "[zodiac]") {
 }
 
 TEST_CASE("zodiac_needs_no_setup", "[zodiac]") {
-    Mc mc; // no SetTime, no SetLocation — the call is self-contained (geocentric)
+    // self-contained: the ingress is geocentric, so there is nothing to configure
     double when = 0, lon = 0;
-    CHECK(mcGetNextMoonZodiacLon(mc, Eng(2026, 6, 1), when, lon) == 0);
+    CHECK(mdcNextZodiacIngress(Eng(2026, 6, 1), &when, &lon) == 0);
     CHECK_THAT(when, InRange(Eng(2026, 6, 1), Eng(2026, 6, 4, 12)));
     CHECK_THAT(std::remainder(lon / kDeg, 30.0), WithinAbs(0.0, 1e-9));
 }

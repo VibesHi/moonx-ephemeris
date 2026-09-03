@@ -1,5 +1,6 @@
-// mcGetNewMoon: most recent new moon at/before the set time (damped backward solver).
+// mdcMostRecentNewMoon: most recent new moon at or before `t` (residual-exit solver).
 #include "testing.h"
+#include "../src/mdc.h"
 #include "goldens/usno_phases.h"
 #include <cmath>
 #include <vector>
@@ -16,11 +17,9 @@ static std::vector<double> UsnoNewMoons(int yearFrom, int yearTo) {
     return v;
 }
 
-static double EngineNewMoonAt(double t, double tz = 0) {
-    Mc mc;
-    (void)mcSetTime(mc, t, tz);
+static double EngineNewMoonAt(double t) {
     double nm = 0;
-    CHECK(mcGetNewMoon(mc, nm) == 0);
+    CHECK(mdcMostRecentNewMoon(t, &nm) == 0);
     return nm;
 }
 
@@ -50,7 +49,9 @@ TEST_CASE("newmoon_most_recent_at_or_before", "[newmoon]") {
 
 TEST_CASE("newmoon_1997_pre2000", "[newmoon]") {
     // Demo-era case, verified by probe: USNO 1997-10-01 16:52 UT; engine ≈ 16:55.
-    const double nm = EngineNewMoonAt(Eng(1997, 10, 10, 19, 45, 36), 3.0);
+    // (v1 took a timezone here; it never affected the result — a new moon is a geocentric
+    // instant — and v2 has no timezone concept at all.)
+    const double nm = EngineNewMoonAt(Eng(1997, 10, 10, 19, 45, 36));
     CHECK_THAT(nm, WithinAbs(Eng(1997, 10, 1, 16, 52), 5 * 60.0));
 }
 
@@ -64,16 +65,15 @@ TEST_CASE("newmoon_agrees_with_enumerator_D14", "[newmoon]") {
     for (size_t i = 0; i < nms.size(); i += 5) {
         const double probe = nms[i] + 5 * 86400.0;
         const double viaGetter = EngineNewMoonAt(probe);
-        Mc mc;
-        (void)mcEnumeratePhases(mc, nms[i] - 5 * 86400.0, nms[i] + 5 * 86400.0);
+        MdcPhaseEvent evs[8];
+        int count = 0;
+        CHECK(mdcPhasesInRange(nms[i] - 5 * 86400.0, nms[i] + 5 * 86400.0, evs,
+                               (int)(sizeof(evs) / sizeof(evs[0])), &count) == 0);
         double best = 0;
         bool found = false;
-        for (;;) {
-            double when = 0;
-            int kind = -1;
-            if (mcNextPhase(mc, when, kind) != 0) break;
-            if (kind == 0) {
-                best = when;
+        for (int k = 0; k < count; ++k) {
+            if (evs[k].kind == 0) {
+                best = evs[k].when;
                 found = true;
             }
         }
@@ -82,19 +82,19 @@ TEST_CASE("newmoon_agrees_with_enumerator_D14", "[newmoon]") {
     }
 }
 
-TEST_CASE("newmoon_caching_and_invalidation", "[newmoon]") {
-    Mc mc;
+// Was `newmoon_caching_and_invalidation`, a v1 object-cache test. v2 is stateless so there is no
+// cache to invalidate — but the property that test was really protecting survives and matters more
+// without one: the solver is a pure function, so the same argument must give a bit-identical answer
+// every time, and stepping a lunation forward must move the answer by a lunation.
+TEST_CASE("newmoon_is_deterministic_and_steps_by_a_lunation", "[newmoon]") {
     const double t1 = Eng(2026, 1, 25, 12);
-    (void)mcSetTime(mc, t1, 0);
     double a = 0, b = 0, c = 0, d = 0;
-    (void)mcGetNewMoon(mc, a);
-    (void)mcGetNewMoon(mc, b);
-    CHECK(a == b);                       // cached: bit-identical
-    (void)mcSetTime(mc, t1 + 35 * 86400.0, 0); // next lunation
-    (void)mcGetNewMoon(mc, c);
+    CHECK(mdcMostRecentNewMoon(t1, &a) == 0);
+    CHECK(mdcMostRecentNewMoon(t1, &b) == 0);
+    CHECK(a == b);                                            // pure function: bit-identical
+    CHECK(mdcMostRecentNewMoon(t1 + 35 * 86400.0, &c) == 0);  // next lunation
     CHECK_THAT(c - a, WithinAbs(kSynodicMonthSec, 86400.0));
-    (void)mcSetTime(mc, t1, 0); // back: recomputed, deterministic
-    (void)mcGetNewMoon(mc, d);
+    CHECK(mdcMostRecentNewMoon(t1, &d) == 0);                 // and back, with no path dependence
     CHECK(d == a);
 }
 

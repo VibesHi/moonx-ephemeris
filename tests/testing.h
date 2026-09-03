@@ -3,9 +3,12 @@
 #pragma once
 #include "third_party/catch2/catch_amalgamated.hpp"
 #include "test_helpers.h"
+#include "../src/mdc.h"
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 // printf-style formatting for INFO()/WARN() context lines.
 inline std::string Str(const char* fmt, ...) {
@@ -34,4 +37,19 @@ class InRangeMatcher : public Catch::Matchers::MatcherGenericBase {
 };
 inline InRangeMatcher InRange(double lo, double hi) {
     return InRangeMatcher(lo, hi);
+}
+
+// ---------------------------------------------------------------------------------------------
+// v2 conveniences. Added 2026-09-03 with the removal of v1, whose object API carried a timezone
+// and an implicit rise/set window; the mdc* surface is stateless and takes the window explicitly,
+// so the two things v1 did implicitly are done here, once, in the open.
+
+// mdcPhasesInRange as a vector, replacing v1's stateful EnumeratePhases/NextPhase cursor pair.
+// Returns empty on a rejected range so callers can test that too.
+inline std::vector<MdcPhaseEvent> PhasesInRange(double t0, double t1, int cap = 64) {
+    std::vector<MdcPhaseEvent> out((size_t)cap);
+    int count = 0;
+    if (mdcPhasesInRange(t0, t1, out.data(), cap, &count) != 0) return {};
+    out.resize((size_t)count);
+    return out;
 }

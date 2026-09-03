@@ -46,13 +46,7 @@ struct CharZodiacEvent {
     double when, lonDeg;
 };
 
-// The local civil day containing `t` at offset `tz`, expressed as the engine-time instant the
-// rise/set window starts at. v1 derived this internally from its cached timezone; v2 takes the
-// window explicitly, so the harness computes it here and the choice is visible.
-inline double CivilDayStart(double t, double tz) {
-    const double tzSec = tz * 3600.0;
-    return std::floor((t + tzSec) / 86400.0) * 86400.0 - tzSec;
-}
+// CivilDayStart lives in testing.h, shared with the rest of the suite.
 
 inline void ComputeScenario(CharScenario& s) {
     const double lon = s.lonDeg * kDeg, lat = s.latDeg * kDeg;

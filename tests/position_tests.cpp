@@ -2,6 +2,7 @@
 // DOCUMENT the current truncated-series errors (see docs/accuracy.md). After the planned
 // fix these bands should be tightened by ~2 orders of magnitude.
 #include "testing.h"
+#include "../src/mdc.h"
 #include "../src/core.h"
 #include "../src/sun/sunpos.h"
 #include "../src/moon/moonpos.h"
@@ -146,11 +147,9 @@ TEST_CASE("position_moon_latitude_explores_full_range", "[position]") {
 
 TEST_CASE("position_api_equatorial_consistent_with_manual_e2q", "[position]") {
     for (double t : {Eng(2026, 9, 2, 8, 30), Eng(2020, 2, 2), Eng(1997, 10, 10, 19, 45, 36)}) {
-        Mc mc;
-        (void)mcSetTime(mc, t, 0);
         double lam, bet, dist, ra, dec, dist2;
-        (void)mcGetEclipticPosition(mc, lam, bet, dist);
-        (void)mcGetEquatorialPosition(mc, ra, dec, dist2);
+        CHECK(mdcMoonEcliptic(t, &lam, &bet, &dist) == 0);
+        CHECK(mdcMoonEquatorial(t, &ra, &dec, &dist2) == 0);
         double ra2, dec2;
         e2q(lam, bet, EclipticInclination(Cy(t)), ra2, dec2);
         CHECK_THAT(ra, WithinAbs(ra2, 1e-12));
@@ -160,13 +159,13 @@ TEST_CASE("position_api_equatorial_consistent_with_manual_e2q", "[position]") {
 }
 
 TEST_CASE("position_api_stellar_time_matches_transform_layer", "[position]") {
-    Mc mc;
     const double t = Eng(2026, 3, 10, 6);
-    (void)mcSetTime(mc, t, 0);
-    (void)mcSetLocation(mc, -78.4678, -0.1807);
-    double g = 0, l = 0;
-    (void)mcGetGlobalStellarTime(mc, g);
-    (void)mcGetLocalStellarTime(mc, l);
+    double g = 0;
+    CHECK(mdcGmst(t, &g) == 0);
     CHECK_THAT(g, WithinAbs(GlobalStellarTime(Cy(t)), 1e-9));
-    CHECK_THAT(l - g, WithinAbs(-78.4678 / 360.0 * 86400.0, 1e-6));
+    // The local-sidereal half of this test went with v1: mdc* publishes GMST only. The identity
+    // it asserted (lmst - gmst == longitude as a fraction of a day) is a property of the
+    // transform layer, so it is checked there directly rather than through a public entry point.
+    CHECK_THAT(LocalStellarTime(Cy(t), -78.4678 * kDeg) - g,
+               WithinAbs(-78.4678 / 360.0 * 86400.0, 1e-6));
 }

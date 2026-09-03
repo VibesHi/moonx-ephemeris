@@ -18,13 +18,11 @@ using Catch::Matchers::WithinAbs;
 TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
     for (int i = 0; i < kUsnoRiseSetCount; ++i) {
         const UsnoRiseSetDay& r = kUsnoRiseSet[i];
-        Mc mc;
-        (void)mcSetLocation(mc, r.lonDeg, r.latDeg);
         const double dayStart = Eng(r.year, r.month, r.day);
-        (void)mcSetTime(mc, dayStart + 18 * 3600.0, 0.0); // after local-noon anchor → this UTC day
+        const double lon = r.lonDeg * kDeg, lat = r.latDeg * kDeg;
         double sr = 0, ss = 0, mr = 0, ms = 0;
-        CHECK(mcGetSunRiseSet(mc, sr, ss) == 0);
-        CHECK(mcMoonGetRiseSet(mc, mr, ms) == 0);
+        CHECK(mdcSunRiseSet(dayStart, lon, lat, &sr, &ss) == 0);
+        CHECK(mdcMoonRiseSet(dayStart, lon, lat, &mr, &ms) == 0);
 
         struct {
             const char* name;
@@ -62,18 +60,15 @@ TEST_CASE("riseset_window_is_the_local_civil_day_D4", "[riseset]") {
     // asking "today" at 9 a.m. showed yesterday's sunrise. The window is now the local CIVIL day
     // containing the queried time, so morning and afternoon queries of the same day agree.
     double srMorning, ssD, mrD, msD, srAfternoon;
-    {
-        Mc mc;
-        (void)mcSetLocation(mc, 27.5590, 53.9006);
-        (void)mcSetTime(mc, Eng(2026, 3, 10, 6), 3.0); // 09:00 local
-        (void)mcGetSunRiseSet(mc, srMorning, ssD);
-        (void)mcMoonGetRiseSet(mc, mrD, msD);
+    const double minskLon = 27.5590 * kDeg, minskLat = 53.9006 * kDeg;
+    {   // 09:00 local
+        const double w = CivilDayStart(Eng(2026, 3, 10, 6), 3.0);
+        (void)mdcSunRiseSet(w, minskLon, minskLat, &srMorning, &ssD);
+        (void)mdcMoonRiseSet(w, minskLon, minskLat, &mrD, &msD);
     }
-    {
-        Mc mc;
-        (void)mcSetLocation(mc, 27.5590, 53.9006);
-        (void)mcSetTime(mc, Eng(2026, 3, 10, 12), 3.0); // 15:00 local
-        (void)mcGetSunRiseSet(mc, srAfternoon, ssD);
+    {   // 15:00 local — same civil day, so it must select the same window
+        const double w = CivilDayStart(Eng(2026, 3, 10, 12), 3.0);
+        (void)mdcSunRiseSet(w, minskLon, minskLat, &srAfternoon, &ssD);
     }
     // Both queries fall on Minsk's Mar 10, so both must return Mar 10's sunrise, identically.
     CHECK_THAT(srMorning, InRange(Eng(2026, 3, 10), Eng(2026, 3, 11)));
@@ -84,12 +79,10 @@ TEST_CASE("riseset_window_is_the_local_civil_day_D4", "[riseset]") {
 }
 
 TEST_CASE("riseset_polar_night_all_nan", "[riseset]") {
-    Mc mc;
-    (void)mcSetLocation(mc, 18.9560, 69.6496); // Tromsø
-    (void)mcSetTime(mc, Eng(2026, 1, 1, 11), 1.0);
+    const double w = CivilDayStart(Eng(2026, 1, 1, 11), 1.0);   // Tromsø
     double sr, ss, mr, ms;
-    CHECK(mcGetSunRiseSet(mc, sr, ss) == 0);
-    CHECK(mcMoonGetRiseSet(mc, mr, ms) == 0);
+    CHECK(mdcSunRiseSet(w, 18.9560 * kDeg, 69.6496 * kDeg, &sr, &ss) == 0);
+    CHECK(mdcMoonRiseSet(w, 18.9560 * kDeg, 69.6496 * kDeg, &mr, &ms) == 0);
     CHECK_THAT(sr, IsNaN());
     CHECK_THAT(ss, IsNaN());
     CHECK_THAT(mr, IsNaN());
@@ -101,26 +94,19 @@ TEST_CASE("riseset_events_lie_on_the_upper_limb_horizon_crossing", "[riseset]") 
     // where the apparent UPPER LIMB touches the horizon, so the centre's altitude there is NOT 0 —
     // it is -(34' refraction + semidiameter): -50' for the Sun, -(34' + ~15-17') for the Moon.
     // The 15 s bisection bracket allows ~0.06° of slack either way.
-    Mc mc;
-    (void)mcSetLocation(mc, 0.0, 51.48);
-    (void)mcSetTime(mc, Eng(2026, 3, 10, 18), 0.0);
+    const double gLat = 51.48 * kDeg;
+    const double w = CivilDayStart(Eng(2026, 3, 10, 18), 0.0);
     double mr, ms, sr, ss;
-    (void)mcMoonGetRiseSet(mc, mr, ms);
-    (void)mcGetSunRiseSet(mc, sr, ss);
-    auto moonAltAt = [](double t) {
-        Mc m2;
-        (void)mcSetLocation(m2, 0.0, 51.48);
-        (void)mcSetTime(m2, t, 0.0);
-        double alt, az, pa;
-        (void)mcGetMoonHorizontalPosition(m2, alt, az, pa);
+    (void)mdcMoonRiseSet(w, 0.0, gLat, &mr, &ms);
+    (void)mdcSunRiseSet(w, 0.0, gLat, &sr, &ss);
+    auto moonAltAt = [gLat](double t) {
+        double alt = 0, az = 0;
+        (void)mdcMoonHorizontal(t, 0.0, gLat, &alt, &az);
         return alt / kDeg;
     };
-    auto sunAltAt = [](double t) {
-        Mc m2;
-        (void)mcSetLocation(m2, 0.0, 51.48);
-        (void)mcSetTime(m2, t, 0.0);
-        double alt, az, d;
-        (void)mcGetSunHorizontalPosition(m2, alt, az, d);
+    auto sunAltAt = [gLat](double t) {
+        double alt = 0, az = 0;
+        (void)mdcSunHorizontal(t, 0.0, gLat, &alt, &az);
         return alt / kDeg;
     };
     CHECK(!std::isnan(mr));
@@ -143,19 +129,14 @@ TEST_CASE("riseset_events_lie_on_the_upper_limb_horizon_crossing", "[riseset]") 
 }
 
 TEST_CASE("riseset_next_rise_semantics", "[riseset]") {
-    Mc mc;
-    (void)mcSetLocation(mc, 0.0, 51.48);
-    (void)mcSetTime(mc, Eng(2026, 1, 20, 12), 0.0);
+    const double gLat = 51.48 * kDeg;
     double nr = 0;
-    CHECK(mcMoonGetNextRise(mc, Eng(2026, 1, 20, 12), nr) == 0);
+    CHECK(mdcMoonNextRise(Eng(2026, 1, 20, 12), 0.0, gLat, &nr) == 0);
     CHECK(nr > Eng(2026, 1, 20, 12));
     CHECK(nr < Eng(2026, 1, 22)); // within its ~25 h scan horizon
-    auto altAt = [](double t) {
-        Mc m2;
-        (void)mcSetLocation(m2, 0.0, 51.48);
-        (void)mcSetTime(m2, t, 0.0);
-        double alt, az, pa;
-        (void)mcGetMoonHorizontalPosition(m2, alt, az, pa);
+    auto altAt = [gLat](double t) {
+        double alt = 0, az = 0;
+        (void)mdcMoonHorizontal(t, 0.0, gLat, &alt, &az);
         return alt;
     };
     CHECK(altAt(nr - 1200) < 0);
@@ -163,34 +144,26 @@ TEST_CASE("riseset_next_rise_semantics", "[riseset]") {
 }
 
 TEST_CASE("riseset_next_rise_nan_in_polar_night", "[riseset]") {
-    Mc mc;
-    (void)mcSetLocation(mc, 18.9560, 69.6496);
-    (void)mcSetTime(mc, Eng(2026, 1, 1, 11), 1.0);
     double nr = 0;
-    CHECK(mcMoonGetNextRise(mc, Eng(2026, 1, 1, 12), nr) == 0);
+    CHECK(mdcMoonNextRise(Eng(2026, 1, 1, 12), 18.9560 * kDeg, 69.6496 * kDeg, &nr) == 0);
     CHECK_THAT(nr, IsNaN());
 }
 
 TEST_CASE("riseset_mid_band_latitudes_use_finer_steps", "[riseset]") {
     // Exercises the 1 h coarse-step bands: Moon 58–62° (Helsinki) and Sun 63–66° (Skellefteå).
     {
-        Mc mc;
-        (void)mcSetLocation(mc, 24.94, 60.17); // Helsinki
-        (void)mcSetTime(mc, Eng(2026, 3, 10, 18), 0.0);
+        const double lon = 24.94 * kDeg, lat = 60.17 * kDeg; // Helsinki
         double mr, ms;
-        CHECK(mcMoonGetRiseSet(mc, mr, ms) == 0);
+        CHECK(mdcMoonRiseSet(Eng(2026, 3, 10), lon, lat, &mr, &ms) == 0);
         CHECK((!std::isnan(mr) && !std::isnan(ms)));
         CHECK_THAT(mr - Eng(2026, 3, 10), InRange(0.0, 86400.0));
-        double nr = 0; // GetMoonNextRise carries its own copy of the step-band selection
-        CHECK(mcMoonGetNextRise(mc, Eng(2026, 3, 10, 12), nr) == 0);
+        double nr = 0; // MoonNextRise carries its own copy of the step-band selection
+        CHECK(mdcMoonNextRise(Eng(2026, 3, 10, 12), lon, lat, &nr) == 0);
         CHECK((std::isnan(nr) || nr > Eng(2026, 3, 10, 12)));
     }
     {
-        Mc mc;
-        (void)mcSetLocation(mc, 20.95, 64.75); // Skellefteå
-        (void)mcSetTime(mc, Eng(2026, 3, 10, 18), 0.0);
-        double sr, ss;
-        CHECK(mcGetSunRiseSet(mc, sr, ss) == 0);
+        double sr, ss; // Skellefteå
+        CHECK(mdcSunRiseSet(Eng(2026, 3, 10), 20.95 * kDeg, 64.75 * kDeg, &sr, &ss) == 0);
         CHECK((!std::isnan(sr) && !std::isnan(ss)));
         CHECK_THAT((ss - sr) / 3600.0, InRange(9.0, 13.5)); // near-equinox day length
     }
@@ -200,11 +173,8 @@ TEST_CASE("riseset_southern_hemisphere_utc_window", "[riseset]") {
     // Sydney (UTC+10) scanned with tz=0: within the UTC day the SET comes in the UTC morning
     // and the RISE in the UTC evening (local winter ~7:00/17:00 +10h). Both must be found —
     // the southern-hemisphere scan bug fixed in c5c4a7a must stay fixed.
-    Mc mc;
-    (void)mcSetLocation(mc, 151.2093, -33.8688);
-    (void)mcSetTime(mc, Eng(2026, 6, 21, 18), 0.0); // tz 0 → UTC-day window 2026-06-21
-    double sr, ss;
-    CHECK(mcGetSunRiseSet(mc, sr, ss) == 0);
+    double sr, ss;   // tz 0 → UTC-day window 2026-06-21
+    CHECK(mdcSunRiseSet(Eng(2026, 6, 21), 151.2093 * kDeg, -33.8688 * kDeg, &sr, &ss) == 0);
     CHECK((!std::isnan(sr) && !std::isnan(ss)));
     CHECK_THAT(ss - Eng(2026, 6, 21), InRange(5 * 3600.0, 9 * 3600.0));   // set ~07:0x UTC
     CHECK_THAT(sr - Eng(2026, 6, 21), InRange(19 * 3600.0, 23 * 3600.0)); // rise ~21:0x UTC
@@ -219,28 +189,20 @@ TEST_CASE("riseset_next_rise_horizon_is_a_flat_30h_G23", "[riseset]") {
     // Witness: Helsinki, the latitude two other tests already use. From 2026-01-02 11:04:05 UT the
     // next moonrise is 25.4 h away — inside 30 h, outside the old bound — and it is an ordinary
     // rise, not a graze: the Moon climbs to +34° afterwards.
-    const double lonDeg = 24.94, latDeg = 60.17;
+    const double lon = 24.94 * kDeg, lat = 60.17 * kDeg;
     const double from = Eng(2026, 1, 2, 11, 4, 5);
-    Mc mc;
-    REQUIRE(mcSetLocation(mc, lonDeg, latDeg) == 0);
-    REQUIRE(mcSetTime(mc, from, 0.0) == 0);
     double rise = 0;
-    CHECK(mcMoonGetNextRise(mc, from, rise) == 0);
+    CHECK(mdcMoonNextRise(from, lon, lat, &rise) == 0);
     REQUIRE_FALSE(std::isnan(rise));
     const double hours = (rise - from) / 3600.0;
     INFO(Str("next rise %.3f h after the query", hours));
     CHECK(hours > 24.5);    // the old step-dependent bound would have missed it
     CHECK(hours < 30.0);    // and it must be inside the documented horizon
-    // v2 must agree — it carries its own copy of the constant.
-    double rise2 = 0;
-    CHECK(mdcMoonNextRise(from, lonDeg * kDeg, latDeg * kDeg, &rise2) == 0);
-    CHECK_THAT(rise2, WithinAbs(rise, 1.0));
+    // (this used to cross-check v1 and v2 against each other; with v1 removed the constant has
+    // one home, and the bounds above are what pin it)
     // And the Moon really is up afterwards: not a grazing event.
-    Mc probe;
-    REQUIRE(mcSetLocation(probe, lonDeg, latDeg) == 0);
-    REQUIRE(mcSetTime(probe, rise + 4 * 3600.0, 0.0) == 0);
-    double alt = 0, az = 0, pa = 0;
-    CHECK(mcGetMoonHorizontalPosition(probe, alt, az, pa) == 0);
+    double alt = 0, az = 0;
+    CHECK(mdcMoonHorizontal(rise + 4 * 3600.0, lon, lat, &alt, &az) == 0);
     CHECK(alt / kDeg > 5.0);
 }
 
