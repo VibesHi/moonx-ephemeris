@@ -40,14 +40,23 @@ epoch, the UT bridge and the transform chain in
 
 | headline | before | after |
 |---|---|---|
-| phase instants minute-exact vs USNO, 2020–2030 | 12.8 % (70/545) | **92.8 %** (506/545) on v2, **94.5 %** (515/545) on v1 — 100 % within ±1 min on both (§2) |
+| phase instants minute-exact vs USNO, 2020–2030 | 12.8 % (70/545) | **92.8 %** (506/545), 100 % within ±1 min (§2) |
 | worst rise/set error vs USNO grid | 23 min (70°N) | **35 s** |
 | GMST at J2000 | +64.18 s constant bias | published value **exactly** |
 | illuminated fraction vs an independent oracle | max 0.228 pp | **0.00513 pp** |
+| **Moon ecliptic λ vs JPL Horizons** | mean −15″, RMS 74″, extremes ±4.5′ | **RMS 0.84″** (2020–2030); era-dependent (§1) |
+| **Moon distance vs JPL Horizons** | ~540 km RMS | **RMS 29.3 km** |
+| **topocentric alt/az vs JPL Horizons** | never measured | **RMS 0.45′–1.45′** (§7) |
+| **agreement with USNO holds until** | never established | **~2055**, then ΔT diverges (§5.1) |
 
-Cost of the swap, measured: Moon position 0.08 → 0.32 µs/call, Sun 0.05 → 0.28 µs/call; the
-heaviest scan in the library (lunar-day counting, ~700 probes) stays ~0.4 ms. The vendored object
-code is ~196 KB at `-O2`.
+The last four rows are new on 2026-09-03: until then this library had **never** been compared with
+an external positional authority, and three of its shipped accuracy claims turned out to be wrong
+when it finally was ([_analysis/11](../_analysis/11-jpl-horizons.md)).
+
+**Cost.** All performance figures live in [performance.md](performance.md) — one place, one
+reproducible harness (`tests/bench/`). Summary: a Moon position is 406 ns and a Sun position 303 ns
+at `-O2`; searches and scans are tens of microseconds. The pre-swap series was ~5× faster and ~90×
+less accurate.
 
 ## 1. Positions
 

@@ -100,33 +100,14 @@ the consumers. Every claim below is verified by the test suite or a recorded che
 - **Determinism.** Output is a pure function of (time, location, tz) and libm — no wall clock,
   no randomness, no environment. Same toolchain ⇒ bit-identical results (the characterization
   golden depends on this); across libms only last-ulp drift is acceptable.
-- **Performance.** Position calls are single ephemeris evaluations: **0.32 µs** per Moon call,
-  **0.28 µs** per Sun call (measured; 0.08 / 0.05 µs before the swap — the accuracy is paid for
-  in cycles). Search calls are bounded scans (costs per call in [docs/api.md](docs/api.md));
-  the heaviest is lunar-day counting at ~700 probes, ≈ 0.4 ms. The Moon's **age** is the time
-  since the *actual* new moon, so it is a search (≈13.6 µs) and lives in its own call,
-  `mdcMoonAge`; `mdcPhaseInfo` returns the two instantaneous scalars for ≈0.71 µs. Budget the
-  first as a search, the second as a getter. Every loop is bounded — but only since the
-  post-audit fix, and the unqualified form of this claim was false when it was first written.
-  `mcGetNewMoon` (D14) was capped and re-based on its residual on 2026-09-02; the audit that
-  followed then found v1's `mcGetNextMoonDayStart` **hanging on valid input** — it probed forward
-  a synodic month at a time and ignored `SetTime`'s status, so near the top of the supported
-  domain the probe is rejected, the cached new moon never changes and the loop spun forever. It is
-  now bounded *and* status-checking, pinned by
-  `v2_next_lunar_day_start_terminates_at_the_domain_edge`. The day-start probe is in
-  the bounded set today.
-  Measured 2026-09-03, both ends under one recipe: a binary
-  taking the address of **every** exported `mc*`/`mdc*` entry point, built
-  `-O2 -fvisibility=hidden -Wl,-dead_strip` (Apple clang 17, arm64), summing every non-zero
-  section reported by `size -m`. Result **48,837 bytes, against 60,429** for the same binary with
-  the vendored engine — **−11,592 bytes (−19 %)**. Almost all of it is constant data (`__const`
-  12,512 → 752 bytes: the engine's coefficient tables for seven planets this library never
-  computes); `__text` differs by only 204 bytes, because the linker was already dead-stripping
-  96 % of the engine, so its ~196 KB object was never the shipped cost. *Absolute size figures
-  here are recipe-dependent — how the API is kept alive, and whether the count is file bytes or
-  section bytes, each move the total by tens of KB; only compare numbers measured the same way.*
-  The pre-vendoring ~34 KB WASM figure still has not been re-measured. Any ephemeris change must
-  report its size delta.
+- **Performance.** All figures and the reproducible harness live in
+  [docs/performance.md](docs/performance.md) — one place, because they were previously quoted into
+  six documents from a harness that was then deleted. Position calls are single ephemeris
+  evaluations: **406 ns** per Moon call, **303 ns** per Sun call at `-O2`. Searches and scans are
+  tens of microseconds; the heaviest is `mdcLunarDayNumber` at **187 µs** (~700 hourly probes).
+  `-Os` costs ~1.6× on the Moon chain and almost nothing on the Sun. Code size: `__text`
+  **21 744 bytes** dead-stripped with every entry point referenced. The pre-swap truncated series
+  was ~5× faster and ~90× less accurate — that trade is the point, and it is quantified there.
 - **Math precision.** Every formula cites a published source ([docs/references.md](docs/references.md));
   accuracy is *measured* against USNO/JPL, never asserted from theory
   ([docs/accuracy.md](docs/accuracy.md)) — the JPL half of that is still owed, see the roadmap;

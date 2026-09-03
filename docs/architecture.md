@@ -78,7 +78,7 @@ time. They copy `Data` (or default-construct one), then repeatedly `SetTime` + q
 Costs: each probe recomputes positions from scratch (no memoization across probes); since A9
 the scan loops reuse a single hoisted `Data` copy. Fine at current scales (a rise/set day
 scan ≈ a dozen probes; `GetRiseCount` ≈ 700 probes ≈ 0.4 ms), though a probe now costs the full
-ephemeris: 0.32 µs for a Moon position and 0.28 µs for the Sun, against 0.08/0.05 µs for the
+ephemeris: 406 ns for a Moon position and 303 ns for the Sun ([performance.md](performance.md)), against 0.08/0.05 µs for the
 truncated series they replaced.
 
 Every one of these loops is bounded **now** (audit G53): iteration caps on the solvers, a flat 30 h

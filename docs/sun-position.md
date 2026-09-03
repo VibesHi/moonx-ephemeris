@@ -40,7 +40,7 @@ Our wrapper normalizes to [0, 2π) and takes the distance as the length of the r
 Because the vector is the light-time-retarded one, that distance is likewise retarded; measured,
 the retardation moves |r| by at most **1.7·10⁻⁶ AU (254 km)**.
 
-Cost: **0.28 µs/call** (was 0.05 µs).
+Cost: **303 ns/call** at `-O2` ([performance.md](performance.md); the truncated series was ~0.05 µs).
 
 ## 2. Units and measured ranges
 
