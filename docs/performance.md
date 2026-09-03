@@ -61,19 +61,69 @@ Three things worth reading off this table:
 entry point referenced — `clang++ -Os -ffunction-sections -fdata-sections -Wl,-dead_strip`. The
 whole library, no dependencies.
 
-## What the "before" column would say, and why there isn't one
+## Before and after the ephemeris swap — measured, not quoted
 
-The pre-2026-09-02 engine computed positions from two truncated in-house series and was much
-faster: **0.08 µs** for a Moon position and **0.05 µs** for the Sun, against 0.406/0.303 µs now.
-Roughly **5×** on the Moon and **6×** on the Sun.
+**Both columns are measured with the same harness on the same machine.** They are a *separate run*
+from the per-entry-point table above, so the same quantity differs by a few percent between the two
+(e.g. `mdcMoonEcliptic` 406 ns there, 387 ns here). That spread is this harness's repeatability on a
+shared machine, and it is the reason no conclusion on this page rests on a difference smaller than
+about 10 %. The pre-swap tree is
+checked out into a git worktree at `60e6137~1` (`7c0b8a8`, the last commit before the position
+funnels were repointed) and built with identical flags. `mdcMoonEcliptic` and `mdcSunEcliptic` have
+byte-identical signatures at both commits, so the comparison is direct. Only entry points whose
+signature is unchanged are listed — `mdcPhaseInfo` took a fourth parameter then, because the age had
+not yet been split out, so it is not comparable.
 
-That figure is a **historical record and cannot be re-measured**: the truncated series were deleted
-when the ephemeris was replaced, so there is no code left to time. It is quoted here, not
-reproduced, and it is the one number on this page that a reader cannot verify by running the
-harness. What was bought with it is on [accuracy.md](accuracy.md): the old lunar series measured
-mean −15″, RMS 74″ against JPL DE441, with extremes of ±4.5′; the current one measures **0.84″
-RMS** over 2020–2030. About 5× the cost for about 90× the angular accuracy, and phase instants went
-from 12.8 % minute-exact against USNO to 92.8 %.
+Reproduce:
 
-Call counts per operation did **not** change across that swap, so every end-to-end ratio is just
-the per-call ratio.
+```bash
+git worktree add --detach /tmp/preswap $(git rev-parse 60e6137~1)
+```
+
+then build `tests/bench/` against each tree.
+
+| entry point | before `-O2` | after `-O2` | ×  | before `-Os` | after `-Os` | × |
+|---|---|---|---|---|---|---|
+| `mdcGmst` | 11.7 ns | 15.2 ns | 1.3 | 3.3 ns | 2.7 ns | 0.8 |
+| `mdcSunEcliptic` | 21.4 ns | 296.5 ns | **13.9** | 14.4 ns | 312.9 ns | **21.7** |
+| `mdcMoonEcliptic` | 135.6 ns | 387.3 ns | 2.9 | 94.7 ns | 646.7 ns | **6.8** |
+| `mdcMoonEquatorial` | 152.2 ns | 382.8 ns | 2.5 | 122.3 ns | 698.9 ns | 5.7 |
+| `mdcElongation` | 105.2 ns | 648.4 ns | 6.2 | 92.7 ns | 965.6 ns | 10.4 |
+| `mdcMoonHorizontal` | 197.0 ns | 471.7 ns | 2.4 | 195.3 ns | 767.4 ns | 3.9 |
+| `mdcNextZodiacIngress` | 1.133 µs | 6.069 µs | 5.4 | 1.139 µs | 11.496 µs | 10.1 |
+| `mdcMostRecentNewMoon` | 1.266 µs | 13.519 µs | **10.7** | 1.305 µs | 20.489 µs | **15.7** |
+| `mdcMoonRiseSet` | 4.635 µs | 12.380 µs | 2.7 | 4.750 µs | 20.886 µs | 4.4 |
+| `mdcLunarDayNumber` | 66.640 µs | 183.127 µs | 2.7 | 68.613 µs | 301.732 µs | 4.4 |
+
+**This supersedes the figures this repository carried until 2026-09-03** ("Moon position
+0.08 → 0.32 µs, Sun 0.05 → 0.28 µs"). Those came from a harness that no longer exists and did not
+match this one — measured here the pre-swap Sun is 21.4 ns, not 50 ns. They also stated a single
+ratio where there are two, and the second one is the one that matters.
+
+### The Sun is the headline, and `-Os` is where it hurts
+
+- **The Sun costs 13.9× more at `-O2` and 21.7× at `-Os`.** The old solar series was a two-term
+  centre computation — 21 ns, essentially free. It is now a 51-term VSOP87 evaluation plus the full
+  precession/nutation/obliquity chain and a light-time retardation. That bought the largest single
+  accuracy gain in the library: solar longitude went from −15…+75″ to 1.57″ at the USNO cardinal
+  instants, and it is what made phase instants land on the published minute.
+- **`-Os` inflates every ratio, but not for one reason** — read the columns before attributing it:
+  - *Moon*: both sides move. The new chain is genuinely slower at `-Os` (387 → 647 ns, 1.67×,
+    the vectorised periodic-term loop is lost) **and** the old two-term series was *faster* at
+    `-Os` (136 → 95 ns). Both push the ratio 2.9× → 6.8×.
+  - *Sun*: the new chain is **flat** across `-O2`/`-Os` (296 → 313 ns). The ratio grows 13.9× →
+    21.7× entirely because the old two-term series sped up at `-Os` (21.4 → 14.4 ns). Nothing got
+    slower; the baseline got cheaper.
+  Either way: **consumers building for size — WASM and mobile typically do — should budget from the
+  `-Os` column.** Nothing in this repo previously said that.
+- **`mdcMostRecentNewMoon` is 10.7×/15.7×**, more than the per-position ratio, because the solver
+  got dearer twice over: each evaluation costs more *and* the D14 fix changed its exit from step
+  size to residual, so it iterates further.
+- **Call counts per operation did not change**, so an end-to-end ratio is the per-call ratio.
+
+### What was bought
+
+The old lunar series measured mean −15″, RMS 74″ against JPL DE441 with extremes of ±4.5′; the
+current one measures **0.84″ RMS** over 2020–2030 ([accuracy.md](accuracy.md) §1). Phase instants
+went from **12.8 % to 92.8 %** minute-exact against USNO, and worst rise/set error from 23 min to
+35 s. Roughly 3–7× the cost on the Moon and 14–22× on the Sun, for about 90× the angular accuracy.

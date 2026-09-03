@@ -106,8 +106,10 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   evaluations: **406 ns** per Moon call, **303 ns** per Sun call at `-O2`. Searches and scans are
   tens of microseconds; the heaviest is `mdcLunarDayNumber` at **187 µs** (~700 hourly probes).
   `-Os` costs ~1.6× on the Moon chain and almost nothing on the Sun. Code size: `__text`
-  **21 744 bytes** dead-stripped with every entry point referenced. The pre-swap truncated series
-  was ~5× faster and ~90× less accurate — that trade is the point, and it is quantified there.
+  **21 744 bytes** dead-stripped with every entry point referenced. Against the pre-swap truncated series, measured
+  in a worktree with the same harness: **2.9× on the Moon and 13.9× on the Sun** at `-O2`, and
+  **6.8× / 21.7×** at `-Os` — size-optimised consumers should budget from the `-Os` column. Bought
+  ~90× the angular accuracy.
 - **Math precision.** Every formula cites a published source ([docs/references.md](docs/references.md));
   accuracy is *measured* against USNO/JPL, never asserted from theory
   ([docs/accuracy.md](docs/accuracy.md)) — the JPL half of that is still owed, see the roadmap;
