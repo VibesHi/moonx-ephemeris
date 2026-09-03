@@ -87,9 +87,9 @@ offsets, +1 h, +2 d, +14 d, +28 d — of which ±30 s is USNO's own minute round
 
 1. λ_moon(dateFrom) → the next multiple of 30° ahead (360° folded to 0°: the Pisces→Aries wrap is
    handled via a `< 180°` test).
-2. Bisect over a fixed **3.5-day** window until the bracket is ≤ 60 s; return the last probe time —
-   an endpoint of that final bracket — as `occurTime`, and the boundary as `lon` (radians, an exact
-   multiple of 30°, always in [0°, 330°]).
+2. Bisect over a fixed **3.5-day** window until the bracket is ≤ 5 s; return the **midpoint of that
+   final bracket** as `occurTime`, and the boundary as `lon` (radians, an exact multiple of 30°,
+   always in [0°, 330°]).
 
 The algorithm is unchanged by the accuracy phase, but one numerical hazard under it was closed.
 **G54, fixed 2026-09-02** ([utils.cpp:7](../src/math/utils.cpp)): `norm()` did not always honour its
@@ -105,11 +105,18 @@ stays within **11.76–15.39°/day**, so a 30° arc takes 1.95–2.55 days — o
 in the window, and the bisection precondition (the boundary is crossed exactly once) holds.
 
 **Solver tolerance — the bound and the sample, kept apart.** The bisection stops when the bracket is
-≤ 60 s and returns an endpoint of it, so the *worst case* is 60 s from the series' own crossing,
-which at the maximum rate above is **≈0.011° of longitude**. What was actually measured over 300
-consecutive ingresses from 2026-01-01 (each crossing independently re-refined to 1 ms on the same
-series) is smaller and must not be quoted as the guarantee: time residual max **36.8 s**, mean 19.8 s;
-longitude residual max **0.0062°**, mean 0.0030°.
+≤ 5 s and returns the **midpoint** of it, so the *worst case* is 2.5 s from the series' own
+crossing, which at the maximum rate above is **≈0.00045° of longitude**. What was actually measured
+over 643 consecutive ingresses from 2026-01-01 (four years; the longitude residual read directly at
+the returned instant, converted to time with the Moon's rate by central difference) is smaller and
+must not be quoted as the guarantee: time residual max **2.30 s**, mean 1.17 s; longitude residual
+max **0.000397°**, mean 0.000180°.
+
+*Superseded 2026-09-03 (audit G26).* The bracket was 60 s and the last probe — not the midpoint —
+was returned, which discarded one bisection step for free; that state measured max **36.91 s** /
+**0.006354°**. Tightening cost about four more `MoonPos` evaluations per call and improved the worst
+case ~16×. Both surfaces carried their own copy of this loop and **both** were changed, so v1 and v2
+resolve an ingress identically.
 
 On top of that tolerance the ingress *time* inherits the lunar-longitude error of the position
 series, which improved with everything else on 2026-09-02 but has **not** been measured directly

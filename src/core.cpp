@@ -383,21 +383,28 @@ double NextZodiacIngress(double fromSec, double& boundaryRad)
     int resultDegree = (int)zodiacDegree - (int)zodiacDegree % 30 + 30;
     if (resultDegree == 360) resultDegree = 0;
 
+    // Bracket tolerance (audit G26). This was 60 s, which measured max 36.91 s / 0.006354° of
+    // residual over 643 ingresses — inside the bound the row derived, but needlessly loose: each
+    // extra bisection step is one MoonPos evaluation and halves the bound. 5 s costs about four
+    // more evaluations. The Moon's longitude is monotonically increasing (no retrograde), so the
+    // bisection stays valid at any tolerance.
     double a = 0;
     double b = 3.5 * 24 * 3600;
-    double step = 0;
-    while (b - a > 60)
+    while (b - a > 5)
     {
-        step = (a + b) / 2.0;
-        MoonPos(Centuries(fromSec + step), lam, beta, dist);
+        const double mid = (a + b) / 2.0;
+        MoonPos(Centuries(fromSec + mid), lam, beta, dist);
         zodiacDegree = lam * 180 / kPi;
         if (resultDegree == 0 ? (zodiacDegree - 180 < 0) : (zodiacDegree > resultDegree))
-            b = step;
+            b = mid;
         else
-            a = step;
+            a = mid;
     }
     boundaryRad = resultDegree * Deg();
-    return fromSec + step;
+    // The midpoint of the FINAL bracket. The previous code returned the last *probe*, which is the
+    // midpoint of the previous, twice-as-wide bracket — it discarded one bisection step's worth of
+    // accuracy for free.
+    return fromSec + (a + b) / 2.0;
 }
 
 int LunarDayNumber(double tSec, double lonRad, double latRad)

@@ -106,7 +106,7 @@ Conventions (details in [time-and-coordinates.md](time-and-coordinates.md)):
 
 | function | requires | outputs |
 |---|---|---|
-| `mcGetNextMoonZodiacLon(dateFrom, &occurTime, &lon)` | – (self-contained apart from `dateFrom` validation) | Next tropical-zodiac ingress of the Moon after `dateFrom`: `lon` = the 30° boundary (radians, exact multiple), `occurTime` within 60 s of the engine's crossing. Ingress times now inherit the fixed ephemeris rather than the truncated series. |
+| `mcGetNextMoonZodiacLon(dateFrom, &occurTime, &lon)` | – (self-contained apart from `dateFrom` validation) | Next tropical-zodiac ingress of the Moon after `dateFrom`: `lon` = the 30° boundary (radians, exact multiple), `occurTime` within 2.5 s of the engine's crossing (bracket tightened 60 s -> 5 s, audit G26). Ingress times now inherit the fixed ephemeris rather than the truncated series. |
 
 ## Phase-event enumeration
 

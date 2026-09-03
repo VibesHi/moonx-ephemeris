@@ -243,3 +243,77 @@ TEST_CASE("riseset_next_rise_horizon_is_a_flat_30h_G23", "[riseset]") {
     CHECK(mcGetMoonHorizontalPosition(probe, alt, az, pa) == 0);
     CHECK(alt / kDeg > 5.0);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Audit G24: the rise/set window contract. The register carried this for four phases as an
+// OUTSTANDING defect — "the scan probes t = 86400 exactly, so an event can bisect to the window
+// end, nominally outside [start, start+86400)". Measured 2026-09-03, it is NOT reachable, and the
+// reason is structural: the bisection's upper bound starts at the last probe and only ever
+// decreases, and the loop exits on a ~14 s bracket, so the returned midpoint is always several
+// seconds inside. Over 16 000 windows / 26 571 events the closest any event came to the window end
+// was 15.820 s INSIDE it.
+//
+// This test pins that. It is a TRUTH assertion — the half-open window is a documented contract, so
+// the bound may never be loosened. It also carries the site grid the coverage audit found missing:
+// a southern polar site, both sides of the date line, and every latitude band of BOTH step
+// selectors (Moon: |lat| > 62 -> 900 s, > 58 -> 3600 s, else 10800 s; Sun: > 66, > 63, else),
+// including latitudes sitting exactly on each threshold.
+namespace {
+struct RsSite { const char* name; double lonDeg; double latDeg; };
+const RsSite kWindowSites[] = {
+    {"greenwich", 0.0000, 51.4800},    {"minsk", 27.5590, 53.9006},
+    {"quito", -78.4678, -0.1807},      {"sydney", 151.2093, -33.8688},
+    {"tromso", 18.9560, 69.6496},      {"southpolar", 0.0000, -69.6496},
+    {"dateline_e", 179.9000, 20.0000}, {"dateline_w", -179.9000, -20.0000},
+    {"nearpole_n", 30.0000, 82.0000},  {"nearpole_s", 30.0000, -82.0000},
+    {"band58_62n", 10.0000, 60.0000},  {"band58_62s", 10.0000, -60.0000},
+    {"band62_63n", 10.0000, 62.5000},  {"band62_63s", 10.0000, -62.5000},
+    {"band63_66n", 10.0000, 64.5000},  {"band63_66s", 10.0000, -64.5000},
+    {"exact58n", 0.0000, 58.0000},     {"exact62n", 0.0000, 62.0000},
+    {"exact63n", 0.0000, 63.0000},     {"exact66n", 0.0000, 66.0000},
+};
+} // namespace
+
+TEST_CASE("riseset_events_stay_inside_the_half_open_window_G24", "[riseset]") {
+    constexpr double kDay = 86400.0;
+    double closestToEnd = -1e30;   // most positive = closest to (or past) the window end
+    long events = 0;
+
+    for (const RsSite& s : kWindowSites) {
+        const double lon = s.lonDeg * kDeg, lat = s.latDeg * kDeg;
+        for (int day = 0; day < 40; ++day) {
+            const double w0 = Eng(2026, 1, 1) + day * kDay;
+            const double w1 = w0 + kDay;
+            INFO(Str("%s day=%d", s.name, day));
+
+            for (int body = 0; body < 2; ++body) {
+                double r0 = 0, s0 = 0, r1 = 0, s1 = 0;
+                auto call = [&](double start, double& r, double& st) {
+                    return body == 0 ? mdcMoonRiseSet(start, lon, lat, &r, &st)
+                                     : mdcSunRiseSet(start, lon, lat, &r, &st);
+                };
+                REQUIRE(call(w0, r0, s0) == 0);
+                REQUIRE(call(w1, r1, s1) == 0);
+
+                // INV1 — every event lies in [windowStart, windowStart + 86400).
+                for (double e : {r0, s0}) {
+                    if (std::isnan(e)) continue;
+                    ++events;
+                    CHECK(e >= w0);
+                    CHECK(e < w0 + kDay);
+                    closestToEnd = std::max(closestToEnd, e - (w0 + kDay));
+                }
+                // INV2 — consecutive windows never report the same physical event, which is what
+                // a window-end leak would look like to a consumer: the same rise on two days.
+                for (double a : {r0, s0})
+                    for (double b : {r1, s1})
+                        if (!std::isnan(a) && !std::isnan(b)) CHECK(std::fabs(a - b) >= 60.0);
+            }
+        }
+    }
+    // The grid really did produce events, not all-NaN. 1 600 windows x 2 possible events = 3 200
+    // ceiling; the polar sites contribute long NaN runs, and the measured count is 2 604.
+    REQUIRE(events > 2400);
+    INFO(Str("closest approach to the window end: %+.3f s", closestToEnd));
+    CHECK(closestToEnd < -1.0);
+}

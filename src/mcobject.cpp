@@ -518,28 +518,32 @@ mcStatus MCObject::Data::GetNextMoonZodiacLon(double _dateFrom, double& _occurTi
 
     double a = 0;
     double b = 3.5 * 24 * 3600; // 3.5 day
-    double step = 0;
 
-    while (b - a > 60)
+    // Bracket tolerance (audit G26), kept identical to the core's NextZodiacIngress so both
+    // surfaces resolve an ingress the same way. Was 60 s, measured at max 36.91 s / 0.006354 deg of
+    // residual over 643 ingresses; 5 s costs about four more evaluations for a ~16x smaller one.
+    while (b - a > 5)
     {
-        step = (a + b) / 2.0;
+        const double mid = (a + b) / 2.0;
 
-        newData.SetTime(_dateFrom + step, timeZone);
+        newData.SetTime(_dateFrom + mid, timeZone);
         newData.GetEclipticPosition(lambda, beta, distance);
 
         zodiacDegree = lambda * 180 / pi;
 
         if (resultDegree == 0 ? (zodiacDegree - 180 < 0) : (zodiacDegree > resultDegree))
         {
-            b = step;
+            b = mid;
         }
         else
         {
-            a = step;
+            a = mid;
         }
     }
 
-    _occurTime = _dateFrom + step;
+    // Midpoint of the FINAL bracket, not the last probe — the last probe is the midpoint of the
+    // previous, twice-as-wide bracket, so returning it discarded one bisection step for free.
+    _occurTime = _dateFrom + (a + b) / 2.0;
     _lon = resultDegree * Deg();
 
     return mcStatus::Success;
