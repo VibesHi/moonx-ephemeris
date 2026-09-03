@@ -1,26 +1,41 @@
 // Shared scenario definitions for the engine-behavior characterization golden.
 // Used by gen_characterization.cpp (writes goldens/engine_characterization.h) and
-// characterization_tests.cpp (recomputes and compares). The golden pins CURRENT behavior —
-// bugs included — so any change to engine output is a deliberate, reviewed event.
+// characterization_tests.cpp (recomputes and compares). The golden pins CURRENT behavior, so any
+// change to engine output is a deliberate, reviewed event.
+//
+// REBASED ONTO v2 (2026-09-03). This harness was written against the v1 object API; with v1
+// removed it computes the same scenarios through the stateless `mdc*` surface. The field list
+// changed with it, and the changes are all deletions of things v1 alone had:
+//   - `age`/`luminance`/`planetshine` were v1's own documented formulas (phase*29.53, sin^2(e/2),
+//     luminance^1.25). v2's `ageDays` is the real elapsed-time-since-new-moon definition and
+//     `earthshine` is the physical quantity, so those columns are NOT continuations of the old
+//     ones and must not be compared across the rebase.
+//   - `posAngle` was v1's quadrant-ambiguous acos form; `brightLimb` is v2's atan2 replacement.
+//   - `lmst` is gone: the v2 surface does not expose local sidereal time (see the note in
+//     _analysis/12-v1-removal.md — it is derivable as gmst + lon, but it is not published).
+// Distances are now KILOMETRES throughout (v1 reported the Moon as a fraction of 384 400 km and
+// the Sun in au), so those columns changed units as well as values.
 #pragma once
 #include "test_helpers.h"
+#include "../src/mdc.h"
 #include <cmath>
 
 struct CharScenario {
     const char* name;
-    // inputs
+    // inputs. `tz` only selects which civil day the rise/set window covers.
     double t, lonDeg, latDeg, tz;
     // outputs (all doubles; NAN = engine returned NaN)
-    double eclLon, eclLat, eclDist;
-    double ra, dec;
+    double moonLon, moonLat, moonDistKm;
+    double moonRa, moonDec;
+    double sunLon, sunDistKm;
     double elong, elongPrecise;
-    double phase, age, luminance, planetshine;
-    double gmst, lmst;
-    double sunAlt, sunAz, sunDist;
-    double moonAlt, moonAz, posAngle;
+    double phaseFraction, illumFraction, ageDays, earthshine;
+    double gmst;
+    double sunAlt, sunAz;
+    double moonAlt, moonAz, brightLimb;
     double sunRise, sunSet, moonRise, moonSet;
     double newMoon;
-    int riseCount;
+    int lunarDay;
 };
 
 struct CharPhaseEvent {
@@ -31,52 +46,56 @@ struct CharZodiacEvent {
     double when, lonDeg;
 };
 
-inline void ComputeScenario(CharScenario& s) {
-    Mc mc;
-    (void)mcSetLocation(mc, s.lonDeg, s.latDeg);
-    (void)mcSetTime(mc, s.t, s.tz);
-    double distDummy;
-    (void)mcGetEclipticPosition(mc, s.eclLon, s.eclLat, s.eclDist);
-    (void)mcGetEquatorialPosition(mc, s.ra, s.dec, distDummy);
-    (void)mcGetElongation(mc, s.elong);
-    (void)mcGetElongationPrecise(mc, s.elongPrecise);
-    (void)mcGetPhaseInformation(mc, s.phase, s.age, s.luminance);
-    { // D3: planetshine caches at the first queried time per object — use a fresh object
-        Mc fresh;
-        (void)mcSetTime(fresh, s.t, s.tz);
-        (void)mcGetRelativePlanetshine(fresh, s.planetshine);
-    }
-    (void)mcGetGlobalStellarTime(mc, s.gmst);
-    (void)mcGetLocalStellarTime(mc, s.lmst);
-    (void)mcGetSunHorizontalPosition(mc, s.sunAlt, s.sunAz, s.sunDist);
-    (void)mcGetMoonHorizontalPosition(mc, s.moonAlt, s.moonAz, s.posAngle);
-    (void)mcGetSunRiseSet(mc, s.sunRise, s.sunSet);
-    (void)mcMoonGetRiseSet(mc, s.moonRise, s.moonSet);
-    (void)mcGetNewMoon(mc, s.newMoon);
-    (void)mcGetRiseCount(mc, s.riseCount);
+// The local civil day containing `t` at offset `tz`, expressed as the engine-time instant the
+// rise/set window starts at. v1 derived this internally from its cached timezone; v2 takes the
+// window explicitly, so the harness computes it here and the choice is visible.
+inline double CivilDayStart(double t, double tz) {
+    const double tzSec = tz * 3600.0;
+    return std::floor((t + tzSec) / 86400.0) * 86400.0 - tzSec;
 }
 
-// First `n` phase events from `start` (padded enumeration not applied — raw engine behavior).
+inline void ComputeScenario(CharScenario& s) {
+    const double lon = s.lonDeg * kDeg, lat = s.latDeg * kDeg;
+    const double dayStart = CivilDayStart(s.t, s.tz);
+
+    (void)mdcMoonEcliptic(s.t, &s.moonLon, &s.moonLat, &s.moonDistKm);
+    (void)mdcMoonEquatorial(s.t, &s.moonRa, &s.moonDec, &s.moonDistKm);
+    (void)mdcSunEcliptic(s.t, &s.sunLon, &s.sunDistKm);
+    (void)mdcElongation(s.t, &s.elong);
+    (void)mdcElongationPrecise(s.t, &s.elongPrecise);
+    (void)mdcPhaseInfo(s.t, &s.phaseFraction, &s.illumFraction);
+    (void)mdcMoonAge(s.t, &s.ageDays);
+    (void)mdcEarthshine(s.t, &s.earthshine);
+    (void)mdcGmst(s.t, &s.gmst);
+    (void)mdcSunHorizontal(s.t, lon, lat, &s.sunAlt, &s.sunAz);
+    (void)mdcMoonHorizontal(s.t, lon, lat, &s.moonAlt, &s.moonAz);
+    (void)mdcMoonBrightLimbAngle(s.t, lon, lat, &s.brightLimb);
+    (void)mdcSunRiseSet(dayStart, lon, lat, &s.sunRise, &s.sunSet);
+    (void)mdcMoonRiseSet(dayStart, lon, lat, &s.moonRise, &s.moonSet);
+    (void)mdcMostRecentNewMoon(s.t, &s.newMoon);
+    (void)mdcLunarDayNumber(s.t, lon, lat, &s.lunarDay);
+}
+
+// First `n` phase events at or after `start`.
 inline int ComputePhaseSequence(double start, int n, CharPhaseEvent* out) {
-    Mc mc;
-    (void)mcEnumeratePhases(mc, start, start + (n + 4) * kSynodicMonthSec / 4);
     int i = 0;
+    double from = start;
     while (i < n) {
         double when = 0;
         int kind = -1;
-        if (mcNextPhase(mc, when, kind) != 0) break;
+        if (mdcNextPhaseAfter(from, &when, &kind) != 0) break;
         out[i++] = {when, kind};
+        from = when + 60;   // past the solver tolerance, so the next call cannot re-find this one
     }
     return i;
 }
 
 inline int ComputeZodiacSequence(double from, int n, CharZodiacEvent* out) {
-    Mc mc;
     int i = 0;
     while (i < n) {
-        double when = 0, lon = 0;
-        if (mcGetNextMoonZodiacLon(mc, from, when, lon) != 0) break;
-        out[i++] = {when, lon / kDeg};
+        double when = 0, boundary = 0;
+        if (mdcNextZodiacIngress(from, &when, &boundary) != 0) break;
+        out[i++] = {when, boundary / kDeg};
         from = when + 60;
     }
     return i;

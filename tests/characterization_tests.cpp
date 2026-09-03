@@ -20,33 +20,33 @@ TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
         INFO(Str("%s." #field ": got %.17g want %.17g", want.name, (double)got.field, (double)want.field));  \
         CHECK(CharClose(got.field, want.field));                                                             \
     } while (0)
-        CMP(eclLon);
-        CMP(eclLat);
-        CMP(eclDist);
-        CMP(ra);
-        CMP(dec);
+        CMP(moonLon);
+        CMP(moonLat);
+        CMP(moonDistKm);
+        CMP(moonRa);
+        CMP(moonDec);
+        CMP(sunLon);
+        CMP(sunDistKm);
         CMP(elong);
         CMP(elongPrecise);
-        CMP(phase);
-        CMP(age);
-        CMP(luminance);
-        CMP(planetshine);
+        CMP(phaseFraction);
+        CMP(illumFraction);
+        CMP(ageDays);
+        CMP(earthshine);
         CMP(gmst);
-        CMP(lmst);
         CMP(sunAlt);
         CMP(sunAz);
-        CMP(sunDist);
         CMP(moonAlt);
         CMP(moonAz);
-        CMP(posAngle);
+        CMP(brightLimb);
         CMP(sunRise);
         CMP(sunSet);
         CMP(moonRise);
         CMP(moonSet);
         CMP(newMoon);
 #undef CMP
-        INFO(Str("%s.riseCount: got %d want %d", want.name, got.riseCount, want.riseCount));
-        CHECK(got.riseCount == want.riseCount);
+        INFO(Str("%s.lunarDay: got %d want %d", want.name, got.lunarDay, want.lunarDay));
+        CHECK(got.lunarDay == want.lunarDay);
     }
 }
 
@@ -74,22 +74,16 @@ TEST_CASE("characterization_zodiac_sequence_matches_snapshot", "[char]") {
 
 TEST_CASE("characterization_nextrise_daystart_match_snapshot", "[char]") {
     {
-        Mc mc;
-        (void)mcSetLocation(mc, 0.0, 51.48);
-        (void)mcSetTime(mc, Eng(2026, 1, 20, 12), 0.0);
         double nr = 0, ds = 0;
-        (void)mcMoonGetNextRise(mc, Eng(2026, 1, 20, 12), nr);
-        (void)mcGetNextMoonDayStart(mc, Eng(2026, 1, 20, 12), ds);
+        CHECK(mdcMoonNextRise(Eng(2026, 1, 20, 12), 0.0, 51.48 * kDeg, &nr) == 0);
+        CHECK(mdcNextLunarDayStart(Eng(2026, 1, 20, 12), 0.0, 51.48 * kDeg, &ds) == 0);
         CHECK(CharClose(nr, kCharNextRiseGreenwich));
         CHECK(CharClose(ds, kCharDayStartGreenwich));
     }
     {
-        Mc mc;
-        (void)mcSetLocation(mc, 18.9560, 69.6496);
-        (void)mcSetTime(mc, Eng(2026, 1, 1, 11), 1.0);
         double nr = 0, ds = 0;
-        (void)mcMoonGetNextRise(mc, Eng(2026, 1, 1, 12), nr);
-        (void)mcGetNextMoonDayStart(mc, Eng(2026, 1, 1, 12), ds);
+        CHECK(mdcMoonNextRise(Eng(2026, 1, 1, 12), 18.9560 * kDeg, 69.6496 * kDeg, &nr) == 0);
+        CHECK(mdcNextLunarDayStart(Eng(2026, 1, 1, 12), 18.9560 * kDeg, 69.6496 * kDeg, &ds) == 0);
         CHECK(CharClose(nr, kCharNextRiseTromsoJan));
         CHECK(CharClose(ds, kCharDayStartTromsoJan));
     }
