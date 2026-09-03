@@ -100,15 +100,16 @@ Why 3.5 days is safe: measured 2026-09-02, hourly over 2020–2040, the Moon's e
 stays within **11.76–15.39°/day**, so a 30° arc takes 1.95–2.55 days — one and only one ingress lies
 in the window, and the bisection precondition (the boundary is crossed exactly once) holds.
 
-**Solver tolerance — the bound and the sample, kept apart.** The bisection stops when the bracket is
-≤ 5 s and returns the **midpoint** of it, so the *worst case* is 2.5 s from the series' own
-crossing, which at the maximum rate above is **≈0.00045° of longitude**. What was actually measured
-over 643 consecutive ingresses from 2026-01-01 (four years; the longitude residual read directly at
-the returned instant, converted to time with the Moon's rate by central difference) is smaller and
-must not be quoted as the guarantee: time residual max **2.30 s**, mean 1.17 s; longitude residual
-max **0.000397°**, mean 0.000180°.
+**Solver tolerance — the bound and the sample, kept apart.** Since 2026-09-03 the search is a
+**bracketed secant** (_analysis/12): the signed gap to the boundary is monotone in t (the Moon
+never retrogrades), the secant slope through the last two evaluations is the local rate, a
+degenerate slope falls back to the mean rate, a step that leaves the bracket becomes its midpoint —
+so the worst case degrades to the old bisection — and the final sub-second step is applied as a
+linear polish. Exit when the step is < 1 s, so the *bound* is ~1 s ≈ **0.00018° of longitude** at
+the maximum rate above. Measured over the same 643 ingresses: residual below 1e-6° — cheaper than
+the bisection it replaced (4.0 evaluations against 17.0) *and* ~400× tighter.
 
-*Superseded 2026-09-03 (audit G26).* The bracket was 60 s and the last probe — not the midpoint —
+*History (audit G26, earlier the same day).* The bracket was 60 s and the last probe — not the midpoint —
 was returned, which discarded one bisection step for free; that state measured max **36.91 s** /
 **0.006354°**. Tightening cost about four more `MoonPos` evaluations per call and improved the worst
 case ~16×. Both surfaces carried their own copy of this loop and **both** were changed, so v1 and v2

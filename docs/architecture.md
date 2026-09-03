@@ -87,7 +87,7 @@ The new-moon solver additionally exits on the *residual* rather than the step si
 
 That sentence was **false when it was first written here**, and v1's `GetNextMoonDayStart` — which
 it listed among the bounded loops — was the counter-example. The post-refactor audit found a **hang**
-there on valid in-domain input: the function probes forward a synodic month at a time until the
+there on valid in-domain input: the function probed forward a synodic month at a time until the
 "most recent" new moon lands at or after `dateFrom`, and it ignored `SetTime`'s status, so near the
 top of the supported domain every probe was rejected, the copy kept its previous time *and* its
 cached new moon, the exit condition could never become true, and the loop spun forever. It is

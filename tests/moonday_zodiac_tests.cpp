@@ -91,14 +91,14 @@ TEST_CASE("zodiac_sequence_contract", "[zodiac]") {
         // strictly forward, spacing = 30° at lunar rates
         CHECK(when > prevWhen);
         if (i) CHECK_THAT((when - prevWhen) / 86400.0, InRange(1.9, 2.9));
-        // The Moon's longitude at the reported instant is on the boundary. Band tightened with the
-        // G26 bisection fix (bracket 60 s -> 5 s, and the final bracket's midpoint returned rather
-        // than the last probe): measured worst longitude residual over 643 ingresses went
-        // 0.006354 deg -> 0.000397 deg, so 0.002 keeps ~5x margin. Current-state assertion — it
-        // may only ever tighten.
+        // The Moon's longitude at the reported instant is on the boundary. Band history, tightening
+        // only: 0.02 (bisection, 60 s bracket) -> 0.002 (G26, 5 s bracket + midpoint) -> 0.0001
+        // (2026-09-03, _analysis/12: bracketed secant with a final linear polish; measured worst
+        // residual ~1e-6 deg over 643 ingresses, so this keeps ~80x margin). Current-state
+        // assertion — it may only ever tighten.
         double lam, bet, dist;
         CHECK(mdcMoonEcliptic(when, &lam, &bet, &dist) == 0);
-        CHECK_THAT(std::remainder(lam / kDeg - lonDeg, 360.0), WithinAbs(0.0, 0.002));
+        CHECK_THAT(std::remainder(lam / kDeg - lonDeg, 360.0), WithinAbs(0.0, 0.0001));
         // consecutive boundaries advance by exactly 30° (mod 360)
         if (prevLonDeg >= 0)
             CHECK_THAT(std::remainder(lonDeg - prevLonDeg - 30.0, 360.0), WithinAbs(0.0, 1e-9));

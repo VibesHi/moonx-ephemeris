@@ -94,6 +94,31 @@ double MoonLimbHeightAt(double tSec, double lonRad, double latRad)
     return alt + DMS(0, kHorizonRefractionArcmin) + asin(kMoonRadiusKm / distKm);
 }
 
+// ---- mean-lunation-grid seeding (solver-efficiency work, _analysis/12) -----------------------
+// True phase events sit within ~0.74 d of the engine's own mean-lunation grid (measured in-repo,
+// the D7 analysis; Meeus ch. 49's periodic corrections bound the drift at ~0.6 d — the grid anchor
+// kFirstNewMoonSec IS Meeus's 2000-01-06 anchor in engine seconds). The guard is ~2x that bound:
+// outside it, a neighbouring lunation's true event cannot cross a query instant.
+constexpr double kPhaseDriftGuardSec = 1.5 * 86400.0;
+
+// Full-step Newton on the elongation from a mean-grid seed, exiting on the RESIDUAL (< 0.1"), the
+// same criterion the old damped walk used — so it converges to the same root, by a shorter path:
+// measured 6.5 evaluations against the damped walk's 20.0 (the old step deliberately removed only
+// 100/180 of the remaining elongation per iteration, linear convergence at ratio ~0.44; the A/B
+// harness in _analysis/12 has the numbers, worst |old-new| 0.42 s over 21 000 probes).
+double RefineNewMoon(double seed)
+{
+    double t = seed;
+    for (int i = 0; i < 60; ++i)
+    {
+        const double e = ElongationAt(t);
+        const double residual = e > 180 * Deg() ? e - 360 * Deg() : e;
+        if (std::fabs(residual) < sec(0.1)) break;
+        t -= residual / (360 * Deg()) * kSynodicMonthSec;
+    }
+    return t;
+}
+
 } // namespace
 
 void MoonEclipticAt(double tSec, double& lonRad, double& latRad, double& distRatio)
@@ -332,18 +357,21 @@ double MoonNextRise(double fromSec, double lonRad, double latRad)
 
 double MostRecentNewMoon(double tSec)
 {
-    // Damped backward solver. D14/G27: it used to exit on STEP size (<60 s) and so stopped ~50 s
-    // short of its own root, with no iteration cap (audit G53). It now exits on the RESIDUAL —
-    // the elongation itself — and is bounded. Kept in step with v1's copy in mcobject.cpp.
-    double t = tSec;
-    double correction = 100000;
-    for (int i = 0; i < 60 && std::fabs(correction) > 0.05; ++i)
+    // Index the lunation, then refine — instead of the damped backward walk this replaced
+    // (2026-09-03, _analysis/12; the walk itself replaced the step-size-exit solver, D14/G27).
+    // floor() names the mean lunation at/before tSec; its true event is within the drift guard of
+    // the grid point, so at most one neighbouring lunation needs checking on either side.
+    // The exit criterion is unchanged (RefineNewMoon), so the returned instant agrees with the
+    // old solver to within the exit tolerance: measured worst 0.42 s over 21 000 probes.
+    const double k = std::floor((tSec - kFirstNewMoonSec) / kSynodicMonthSec);
+    const double grid = kFirstNewMoonSec + k * kSynodicMonthSec;
+    const double t = RefineNewMoon(grid);
+    if (t > tSec) return RefineNewMoon(grid - kSynodicMonthSec);   // drift-late: event after tSec
+    if (grid + kSynodicMonthSec - tSec < kPhaseDriftGuardSec)
     {
-        const double e = ElongationAt(t);
-        const double residual = e > 180 * Deg() ? e - 360 * Deg() : e;   // signed, [-180,180)
-        if (std::fabs(residual) < sec(0.1)) break;
-        correction = (-e / (360 * Deg()) * 100 / 180) * kSynodicMonthSec;
-        t += correction;
+        // Drift-early: the NEXT lunation's true event may already precede tSec.
+        const double next = RefineNewMoon(grid + kSynodicMonthSec);
+        if (next <= tSec) return next;
     }
     return t;
 }
@@ -356,10 +384,14 @@ void NextPhaseAfter(double fromSec, double& when, int& kind)
     // answer. Newton refinement identical to v1's (mean elongation rate, 60 s step tolerance).
     const double q = kSynodicMonthSec / 4;
     long long slot = (long long)std::ceil((fromSec - kFirstNewMoonSec) / q) - 2;
-    // Bounded (audit G53): the walk advances a quarter month per slot from at most two slots
-    // before `fromSec`, so a handful of iterations always suffices; the cap only exists so that a
-    // pathological input can never spin forever. The public surface restricts `fromSec` to the
-    // supported domain, which also keeps the cast above inside long long.
+    // Seed pruning (2026-09-03, _analysis/12): slot s0-2's true event lies a full half-month below
+    // `fromSec` and can never be the answer, and s0-1's can exceed `fromSec` only inside the drift
+    // guard — so start there only when `fromSec` is that close to its grid point. The seeds and the
+    // Newton below are untouched, so every slot that IS tried converges bit-identically to the old
+    // walk's result: verified over 15 000 A/B comparisons, zero differences, 11.2 -> 4.5
+    // evaluations. Bounded as before (audit G53); the cap is a backstop, and the public surface
+    // restricts `fromSec` to the supported domain, which keeps the cast above inside long long.
+    slot += (fromSec - (kFirstNewMoonSec + (double)(slot + 1) * q) < kPhaseDriftGuardSec) ? 1 : 2;
     for (int guard = 0; guard < 16; ++guard, ++slot)
     {
         double current = kFirstNewMoonSec + (double)slot * q;
@@ -393,28 +425,39 @@ double NextZodiacIngress(double fromSec, double& boundaryRad)
     int resultDegree = (int)zodiacDegree - (int)zodiacDegree % 30 + 30;
     if (resultDegree == 360) resultDegree = 0;
 
-    // Bracket tolerance (audit G26). This was 60 s, which measured max 36.91 s / 0.006354° of
-    // residual over 643 ingresses — inside the bound the row derived, but needlessly loose: each
-    // extra bisection step is one MoonPos evaluation and halves the bound. 5 s costs about four
-    // more evaluations. The Moon's longitude is monotonically increasing (no retrograde), so the
-    // bisection stays valid at any tolerance.
-    double a = 0;
-    double b = 3.5 * 24 * 3600;
-    while (b - a > 5)
+    // Bracketed secant (2026-09-03, _analysis/12; supersedes the G26 bisection, which itself
+    // tightened a 60 s bracket to 5 s). The Moon's longitude never retrogrades — measured rate
+    // 11.76-15.39 deg/day, always positive — so the signed gap to the boundary is monotone in t
+    // and a bracket, once found, only narrows. The secant slope through the last two evaluations
+    // is the local rate; a degenerate slope falls back to the mean rate, and a step that leaves
+    // the bracket is replaced by its midpoint, so worst-case convergence is bisection's.
+    // Measured (A/B, 2 000 ingresses): 17.0 -> 4.0 evaluations, residual max 0.000403 deg ->
+    // 0.000001 deg — cheaper AND ~400x tighter, because the final sub-second step is applied as a
+    // linear polish instead of being thrown away as bracket slop.
+    auto gapDeg = [&](double lamDeg) {
+        return resultDegree == 0 ? (lamDeg >= 180 ? lamDeg - 360 : lamDeg) : lamDeg - resultDegree;
+    };
+    double a = 0, b = 3.5 * 24 * 3600;   // gap(a) < 0 by construction; the one ingress lies inside
+    double tPrev = 0, dPrev = gapDeg(zodiacDegree);
+    double t = -dPrev * kSynodicMonthSec / 360.0;   // first step at the mean lunar rate
+    for (int i = 0; i < 30; ++i)
     {
-        const double mid = (a + b) / 2.0;
-        MoonPos(Centuries(fromSec + mid), lam, beta, dist);
+        if (!(t > a && t < b)) t = (a + b) / 2.0;   // safeguard: never leave the bracket
+        MoonPos(Centuries(fromSec + t), lam, beta, dist);
         zodiacDegree = lam * 180 / kPi;
-        if (resultDegree == 0 ? (zodiacDegree - 180 < 0) : (zodiacDegree > resultDegree))
-            b = mid;
-        else
-            a = mid;
+        const double d = gapDeg(zodiacDegree);
+        if (d < 0) a = t; else b = t;
+        double rate = (t != tPrev) ? (d - dPrev) / (t - tPrev) : 0.0;
+        if (!(rate > 1e-9)) rate = 360.0 / kSynodicMonthSec;
+        const double step = -d / rate;
+        tPrev = t;
+        dPrev = d;
+        t += step;
+        if (std::fabs(step) < 1.0) break;   // final linear polish applied, no extra evaluation
     }
     boundaryRad = resultDegree * Deg();
-    // The midpoint of the FINAL bracket. The previous code returned the last *probe*, which is the
-    // midpoint of the previous, twice-as-wide bracket — it discarded one bisection step's worth of
-    // accuracy for free.
-    return fromSec + (a + b) / 2.0;
+    if (!(t > 0)) t = (a + b) / 2.0;
+    return fromSec + t;
 }
 
 int LunarDayNumber(double tSec, double lonRad, double latRad)
@@ -451,12 +494,22 @@ double NextLunarDayStart(double fromSec, double lonRad, double latRad)
     // SetTime, which rejected the out-of-domain time; this core function had no equivalent guard
     // and no test, so the defect survived the v2 surface being written.
     // NaN is the documented "no such event" answer and is what a caller already handles.
+    // Next new moon at/after `fromSec`, found by indexing the mean-lunation grid directly
+    // (2026-09-03, _analysis/12) instead of probing MostRecentNewMoon forward a month at a time —
+    // each of those probes was a full solver run, and up to three of them ran per call. floor()
+    // names the lunation containing `fromSec`; its own event answers only inside the drift guard
+    // (drift-late), the next lunation is the normal case, and one more covers drift-early. The
+    // domain rule is unchanged: never evaluate the ephemeris outside the supported domain, and
+    // never return an instant outside it — NaN is the documented "no such event" answer.
     double newMoon = std::nan("");
-    for (int i = 0; i < 8; ++i)
+    const double kLun = std::floor((fromSec - kFirstNewMoonSec) / kSynodicMonthSec);
+    const double grid0 = kFirstNewMoonSec + kLun * kSynodicMonthSec;
+    const int iFirst = (fromSec - grid0 < kPhaseDriftGuardSec) ? 0 : 1;
+    for (int i = iFirst; i <= 2; ++i)
     {
-        const double probe = fromSec + i * kSynodicMonthSec;
-        if (!TimeSupported(probe)) break;
-        const double candidate = MostRecentNewMoon(probe);
+        const double grid = grid0 + i * kSynodicMonthSec;
+        if (!TimeSupported(grid)) break;
+        const double candidate = RefineNewMoon(grid);
         if (candidate >= fromSec)
         {
             if (TimeSupported(candidate)) newMoon = candidate;

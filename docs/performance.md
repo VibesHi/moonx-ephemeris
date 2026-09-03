@@ -30,15 +30,23 @@ mobile or WASM; the ratios roughly do.**
 | `mdcEarthshine` | 731 ns | 999 ns |
 | `mdcMoonBrightLimbAngle` | 949 ns | 1.212 µs |
 | **searches and scans** | | |
-| `mdcNextZodiacIngress` (bisection) | 6.28 µs | 11.14 µs |
+| `mdcNextZodiacIngress` (secant) | 1.43 µs | 2.60 µs |
 | `mdcMoonNextRise` (scan) | 7.39 µs | 12.22 µs |
-| `mdcNextPhaseAfter` (search) | 7.94 µs | 11.44 µs |
+| `mdcNextPhaseAfter` (search) | 2.98 µs | 4.43 µs |
 | `mdcSunRiseSet` (scan) | 11.41 µs | 11.49 µs |
 | `mdcMoonRiseSet` (scan) | 12.75 µs | 20.53 µs |
-| `mdcMostRecentNewMoon` (search) | 13.70 µs | 19.64 µs |
-| `mdcMoonAge` (search) | 13.72 µs | 19.56 µs |
-| `mdcNextLunarDayStart` (scan) | 34.70 µs | 50.89 µs |
-| `mdcLunarDayNumber` (hourly walk) | 186.81 µs | 292.53 µs |
+| `mdcMostRecentNewMoon` (search) | 4.17 µs | 6.23 µs |
+| `mdcMoonAge` (search) | 4.24 µs | 6.21 µs |
+| `mdcNextLunarDayStart` (scan) | 11.39 µs | 18.25 µs |
+| `mdcLunarDayNumber` (hourly walk) | 169.22 µs | 277.64 µs |
+
+The search rows above reflect the **2026-09-03 solver-efficiency pass**
+([_analysis/12](../_analysis/12-solver-efficiency.md)): the new-moon solver is seeded on the
+mean-lunation grid instead of walking backward damped (13.70 → 4.17 µs), the phase walk prunes
+slots that cannot answer (7.94 → 2.98 µs, bit-identical outputs), the zodiac search is a bracketed
+secant (6.28 → 1.43 µs, and ~400× tighter residual), and the lunar-day boundary indexes the grid
+directly (34.70 → 11.39 µs). Rise/set scans and the hourly walk were audited and deliberately left
+alone — the note records why.
 
 Three things worth reading off this table:
 

@@ -54,3 +54,9 @@ Related, outside `docs/`:
 - [`_analysis/07-calculation-audit.md`](../_analysis/07-calculation-audit.md) — the calculation
   audit and its gap register **G#** (closed; its pass 5 is what found the `mcGetNextMoonDayStart`
   hang that [accuracy.md](accuracy.md) §5.4 records).
+- [`_analysis/11-jpl-horizons.md`](../_analysis/11-jpl-horizons.md) — the JPL Horizons comparison:
+  method, both spans, the era parabola, G11's cancelling pair, the whole-domain measurement, the
+  USNO-range ΔT boundary, and the topocentric run.
+- [`_analysis/12-solver-efficiency.md`](../_analysis/12-solver-efficiency.md) — the solver audit:
+  which searches were re-seeded or replaced (with A/B evidence), and which were audited and
+  deliberately left alone.

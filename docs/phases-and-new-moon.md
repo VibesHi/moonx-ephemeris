@@ -127,15 +127,19 @@ phase instants. See [accuracy.md](accuracy.md).
 
 ## 3. Most-recent new moon — `mdcMostRecentNewMoon`
 
-A separate, **damped** solver ([core.cpp:302](../src/core.cpp)): from the given time, iterate
-`t += −e/360° · (100/180) · SM`. Since e ∈ [0, 2π), every step is negative → it always walks
-**backwards** to the new moon that began the current lunation (the 100/180 damping prevents
-overshoot past it).
+Index, then refine ([core.cpp](../src/core.cpp), `MostRecentNewMoon`): `floor()` on the engine's
+mean-lunation grid names the lunation at/before `t` (the grid anchor is Meeus ch. 49's 2000-01-06
+new moon in engine seconds), then a full-step Newton on the elongation converges to the true event.
+True events sit within ~0.74 d of the grid (measured; Meeus bounds the correction terms at ~0.6 d),
+so at most one neighbouring lunation needs checking on either side, inside a 1.5 d guard.
 
-**Changed 2026-09-02 (D14/G27 + G53).** The loop used to exit on **step size** (< 60 s), which left
-it systematically ~50 s short of its own root, and it had **no iteration cap** at all. It now exits
-on the **residual** — the elongation itself, folded to ±180° and driven under 0.1″ — and is bounded
-at 60 iterations.
+**Solver history, exit criterion unchanged since 2026-09-02.** The original loop exited on **step
+size** (< 60 s), which left it ~50 s short of its own root, with **no iteration cap** (D14/G27 +
+G53). The 2026-09-02 fix made it exit on the **residual** — the elongation folded to ±180° and
+driven under 0.1″ — bounded at 60 iterations, but kept v1's damped backward walk (each step removed
+only 100/180 of the remaining elongation: ~20 evaluations per call). On 2026-09-03 the walk was
+replaced by grid seeding (_analysis/12): **6.5 evaluations**, same exit, same root — the A/B worst
+difference was 0.42 s over 21 000 probes, inside the exit tolerance.
 
 Behavioral notes (verified):
 
