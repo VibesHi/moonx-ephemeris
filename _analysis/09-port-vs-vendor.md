@@ -1,8 +1,29 @@
-# Porting the ephemeris instead of vendoring it — design note (checkpoint: review before coding)
+# Porting the ephemeris instead of vendoring it — design note
+
+> **STATUS: APPROVED AND IMPLEMENTED, 2026-09-03** (`62a41bf`). The invariant held: the
+> characterization golden regenerates **bit-identical** and no tolerance moved. Suite 109 cases /
+> 11 763 assertions; tidy 0; the exports gate now reports **no `Astronomy_*` symbols in the shipped
+> library at all**; TSan 0 races; `grep -rn Astronomy_ src/` is empty.
+>
+> Two estimates in this note were wrong in the honest direction and are worth recording:
+> - **Size of the port.** Estimated ~440 lines; the delivered implementation is **1 259** across
+>   five files. The estimate counted the series drivers but not the machinery they need (the lunar
+>   context, the VSOP evaluator, the rotation composition).
+> - **Binary cost.** Predicted "unchanged (±52 KB is already what the linker keeps)". Measured, the
+>   dead-stripped full-API binary went **90 136 → 71 704 bytes — 18 KB smaller**, because we carry
+>   Earth's VSOP terms rather than all eight planets' tables.
+>
+> Verification exceeded the bar this note set. The oracle compared our implementation against the
+> retained engine at pinned Terrestrial Time over 400 000 samples per stage and found **exactly zero
+> difference — bit for bit, on every compared double**, not merely inside the 1e-6 arcsec gate. Each
+> stage also shipped a negative control: a mutated copy of the port carrying the same class of
+> one-digit error this repository has actually shipped (a nutation amplitude off by one unit, the
+> D11 obliquity sign, a ΔT slope's last digit), asserted to FAIL. It did. That is what makes the
+> zero meaningful rather than the signature of a harness comparing nothing.
 
 Written 2026-09-03 after the owner objected to carrying a 13 063-line third-party file in `src/`.
-**Nothing here is implemented.** This is a STRUCTURE change and, by the project's phase rule, it
-cannot be mixed with an accuracy change — it would be its own phase with its own invariant.
+This is a STRUCTURE change and, by the project's phase rule, it cannot be mixed with an accuracy
+change — it was its own phase with its own invariant.
 
 ## First, a retraction
 
@@ -33,7 +54,7 @@ The astronomy we actually depend on, by size:
 |---|---|
 | `CalcMoon` — the ILE/Brown lunar series | 133 |
 | Earth VSOP87 coefficient arrays (7 of the 52 in the file) | 72 |
-| `iau2000b` nutation (77 terms) | 46 |
+| `iau2000b` nutation — IAU 2000B **truncated to its five largest lunisolar terms**, not its full 77 (corrected 2026-09-03: this row said "77 terms" while scoping the port, which was wrong — the vendored code evaluated five, and so does ours) | 46 |
 | precession, mean obliquity, `e_tilt`, frame rotations | ~100 |
 | ΔT (Espenak/Meeus polynomial) and the time constructors | ~90 |
 | **total** | **~440** |

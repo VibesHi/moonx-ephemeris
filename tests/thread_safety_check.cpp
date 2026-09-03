@@ -3,9 +3,10 @@
 // — this is the proof, not an assertion. Run under ThreadSanitizer; any race fails the gate.
 //
 // Why it exists: vendoring astronomy-engine introduced one real race (upstream's non-atomic
-// diagnostic global `_CalcMoonCount`, incremented on every Moon calculation), removed by the
-// recorded local patch in src/astronomy/patches/. Without this gate the next upgrade could
-// silently reintroduce it.
+// diagnostic global `_CalcMoonCount`, incremented on every Moon calculation), removed by a
+// recorded local patch. That engine is no longer part of the library — it is a test-only oracle
+// under tests/third_party/astronomy/ — so what this gate proves now is the stronger and simpler
+// statement: OUR OWN ephemeris, which replaced it, holds no mutable state and needs no locks.
 #include "../src/mdc.h"
 #include <cstdio>
 #include <thread>

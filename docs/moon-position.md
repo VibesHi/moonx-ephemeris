@@ -10,10 +10,13 @@ The frame is the **true ecliptic and equinox of date** (the engine's "ECT"): pre
 nutation applied, obliquity drift included. That is a change of frame from the old series, which
 were mean-of-date with no nutation — see §6.
 
-Provenance: the vendored [astronomy-engine](../src/astronomy/README.md) v2.1.19 (MIT, Don Cross),
-whose lunar model is the Nautical Almanac Office's *Improved Lunar Ephemeris* of 1954 (E. W.
-Brown's theory), adapted from Montenbruck & Pfleger — the **unabridged** form of the very series
-this file used to carry truncated. See [references.md](references.md).
+Provenance: [`src/moon/lunar_series.cpp`](../src/moon/lunar_series.cpp) — this repo's own code
+since 2026-09-03, transcribed from [astronomy-engine](../tests/third_party/astronomy/README.md)
+v2.1.19 (MIT, Don Cross) and verified **bit-identical** to it by
+[`tests/oracle_tests.cpp`](../tests/oracle_tests.cpp) on every test run. The model is the Nautical
+Almanac Office's *Improved Lunar Ephemeris* of 1954 (E. W. Brown's theory), adapted from
+Montenbruck & Pfleger — the **unabridged** form of the very series this file used to carry
+truncated. See [references.md](references.md).
 
 ## 1. What computes it
 

@@ -26,8 +26,11 @@ absolute UT matching USNO's published minute — measured here on the v2 surface
 the 64 s offset this library ships. See the README for the RAW/ROUNDED distinction.)
 
 *(Terminology, since this page now talks about two things at once: "engine time" is **this
-library's** scale, the one `kEngineEpochToUtSeconds` is named after; the third-party code under
-`src/astronomy/` is called the ephemeris, or astronomy-engine.)*
+library's** scale, the one `kEngineEpochToUtSeconds` is named after; "the ephemeris" is the series
+under `src/math/`, `src/moon/` and `src/sun/` that compute positions from it. Those were
+transcribed from astronomy-engine, which since 2026-09-03 lives under
+`tests/third_party/astronomy/` as a test-only oracle and is referred to here by name when the
+distinction matters.)*
 
 ### ΔT — applied by the ephemeris, and drifting
 

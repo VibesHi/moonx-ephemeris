@@ -120,13 +120,17 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   now bounded *and* status-checking, pinned by
   `api_next_moon_day_start_terminates_at_the_domain_edge`. Both v1 and v2 day-start probes are in
   the bounded set today.
-  WASM size is budgeted. Measured 2026-09-03 on a dead-stripped binary referencing
-  the **whole** public API (`-O2 -fvisibility=hidden -Wl,-dead_strip`, Apple clang 17, arm64),
-  summing every non-zero section: **48,837 bytes, down from 60,429** with the vendored engine —
-  −11,592 bytes (−19 %). Almost all of it is constant data (`__const` 12,512 → 752 bytes: the
-  engine's coefficient tables for seven planets we never compute); `__text` is within 204 bytes
-  either way, because the linker was already dead-stripping 96 % of the engine. The
-  pre-vendoring ~34 KB WASM figure still has not been re-measured. Any ephemeris change must
+  Measured 2026-09-03, both ends under one recipe: a binary
+  taking the address of **every** exported `mc*`/`mdc*` entry point, built
+  `-O2 -fvisibility=hidden -Wl,-dead_strip` (Apple clang 17, arm64), summing every non-zero
+  section reported by `size -m`. Result **48,837 bytes, against 60,429** for the same binary with
+  the vendored engine — **−11,592 bytes (−19 %)**. Almost all of it is constant data (`__const`
+  12,512 → 752 bytes: the engine's coefficient tables for seven planets this library never
+  computes); `__text` differs by only 204 bytes, because the linker was already dead-stripping
+  96 % of the engine, so its ~196 KB object was never the shipped cost. *Absolute size figures
+  here are recipe-dependent — how the API is kept alive, and whether the count is file bytes or
+  section bytes, each move the total by tens of KB; only compare numbers measured the same way.*
+  The pre-vendoring ~34 KB WASM figure still has not been re-measured. Any ephemeris change must
   report its size delta.
 - **Math precision.** Every formula cites a published source ([docs/references.md](docs/references.md));
   accuracy is *measured* against USNO/JPL, never asserted from theory
@@ -177,12 +181,11 @@ tests/coverage.sh             # instrumented build + line-coverage report (llvm-
 
 The suite pins behavior against external truth: USNO golden files for phase instants and rise/set
 (tolerance bands are the measured errors, and may only tighten), engine characterization goldens
-(exact regression lock), unit tests for the math layer, and API-contract tests. State now, after
-the coverage sweep (+15 cases) and the audit follow-up (+1 regression test): **104 test cases,
-10 578 assertions, 0 failures**; clang-tidy 0 findings, exports clean, ThreadSanitizer 0 races.
-Coverage of `src/` (vendored engine excluded), measured after the sweep: `core.cpp` 97.90 %
-regions / 100.00 % functions / 98.88 % lines, `mdc.cpp` 100 % on all four measures,
-`math/transform.cpp` 100 %; every function in `src/` is now executed. See
+(exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
+the math layer, and API-contract tests. State now, after the port (+2 cases): **109 test cases,
+11 763 assertions, 0 failures**; clang-tidy 0 findings, exports clean, ThreadSanitizer 0 races.
+Coverage of `src/` (vendored oracle and Catch2 excluded), measured 2026-09-03: **98.81 % lines /
+98.22 % functions / 95.95 % regions** over all thirteen shipping translation units. See
 [tests/README.md](tests/README.md), including the flip list with each fix's outcome.
 
 ## Documentation
@@ -231,7 +234,16 @@ _analysis/      surveys, defect register, calculation audit, fix planning
    documented: civil-day rise/set window, input rejection, and v2's redefined `ageDays` and
    illuminated fraction. Characterization golden regenerated exactly once, diff reviewed field
    by field.
-4. ⏭ **Outstanding.** Acceptance criterion 2 — measure positions against **JPL Horizons** and
+4. ✅ **Port the ephemeris out of the vendored engine**
+   ([_analysis/09-port-vs-vendor.md](_analysis/09-port-vs-vendor.md)), 2026-09-03: the 19
+   reachable functions (~800 of 13 063 lines) transcribed into `src/math/`, `src/moon/` and
+   `src/sun/` with every formula cited to its published model; the engine moved to
+   `tests/third_party/astronomy/` as a test-only oracle and removed from every shipping build
+   path (CMake is `project(mcApi CXX)` again). Invariant held: the characterization golden
+   regenerated **bit-identical**, all pre-existing tests passed unchanged at their existing
+   tolerances, and `[oracle]` measures the Moon and ΔT bit-identical to the engine over 80 000
+   samples. The library is dependency-free again and 11 592 bytes smaller.
+5. ⏭ **Outstanding.** Acceptance criterion 2 — measure positions against **JPL Horizons** and
    record the numbers — is unmet, not because the answer is expected to be fine but because the
    fetch is network-blocked here; until it runs, [docs/accuracy.md](docs/accuracy.md) is USNO-only.
    The ΔT drift above is a real, growing error term and will eventually need its own decision.

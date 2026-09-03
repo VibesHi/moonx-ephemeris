@@ -8,10 +8,13 @@ and call sites are unchanged from before 2026-09-02; only the body changed.
 "Apparent" is the word that changed. The old MiniSun series returned *geometric* longitude with no
 aberration at all, which is what made every phase instant systematically late — see §6.
 
-Provenance: the vendored [astronomy-engine](../src/astronomy/README.md) v2.1.19 (MIT, Don Cross);
-its solar position is the geocentric inverse of a **VSOP87-derived** heliocentric Earth series
-(`CalcVsop(&vsop[BODY_EARTH])`), which upstream states is calibrated against JPL DE405 — a claim
-this repo has not re-derived. See [references.md](references.md).
+Provenance: [`src/sun/solar_series.cpp`](../src/sun/solar_series.cpp) — this repo's own code since
+2026-09-03, transcribed from [astronomy-engine](../tests/third_party/astronomy/README.md) v2.1.19
+(MIT, Don Cross) and verified against it. The solar position is the geocentric inverse of a
+**VSOP87-derived** heliocentric Earth series, truncated to 51 terms, which upstream states is
+calibrated against JPL DE405 — a claim this repo has not re-derived. The transcription itself *is*
+re-checked, on every test run, by [`tests/oracle_tests.cpp`](../tests/oracle_tests.cpp).
+See [references.md](references.md).
 
 ## 1. What computes it
 

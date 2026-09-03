@@ -11,7 +11,7 @@ fixed behavior, and the flip list below records the outcome of every single row.
 ```bash
 tests/run_tests.sh                 # build + run everything
 tests/run_tests.sh "[phase]"       # one area by tag: [utils] [transform] [position] [phase]
-                                   #   [newmoon] [riseset] [moonday] [zodiac] [api] [char]
+                                   #   [newmoon] [riseset] [moonday] [zodiac] [api] [char] [oracle]
 tests/run_tests.sh "phase_*"       # or by test-name glob
 tests/run_tests.sh --reporter junit  # JUnit XML for CI (any Catch2 CLI flag works)
 tests/coverage.sh                  # instrumented build + llvm-cov line report for src/
@@ -20,16 +20,13 @@ tests/check_exports.sh             # symbol hygiene: only mc*/mdc* exported (-fv
 tests/run_tsan.sh                  # ThreadSanitizer: v2's thread-safety contract (must be 0 races)
 ```
 
-State (2026-09-02, after the coverage sweep and the audit follow-up): **104 test cases,
-10 578 assertions, 0 failures**; tidy 0 findings, exports clean, TSan 0 races. The sweep added
-15 cases and the audit follow-up added 1 regression test
-(`api_next_moon_day_start_terminates_at_the_domain_edge`) to the 88 the accuracy phase closed
-with. Coverage of `src/` measured after the sweep: `core.cpp` 97.90 % regions / 100.00 %
-functions / 98.88 % lines, `mdc.cpp` 100 % on all four measures, `math/transform.cpp` 100 % —
-every function in `src/` is now executed. The vendored ephemeris is
-compiled uninstrumented and is not in the coverage report (8 rows, our own `.cpp` files).
-Runtime ≈ 3 s (plus a one-time cached compile of the Catch2 and astronomy-engine TUs),
-≈ 40 s instrumented. Project-local test utilities live in [testing.h](testing.h) (engine time
+State (2026-09-03, after the ephemeris port): **109 test cases, 11 763 assertions, 0 failures**;
+tidy 0 findings, exports clean, TSan 0 races. The port added the 2 `[oracle]` cases to the 107 the
+audit follow-up closed with. Coverage of `src/` measured the same day: **98.81 % lines / 98.22 %
+functions / 95.95 % regions** across all 13 shipping translation units, the five new ephemeris
+files included. Vendored TUs — Catch2 and the astronomy-engine oracle — are compiled
+uninstrumented and are not in the report. Runtime ≈ 8 s (plus a one-time cached compile of the
+Catch2 and astronomy-engine TUs), ≈ 40 s instrumented. Project-local test utilities live in [testing.h](testing.h) (engine time
 helpers via [test_helpers.h](test_helpers.h), an `InRange` matcher, printf-style `Str()` for
 `INFO`).
 
@@ -42,7 +39,8 @@ helpers via [test_helpers.h](test_helpers.h), an `InRange` matcher, printf-style
 | Contract | `api_tests`, `moonday_zodiac_tests`, parts of `phase_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, input rejection, the behaviors that were quirks D3/D4/D7/D8 until the accuracy phase, and **termination**: `api_next_moon_day_start_terminates_at_the_domain_edge` pins the post-audit fix to v1's `mcGetNextMoonDayStart`, which hung on valid input near the top of the supported time domain (see below) |
 | Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | exact regression lock: ANY output change fails until deliberately regenerated |
 | v2 surface | `v2_tests` | v1 bit-equivalence + USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |
-| Concurrency | `thread_safety_check.cpp` (via `run_tsan.sh`, not part of the Catch2 suite) | ThreadSanitizer | prove — not assert — that v2 is thread-safe by construction, through the vendored ephemeris as well |
+| Port fidelity | `oracle_tests` (tag `[oracle]`) | the **reference engine** ([third_party/astronomy/](third_party/astronomy/README.md)), linked into the test binary and nowhere else | prove the ephemeris in `src/` is a faithful transcription of the engine it replaced: 80 000 samples over years −2000…+3000 at matched Terrestrial Time, Moon chain and ΔT bit-identical, Sun within 2.0e−10 arcsec / 9.2e−05 m |
+| Concurrency | `thread_safety_check.cpp` (via `run_tsan.sh`, not part of the Catch2 suite) | ThreadSanitizer | prove — not assert — that v2 is thread-safe by construction, now with every source in the binary instrumented |
 
 ## Tolerance philosophy
 

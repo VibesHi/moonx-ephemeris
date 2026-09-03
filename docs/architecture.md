@@ -22,8 +22,12 @@ core.h / core.cpp                             │
 sun/sunpos.cpp   moon/moonpos.cpp   THE TWO POSITION FUNNELS — every astronomy call in the
                        │            library converges here. Thin adapters: engine-time → UT
                        ▼            bridge ut = (t − 64)/86400, unit normalization
-astronomy/astronomy.c / astronomy.h VENDORED astronomy-engine v2.1.19 (MIT, C99, one recorded
-                                    patch) — the ephemeris everything above computes on
+sun/solar_series.*   moon/lunar_series.*   THE EPHEMERIS. VSOP87 (Earth) and the Improved Lunar
+                       │                   Ephemeris, each with the frame chain that carries its
+                       ▼                   output to the true ecliptic of date (ECT)
+math/deltat.*  math/nutation.*  math/frames.*   ΔT (Espenak/Meeus); IAU 2000B nutation and IAU
+                                    2006 mean obliquity; precession/nutation/obliquity rotations
+                                    between EQJ, EQM, EQD and ECT
 
 math/transform.*  math/utils.*      shared below both paths: GMST, obliquity, rotations; angle
                                     helpers; the supported-time-domain predicate TimeSupported
@@ -31,17 +35,25 @@ status.h                            mcStatus enum (namespace mdc)
 ```
 
 Dependencies point strictly downward. The two position functions remain the **sole** astronomy
-entry points, and that is what made the accuracy phase a one-place swap: on 2026-09-02 both were
-repointed at the vendored engine (defects D1/D2, audit G6/G9/G51), upgrading v1 and v2 in the same
-commit. The layers above kept their structure through that swap; their own corrections — the
-rise/set convention, the solver exit conditions, the phase seeding, input validation — landed as
-separate commits and are documented per function in [api.md](api.md) and [api-v2.md](api-v2.md).
+entry points, and that is what made both large ephemeris changes one-place swaps: on 2026-09-02
+both were repointed at the then-vendored astronomy-engine (defects D1/D2, audit G6/G9/G51),
+upgrading v1 and v2 in the same commit; on 2026-09-03 both were repointed again, at this repo's
+own transcription of that engine, with **no output change at all**. The layers above kept their
+structure through both; their own corrections — the rise/set convention, the solver exit
+conditions, the phase seeding, input validation — landed as separate commits and are documented
+per function in [api.md](api.md) and [api-v2.md](api-v2.md).
 
-`src/astronomy/` is third-party and not ours to edit: it carries exactly one recorded patch
-(`patches/0001-remove-nonatomic-global-counter.patch`, removing upstream's non-atomic
-`_CalcMoonCount` increment, a real race against v2's thread-safety contract), checksums for both
-the pristine and the in-tree file, and re-apply instructions —
-[`src/astronomy/README.md`](../src/astronomy/README.md).
+**`src/` contains no third-party code.** The four ephemeris files above are this repo's own,
+transcribed term for term from astronomy-engine v2.1.19 and cited to the models they implement
+(Brown's lunar theory via Montenbruck & Pfleger, VSOP87, IAU 2000B, IAU 2006, Espenak/Meeus)
+rather than to the file they were copied from — see
+[_analysis/09-port-vs-vendor.md](../_analysis/09-port-vs-vendor.md). The engine itself is retained
+as a **test-only oracle** at
+[`tests/third_party/astronomy/`](../tests/third_party/astronomy/README.md), where
+[`tests/oracle_tests.cpp`](../tests/oracle_tests.cpp) compares the two on every test run: the
+Moon's whole chain and ΔT come out bit-identical, the Sun to 2.0 × 10⁻¹⁰ arcsec. It is never
+compiled into the library, and `tests/check_exports.sh` fails if an `Astronomy_*` symbol reaches
+one.
 
 ## 2. Object model and ABI (v1 surface only — v2 has no objects)
 
@@ -60,8 +72,8 @@ the pristine and the in-tree file, and re-apply instructions —
 - Thread-safety: **none per object** on v1 (mutable cache); distinct objects are independent. v2 is
   thread-safe by construction and that claim is now *enforced* rather than asserted — see §7. No
   runtime-initialized globals remain: the former `pi`/`Deg()` are `constexpr` since A7
-  (bit-identical values, probe-verified), and the one global the vendored engine brought in was
-  patched out.
+  (bit-identical values, probe-verified), and the one global the vendored engine brought in left
+  the tree with the engine itself (it had already been patched out).
 
 ## 3. The cache — status bits (v1 only)
 
@@ -151,29 +163,34 @@ never the reverse.
 
 ## 6. Build
 
-- `CMakeLists.txt`: `project(mcApi C CXX)` — **both languages**, because the vendored
-  astronomy-engine ships as C99 and is compiled **as C** (upstream's tested configuration).
-  `file(GLOB_RECURSE C_SOURCE src/*.c)` picks up the one vendored TU; `CXX_STANDARD 17`,
-  `C_STANDARD 99`. Static lib `mcApi` + `mcApi-demo`. Requires CMake ≥ 3.5 (works with Android SDK
-  cmake 3.31.5 and 4.1.2; verified).
-- Or directly — two steps now, since the vendored TU is C:
+- `CMakeLists.txt`: `project(mcApi CXX)` — **one language**. It was `project(mcApi C CXX)` with a
+  `file(GLOB_RECURSE C_SOURCE src/*.c)` while the C99 astronomy-engine was compiled into the
+  library; both existed solely for that one TU and were removed with it on 2026-09-03.
+  `CXX_STANDARD 17`, static lib `mcApi` + `mcApi-demo`. Requires CMake ≥ 3.5 (works with Android
+  SDK cmake 3.31.5 and 4.1.2; verified).
+- Or directly — one step, and no dependency to build first:
 
   ```
-  clang   -std=c99   -O2 -w -c src/astronomy/astronomy.c -o astronomy.o
-  clang++ -std=c++17 -O2 -I. demo.cpp src/*.cpp src/{sun,moon,math}/*.cpp astronomy.o
+  clang++ -std=c++17 -O2 -I. demo.cpp src/*.cpp src/{sun,moon,math}/*.cpp
   ```
 
-- Size: the vendored TU compiles to ~196 KB of object code at `-O2` (195 728 bytes, measured
-  2026-09-02) — the entire binary footprint the accuracy phase added.
-- Two constraints the vendored TU imposes on consumers: it **rejects `-ffast-math`** with an
-  `#error` (upstream issue 245 — fast math produces incorrect results), and it includes a platform
-  clock header (`<sys/time.h>` / `<windows.h>` / `<time.h>`) for `Astronomy_CurrentTime` unless
-  `ASTRONOMY_ENGINE_NO_CURRENT_TIME` is defined; its unconditional includes are `<math.h>`,
-  `<stdint.h>`, `<stdio.h>`, `<stdlib.h>` and `<string.h>` (source-verified). Our own sources still
-  need nothing beyond `<cmath>`. The vendored TU's four
-  allocation sites (source-read: `astronomy.c:4102/4114/4115/4597`) belong to its gravity simulator
-  and its Pluto segment cache; the Moon and Sun entry points our funnels call do not reach them.
-- Consumers compile the sources with emscripten (web) / NDK (Android) — the C file included.
+- Size, measured 2026-09-03, both ends under one recipe: a binary taking the address of every
+  exported `mc*`/`mdc*` entry point, built `-O2 -fvisibility=hidden -Wl,-dead_strip` (Apple
+  clang 17, arm64), summing every non-zero section from `size -m`. **48 837 bytes**, against
+  60 429 for the same binary with the vendored engine — the port gave back 11 592 bytes (−19 %),
+  nearly all of it `__const` coefficient tables for planets this library never computes. `__text`
+  differs by 204 bytes either way: the linker was already dead-stripping 96 % of the engine, so
+  its ~196 KB object was never the shipped cost. Absolute totals are recipe-dependent (file bytes
+  vs section bytes, and how the API is kept alive, each shift them by tens of KB) — compare only
+  numbers measured the same way.
+- **The constraints the vendored TU imposed on consumers are gone.** It rejected `-ffast-math`
+  with an `#error` (upstream issue 245), pulled in a platform clock header for
+  `Astronomy_CurrentTime` unless `ASTRONOMY_ENGINE_NO_CURRENT_TIME` was defined, included
+  `<stdio.h>`/`<stdlib.h>`/`<string.h>` unconditionally, and carried four `calloc`/`free` sites in
+  features we never called. The library now needs nothing beyond `<cmath>` and has no allocation
+  site at all. (`-ffast-math` is still a bad idea against an ephemeris — it is simply no longer
+  refused at compile time, so nothing warns you.)
+- Consumers compile the sources with emscripten (web) / NDK (Android) — C++ only now.
 
 ## 7. Gates
 
@@ -181,13 +198,15 @@ The invariants above are machine-checked; each script is standalone and runs fro
 
 | gate | what it holds | current |
 |---|---|---|
-| `tests/run_tests.sh` | the full Catch2 suite: characterization goldens (regenerated once at the accuracy swap and reviewed field by field — they pin the fixed engine now, not the as-found one), USNO comparisons, the API contract, the v1↔v2 equivalences, and the flipped defect tests (the post-refactor sweep added 15 cases, the audit follow-up one regression test) | 104 cases / 10 578 assertions, all green |
-| `tests/run_tsan.sh` | **v2's thread-safety contract, proved not asserted**: the v2 surface on four concurrent threads under ThreadSanitizer, with the vendored TU instrumented too (an uninstrumented dependency hides its own races) | 0 race reports |
-| `tests/check_exports.sh` | with `-fvisibility=hidden`, a shared build exports only `mc*`/`mdc*`; internals in namespace `mdc` and the vendored engine's 119 `Astronomy_*` symbols stay out of consumers' symbol tables | clean |
-| `tests/run_tidy.sh` | clang-tidy over **our** sources with the committed config (vendored third-party excluded — it is not ours to fix) | 0 findings |
-| `tests/coverage.sh` | line coverage over `src/`, vendored Catch2 linked uninstrumented | `core.cpp` 97.90 % regions / 100.00 % functions / 98.88 % lines; `mdc.cpp` 100 % on all four measures; `math/transform.cpp` 100 %; every function in `src/` executed |
+| `tests/run_tests.sh` | the full Catch2 suite: characterization goldens (regenerated once at the accuracy swap and reviewed field by field — they pin the fixed engine now, not the as-found one), USNO comparisons, the API contract, the v1↔v2 equivalences, the flipped defect tests, and the `[oracle]` port comparison | 109 cases / 11 763 assertions, all green |
+| `tests/run_tests.sh "[oracle]"` | **the port is a faithful transcription, rechecked not trusted**: this repo's ephemeris against the reference engine over 80 000 samples spanning years −2000…+3000, compared at matched Terrestrial Time so the check survives a future ΔT decision | Moon chain and ΔT bit-identical; Sun ≤ 2.0e−10 arcsec / 9.2e−05 m, against gates of 1e−6 arcsec / 1 m |
+| `tests/run_tsan.sh` | **v2's thread-safety contract, proved not asserted**: the v2 surface on four concurrent threads under ThreadSanitizer, with every source in the binary instrumented (there is no third-party TU left to hide a race) | 0 race reports |
+| `tests/check_exports.sh` | with `-fvisibility=hidden`, a shared build exports only `mc*`/`mdc*` (internals in namespace `mdc` stay out of consumers' symbol tables), **and contains no `Astronomy_*` symbol at all** — checked over the whole symbol table, so a statically-linked-but-hidden engine cannot pass | clean |
+| `tests/run_tidy.sh` | clang-tidy over every shipping TU with the committed config, the ported ephemeris included (`tests/third_party/` excluded — not ours to fix) | 0 findings |
+| `tests/coverage.sh` | line coverage over `src/`, vendored Catch2 and the oracle linked uninstrumented | 98.81 % lines / 98.22 % functions / 95.95 % regions over all thirteen shipping TUs |
+| `tests/regen_characterization.sh` | the golden regenerates **bit-identical** from a build containing only shipping sources — the proof that porting the engine out changed no output | sha256 unchanged |
 
-`run_tsan.sh` exists because vendoring introduced exactly one real data race (upstream's
-non-atomic `_CalcMoonCount`), removed by the recorded patch. The gate is what keeps it removed
-across upstream upgrades: the normative claim in [api-v2.md](api-v2.md) is only as good as the
-check that reproves it.
+`run_tsan.sh` originally existed because vendoring introduced exactly one real data race
+(upstream's non-atomic `_CalcMoonCount`), removed by a recorded patch. That engine no longer
+ships, so the gate now proves the simpler and stronger thing: our own ephemeris holds no mutable
+state. The normative claim in [api-v2.md](api-v2.md) is only as good as the check that reproves it.

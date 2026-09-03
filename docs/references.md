@@ -13,12 +13,18 @@ extending the hand-transcribed tables.
 
 ## 1. The ephemeris the code computes on
 
+The models below are implemented by this repo's own code — `src/math/{deltat,nutation,frames}.cpp`,
+`src/moon/lunar_series.cpp`, `src/sun/solar_series.cpp` — transcribed on 2026-09-03 from
 **[Astronomy Engine](https://github.com/cosinekitty/astronomy) v2.1.19, C/C++ edition** (MIT,
-Copyright © 2019-2023 Don Cross), vendored verbatim under [`src/astronomy/`](../src/astronomy/)
-with one recorded patch. Tag, release date, SHA-256 checksums, the patch, the licence text, the
-upgrade procedure and the measured object size are all in
-[`src/astronomy/README.md`](../src/astronomy/README.md) — that file, not this one, is the
-authority on the pin.
+Copyright © 2019-2023 Don Cross). That engine was vendored into `src/` between 2026-09-02 and
+2026-09-03; it is now retained verbatim, with one recorded patch, under
+[`tests/third_party/astronomy/`](../tests/third_party/astronomy/) as a **test-only oracle** —
+never compiled into the library, and used by
+[`tests/oracle_tests.cpp`](../tests/oracle_tests.cpp) to re-verify the transcription on every test
+run. Tag, release date, SHA-256 checksums, the patch, the licence text and the upgrade procedure
+are all in
+[`tests/third_party/astronomy/README.md`](../tests/third_party/astronomy/README.md) — that file,
+not this one, is the authority on the pin.
 
 What it uses internally, read from `astronomy.c` on 2026-09-02:
 

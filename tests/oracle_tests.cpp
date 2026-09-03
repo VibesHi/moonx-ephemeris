@@ -252,14 +252,22 @@ TEST_CASE("oracle_port_reproduces_the_reference_engine", "[oracle]") {
     // DeltaT: same polynomial, same branches, same literals — bit-identical at every level.
     CheckDistance(s.deltaT); // metres tolerance reused as 1 s — far looser than the measured 0
 
-    // BIT-IDENTITY IS ONLY ASSERTED IN AN OPTIMIZED BUILD, and that is a statement about the
-    // compiler, not about the port. The oracle object is always built at -O2; our sources are too
-    // under tests/run_tests.sh, but tests/coverage.sh builds them at -O0, where clang forms no FMAs
-    // and the two sides therefore contract their multiply-adds differently. Measured at -O0: the
-    // Moon's longitude moves 2.0e-10 arcsec and its distance 6.0e-08 m — five thousand times inside
-    // the tolerance gate above, which still passes, but no longer bit-for-bit. Asserting bit
-    // equality across mismatched optimization settings would be asserting a property of codegen.
-#ifdef __OPTIMIZE__
+    // BIT-IDENTITY IS ASSERTED ONLY WHERE IT IS A MEANINGFUL PROPERTY, and that is a statement
+    // about the compiler rather than about the port.
+    //
+    // Two independently compiled implementations agree bit-for-bit only if they contract their
+    // multiply-adds the same way. The oracle object is always built at -O2; MDC_ORACLE_STRICT is
+    // defined by tests/run_tests.sh, the one build that compiles our sources at -O2 as well. The
+    // other build paths deliberately do not match it and deliberately do not assert this:
+    //   - tests/coverage.sh builds at -O0, where clang forms no FMAs at all. Measured: the Moon's
+    //     longitude moves 2.0e-10 arcsec, its distance 6.0e-08 m.
+    //   - the CI sanitizer job builds at -O1 under ASan/UBSan. Measured: 73 of 60 000 longitude
+    //     samples and 100 latitude samples stop being bit-equal.
+    // Both are ~5000x inside the tolerance gate above, which still runs everywhere and still
+    // passes — what changes is only whether the last bit is claimed. If this check ever fails
+    // under run_tests.sh, either the transcription changed or that script's flags did; both are
+    // worth stopping for.
+#ifdef MDC_ORACLE_STRICT
     CHECK(s.moonLon.notBitEqual == 0);
     CHECK(s.moonLat.notBitEqual == 0);
     CHECK(s.moonDist.notBitEqual == 0);

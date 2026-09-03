@@ -38,5 +38,10 @@ if [ ! -f "$ASTRO_OBJ" ] || [ "$ASTRO_SRC" -nt "$ASTRO_OBJ" ]; then
     clang -std=c99 -O2 -g -w -c "$ASTRO_SRC" -o "$ASTRO_OBJ"
 fi
 
-clang++ -std=c++17 -O2 -g -Wall -Wextra -I. $SRCS $TESTS "$CATCH_OBJ" "$ASTRO_OBJ" -o tests/.build/mc_tests
+# -DMDC_ORACLE_STRICT: this is the one build that compiles our sources at the SAME -O2 the oracle
+# object above is built with, so it is the only one where "bit-identical to the reference engine"
+# is a meaningful claim rather than a claim about FMA contraction. tests/oracle_tests.cpp asserts
+# bit equality only under this macro; every other build path still runs the tolerance gate.
+clang++ -std=c++17 -O2 -g -Wall -Wextra -DMDC_ORACLE_STRICT=1 -I. \
+    $SRCS $TESTS "$CATCH_OBJ" "$ASTRO_OBJ" -o tests/.build/mc_tests
 exec tests/.build/mc_tests "$@"

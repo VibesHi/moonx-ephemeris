@@ -28,9 +28,11 @@ Related, outside `docs/`:
 - [`../README.md`](../README.md) — the front page: what the library computes, the current accuracy
   status, and the **engineering contract** (normative — language/ABI, the single vendored
   dependency, the rules a change may not break).
-- [`../src/astronomy/README.md`](../src/astronomy/README.md) — the vendored ephemeris pin:
-  astronomy-engine v2.1.19, checksums, the one recorded patch, licence and upgrade procedure. It,
-  not `references.md`, is the authority on the pin.
+- [`../tests/third_party/astronomy/README.md`](../tests/third_party/astronomy/README.md) — the
+  **test-only oracle**: astronomy-engine v2.1.19, which this library's ephemeris was transcribed
+  from and is verified against. Checksums, the one recorded patch, licence and upgrade procedure.
+  It, not `references.md`, is the authority on the pin. Note it is no longer a dependency: nothing
+  in `src/` links it.
 - [`../tests/README.md`](../tests/README.md) — the suite that pins all of this: layers, the defect
   flip list, the gate scripts, and the current state (104 test cases, 10 578 assertions).
 - [`_analysis/00-current-state.md`](../_analysis/00-current-state.md) — the as-found survey and the
