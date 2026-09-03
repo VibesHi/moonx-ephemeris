@@ -58,16 +58,23 @@ constexpr double kAstronomicalUnitKm = 149597870.7;   // IAU 2012 definition (th
 // latitude and the finite Sun distance: measured up to 0.213 pp off, and it reported a full moon as
 // exactly 1.000 where the truth is ~0.9981 (audit G12). Validated against the vendored engine's
 // independent Astronomy_Illumination: agreement <= 0.005 pp over 2020-2030.
-double PhaseAngleAt(double tSec)
+// Same computation from positions the caller already has, so a function needing both the
+// elongation and the illuminated fraction evaluates the ephemeris once instead of twice.
+double PhaseAngleFrom(double moonLam, double moonBeta, double moonRatio, double sunLam, double sunAu)
 {
-    double moonLam, moonBeta, moonRatio, sunLam, sunAu;
-    MoonPos(Centuries(tSec), moonLam, moonBeta, moonRatio);
-    SunPos(Centuries(tSec), sunLam, sunAu);
     const double cosPsi = cos(moonBeta) * cos(moonLam - sunLam);
     const double psi = acos(cosPsi > 1 ? 1 : (cosPsi < -1 ? -1 : cosPsi));
     const double distMoonKm = kMoonMeanDistanceKm * moonRatio;
     const double distSunKm = kAstronomicalUnitKm * sunAu;
     return atan2(distSunKm * sin(psi), distMoonKm - distSunKm * cos(psi));
+}
+
+double PhaseAngleAt(double tSec)
+{
+    double moonLam, moonBeta, moonRatio, sunLam, sunAu;
+    MoonPos(Centuries(tSec), moonLam, moonBeta, moonRatio);
+    SunPos(Centuries(tSec), sunLam, sunAu);
+    return PhaseAngleFrom(moonLam, moonBeta, moonRatio, sunLam, sunAu);
 }
 
 double SunLimbHeightAt(double tSec, double lonRad, double latRad)
@@ -125,9 +132,14 @@ double ElongationPreciseAt(double tSec)
 
 void PhaseInfoAt(double tSec, double& phaseFraction, double& ageDays, double& illuminatedFraction)
 {
+    // One ephemeris evaluation feeds both the elongation and the phase angle; they used to be
+    // computed from two independent evaluations of the same instant. Bit-identical, half the work.
+    double moonLam, moonBeta, moonRatio, sunLam, sunAu;
+    MoonPos(Centuries(tSec), moonLam, moonBeta, moonRatio);
+    SunPos(Centuries(tSec), sunLam, sunAu);
     // phaseFraction stays the elongation fraction (0 new, 0.25 first quarter, ...): a position in
     // the cycle, exact by definition.
-    phaseFraction = ElongationAt(tSec) / (360 * Deg());
+    phaseFraction = norm(moonLam - sunLam + 360 * Deg(), 360 * Deg()) / (360 * Deg());
     // ageDays is now the AGE: elapsed time since the actual new moon, which is what USNO's own
     // definition says ("the Moon's 'age' - the time counted from New Moon"). It used to be
     // phaseFraction x 29.53 mean days, a rescaled elongation that diverges from elapsed time by
@@ -135,7 +147,7 @@ void PhaseInfoAt(double tSec, double& phaseFraction, double& ageDays, double& il
     // the Moon's angular rate varies ~22 %. Owner decision
     // 2026-09-02 (audit G13); this costs a bounded solver call instead of a multiply.
     ageDays = (tSec - MostRecentNewMoon(tSec)) / 86400.0;
-    illuminatedFraction = (1 + cos(PhaseAngleAt(tSec))) / 2;
+    illuminatedFraction = (1 + cos(PhaseAngleFrom(moonLam, moonBeta, moonRatio, sunLam, sunAu))) / 2;
 }
 
 double EarthshineAt(double tSec)
