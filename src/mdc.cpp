@@ -220,4 +220,14 @@ extern "C"
         return Ok();
     }
 
+    int mdcLmst(double t, double lonRad, double* seconds)
+    {
+        // Longitude is validated on the same range as every other location-taking entry point;
+        // latitude is not a parameter because sidereal time does not depend on it.
+        if (!Finite(t) || !Finite(lonRad) || lonRad < -kPi || lonRad > 2 * kPi || !seconds)
+            return Bad();
+        *seconds = mdc::core::LmstAt(t, lonRad);
+        return Ok();
+    }
+
 } // extern "C"

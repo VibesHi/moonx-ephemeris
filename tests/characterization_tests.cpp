@@ -34,6 +34,7 @@ TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
         CMP(ageDays);
         CMP(earthshine);
         CMP(gmst);
+        CMP(lmst);
         CMP(sunAlt);
         CMP(sunAz);
         CMP(moonAlt);

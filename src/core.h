@@ -30,6 +30,7 @@ void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction
 
 // sidereal
 [[nodiscard]] double GmstAt(double tSec);
+[[nodiscard]] double LmstAt(double tSec, double lonRad);   // lonRad east-positive
 
 // topocentric (lonRad east-positive, latRad north-positive)
 void MoonHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad);

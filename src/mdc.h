@@ -20,7 +20,7 @@
 
 /* NOLINTBEGIN(modernize-macro-to-enum) -- preprocessor-checkable version macros are the point
    (C header; sqlite3 idiom) */
-#define MDC_VERSION_MAJOR 2
+#define MDC_VERSION_MAJOR 3
 #define MDC_VERSION_MINOR 0
 #define MDC_VERSION_PATCH 0
 /* NOLINTEND(modernize-macro-to-enum) */
@@ -96,6 +96,10 @@ extern "C"
 
     /* Greenwich mean sidereal time, seconds in [0, 86400) */
     MDC_API int mdcGmst(double t, double* seconds);
+    /* Local mean sidereal time at `lonRad` (east-positive), seconds in [0, 86400). MEAN, not
+     * apparent — the equation of the equinoxes (<= ~1.1 s) is not applied, exactly as for
+     * mdcGmst; see docs/conventions.md section 3. Latitude does not enter. */
+    MDC_API int mdcLmst(double t, double lonRad, double* seconds);
 
 #ifdef __cplusplus
 } /* extern "C" */

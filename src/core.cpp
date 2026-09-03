@@ -174,6 +174,16 @@ double GmstAt(double tSec)
     return GlobalStellarTime(Centuries(tSec));
 }
 
+double LmstAt(double tSec, double lonRad)
+{
+    // Local mean sidereal time = GMST advanced by the observer's longitude, east-positive. The
+    // transform layer already computes it; the only thing added here is the wrap, because
+    // GlobalStellarTime returns [0, 86400) and adding a longitude walks straight out of it.
+    // Restored 2026-09-03: v1 published this as mcGetLocalStellarTime and the v2 surface never
+    // did, so removing v1 would have dropped a real capability rather than a deprecated one.
+    return norm(LocalStellarTime(Centuries(tSec), lonRad), 86400.0);
+}
+
 void MoonHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad)
 {
     double distRatio;

@@ -757,3 +757,44 @@ TEST_CASE("v2_next_lunar_day_start_terminates_at_the_domain_edge", "[v2]") {
     CHECK(mdcNextLunarDayStart(Eng(2026, 1, 15), lon, lat, &when) == 0);
     CHECK_THAT(when, InRange(Eng(2026, 1, 15), Eng(2026, 1, 17)));
 }
+
+TEST_CASE("v2_lmst_is_gmst_advanced_by_longitude", "[v2]") {
+    // mdcLmst restored the one capability that would otherwise have been lost with v1
+    // (mcGetLocalStellarTime). It is GMST plus the observer's longitude, east-positive, wrapped
+    // into [0, 86400) — the wrap being the only thing the entry point adds over the transform
+    // layer, and the thing a caller would most easily get wrong.
+    for (double t : {Eng(2026, 3, 10, 6), Eng(1997, 10, 10), Eng(2100, 7, 1)}) {
+        double g = 0;
+        REQUIRE(mdcGmst(t, &g) == 0);
+        for (double lonDeg : {0.0, 27.559, -78.4678, 179.9, -179.9}) {
+            const double lon = Rad(lonDeg);
+            double l = 0;
+            INFO(Str("t=%.0f lon=%.4f deg", t, lonDeg));
+            REQUIRE(mdcLmst(t, lon, &l) == 0);
+            CHECK(l >= 0.0);
+            CHECK(l < 86400.0);
+            // difference is the longitude as a fraction of a day, modulo the wrap
+            const double want = lonDeg / 360.0 * 86400.0;
+            CHECK_THAT(std::remainder(l - g - want, 86400.0), WithinAbs(0.0, 1e-6));
+        }
+    }
+    // Greenwich: LMST is GMST exactly.
+    double g0 = 0, l0 = 0;
+    REQUIRE(mdcGmst(Eng(2026, 3, 10, 6), &g0) == 0);
+    REQUIRE(mdcLmst(Eng(2026, 3, 10, 6), 0.0, &l0) == 0);
+    CHECK(l0 == g0);
+}
+
+TEST_CASE("v2_lmst_validation_contract", "[v2]") {
+    constexpr double kCentury = 86400.0 * 36525.0;
+    double out = 0;
+    CHECK(mdcLmst(Eng(2026, 1, 1), 0.0, nullptr) == 5);              // null out
+    CHECK(mdcLmst(std::nan(""), 0.0, &out) == 5);                    // non-finite time
+    CHECK(mdcLmst(Eng(2026, 1, 1), std::nan(""), &out) == 5);        // non-finite longitude
+    CHECK(mdcLmst(std::nextafter(-40.0 * kCentury, -INFINITY), 0.0, &out) == 5);
+    CHECK(mdcLmst(std::nextafter(10.0 * kCentury, INFINITY), 0.0, &out) == 5);
+    CHECK(mdcLmst(Eng(2026, 1, 1), std::nextafter(2 * kPi, INFINITY), &out) == 5);
+    CHECK(mdcLmst(Eng(2026, 1, 1), std::nextafter(-kPi, -INFINITY), &out) == 5);
+    CHECK(mdcLmst(Eng(2026, 1, 1), 2 * kPi, &out) == 0);             // inclusive upper bound
+    CHECK(mdcLmst(Eng(2026, 1, 1), -kPi, &out) == 0);                // inclusive lower bound
+}

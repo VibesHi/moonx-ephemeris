@@ -52,7 +52,7 @@ int main() {
         const double out[] = {s.moonLon,      s.moonLat,   s.moonDistKm,   s.moonRa,   s.moonDec,
                               s.sunLon,       s.sunDistKm, s.elong,        s.elongPrecise,
                               s.phaseFraction, s.illumFraction, s.ageDays, s.earthshine,
-                              s.gmst,         s.sunAlt,    s.sunAz,        s.moonAlt,  s.moonAz,
+                              s.gmst,         s.lmst,      s.sunAlt,       s.sunAz,    s.moonAlt,  s.moonAz,
                               s.brightLimb,   s.sunRise,   s.sunSet,       s.moonRise, s.moonSet,
                               s.newMoon};
         for (double v : out) {

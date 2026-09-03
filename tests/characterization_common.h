@@ -11,8 +11,8 @@
 //     `earthshine` is the physical quantity, so those columns are NOT continuations of the old
 //     ones and must not be compared across the rebase.
 //   - `posAngle` was v1's quadrant-ambiguous acos form; `brightLimb` is v2's atan2 replacement.
-//   - `lmst` is gone: the v2 surface does not expose local sidereal time (see the note in
-//     _analysis/12-v1-removal.md — it is derivable as gmst + lon, but it is not published).
+//   - `lmst` briefly went with v1 and came back: mdcLmst was added 2026-09-03 so that removing
+//     the deprecated surface would not silently drop a real capability. Same value as before.
 // Distances are now KILOMETRES throughout (v1 reported the Moon as a fraction of 384 400 km and
 // the Sun in au), so those columns changed units as well as values.
 #pragma once
@@ -30,7 +30,7 @@ struct CharScenario {
     double sunLon, sunDistKm;
     double elong, elongPrecise;
     double phaseFraction, illumFraction, ageDays, earthshine;
-    double gmst;
+    double gmst, lmst;
     double sunAlt, sunAz;
     double moonAlt, moonAz, brightLimb;
     double sunRise, sunSet, moonRise, moonSet;
@@ -61,6 +61,7 @@ inline void ComputeScenario(CharScenario& s) {
     (void)mdcMoonAge(s.t, &s.ageDays);
     (void)mdcEarthshine(s.t, &s.earthshine);
     (void)mdcGmst(s.t, &s.gmst);
+    (void)mdcLmst(s.t, lon, &s.lmst);
     (void)mdcSunHorizontal(s.t, lon, lat, &s.sunAlt, &s.sunAz);
     (void)mdcMoonHorizontal(s.t, lon, lat, &s.moonAlt, &s.moonAz);
     (void)mdcMoonBrightLimbAngle(s.t, lon, lat, &s.brightLimb);
