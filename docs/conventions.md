@@ -122,9 +122,18 @@ offered.
   claims are now authorised **with their era attached**, because the Moon's longitude error is a
   parabola centred near J2000 — 0.82″ RMS in the 2000s, 14.1″ at 1700, 7.3″ at 2200. A bare
   arcsecond claim with no epoch is still a defect. Nothing is authorised for **topocentric**
-  positions (still oracle-bounded only), for **event times** (the run pins TT and so says nothing
-  about ΔT — §3), or **outside 1700–2300**. (The *pre-swap* series was measured against DE441; that
-  number describes the old series and must not be read forward.)
+  positions (still oracle-bounded only) or for **event times** (the run pins TT and so says nothing
+  about ΔT — §3). (The *pre-swap* series was measured against DE441; that number describes the old
+  series and must not be read forward.)
+- **Not accurate across its own declared domain.** The domain below is −2000…+3000, and the
+  ephemeris does not hold it: measured across all 20 069 epochs of it, Moon longitude RMS is
+  **1366″** and the worst case **1.223° — 2.3 lunar diameters**, which is ≈2.4 hours on a phase
+  instant. The declared range comes from the **ΔT model's** published coverage, not from any
+  property of the ephemeris, and until 2026-09-03 nobody had checked whether the ephemeris could
+  hold it. Accuracy is only within an arcsecond near J2000 and degrades quadratically away from it
+  (era table: [accuracy.md](accuracy.md) §1, full table:
+  [_analysis/11](../_analysis/11-jpl-horizons.md) §7). **Resolving this — narrowing the domain, or
+  upgrading the lunar theory to serve it — is an open owner decision.**
 - **Not sub-second on event times.** The oracle is minute-rounded; our agreement is measured in
   seconds, and single-era figures carry uncertainty of that order.
 - **Not valid outside the declared domain**, by construction — see §3.

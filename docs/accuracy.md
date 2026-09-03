@@ -398,13 +398,11 @@ the oracle's own ±0.5 min rounding.
 Against **USNO** (checked-in goldens, `tests/goldens/`): phase instants, rise/set times and
 presence, and the Sun/elongation spot checks in §1. Those are the numbers on this page.
 
-Against **JPL Horizons**: **nothing, yet.** Acceptance criterion 2 of
-[`_analysis/02-fix-plan.md`](../_analysis/02-fix-plan.md) §4.2 is "measure at the swap and record",
-and that measurement is **outstanding** — the queries are blocked by TLS egress in the environment
-this phase ran in. The fetch rig is built and needs a run with sandboxing disabled. Until it
-happens, this page states no post-swap figure for Moon ecliptic longitude, latitude or distance.
-Do not infer one from the before column, and do not substitute upstream's own accuracy claims:
-this repo has not reproduced them.
+Against **JPL Horizons**: **done, 2026-09-03** — acceptance criterion 2 of
+[`_analysis/02-fix-plan.md`](../_analysis/02-fix-plan.md) §4.2 is discharged. Method, spans and
+full tables are in [_analysis/11-jpl-horizons.md](../_analysis/11-jpl-horizons.md); the headline
+figures are in §1 above. The run covers the **whole declared domain** (years −2000…+3000,
+20 069 epochs at TT), so the era table in §8 is measured rather than extrapolated.
 
 Also unmeasured, and listed here so nobody mistakes silence for a result: post-swap horizontal
 (alt/az) error against an external oracle — §5.2's arcseconds are a *frame* difference measured
