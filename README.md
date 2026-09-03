@@ -103,8 +103,9 @@ the consumers. Every claim below is verified by the test suite or a recorded che
 - **Performance.** All figures and the reproducible harness live in
   [docs/performance.md](docs/performance.md) — one place, because they were previously quoted into
   six documents from a harness that was then deleted. Position calls are single ephemeris
-  evaluations: **406 ns** per Moon call, **303 ns** per Sun call at `-O2`. Searches and scans are
-  tens of microseconds; the heaviest is `mdcLunarDayNumber` at **187 µs** (~700 hourly probes).
+  evaluations: **~400 ns** per Moon call, **~300 ns** per Sun call at `-O2`. Searches are single-
+  digit microseconds since the 2026-09-03 solver pass; the heaviest call is `mdcLunarDayNumber` at
+  **~119 µs** (~700 hourly grid points, ~55 % evaluated under the provable-sign skip).
   `-Os` costs ~1.6× on the Moon chain and almost nothing on the Sun. Code size: `__text`
   **21 744 bytes** dead-stripped with every entry point referenced. Against the pre-swap truncated series, measured
   in a worktree with the same harness: **~2.8× on the Moon and ~24× on the Sun** per position —
