@@ -107,8 +107,8 @@ then build `tests/bench/` against each tree.
 | `mdcMoonHorizontal` | 187.7 ns | 474.0 ns | 2.5 | 200.5 ns | 760.8 ns | 3.8 |
 | `mdcNextZodiacIngress` | 1.112 µs | **1.465 µs** | **1.3** | 1.111 µs | 2.642 µs | 2.4 |
 | `mdcMostRecentNewMoon` | 1.252 µs | 4.302 µs | 3.4 | 1.259 µs | 6.453 µs | 5.1 |
-| `mdcMoonRiseSet` | 4.570 µs | 12.286 µs | 2.7 | 4.606 µs | 20.205 µs | 4.4 |
-| `mdcLunarDayNumber` | 65.225 µs | 172.560 µs | 2.6 | 65.907 µs | 282.362 µs | 4.3 |
+| `mdcMoonRiseSet` | 4.570 µs | 8.314 µs | 1.8 | 4.606 µs | 13.634 µs | 3.0 |
+| `mdcLunarDayNumber` | 65.225 µs | 114.132 µs | 1.8 | 65.907 µs | 184.850 µs | 2.8 |
 
 **Re-measured 2026-09-03 after the solver-efficiency pass** (_analysis/12), both columns in the
 same session — the earlier revision of this table predated that pass, so its "after" column
@@ -126,18 +126,16 @@ reproduce.)
   precession/nutation/obliquity chain and a light-time retardation. That bought the largest single
   accuracy gain in the library: solar longitude went from −15…+75″ to 1.57″ at the USNO cardinal
   instants, and it is what made phase instants land on the published minute.
-- **`-Os` inflates every ratio, but not for one reason** — read the columns before attributing it:
-  - *Moon*: both sides move. The new chain is genuinely slower at `-Os` (387 → 647 ns, 1.67×,
-    the vectorised periodic-term loop is lost) **and** the old two-term series was *faster* at
-    `-Os` (136 → 95 ns). Both push the ratio 2.9× → 6.8×.
-  - *Sun*: the new chain is **flat** across `-O2`/`-Os` (296 → 313 ns). The ratio grows 13.9× →
-    21.7× entirely because the old two-term series sped up at `-Os` (21.4 → 14.4 ns). Nothing got
-    slower; the baseline got cheaper.
-  Either way: **consumers building for size — WASM and mobile typically do — should budget from the
-  `-Os` column.** Nothing in this repo previously said that.
-- **`mdcMostRecentNewMoon` is 10.7×/15.7×**, more than the per-position ratio, because the solver
-  got dearer twice over: each evaluation costs more *and* the D14 fix changed its exit from step
-  size to residual, so it iterates further.
+- **`-Os` inflates the Moon-chain ratios and barely touches the Sun's.** The new Moon chain loses
+  its vectorised periodic-term loop at `-Os` (387 → 654 ns); the new Sun chain is essentially flat
+  (294 → 315 ns), and the tiny pre-swap series is flat too, so the Sun's ~24× holds at both
+  levels. Either way: **consumers building for size — WASM and mobile typically do — should budget
+  from the `-Os` column.** Nothing in this repo said that before 2026-09-03.
+- **The search rows are post-solver-pass** (_analysis/12): `mdcMostRecentNewMoon` at 3.4× is now in
+  line with its per-evaluation cost — before that pass it sat at ~11×, because the damped walk
+  spent ~20 evaluations where the grid-seeded Newton spends 6.5 — and the two scan rows carry the
+  probe skip and Illinois refinement, which is why their ratios (1.8×) are *below* the ~3×
+  per-evaluation cost: the new code does measurably less work than the old algorithm did.
 - **Call counts per operation did not change**, so an end-to-end ratio is the per-call ratio.
 
 ### What was bought

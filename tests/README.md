@@ -20,12 +20,14 @@ tests/check_exports.sh             # symbol hygiene: only mdc* exported (-fvisib
 tests/run_tsan.sh                  # ThreadSanitizer: the thread-safety contract (must be 0 races)
 ```
 
-State (2026-09-03, after v1 was removed): **89 test cases, 24 862 assertions, 0 failures**;
+State (2026-09-03, end of day): **90 test cases, 25 076 assertions, 0 failures**;
 tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The count fell from 110 because the
 deprecated `mc*` surface went and took its scaffolding with it: `api_tests.cpp` (16 cases pinning
 v1's object model — buffer lifecycle, gating, caches), six `v2_tests` cases that existed only to
 prove v2 == v1 bitwise, and three `phase_tests` cases asserting v1's `NextPhase` cursor semantics.
-Assertion count rose, because the surviving tests sweep wider grids.
+Assertion count rose, because the surviving tests sweep wider grids. Added since the removal: the
+two `mdcLmst` cases and `phase_usno_agreement_boundary_is_the_deltat_model_G57` with its far-year
+goldens (`kUsnoPhasesFar`).
 
 Coverage of `src/` the same day: **98.13 % lines / 98.23 % regions / 96.52 % branches** across the
 11 shipping translation units. (Regions and branches both improved on the pre-removal figures —
