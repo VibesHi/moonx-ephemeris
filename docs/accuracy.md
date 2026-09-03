@@ -420,9 +420,16 @@ full tables are in [_analysis/11-jpl-horizons.md](../_analysis/11-jpl-horizons.m
 figures are in §1 above. The run covers the **whole declared domain** (years −2000…+3000,
 20 069 epochs at TT), so the era table in §8 is measured rather than extrapolated.
 
-Also unmeasured, and listed here so nobody mistakes silence for a result: post-swap horizontal
-(alt/az) error against an external oracle — §5.2's arcseconds are a *frame* difference measured
-against the vendored engine's internal chain, not an error against truth.
+Horizontal (alt/az) error against external truth was on this list until 2026-09-03 and is now
+measured: JPL Horizons, airless apparent alt/az at three sites through 2026
+([_analysis/11](../_analysis/11-jpl-horizons.md) §9). Altitude RMS **0.45′–1.45′**, and two
+documented approximations appear at exactly their predicted size — the Sun's altitude mean of
++0.10′…+0.14′ **is** the 8.8″ = 0.147′ solar parallax we do not apply (G56), and the Moon's
+−0.14′…−0.17′ sits inside G17's ≤0.54′ bound. Azimuth RMS is 1.7′–3.2′, but it is **ill-conditioned
+near the zenith**: at Quito the worst case is 50.0′ at altitude 88.2°, and excluding the four
+samples above 85° the RMS is 2.06′. A consumer drawing a compass bearing on a near-zenith body
+should expect that. (§5.2's arcseconds remain a *frame* difference against the oracle's internal
+chain, which is a different quantity.)
 
 ## 8. Supported time domain
 
