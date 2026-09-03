@@ -1,151 +1,134 @@
-# API reference — v1 `src/mcapi.h` (DEPRECATED)
+# API reference — v2 (`src/mdc.h`, the primary surface since 2.0.0)
 
-> Deprecated as of 2.0.0; removed in 3.0.0. New integrations use the stateless v2 surface —
-> [api-v2.md](api-v2.md). Everything below is v1's contract as it stands, including the quirks v1
-> deliberately keeps until it is removed.
+Stateless, C-valid, thread-safe by construction. Design record: [_analysis/05-v2-api-design.md](../_analysis/05-v2-api-design.md);
+the v1 `mc*` surface ([api.md](api.md)) is deprecated and removed in 3.0.0.
 
-**Changed 2026-09-02, in the 2.0.0 line (the accuracy phase).** v1 computes through the same two
-repaired position funnels as v2 and carries the same solver and validation fixes in its own copy of
-the layer, so these are behavior changes for existing embedders, not doc edits. A reader diffing
-against an older vendored copy should expect:
+## Conventions
 
-| # | change | was | is |
-|---|---|---|---|
-| 1 | rise/set day window (D4) | anchored on the engine's noon-based origin, so 00:00–11:59 local queries returned the **previous** day | the local **civil** day `[local midnight, +24 h)` |
-| 2 | rise/set without `mcSetTime` (G52) | Success, silently computing the 2000-01-01 epoch day | **`InvalidDate` (3)** — see the Requires column |
-| 3 | invalid input (D16, G34/G47) | NaN/±inf and any time accepted; NaN propagated *with Success* | `ArgumentRange` (5) for non-finite **and** out-of-domain values |
-| 4 | `mcInit(nullptr)` (G49) | dereferenced the null and crashed | `InvalidObject` (2) |
-| 5 | positions (D1, D2) | truncated in-repo series (Moon λ RMS 74″; Sun +29.8″, no aberration) | the vendored astronomy-engine — every position, event time and rise/set value moves |
-| 6 | rise/set convention (D10) | geometric altitude 0 of the body's **centre** | apparent **upper limb**, USNO's own definition |
-| 7 | sidereal time (D5) | constant +64.18 s bias on GMST/LMST and every horizontal position | UT-based; matches the published GMST exactly |
+- **Pure functions**: no objects, no lifecycle, no hidden state, no caching. Any thread, any time.
+  The thread-safety claim is **proved, not asserted**: `tests/run_tsan.sh` runs this surface on
+  four concurrent threads under ThreadSanitizer and fails on any race, ours or a vendored
+  dependency's ([architecture.md](architecture.md) §7).
+- **Units, uniformly** (owner decision V3 — one lossless native unit per dimension):
+  **radians** for every angle in and out; **kilometers** for every distance; **engine-seconds**
+  for time (seconds since the consumer J2000 epoch 2000-01-01T11:58:56Z —
+  [time-and-coordinates.md](time-and-coordinates.md) §1); fractions and days dimensionless.
+- **Accepted time domain**: −40 … +10 Julian centuries from the epoch, i.e.
+  `[−126 230 400 000, +31 557 600 000]` engine-seconds ≈ years −2000 … +3000, **endpoints
+  inclusive** (verified). It is the published coverage of the ΔT model the ephemeris uses; the
+  ephemeris itself does not self-report limits (it returns plausible-looking values from year
+  −3000 to +10000 and finite garbage at t = 1e30), so the surface enforces the domain.
+- Longitude east-positive, accepted `[−π, 2π]` inclusive (the radian mirror of v1's historical
+  range; values are used as-is, not wrapped); latitude north-positive `[−π/2, +π/2]` — **both
+  poles valid** (a deliberate v1 difference: v1 rejects +90°). Azimuth from North, eastward,
+  `[0, 2π)`.
+- **At a pole the azimuth is degenerate and must not be read.** Verified: `±π/2` returns Success,
+  and the altitude stays exact (at +π/2 it is the body's declination, at −π/2 its negation, less
+  the Moon's topocentric parallax term). Azimuth is the formula's limit — measured across four
+  instants, `(H − π) mod 2π` at the north pole and `(−H) mod 2π` at the south, `H` being the local
+  hour angle, agreeing to ≤ 9·10⁻¹⁶ rad. No NaN, no error: the caller is responsible for not
+  treating it as a compass bearing.
+- Output ranges: longitudes/RA `[0, 2π)`; latitudes/declinations/altitudes signed; azimuth
+  `[0, 2π)`; bright-limb χ `(−π, π]`; GMST `[0, 86400)`; fractions `[0, 1]`.
+- **Returns**: `0` Success · `3` InvalidDate (empty range) · `5` ArgumentRange. `5` covers a
+  **non-finite time, a time outside the domain above, a null output pointer, and an out-of-range
+  location** — verified for each. Unlike v1's original behavior, nothing invalid is answered with
+  Success. Absent rise/set events are **NaN with Success**.
+- Validation applies to the **arguments**, not to the interior of a search window: a rise/set day
+  or a next-rise horizon that starts inside the domain may extend past its end. Measured, one hour
+  below the domain maximum, `mdcMoonRiseSet` reports events computed beyond it. Keep windows a day
+  clear of the endpoints if that matters.
+- Accuracy: see [Accuracy](#accuracy) below and [accuracy.md](accuracy.md). Both surfaces compute
+  through the same two position funnels and the same expressions (v1 keeps its own copy of the
+  layer, held in step until its removal), so positions and events are the same numbers on both —
+  the phase scalars are the deliberate exception, tabulated in *Equivalence to v1* at the end.
 
-Also fixed here: D3 (stale planetshine cache), D6 (sun-horizontal cache never engaged), D7 (phase
-seed skip), D8 (ambiguous `Complete`), D11 (obliquity cubic sign), D12 (uninitialized `timeZone`),
-D14 (new-moon solver stopping ~50 s short of its own root). Deliberately **not** changed in v1:
-the age formula, the illuminated-fraction formula and `posAngle` (D9) — see
-[Pinned in v1 on purpose](#pinned-in-v1-on-purpose).
+## Functions
 
-Conventions (details in [time-and-coordinates.md](time-and-coordinates.md)):
-
-- **Time** parameters/results: seconds since the consumer J2000 epoch (Unix ms − 946727936000).
-  **Accepted domain** (new): −40 … +10 Julian centuries from that epoch, i.e.
-  `[−126 230 400 000, +31 557 600 000]` seconds ≈ years −2000 … +3000, **endpoints inclusive**
-  (verified). It is the published coverage of the ΔT model the ephemeris uses; outside it no
-  accuracy statement holds, so the value is rejected rather than answered. NaN and ±inf fail the
-  same comparison and are rejected by it.
-- **Angles**: radians unless stated. Azimuth from North, eastward, [0, 2π).
-- **Return**: `int(mcStatus)` — `0 Success, 1 Complete, 2 InvalidObject, 3 InvalidDate,
-  4 LocationRequired, 5 ArgumentRange`. Out-params are unspecified on failure (NaN outputs come
-  *with* Success and mean "event does not occur").
-- **Requires** column: T = `mcSetTime` first (else 3), L = `mcSetLocation` first (else 4). When
-  both are missing, the code reported is whichever the function checks first — verified:
-  `mcGetMoonHorizontalPosition` reports 4, `mcMoonGetRiseSet`/`mcGetSunRiseSet`/`mcGetRiseCount`
-  report 3.
-- Defect IDs (D#) refer to the register in
-  [`_analysis/00-current-state.md`](../_analysis/00-current-state.md) §10; gap IDs (G#) to
-  [`_analysis/07-calculation-audit.md`](../_analysis/07-calculation-audit.md) §2.
-
-## Lifecycle
-
-| function | contract |
+| function | notes |
 |---|---|
-| `mcGetApiBufferSize()` | bytes to allocate for an engine object (264 with clang/arm64, re-verified 2026-09-02 — compiler-dependent, always query). Returns the size, not a status. |
-| `mcInit(buf)` | placement-constructs the object; Success. **`mcInit(nullptr)` returns `InvalidObject` (2) since 2026-09-02** (G49) — it used to dereference the null pointer. Buffer alignment and size stay caller preconditions (not portably checkable): malloc/`new char[]` is suitably aligned. |
-| `mcDestroy(buf)` | destructs; Success, or InvalidObject if the signature is absent. All other calls also fail InvalidObject on an uninitialized/corrupt buffer (verified on a zeroed buffer). |
+| `mdcVersion(&maj, &min, &pat)` | compiled-library version; assert against `MDC_VERSION_*` header macros to catch a header/binary mismatch (sqlite idiom) |
+| `mdcMoonEcliptic(t, &lon, &lat, &distKm)` | geocentric, **true ecliptic and equinox of date**, from the vendored astronomy-engine's unabridged Brown/ILE theory; distance = ratio × 384 400 km. Arcsecond-class |
+| `mdcMoonEquatorial(t, &ra, &dec, &distKm)` | converted with **mean** obliquity, so it pairs a true-ecliptic longitude with a mean-obliquity rotation: α 2.54″ and δ 8.88″ from the vendored engine's own rigorous chain (the nutation-in-obliquity term). Accepted and documented, not series error |
+| `mdcSunEcliptic(t, &lon, &distKm)` | **apparent** geocentric longitude (light-time, precession and nutation applied inside the engine); distance = AU × 149 597 870.7 km. No latitude out-param: the model treats solar β ≡ 0 (≤1.2″ physically) |
+| `mdcElongation(t, &e)` | λ_moon − λ_sun mod 2π |
+| `mdcElongationPrecise(t, &e)` | great-circle separation, folded to the waning half |
+| `mdcPhaseInfo(t, &phase, &illum)` | The two instantaneous phase scalars, from ONE ephemeris evaluation. phase = e/2π (position in the cycle, exact by definition). **`illum` is `(1 + cos i)/2` from the true phase angle `i`** (`tan i = R sin ψ / (D − R cos ψ)`), not `sin²(e/2)`: agreement with the engine's independent `Astronomy_Illumination` is 0.00513 pp worst, 0.00317 pp mean (was 0.228 pp; changed 2026-09-02). Measured **0.71 µs/call** (clang −O2, arm64, best-of-7) |
+| `mdcMoonAge(t, &ageDays)` | Days since the **actual** preceding new moon — USNO's own definition — not `phase·29.53`, which drifts from it by up to 18.46 h across a single lunation (22.64 h sampled hourly over 2020–2030). Carries the new-moon solver's accuracy: worst 35.29 s vs USNO, of which ±30 s is USNO's rounding. **This is a search, not a getter**: measured 13.6 µs/call, about 19× `mdcPhaseInfo`. Split out of `mdcPhaseInfo` on 2026-09-03 (design note [_analysis/08](../_analysis/08-v2-phase-scalars-split.md)) precisely so callers who want only phase and illumination do not pay for it |
+| `mdcEarthshine(t, &frac)` | **corrected v1 "planetshine"**: illuminated fraction of Earth seen from the Moon = `(1 − cos i)/2`, maximal at new moon. Exact complement — `earthshine + illum == 1.0` bit-for-bit (verified). The v1 display curve is `pow(illum, 1.25)` if a caller wants it |
+| `mdcMoonHorizontal(t, lon, lat, &alt, &az)` | topocentric altitude, no refraction (same convention as v1). The parallax correction is altitude-only on a spherical Earth: ≤ 0.58′ of error above the horizon, and the ≤ 0.21′ topocentric **azimuth** shift is not applied at all |
+| `mdcSunHorizontal(t, lon, lat, &alt, &az)` | geometric, no refraction; solar parallax (8.8″) not applied |
+| `mdcMoonBrightLimbAngle(t, lon, lat, &χ)` | **corrected v1 "posAngle"**: zenith-referenced bright-limb position angle, full-quadrant atan2, (−π, π], positive toward increasing azimuth; verified against an independent vector derivation |
+| `mdcMoonRiseSet(dayStart, lon, lat, &rise, &set)` | events in the **explicit** window `[dayStart, dayStart+86400)` — the caller defines the day; no timezone anywhere in v2. Convention (**changed 2026-09-02**): apparent **upper limb** per USNO — Moon topocentric centre at −(34′ + asin(1737.4 km / distance)) |
+| `mdcSunRiseSet(dayStart, lon, lat, &rise, &set)` | same window semantics; Sun centre at −50′ (34′ refraction + 16′ mean semidiameter) |
+| `mdcMoonNextRise(from, lon, lat, &rise)` | first rise within a flat **30 h** horizon; NaN when none. (The header comment used to say "~25 h" against a 30 h code horizon; it was corrected after the audit and now states the flat 30 h, widened because the Moon can stay down longer than 24 h at high latitude) |
+| `mdcNextPhaseAfter(from, &when, &kind)` | next quarter event strictly after `from`; kinds 0 new / 1 FQ / 2 full / 3 LQ. **No v1 seed skip** (D7-immune by design, proven in tests) |
+| `mdcPhasesInRange(t0, t1, out[], cap, &n)` | batch form; `InvalidDate` when t1 ≤ t0. **If n == cap the range may hold more** — continue from `out[n-1].when + 60` (documented idiom; truncation is not an error) |
+| `mdcMostRecentNewMoon(t, &when)` | new moon at/before t. The solver now exits on the **residual** (elongation under 0.1″) instead of on step size, which used to stop ~50 s short of its own root (D14), and is bounded at 60 iterations. Measured on the bit-equal v1 path: worst \|engine − USNO\| **35.29 s** over 2020–2030, probed at four offsets past each new moon (+1 h, +2 d, +14 d, +28 d), of which ±30 s is USNO's minute rounding |
+| `mdcNextZodiacIngress(from, &when, &boundary)` | next tropical 30°-multiple crossing; boundary is the exact multiple in radians |
+| `mdcLunarDayNumber(t, lon, lat, &day)` | traditional lunar day: 1 at the new moon, +1 per moonrise, counted on the same upper-limb definition as rise/set. The heaviest call in the library — ~700 probes, ≈0.4 ms |
+| `mdcNextLunarDayStart(from, lon, lat, &when)` | earlier of next new moon / next moonrise; NaN propagates in polar night |
+| `mdcGmst(t, &seconds)` | GMST seconds in [0, 86400). The +64.18 s bias (D5) is gone: verified GMST(2000-01-01 12:00:00 UTC) = 67310.548 s, the published value exactly. It stays **mean** sidereal time by owner decision — the equation of the equinoxes, measured at 0.65 s against the vendored engine's apparent sidereal time (1068 samples), is not applied |
 
-## Setup
+## Accuracy
 
-| function | requires | contract |
-|---|---|---|
-| `mcSetLocation(lonDeg, latDeg)` | – | Longitude **degrees**, East positive, accepted range **[−180, 360)** with values > 180 wrapped by −360; latitude **[−90, +90)** — note +90 is rejected, −90 accepted (verified; quirk, and a deliberate v1/v2 difference). **Non-finite values are rejected with `ArgumentRange` since 2026-09-02** (D16); they used to pass every comparison and poison later results. Invalidates location-dependent caches. |
-| `mcSetTime(secondsSinceJ2000, tzHours)` | – | Rejects non-finite and out-of-domain times with `ArgumentRange` (D16/G47 — the 2023 removal of the ±100 y clamp left *no* gate at all; verified: domain endpoints accepted, one second beyond either end rejected). `tzHours` must be finite but is otherwise unchecked (999 is accepted, verified); it only anchors the local-day window for rise/set-family calls. Invalidates **all** time-dependent caches — planetshine included since D3 was fixed. |
+Measured 2026-09-02 on this surface; the full budget is in [accuracy.md](accuracy.md).
 
-## Sidereal time
+| quantity | measured |
+|---|---|
+| phase instants vs USNO 2020–2030 (n=545) | **92.8 % (506/545) exact to USNO's published minute**, 100 % within ±1 min. **RAW** mean +0.0793 min, RMS 0.2987, range −0.58…+0.64; **ROUNDED** mean +0.0642, RMS 0.2675, range −1.00…+1.00. Per kind (ROUNDED): new +0.044, first quarter +0.117, full +0.059, last quarter +0.037 |
+| phase instants, 1997 (n=50) / all goldens (n=595) | 90.0 % exact, RAW mean −0.0808 min, RMS 0.3204 / 92.6 % exact, RAW mean +0.0658, RMS 0.3006 |
+| Sun longitude at USNO 2026 equinox/solstice instants | worst 1.57″ — about 1″ of that is USNO's own minute rounding (the Sun moves ≈2.5″/min) |
+| Moon–Sun elongation at USNO new moons | worst 0.00495°, which is **oracle-limited**: ±0.5 min of USNO rounding is ±0.0042° at 12.19°/day |
+| rise/set vs the USNO grid (5 locations × 8 dates 2024–2027, incl. 70°N) | sun rise mean +0.04 (worst +0.58) min, sun set +0.08 (+0.52), moon rise −0.05 (−0.50), moon set +0.11 (+0.48); worst case anywhere 35 s; **presence disagreements with USNO: 0** |
+| illuminated fraction vs the engine's independent `Astronomy_Illumination` | 0.00513 pp worst, 0.00317 pp mean |
 
-| function | requires | outputs |
-|---|---|---|
-| `mcGetGlobalStellarTime(&gst)` | T | GMST in **seconds** [0, 86400). **The +64.18 s bias (D5) is gone since 2026-09-02**: verified GMST(2000-01-01 12:00:00 UTC) = 67310.548 s, the published value exactly. This is **mean** sidereal time by owner decision — it excludes the equation of the equinoxes, measured at 0.65 s against the vendored engine's apparent sidereal time (1068 samples). |
-| `mcGetLocalStellarTime(&lst)` | T, L | GMST + longitude·86400/2π (sidereal seconds) — exact by definition, same bias fix. **Not normalized**: measured over one day, it runs to −42 930 s at longitude −179° and +129 330 s at +179°; downstream use wraps via `norm`. |
+**Two comparison methods, always labelled.** **RAW** is the engine instant minus USNO's published
+instant; USNO publishes rounded minutes, so ±0.5 min of any RAW spread is the oracle's own
+quantisation. **ROUNDED** rounds the engine instant to the nearest minute in absolute UT first and
+subtracts the same published instant — the "does a reader see the same printed minute?" statistic,
+and the one the minute-exact percentages count. Both are legitimate; mixing them unlabelled is what
+the post-refactor audit found in these docs, so every phase-instant mean and RMS now names its
+method. (The distinction is specific to the phase-instant oracle; the rise/set row above is a
+different comparison and carries no such label.)
 
-## Moon position
+**v1 scores higher than v2 on phase instants.** Over the same 2020–2030 goldens the v1 enumerator is
+**94.5 %** minute-exact against v2's 92.8 % (v1 RAW mean +0.0580, RMS 0.2925, range −0.56…+0.61;
+v1 ROUNDED mean +0.0440, RMS 0.2346). Same core, same positions — the two differ only in solver
+seeding, and the gap is a fraction of the oracle's own rounding. v2 is the better *surface*; it is
+not the more accurate one here.
 
-| function | requires | outputs |
-|---|---|---|
-| `mcGetEclipticPosition(&lon, &lat, &dist)` | T | Moon geocentric λ [0,2π), β (signed, ~±5.3°), distance in units of 384 400 km. **Source changed 2026-09-02** (D1): the vendored astronomy-engine's unabridged Brown/ILE theory replaced the 14-term truncation (λ mean −15″, RMS 74″, extremes ±270″ against JPL DE441). True ecliptic and equinox of date; ecliptic output is arcsecond-class ([moon-position.md](moon-position.md), [accuracy.md](accuracy.md)). |
-| `mcGetEquatorialPosition(&ra, &dec, &dist)` | T | α [0,2π), δ signed, same distance. Converted with **mean** obliquity, so it pairs a true-ecliptic longitude with a mean-obliquity rotation: measured against the vendored engine's own rigorous chain, α differs by 2.54″ and δ by 8.88″ (the nutation-in-obliquity term). Accepted and documented, not a series error. |
-| `mcGetMoonHorizontalPosition(&alt, &az, &posAngle)` | T, L | Topocentric altitude (altitude-only, spherical-Earth parallax — measured ≤ 0.58′ of error above the horizon; the ≤ 0.21′ topocentric **azimuth** shift is not applied at all), **no refraction**; azimuth from North; and a quadrant-ambiguous "position angle" [0, π] (D9, observed range 0.165–2.983 rad over 30 days) — **pinned in v1, decorative**; the corrected quantity is v2's `mdcMoonBrightLimbAngle`. The header used to name this out-param `posAngleDeg` although the value is in **radians**; the misnomer was **fixed after the audit** — `mcapi.h` names it `posAngleRad` now and says in a comment that the value is the quadrant-ambiguous D9 formula. A parameter name is not part of the ABI, so no embedder's build changes; the *value* stays pinned. |
+Per-output honesty — different outputs sit in different accuracy classes, and the gap is frame
+difference, not series error:
 
-## Sun
+- **Ecliptic** positions (`mdcMoonEcliptic`, `mdcSunEcliptic`) are arcsecond-class.
+- **Equatorial** outputs carry up to ~9″ of pure frame difference (α 2.54″, δ 8.88″), because
+  `e2q` rotates by the **mean** obliquity while the ephemeris returns true-of-date coordinates.
+- **Horizontal** altitude carries 42.5″ (0.71′) of the same, worth about 7 s of rise/set time; our
+  GMST minus the engine's apparent sidereal time is 0.65 s. Keeping the mean-obliquity +
+  mean-sidereal pairing is a decision taken **by measurement**, not by inheritance.
+- **ΔT is the dominant long-term error term and it grows.** The engine's default Espenak/Meeus
+  model returns 75.05 s for 2026 where the actual TT−UTC is 69.184 s: +5.87 s, and +8.41 s by
+  2030, +15.54 s by 2040, +23.78 s by 2050 (it was −5.34 s in 2000 and crossed zero around 2017,
+  where it is +0.81 s). The
+  model extrapolates a rotation slowdown that stalled after ~2005. Inside today's accuracy, but it
+  degrades every year.
+- **Not yet measured against JPL Horizons.** The comparison rig exists but the fetch is
+  TLS-blocked in this sandbox, so that acceptance criterion is **outstanding**, not met. Every
+  number above is against USNO or against the vendored engine's own rigorous chain.
 
-| function | requires | outputs |
-|---|---|---|
-| `mcGetSunHorizontalPosition(&alt, &az, &dist)` | T, L | Geometric altitude (no refraction; solar parallax, 8.8″, still not applied), azimuth from North, distance in **AU**. **Now actually cached** — D6 fixed 2026-09-02: the getter set the geocentric bit instead of its own, so the cache never engaged and the value was recomputed on every call (results were correct, and ~700 recomputes were paid per `mcGetRiseCount`). |
-| `mcGetSunRiseSet(&rise, &set)` | T, L | First sunrise/sunset in the **local civil day** window `[local midnight, +24 h)` — **changed 2026-09-02** (D4/G21), previously noon-anchored. **`T` is now enforced** (G52): without `mcSetTime` this returns `InvalidDate` instead of silently answering for the 2000-01-01 epoch day. NaN + Success when no event. Convention: apparent **upper limb** per USNO — the centre at −50′ (34′ refraction + 16′ mean semidiameter). Measured vs the USNO grid: rise mean +0.04 min (worst +0.58), set mean +0.08 min (worst +0.52); before the fix, rise mean +5.11 (worst +16.13) and set mean −7.01 (worst −17.76) ([rise-set.md](rise-set.md)). |
-
-## Phase scalars (geocentric, location-free)
-
-| function | requires | outputs |
-|---|---|---|
-| `mcGetElongation(&e)` | T | λ_moon − λ_sun mod 2π. The library's core scalar. |
-| `mcGetElongationPrecise(&e)` | T | Great-circle Moon–Sun separation (includes β), folded to 2π−e when waning; near new moon bottoms out at ≈\|β\| instead of 0. |
-| `mcGetPhaseInformation(&phase, &age, &lum)` | T | phase = e/2π ∈ [0,1). age = phase·29.53 **mean** days and lum = sin²(e/2) — **both kept on purpose**: they are v1's documented formulas, and a deprecated surface's outputs are frozen, so the corrections ship on v2 instead of redefining these. Neither is the physical quantity: measured hourly through 2026 against v2's corrected pair, this `age` is up to **22.50 h** from the time actually elapsed since the new moon, and this `lum` up to **0.211 pp** from the illuminated fraction. Use [`mdcPhaseInfo`](api-v2.md) when the physical value matters. |
-| `mcGetPhaseInformationPrecise(...)` | T | Same, lum from the precise elongation (so it carries β but still not the phase angle). |
-| `mcGetRelativePlanetshine(&p)` | T | = lum^1.25 (\|sin(e/2)\|^2.5). Misnamed — brightest at **full** moon; a display heuristic, not earthshine (the physical quantity is v2's `mdcEarthshine`). **Stale-cache bug D3 fixed 2026-09-02**: `mcSetTime` now invalidates it (verified: 0.000000 at the 2026-01-18 new moon, then 1.000000 after setting the 2026-01-03 full moon; it used to return the first-ever value for the life of the object). |
-
-## Moon rise/set and lunar days
-
-| function | requires | outputs |
-|---|---|---|
-| `mcMoonGetRiseSet(&rise, &set)` | T, L | First moonrise/set in the **local civil day** window (D4, as for the Sun), with **`T` now enforced** (G52). NaN + Success when absent (polar cases verified). Coarse latitude-dependent scan, then bisection to 15 s brackets. Convention: apparent upper limb — topocentric centre at −(34′ + asin(1737.4 km / distance)). Measured vs the USNO grid: rise mean −0.05 min (worst −0.50), set mean +0.11 min (worst +0.48) — it was rise mean +5.12 (worst +20.87) and set mean −7.40 (worst −23.05) — and **presence** now agrees with USNO on every row (3 disagreements before). Worst case anywhere in the grid, 70°N rows included: 35 s. |
-| `mcMoonGetNextRise(dateFrom, &rise)` | L | First moonrise after `dateFrom` within a flat **30 h** horizon (G23 — it was 24 h + 2 latitude steps, i.e. 24.25 h at high latitude where the Moon can stay down longer than that); NaN when none. `dateFrom` is validated (non-finite/out-of-domain → 5). Does not need `mcSetTime` (verified); the stored tz is irrelevant here. |
-| `mcGetNewMoon(&when)` | T | Most recent new moon at/before the set time. **D14 fixed 2026-09-02**: the solver exits on the **residual** (elongation driven under 0.1″) instead of on step size, which used to leave it ~50 s short of its own root, and it is now bounded at 60 iterations. Measured vs USNO new moons 2020–2030, probed at four offsets past each new moon (+1 h, +2 d, +14 d, +28 d): worst \|engine − USNO\| **35.29 s**, of which ±30 s is USNO's own minute rounding. (The older 32.6 s came from a narrower 2024–2026 sample.) Cached per time. |
-| `mcGetRiseCount(&count)` | T, L | Current **lunar day number** (1-based): 1 + moonrises since the last new moon, via an hourly altitude scan ([moon-days-and-zodiac.md](moon-days-and-zodiac.md) §1). The scan now uses the same upper-limb definition as rise/set (it counted geometric centre crossings before), so "a moonrise" means one thing across the API. |
-| `mcGetNextMoonDayStart(dateFrom, &t)` | L | Next lunar-day boundary: min(next new moon, next moonrise). **Can return NaN** at high latitudes (propagated from next-rise). Does not need `mcSetTime` (verified); `dateFrom` is validated. **Hang fixed after the audit**: the forward new-moon probe is bounded (at most eight passes) and now checks `SetTime`'s status — while it ignored it, a `dateFrom` near the top of the supported domain made every probe be rejected, so the cached new moon never moved and the loop spun forever on valid input. Near that edge the new-moon candidate simply drops out and the answer is the next moonrise (NaN if there is none); pinned by `api_next_moon_day_start_terminates_at_the_domain_edge`. |
-
-## Zodiac
-
-| function | requires | outputs |
-|---|---|---|
-| `mcGetNextMoonZodiacLon(dateFrom, &occurTime, &lon)` | – (self-contained apart from `dateFrom` validation) | Next tropical-zodiac ingress of the Moon after `dateFrom`: `lon` = the 30° boundary (radians, exact multiple), `occurTime` within 2.5 s of the engine's crossing (bracket tightened 60 s -> 5 s, audit G26). Ingress times now inherit the fixed ephemeris rather than the truncated series. |
-
-## Phase-event enumeration
-
-| function | requires | contract |
-|---|---|---|
-| `mcEnumeratePhases(start, end)` | – | Stores the range; `InvalidDate` when end ≤ start, `ArgumentRange` for non-finite or out-of-domain endpoints (D16/G47 — NaN endpoints used to produce a cursor no range check could stop). Resets the cursor. tz irrelevant. |
-| `mcNextPhase(&when, &kind)` | after Enumerate | Next quarter event: kind 0 new / 1 first-quarter / 2 full / 3 last-quarter, cycling. Returns Success per event; `Complete` (=1) at the end. **D8 fixed 2026-09-02**: every `Complete` now carries a converged event, so the "unwritten garbage" flavor is gone — but the event may still lie **past `end`**, so range-check it. **D7 fixed 2026-09-02**: the quarter index is folded into [0, 4), so no seeding near a lunation edge skips events (measured over 2020–2030: 69 starts fell in the bad window and 23 of those skipped events — up to three, about 22 days). Accuracy, measured on this surface against USNO 2020–2030 (545 events): **515/545 (94.5 %) exact to USNO's published minute, all 545 within ±1 min**; **RAW** (engine instant − USNO's published instant) mean **+0.0580 min**, RMS **0.2925**, range −0.56…+0.61; **ROUNDED** (engine instant rounded to the nearest minute in absolute UT − the same published instant) mean **+0.0440**, RMS **0.2346**, range −1.00…+1.00. USNO publishes minute-rounded instants, so ±0.5 min of the RAW spread is the oracle's own quantisation. Note that v1 currently scores **higher** here than v2 (94.5 % against 92.8 % — [api-v2.md](api-v2.md)): the two surfaces share the core and the positions and differ only in solver seeding, so the gap is a fraction of the oracle's rounding, not a verdict on either. Before the accuracy phase, on the same goldens: mean +1.640 min, RMS 3.008, range −5…+7 min, 12.8 % minute-exact — figures that predate the RAW/ROUNDED split, with the method not recorded, so read the percentage rather than the mean. |
-
-## Pinned in v1 on purpose
-
-These are not oversights; they are v1's frozen contract, all corrected on the v2 surface:
-
-| kept | why | v2 replacement |
-|---|---|---|
-| `age = phase·29.53` | v1's documented formula, and a deprecated surface's outputs are frozen | `mdcPhaseInfo`'s `ageDays` (real elapsed time since the new moon) |
-| `lum = sin²(e/2)` | same rule | `mdcPhaseInfo`'s `illuminatedFraction` (from the true phase angle) |
-| the `posAngle` **value** (D9) | the corrected quantity has a different range and sign convention, so it is a **different function**, not a repair of this one. Its *name* was a separate matter and is no longer pinned: the out-param was renamed `posAngleDeg` → `posAngleRad` after the audit, a parameter name binding nothing that an embedder links against | `mdcMoonBrightLimbAngle(…, double* angleRad)` |
-| the name "planetshine" | a frozen surface does not rename its exported symbols; the right name exists on v2 | `mdcEarthshine` |
-
-The header's own comments were corrected after the audit, so `mcapi.h` no longer contradicts this
-page: the `// NaN - …does not rise or set this day` note now sits above **each** rise/set function
-naming its own body (it used to be a Moon-worded copy-paste above `mcGetSunRiseSet`), and both
-comments state the `mcSetTime` requirement and the local **civil**-day window.
-
-## Usage skeleton
+## Usage (C or C++)
 
 ```c
-void* api = malloc(mcGetApiBufferSize());
-mcInit(api);
-mcSetLocation(api, 27.559, 53.901);            /* lon, lat in degrees */
-mcSetTime(api, unixMs/1000.0 - 946727936.0, 3.0);
-double phase, age, lum;
-mcGetPhaseInformation(api, &phase, &age, &lum); /* C++: references */
-mcDestroy(api); free(api);
+#include "src/mdc.h"
+
+double phase, age, illum;
+if (mdcPhaseInfo(unixSeconds - 946727936.0, &phase, &illum) == 0) {
+    /* ... */
+}
 ```
 
-Every call returns a status; the skeleton omits the checks for brevity, but with input validation
-now real (rows 2–4 above), ignoring them is how a caller misses a rejected time or a missing
-`mcSetTime` before a rise/set query.
+## Equivalence to v1 (tested, `tests/v2_tests.cpp`)
 
 Positions, elongations, GMST, horizontal coordinates, matched-window rise/set, most-recent new
 moon, zodiac ingress and lunar-day values are **bit-equal** to v1 for identical inputs — the same

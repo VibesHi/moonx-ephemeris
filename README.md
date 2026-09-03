@@ -2,12 +2,10 @@
 
 C++17 library computing Moon/Sun data for embedding: ecliptic/equatorial/horizontal
 positions, rise/set, moon phase quantities and phase-event instants, lunar days, zodiac ingresses,
-sidereal time. The primary API since 2.0.0 is **[src/mdc.h](src/mdc.h)** — stateless `mdc*`
-functions, C-valid header, thread-safe by construction ([docs/api-v2.md](docs/api-v2.md)).
-The legacy `mc*` object API ([src/mcapi.h](src/mcapi.h), [docs/api.md](docs/api.md)) is
-deprecated and will be removed in 3.0.0. Consumed via WASM on web and JNI on Android.
- `src/` contains no
-third-party code at all — see the contract below.
+sidereal time. The API is **[src/mdc.h](src/mdc.h)** — stateless `mdc*` functions, C-valid header,
+thread-safe by construction ([docs/api.md](docs/api.md)). It is the only surface: the legacy `mc*`
+object API was **removed on 2026-09-03 at 3.0.0**. `src/` contains no third-party code at all — see
+the contract below.
 
 **Accuracy status (measured 2026-09-02, after the accuracy phase; unchanged by the 2026-09-03
 port, which moved no number).** Positions come from the series in `src/math/`, `src/moon/` and
@@ -152,7 +150,7 @@ mdcMoonAge(t, &ageDays);                /* ~13 us: a new-moon search, only when 
 mdcMoonRiseSet(dayStartT, 0.4810, 0.9408, &rise, &set);   /* explicit day window, radians */
 ```
 
-Full v2 contract: [docs/api-v2.md](docs/api-v2.md). Legacy v1 (`mc*`): [docs/api.md](docs/api.md).
+Full API contract: [docs/api.md](docs/api.md).
 [demo.cpp](demo.cpp) prints both surfaces side by side on the same instants.
 
 ## Build
@@ -162,7 +160,7 @@ Full v2 contract: [docs/api-v2.md](docs/api-v2.md). Legacy v1 (`mc*`): [docs/api
 cmake -B build && cmake --build build && ./build/mcApi-demo
 
 # or directly — one compiler invocation, no dependency to build first:
-clang++ -std=c++17 -O2 -I. demo.cpp src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp \
+clang++ -std=c++17 -O2 -I. demo.cpp src/core.cpp src/mdc.cpp \
     src/sun/sunpos.cpp src/moon/moonpos.cpp src/math/utils.cpp src/math/transform.cpp \
     src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
     src/moon/lunar_series.cpp src/sun/solar_series.cpp -o demo
@@ -206,7 +204,7 @@ src/            the engine (the only code consumers embed, and now all of it); t
 src/math/       time scale (ΔT), nutation/obliquity, and the frame rotations
 src/moon/       the lunar series and the Moon position funnel
 src/sun/        the solar (Earth VSOP87) series and the Sun position funnel
-demo.cpp        manual smoke demo: v2 (primary) and v1 (deprecated) on the same instants,
+demo.cpp        manual smoke demo of the mdc* surface,
                 printed side by side (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)
 tests/          native test suite + goldens + scripts

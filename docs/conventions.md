@@ -63,9 +63,11 @@ Quoted from USNO, with our own reading marked as ours.
 - **Illuminated fraction.** The lit fraction of the apparent disc, from the phase angle, not from
   the ecliptic longitude difference.
 
-**These are the definitions the primary v2 (`mdc*`) surface reproduces.** The deprecated v1 (`mc*`)
-surface deliberately keeps its own documented age (`phase × 29.53`) and illuminated fraction
-(`sin²(e/2)`) until it is removed at 3.0.0. Those are contract, not defects ([api.md](api.md)).
+**These are the definitions the `mdc*` surface reproduces, and there is no other surface.** The
+deprecated `mc*` object API — which deliberately kept its own age (`phase × 29.53`), illuminated
+fraction (`sin²(e/2)`) and a quadrant-ambiguous bright-limb angle — was **removed on 2026-09-03**
+rather than carried to a 3.0.0 boundary. Nothing in this library now computes a quantity by a
+formula it does not stand behind.
 
 **Two published outputs reproduce no external authority at all**: the traditional lunar day (day 1
 at the new moon, +1 at each moonrise, location-dependent) and the zodiac ingress (tropical, 30°
@@ -75,9 +77,8 @@ against an external oracle exists or is possible for them
 
 ## 3. Conventions this library fixes
 
-**Units.** v2 is radians, kilometres and engine-seconds throughout, in and out. v1 takes location in
-degrees, returns angles in radians, and reports the Moon's distance as a fraction of 384 400 km and
-the Sun's in AU. ([api-v2.md](api-v2.md), [api.md](api.md).)
+**Units.** Radians, kilometres and engine-seconds throughout, in and out — uniformly, with no
+per-call exceptions. ([api.md](api.md).)
 
 **Time.** `t = 0` is 2000-01-01T11:58:56Z — J2000.0 TT expressed in the UTC of 1999–2005 (when
 `TT − UTC` was exactly 64.184 s) and **rounded to the whole second**, so the epoch is 0.184 s later
@@ -94,7 +95,7 @@ by ±0.9 s for as long as leap seconds exist; for its current value see IERS `fi
 
 **Supported domain**: −40 … +10 Julian centuries from the epoch (≈ years −2000 … +3000), whole
 centuries taken from the ΔT model's published coverage (−1999 … +3000). Outside it — and for NaN or
-±infinity — every time-taking entry point on both surfaces returns `ArgumentRange` (5).
+±infinity — every time-taking entry point returns `ArgumentRange` (5).
 
 ### The ΔT convention: we target the published instant, not the physical one
 

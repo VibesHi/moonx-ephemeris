@@ -50,7 +50,7 @@ Deleting it would not shrink the shipped library by a byte; it would only remove
   reads it, but the write is a genuine data race under concurrent use — confirmed by
   ThreadSanitizer, which reported it on every concurrent Moon call. It was removed because this
   repo's v2 surface promises thread-safety *by construction*
-  ([mdc.h](../../../src/mdc.h), [docs/api-v2.md](../../../docs/api-v2.md)) and, at the time, this
+  ([mdc.h](../../../src/mdc.h), [docs/api.md](../../../docs/api.md)) and, at the time, this
   engine was inside the library. Verified: computed outputs are **bit-identical** before and after
   the patch (same 545-phase comparison, identical checksum).
 
