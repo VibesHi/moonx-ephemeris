@@ -93,7 +93,8 @@ TEST_CASE("riseset_events_lie_on_the_upper_limb_horizon_crossing", "[riseset]") 
     // Self-consistency, UPDATED 2026-09-02 for the USNO convention (D10/G20): a reported event is
     // where the apparent UPPER LIMB touches the horizon, so the centre's altitude there is NOT 0 —
     // it is -(34' refraction + semidiameter): -50' for the Sun, -(34' + ~15-17') for the Moon.
-    // The 15 s bisection bracket allows ~0.06° of slack either way.
+    // The solver slop is ≲1 s since the Illinois refinement (was ≤7.5 s from the 15 s
+    // bisection); the band below is dominated by the convention itself, not the solver.
     const double gLat = 51.48 * kDeg;
     const double w = CivilDayStart(Eng(2026, 3, 10, 18), 0.0);
     double mr, ms, sr, ss;

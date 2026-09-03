@@ -459,7 +459,8 @@ TEST_CASE("v2_mid_band_latitudes_scan_the_v2_core", "[v2]") {
         // Physical check, same convention and band as riseset_tests.cpp: at a reported event the
         // topocentric CENTRE sits −(34′ refraction + the Moon's 14.7′–16.8′ semidiameter) below the
         // horizon. Measured here 2026-09-02: −0.8150° at rise, −0.8141° at set, −0.8157° at the
-        // next rise, against targets of −0.8129°/−0.8129° — the 15 s bisection bracket accounts
+        // next rise, against targets of −0.8129°/−0.8129° — solver slop (≲1 s since the Illinois
+        // refinement) accounts
         // for the rest.
         for (double when : {rise, set, nextRise}) {
             double alt = 0, az = 0;
@@ -546,7 +547,7 @@ TEST_CASE("v2_zodiac_ingress_wraps_through_zero_aries", "[v2]") {
              FmtUtc(when).c_str(), boundary / kDeg));
     CHECK(boundary == 0.0);   // 360 rewritten to 0, not returned as 360
     CHECK_THAT((when - from) / 86400.0, InRange(1.9, 2.9));
-    // and the Moon really is on 0° Aries there, within the search's 60 s bisection
+    // and the Moon really is on 0° Aries there, within the ingress search's ~1 s exit
     double lonAt = 0, latAt = 0, kmAt = 0;
     CHECK(mdcMoonEcliptic(when, &lonAt, &latAt, &kmAt) == 0);
     CHECK_THAT(std::remainder(lonAt, 2 * kPi) / kDeg, WithinAbs(0.0, 0.02));

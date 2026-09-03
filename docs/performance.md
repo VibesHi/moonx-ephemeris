@@ -31,22 +31,26 @@ mobile or WASM; the ratios roughly do.**
 | `mdcMoonBrightLimbAngle` | 949 ns | 1.212 µs |
 | **searches and scans** | | |
 | `mdcNextZodiacIngress` (secant) | 1.43 µs | 2.60 µs |
-| `mdcMoonNextRise` (scan) | 7.39 µs | 12.22 µs |
+| `mdcMoonNextRise` (scan) | 5.38 µs | 8.62 µs |
 | `mdcNextPhaseAfter` (search) | 2.98 µs | 4.43 µs |
-| `mdcSunRiseSet` (scan) | 11.41 µs | 11.49 µs |
-| `mdcMoonRiseSet` (scan) | 12.75 µs | 20.53 µs |
+| `mdcSunRiseSet` (scan) | 7.64 µs | 7.86 µs |
+| `mdcMoonRiseSet` (scan) | 8.68 µs | 13.88 µs |
 | `mdcMostRecentNewMoon` (search) | 4.17 µs | 6.23 µs |
 | `mdcMoonAge` (search) | 4.24 µs | 6.21 µs |
-| `mdcNextLunarDayStart` (scan) | 11.39 µs | 18.25 µs |
-| `mdcLunarDayNumber` (hourly walk) | 169.22 µs | 277.64 µs |
+| `mdcNextLunarDayStart` (scan) | 9.84 µs | 15.41 µs |
+| `mdcLunarDayNumber` (hourly walk) | 118.83 µs | 188.24 µs |
 
 The search rows above reflect the **2026-09-03 solver-efficiency pass**
 ([_analysis/12](../_analysis/12-solver-efficiency.md)): the new-moon solver is seeded on the
 mean-lunation grid instead of walking backward damped (13.70 → 4.17 µs), the phase walk prunes
 slots that cannot answer (7.94 → 2.98 µs, bit-identical outputs), the zodiac search is a bracketed
 secant (6.28 → 1.43 µs, and ~400× tighter residual), and the lunar-day boundary indexes the grid
-directly (34.70 → 11.39 µs). Rise/set scans and the hourly walk were audited and deliberately left
-alone — the note records why.
+directly (34.70 → 11.39 µs). A second pass the same day — after the "leave the scans alone"
+ruling was challenged — added the provable-sign probe skip and Illinois refinement to the scans and
+the walk: outputs preserved (rise/set within the old solver's own slop, lunar-day counts
+bit-identical by construction), 3.4× fewer evaluations per rise/set window averaged across a
+9-site latitude grid, and the mid-latitude bench rows above improved 1.3–1.45×. What remains
+protected is the grid semantics and the scan structure themselves, not their cost.
 
 Three things worth reading off this table:
 
@@ -56,9 +60,11 @@ Three things worth reading off this table:
   than a field of `mdcPhaseInfo`: even after the solver pass it is 4.24 µs against 724 ns — ~6×,
   and 19× when the split was designed — charged to every caller for a quantity most do not want
   (design note `_analysis/08`).
-- **`mdcLunarDayNumber` is the heaviest thing here by an order of magnitude**, because it walks
-  hourly from the preceding new moon — up to ~708 Moon positions late in a lunation. It is bounded
-  and correct, not pathological, but a caller polling it per frame will feel it.
+- **`mdcLunarDayNumber` is the heaviest thing here by an order of magnitude**, because it counts
+  moonrises on an hourly grid from the preceding new moon — up to ~708 grid points late in a
+  lunation, of which the provable-sign skip now evaluates roughly 55 % (the grid itself is the
+  counting convention and is untouched). Bounded and correct, not pathological, but a caller
+  polling it per frame will feel it.
 - **`-Os` costs 1.5–1.6× on the Moon chain and almost nothing on the Sun** (303 → 309 ns). The
   lunar series is 104 periodic terms whose loop the optimiser vectorises at `-O2`; the truncated
   51-term solar series does not benefit the same way. Consumers building `-Os` for size should

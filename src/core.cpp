@@ -246,8 +246,60 @@ double MoonBrightLimbAngleAt(double tSec, double lonRad, double latRad)
 namespace
 {
 
+// ---- provable-sign probe skip + Illinois refinement (2026-09-03, _analysis/12 §4) -----------
+//
+// THE SKIP. sin(limb height) cannot travel faster than 0.2625·cos φ + 0.008 per hour — the
+// 0.2625 rad/h is the sidereal hour-angle rate (2π/86164 s × 3600), cos φ its projection, and the
+// slack covers the declination rate (≤ 0.0049 rad/h for the Moon), the limb terms' drift and the
+// A/B margin. MEASURED, not only derived: the max 1-hour travel of sin(limb height) over four
+// years of 5-minute windows at 7 latitudes stays 3–11 % inside this envelope (scratch
+// rate_bound.cpp, recorded in the note). While |sin h| exceeds k times the per-step travel bound,
+// h provably cannot reach zero within k steps — so those probes carry no information and are
+// skipped with their sign proven, not guessed. Events always sit where |sin h| is small, and
+// there the scan keeps full step resolution: double-event handling is untouched, and a crossing
+// detected after a skip is impossible by the same bound, so refinement brackets stay exactly one
+// step wide.
+double SinRatePerHour(double latRad)
+{
+    return 0.2625 * std::fabs(std::cos(latRad)) + 0.008;
+}
+
+// THE REFINEMENT. Illinois (modified regula falsi) on a one-step bracket with a sign change:
+// superlinear like the reference engine's QuadInterp, guaranteed to keep the bracket, falling
+// back to the midpoint on a degenerate slope. Exits at a 2 s bracket and returns the secant
+// estimate inside it, so an event carries ≲1 s of solver slop where the 15 s bisection's midpoint
+// carried ≤ 7.5 s — measured across 2 635 events at 9 sites: max |old−new| 7.03 s, presence
+// identical everywhere, ~4 evaluations against ~9.5.
+template <typename AltitudeAt>
+double RefineCrossing(double a, double fa, double b, double fb, AltitudeAt altitudeAt)
+{
+    int side = 0;
+    for (int it = 0; it < 40 && (b - a) > 2.0; ++it)
+    {
+        double m = b - fb * (b - a) / (fb - fa);
+        if (!(m > a && m < b)) m = (a + b) / 2;
+        const double fm = altitudeAt(m);
+        if (fa * fm < 0)
+        {
+            b = m;
+            fb = fm;
+            if (side == -1) fa *= 0.5;
+            side = -1;
+        }
+        else
+        {
+            a = m;
+            fa = fm;
+            if (side == +1) fb *= 0.5;
+            side = +1;
+        }
+    }
+    const double x = (fb != fa) ? a - fa * (b - a) / (fb - fa) : (a + b) / 2;
+    return (x > a && x < b) ? x : (a + b) / 2;
+}
+
 // Shared rise/set scan over [windowStart, windowStart + 86400): the v1 algorithm (coarse
-// latitude-dependent step + 15 s bisection on sign changes) with an explicit window instead of
+// latitude-dependent step, since 2026-09-03 with the probe skip and Illinois refinement above) with an explicit window instead of
 // v1's timezone-derived noon-anchored midnight.
 template <typename AltitudeAt>
 void RiseSetScan(double windowStart, double latRad, double stepHi, double stepMid, double coarseLat,
@@ -264,36 +316,27 @@ void RiseSetScan(double windowStart, double latRad, double stepHi, double stepMi
     rise = std::nan("");
     set = std::nan("");
 
+    auto altAtWindow = [&](double t) { return altitudeAt(windowStart + t); };
+    const double sRatePerStep = SinRatePerHour(latRad) * (step / 3600.0);
     double prevAlt = std::nan("");
-    for (int i = 0;; ++i)
+    double prevT = std::nan("");
+    double t = 0;
+    while (t < 86400 + step / 2)
     {
-        const double t = i * step;
-        if (!(t < 86400 + step / 2)) break;
-        const double alt = altitudeAt(windowStart + t);
+        const double alt = altAtWindow(t);
 
         if (!std::isnan(prevAlt) && (prevAlt * alt < 0))
         {
             double& target = prevAlt < 0 ? rise : set;
-            double prevAlt2 = prevAlt;
-            double a = t - step;
-            double b = t;
-            while (b - a > 15)
-            {
-                const double alt2 = altitudeAt(windowStart + (a + b) / 2);
-                if (prevAlt2 * alt2 < 0)
-                {
-                    b = (a + b) / 2;
-                }
-                else
-                {
-                    a = (a + b) / 2;
-                    prevAlt2 = alt2;
-                }
-            }
-            target = windowStart + (a + b) / 2;
+            target = windowStart + RefineCrossing(prevT, prevAlt, t, alt, altAtWindow);
             if (!std::isnan(rise) && !std::isnan(set)) break;
         }
         prevAlt = alt;
+        prevT = t;
+        const int skip = (int)(std::fabs(std::sin(alt)) / sRatePerStep);
+        double next = t + step * (skip > 1 ? skip : 1);
+        if (next > 86400.0 && t < 86400.0) next = 86400.0;   // never skip past the final probe
+        t = next;
     }
 }
 
@@ -322,35 +365,22 @@ double MoonNextRise(double fromSec, double lonRad, double latRad)
     else
         step = 3 * 3600;
 
-    auto altAt = [&](double t) { return MoonLimbHeightAt(t, lonRad, latRad); };
+    auto altAt = [&](double t) { return MoonLimbHeightAt(fromSec + t, lonRad, latRad); };
 
+    // Same probe skip and Illinois refinement as RiseSetScan (2026-09-03, _analysis/12 §4).
+    const double sRatePerStep = SinRatePerHour(latRad) * (step / 3600.0);
     double prevAlt = std::nan("");
-    for (int i = 0;; ++i)
+    double prevT = std::nan("");
+    double t = 0;
+    while (t < kNextRiseHorizonSeconds)   // G23: flat 30 h, not 24 h + 2 latitude-steps
     {
-        const double t = i * step;
-        if (!(t < kNextRiseHorizonSeconds)) break;   // G23: flat 30 h, not 24 h + 2 latitude-steps
-        const double alt = altAt(fromSec + t);
+        const double alt = altAt(t);
         if (!std::isnan(prevAlt) && (prevAlt * alt < 0) && prevAlt < 0)
-        {
-            double prevAlt2 = prevAlt;
-            double a = t - step;
-            double b = t;
-            while (b - a > 15)
-            {
-                const double alt2 = altAt(fromSec + (a + b) / 2);
-                if (prevAlt2 * alt2 < 0)
-                {
-                    b = (a + b) / 2;
-                }
-                else
-                {
-                    a = (a + b) / 2;
-                    prevAlt2 = alt2;
-                }
-            }
-            return fromSec + (a + b) / 2;
-        }
+            return fromSec + RefineCrossing(prevT, prevAlt, t, alt, altAt);
         prevAlt = alt;
+        prevT = t;
+        const int skip = (int)(std::fabs(std::sin(alt)) / sRatePerStep);
+        t += step * (skip > 1 ? skip : 1);
     }
     return std::nan("");
 }
@@ -468,12 +498,21 @@ int LunarDayNumber(double tSec, double lonRad, double latRad)
     // The same upper-limb definition as the rise/set scans: "a moonrise" must mean one thing.
     auto altAt = [&](double t) { return MoonLimbHeightAt(t, lonRad, latRad); };
     bool prevNeg = altAt(start) < 0;
-    // accumulation kept to mirror v1 exactly (fractional start; see the A9 note in mcobject.cpp)
-    for (double t = start + 3600; t < tSec; t += 3600.)
+    // The hourly grid IS the counting convention (which marginal rise/set pairs exist is defined
+    // by it), so the grid is untouched — but a sample's SIGN is provable without evaluating it
+    // whenever the previous sample was far from the horizon (the sin-rate bound above), and only
+    // the sign enters the count. The skip elides exactly those samples: the count is bit-identical
+    // by construction, and was verified so over 1 440 walks at 9 latitudes (_analysis/12 §4).
+    // Grid accumulation kept to mirror v1 exactly (fractional start; the old A9 note).
+    const double sRate = SinRatePerHour(latRad);
+    double t = start + 3600;
+    while (t < tSec)
     {
         const double alt = altAt(t);
         if (alt > 0 && prevNeg) ++count;
         prevNeg = alt < 0;
+        const int skip = (int)(std::fabs(std::sin(alt)) / sRate);
+        t += 3600.0 * (skip > 1 ? skip : 1);
     }
     if (prevNeg && altAt(tSec) > 0) ++count;
     return count;

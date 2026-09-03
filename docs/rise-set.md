@@ -71,16 +71,24 @@ v2 was never affected: `mdcMoonRiseSet` / `mdcSunRiseSet` take an **explicit** w
 `[dayStart, dayStart + 86400)` and leave the calendar to the caller — see
 [api.md](api.md).
 
-## 3. The scan — sign-change search + bisection
+## 3. The scan — sign-change search + Illinois refinement
 
 For the 24 h window starting at that local midnight (`mcobject.cpp:301` (removed with v1);
 v2's shared implementation is `RiseSetScan`, [core.cpp:196](../src/core.cpp)):
 
 1. Sample the **upper-limb height** (§4) on a coarse grid. Step by latitude — Moon: 3 h below 58°,
    1 h to 62°, 15 min above; Sun: 3 h below 63°, 1 h to 66°, 15 min above (the Moon's thresholds are
-   tighter because it moves ~13°/day against the stars).
-2. On each sign change, bisect down to a **15 s** bracket; the event is the bracket midpoint, so the
-   reported instant is within 7.5 s of the scan's own root.
+   tighter because it moves ~13°/day against the stars). Since 2026-09-03 probes whose sign is
+   *provable* are skipped: sin(limb height) cannot travel faster than a measured per-latitude bound
+   (0.2625·cos φ + 0.008 per hour, verified over four years of 5-minute windows at 7 latitudes), so
+   while the body is far from the horizon no crossing can exist and those probes carry no
+   information. Events sit where |sin h| is small, and there the grid keeps full resolution —
+   double-event handling is untouched (_analysis/12 §4).
+2. On each sign change, refine with **Illinois** (modified regula falsi — the same safeguarded
+   superlinear class as the reference engine's QuadInterp) to a 2 s bracket and return the secant
+   estimate inside it: the reported instant carries ≲1 s of solver slop, where the old 15 s
+   bisection's midpoint carried ≤7.5 s. Measured across 2 635 events at 9 sites: max old-vs-new
+   difference 7.03 s, presence identical everywhere, ~4 refinement evaluations against ~9.5.
 3. First rise and first set found are kept; the scan stops once both exist. Events that don't occur
    in the window stay **NaN** (status is still `Success`). Polar day/night verified: Tromsø
    2026-01-01 → all four NaN.
@@ -156,7 +164,7 @@ oracle's. The three pinned presence exceptions (Minsk 2026-03-10, Tromsø 2025-0
 every event in the grid happens at all.
 
 What is left in the budget, all of it inside the measured 35 s today: ≈7 s from the mean-frame
-pairing (§1); ≤7.5 s from the 15 s bisection bracket; the ≤0.58′ parallax approximation; and the
+pairing (§1); ≲1 s from the Illinois refinement (was ≤7.5 s from the 15 s bisection); the ≤0.58′ parallax approximation; and the
 time scale itself — the vendored engine's default ΔT model (Espenak/Meeus) returns 75.05 s for
 2026 where the actual TT−UTC is 69.184 s, i.e. **+5.87 s and growing** (+8.41 s by 2030, +15.54 s
 by 2040, +23.78 s by 2050, because the model extrapolates a rotation slowdown that stalled after

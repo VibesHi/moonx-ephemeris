@@ -377,7 +377,7 @@ where they were *not* in step until the post-sweep audit:
 
 | solver | stopping rule | resulting tolerance |
 |---|---|---|
-| rise/set bisection | bracket narrowed to 15 s, midpoint returned | ≤ 7.5 s |
+| rise/set refinement | Illinois to a 2 s bracket, secant estimate returned | ≲ 1 s (was ≤ 7.5 s; _analysis/12 §4) |
 | zodiac ingress secant | bracketed secant, exit when the step < 1 s, linear polish applied | ≤ ~1 s bound; measured residual < 1e-6° (_analysis/12) |
 | phase Newton refinement | step below 60 s | `phase_solver_converges_on_engine_elongation` pins the converged elongation within 0.01° of the target |
 | most-recent new moon | residual elongation below 0.1″, capped at 60 iterations | measured 8.7 s worst disagreement with the enumerator (§4) |

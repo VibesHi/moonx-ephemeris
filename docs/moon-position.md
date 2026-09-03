@@ -49,7 +49,7 @@ KM_PER_AU`), so the round trip is exact. `mdc.cpp`'s IAU-2012 `kAstronomicalUnit
 and is used only for the Sun's public distance.
 
 Cost: **406 ns/call** at `-O2`, 648 ns at `-Os` ([performance.md](performance.md); the truncated series was ~0.08 µs). The heaviest scan in the library
-(lunar-day counting, ~700 probes) is ~0.17 ms — all current figures live in [performance.md](performance.md).
+(lunar-day counting, ~700 grid points, ~55 % evaluated) is ~0.12 ms — all current figures live in [performance.md](performance.md).
 
 ## 2. Units and measured ranges
 
