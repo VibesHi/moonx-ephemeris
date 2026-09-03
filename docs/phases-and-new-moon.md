@@ -20,7 +20,7 @@ the real geometry.
 | `mdcElongation` | e = norm(λm − λs, 2π) | longitude-only elongation |
 | `mdcElongationPrecise` | acos(cos β · cos(λm−λs)), folded to 2π−e when e > π | great-circle Moon–Sun separation |
 | `mdcPhaseInfo` | phaseFraction = e/2π; **illuminatedFraction = (1 + cos i)/2** | `i` is the true phase angle; ONE ephemeris evaluation, no search |
-| `mdcMoonAge` | **ageDays = t − (actual preceding new moon)** | a bounded SEARCH, ~an order of magnitude dearer than the scalars above — its own entry point so callers pay only when they want it |
+| `mdcMoonAge` | **ageDays = t − (actual preceding new moon)** | a bounded SEARCH, ~6× dearer than the scalars above — its own entry point so callers pay only when they want it |
 | `mdcEarthshine` | (1 − cos i)/2 | the illuminated fraction of Earth's disc seen from the Moon — the physical driver of earthshine, and the exact complement of `illuminatedFraction` |
 
 The deprecated `mc*` surface published four of these with different formulas — `age = phase·29.53`,

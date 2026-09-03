@@ -78,7 +78,7 @@ int main()
     // ---- phase scalars ----
     // ageDays is elapsed time since the ACTUAL preceding new moon (USNO's definition), and
     // illuminatedFraction is (1 + cos i)/2 on the true phase angle i. The age is a separate call
-    // because it runs a bounded new-moon search — about an order of magnitude dearer than the
+    // because it runs a bounded new-moon search — several times dearer than the
     // instantaneous scalars beside it.
     double phase = 0, age = 0, illum = 0, earthshine = 0;
     std::cout << "mdcPhaseInfo: " << mdcPhaseInfo(time, &phase, &illum) << std::endl;

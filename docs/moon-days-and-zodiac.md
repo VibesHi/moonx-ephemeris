@@ -28,7 +28,7 @@ moved, so a day *number* can differ from the old library within those minutes ar
 
 Costs and risks:
 
-- O(hours since the new moon) horizontal-position evaluations — up to ~708 near month end, ≈0.4 ms
+- O(hours since the new moon) horizontal-position evaluations — up to ~708 near month end, ≈0.17 ms
   measured for the heaviest scan. `mdcLunarDayNumber` evaluates the Moon only. (The removed v1
   counter evaluated the Sun on every probe too, because its Moon horizontal path computed
   `posAngle`, and it ran a full rise/set scan at the lunation start whose result it discarded.)

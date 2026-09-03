@@ -177,7 +177,7 @@ double MoonAgeAt(double tSec)
     // 18.46 h across a single lunation and up to 22.64 h hourly over 2020-2030, because the Moon's
     // angular rate varies ~22 % (audit G13).
     //
-    // It is a SEARCH, not a getter — ~10 us against ~0.7 us for the two instantaneous scalars — so
+    // It is a SEARCH, not a getter — ~4 us against ~0.7 us for the two instantaneous scalars — so
     // it is its own entry point, like every other search in this library, instead of being charged
     // to callers who did not ask for it (design note _analysis/08).
     return (tSec - MostRecentNewMoon(tSec)) / 86400.0;

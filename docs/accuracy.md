@@ -241,7 +241,7 @@ we could reduce.
    revisions of this page printed, mixes a multi-year magnitude with a one-lunation scope.
 
 **Cost, and why the API is shaped the way it is**: because the age is a real age, obtaining it
-means searching for the preceding new moon — measured 13.6 µs against 0.71 µs for the two
+means searching for the preceding new moon — measured 4.24 µs against 0.72 µs for the two
 instantaneous scalars. It is therefore its own entry point, `mdcMoonAge`, so that callers wanting
 only phase and illumination are not charged ~19× for a number they did not ask for (design note
 [_analysis/08](../_analysis/08-v2-phase-scalars-split.md), implemented 2026-09-03). v1's

@@ -55,7 +55,7 @@ extern "C"
      * the lit fraction of the disc, from the true phase angle. */
     MDC_API int mdcPhaseInfo(double t, double* phaseFraction, double* illuminatedFraction);
     /* Age of the Moon: days elapsed since the actual preceding new moon (USNO's definition).
-     * This one runs a bounded search and costs about an order of magnitude more than the two
+     * This one runs a bounded search and costs several times more than the two
      * scalars above — it is a separate call so that callers pay for it only when they want it. */
     MDC_API int mdcMoonAge(double t, double* ageDays);
     /* Illuminated fraction of Earth as seen from the Moon (cos^2(e/2)) — the physical earthshine

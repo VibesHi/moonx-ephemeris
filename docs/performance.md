@@ -52,9 +52,10 @@ Three things worth reading off this table:
 
 - **Two tiers, and the boundary is a search.** Everything above the divider is one or two ephemeris
   evaluations, hundreds of nanoseconds. Everything below runs a solver or a scan and costs tens of
-  microseconds — a factor of 20 to 400. That is why `mdcMoonAge` is a separate entry point rather
-  than a field of `mdcPhaseInfo`: at 13.72 µs against 724 ns it would have charged every caller
-  19× for a quantity most do not want (design note `_analysis/08`).
+  microseconds — a factor of 6 to 250. That is why `mdcMoonAge` is a separate entry point rather
+  than a field of `mdcPhaseInfo`: even after the solver pass it is 4.24 µs against 724 ns — ~6×,
+  and 19× when the split was designed — charged to every caller for a quantity most do not want
+  (design note `_analysis/08`).
 - **`mdcLunarDayNumber` is the heaviest thing here by an order of magnitude**, because it walks
   hourly from the preceding new moon — up to ~708 Moon positions late in a lunation. It is bounded
   and correct, not pathological, but a caller polling it per frame will feel it.

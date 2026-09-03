@@ -77,7 +77,7 @@ Search algorithms (`NextPhase`, `GetNewMoon`, rise/set scans, `GetMoonNextRise`,
 time. They copy `Data` (or default-construct one), then repeatedly `SetTime` + query the copy.
 Costs: each probe recomputes positions from scratch (no memoization across probes); since A9
 the scan loops reuse a single hoisted `Data` copy. Fine at current scales (a rise/set day
-scan ≈ a dozen probes; `GetRiseCount` ≈ 700 probes ≈ 0.4 ms), though a probe now costs the full
+scan ≈ a dozen probes; the lunar-day counter ≈ 700 probes ≈ 0.17 ms, [performance.md](performance.md)), though a probe costs the full
 ephemeris: 406 ns for a Moon position and 303 ns for the Sun ([performance.md](performance.md)), against 0.08/0.05 µs for the
 truncated series they replaced.
 
