@@ -3,22 +3,16 @@
 ## 1. Layering
 
 ```
-mdc.h / mdc.cpp                     mcapi.h / mcapi.cpp
-  v2 PUBLIC surface (2.0.0+):         v1 surface (DEPRECATED, removed 3.0.0):
-  stateless mdc* functions,           23 mc* forwards over one object
-  C-valid header, validation                  │
-  (finite + supported domain)                 ▼
-  + km conversion                     mcobject.h / mcobject.cpp
-        │                               MCObject { Data } — v1 state/caching layer and the
-        ▼                               pinned v1 quirk behaviors, kept until removal
-core.h / core.cpp                             │
-  mdc::core — pure functions of                │  (independent legacy path: same expressions,
-  (t, lon, lat): positions, phase              │   its own copy, no dependency on core)
-  scalars, horizontal, windowed                │
-  rise/set, events                             │
-        │                                      │
-        └──────────────┬───────────────────────┘
-                       ▼
+mdc.h / mdc.cpp
+  THE PUBLIC surface (3.0.0+): stateless mdc* functions, C-valid header,
+  validation (finite + supported domain), km conversion
+        │
+        ▼
+core.h / core.cpp
+  mdc::core — pure functions of (t, lon, lat): positions, phase scalars,
+  horizontal, windowed rise/set, events
+        │
+        ▼
 sun/sunpos.cpp   moon/moonpos.cpp   THE TWO POSITION FUNNELS — every astronomy call in the
                        │            library converges here. Thin adapters: engine-time → UT
                        ▼            bridge ut = (t − 64)/86400, unit normalization
@@ -29,15 +23,15 @@ math/deltat.*  math/nutation.*  math/frames.*   ΔT (Espenak/Meeus); IAU 2000B n
                                     2006 mean obliquity; precession/nutation/obliquity rotations
                                     between EQJ, EQM, EQD and ECT
 
-math/transform.*  math/utils.*      shared below both paths: GMST, obliquity, rotations; angle
-                                    helpers; the supported-time-domain predicate TimeSupported
+math/transform.*  math/utils.*      GMST/LMST, obliquity, rotations; angle helpers; the
+                                    supported-time-domain predicate TimeSupported
 status.h                            mcStatus enum (namespace mdc)
 ```
 
 Dependencies point strictly downward. The two position functions remain the **sole** astronomy
 entry points, and that is what made both large ephemeris changes one-place swaps: on 2026-09-02
 both were repointed at the then-vendored astronomy-engine (defects D1/D2, audit G6/G9/G51),
-upgrading v1 and v2 in the same commit; on 2026-09-03 both were repointed again, at this repo's
+upgrading both surfaces in the same commit; on 2026-09-03 both were repointed again, at this repo's
 own transcription of that engine, with **no output change at all**. The layers above kept their
 structure through both; their own corrections — the rise/set convention, the solver exit
 conditions, the phase seeding, input validation — landed as separate commits and are documented
@@ -55,60 +49,28 @@ Moon's whole chain and ΔT come out bit-identical, the Sun to 2.0 × 10⁻¹⁰ 
 compiled into the library, and `tests/check_exports.sh` fails if an `Astronomy_*` symbol reaches
 one.
 
-## 2. Object model and ABI (v1 surface only — v2 has no objects)
+## 2. There is no object model
 
-- The caller owns the memory: `mcGetApiBufferSize()` (= 264 bytes with this compiler, re-verified
-  2026-09-02; **not** a stable constant — always query) → `mcInit` placement-news an `MCObject`
-  into it; `mcDestroy` destructs. No allocations inside; the object is trivially relocatable bytes.
-- Every entry checks a signature word (`0x4D43414F`, "MCAO" — an explicit constant since A9;
-  a zeroed/foreign buffer fails with `InvalidObject` = 2, verified). Since 2026-09-02 that check
-  also covers `mcInit` itself (audit G49): `mcInit(nullptr)` returns `InvalidObject` instead of
-  dereferencing the null — it was the one entry point that could crash rather than return a status.
-- All outputs are by non-const reference; return is always `int(mcStatus)`:
-  `Success=0, Complete=1, InvalidObject=2, InvalidDate=3, LocationRequired=4, ArgumentRange=5`
-  (all verified; `NotImplemented=−1` is unused). On non-Success returns, out-params are
-  unspecified — except the documented NaN convention for absent rise/set events, which comes with
-  `Success`.
-- Thread-safety: **none per object** on v1 (mutable cache); distinct objects are independent. v2 is
-  thread-safe by construction and that claim is now *enforced* rather than asserted — see §7. No
-  runtime-initialized globals remain: the former `pi`/`Deg()` are `constexpr` since A7
-  (bit-identical values, probe-verified), and the one global the vendored engine brought in left
-  the tree with the engine itself (it had already been patched out).
+Until 2026-09-03 this section described one: the deprecated `mc*` surface handed the caller a
+fixed-size buffer (`mcGetApiBufferSize` → `mcInit` → `mcDestroy`), placement-new'd an `MCObject`
+into it, and carried a four-bit status cache that had to be invalidated on every `mcSetTime` and
+`mcSetLocation`. A whole section used to document that cache, bit by bit, including the two defects it caused
+(D3's stale planetshine, D6's never-engaging sun-horizontal bit).
 
-## 3. The cache — status bits (v1 only)
+**All of it is gone.** Every entry point is a pure function of its arguments:
 
-`Data::status` guards compute-once members; `SetTime`/`SetLocation` clear dependents:
+- No allocation, no lifecycle, no ownership crossing the boundary. Nothing to initialise, nothing
+  to destroy, nothing to invalidate.
+- Outputs are by pointer, and every pointer is null-checked; the return is always `int(mcStatus)`,
+  with `ArgumentRange` (5) for any non-finite or out-of-domain argument.
+- Thread-safety is **by construction** rather than by discipline: no shared mutable state exists,
+  so there is no per-object rule to get wrong. `tests/run_tsan.sh` proves it rather than asserting
+  it — four threads over every entry point that reaches the ephemeris, 0 races.
 
-| bit | guards | reset on SetTime | reset on SetLocation |
-|---|---|---|---|
-| StatusTime / StatusLocation | inputs valid | — | — |
-| StatusSunPosition (0x100) | λ,α,δ,r of Sun | ✓ | – (correct: geocentric) |
-| StatusSunHorizontal (0x200) | az/alt of Sun | ✓ | ✓ |
-| StatusSunRiseSet (0x400) | sun.rise/set | ✓ | ✓ |
-| StatusMoonPosition (0x1000) | λ,β,α,δ,r of Moon | ✓ | – |
-| StatusMoonHorizontal (0x2000) | az/alt/posAngle | ✓ | ✓ |
-| StatusMoonRiseSet (0x4000) | moon.rise/set | ✓ | ✓ |
-| StatusMoonPlanetshine (0x8000) | planetshine | ✓ | – (correct) |
-| StatusNewMoon (0x10000) | newMoon | ✓ | – (correct: geocentric) |
-| Global/LocalStellarTime | GMST/LMST | ✓ | local only ✓ |
-| StatusEclipticInclination | ε | ✓ | – |
+The whole class of defect that section documented — a cached value outliving the input it was computed
+for — cannot occur in a design with no cache. That is the main thing the removal bought.
 
-Two rows changed on 2026-09-02 and the table now describes the fixed engine:
-
-- **D3/G31** — `StatusMoonPlanetshine` was missing from the `StatusResetTime` mask, so
-  `mcGetRelativePlanetshine` returned the value computed at the *first* time ever queried on the
-  object, for the life of the object. It is in the mask now (verified: the value changes across a
-  `mcSetTime` from a new moon to a full moon).
-- **D6/G32** — `GetSunHorizontalPosition` set `StatusSunPosition` (the geocentric bit, already set
-  by `RequireSunPosition`) instead of `StatusSunHorizontal`, so its cache never engaged and the
-  value was recomputed on every call — correct results, ~700 wasted recomputes per
-  `mcGetRiseCount`. It sets its own bit now.
-
-`RequireTime`/`RequireLocation` turn missing inputs into `InvalidDate`/`LocationRequired`; since
-audit G52 the two rise/set getters call `RequireTime` as well, instead of silently computing the
-2000-01-01 epoch day.
-
-## 4. The internal-iteration pattern
+## 3. The internal-iteration pattern
 
 Search algorithms (`NextPhase`, `GetNewMoon`, rise/set scans, `GetMoonNextRise`,
 `GetNextMoonDayStart`, `GetNextMoonZodiacLon`, `GetRiseCount`) never mutate the public object's
@@ -129,7 +91,9 @@ there on valid in-domain input: the function probes forward a synodic month at a
 "most recent" new moon lands at or after `dateFrom`, and it ignored `SetTime`'s status, so near the
 top of the supported domain every probe was rejected, the copy kept its previous time *and* its
 cached new moon, the exit condition could never become true, and the loop spun forever. It is
-bounded and status-checked now (`mcobject.cpp`: at most eight passes, `SetTime` and `GetNewMoon`
+bounded now (that surface is gone; the same exposure was found in `core.cpp` on 2026-09-03 — it
+returned a time 2 114 s past the domain top — and both its branches are now domain-checked)
+(historical: `mcobject.cpp` used at most eight passes, `SetTime` and `GetNewMoon`
 statuses checked, break on the first failure; the worst real case needs three passes, the probe step
 being slightly shorter than the longest synodic month, 29.83 d), and the fix is pinned by
 `api_next_moon_day_start_terminates_at_the_domain_edge` — a test that hangs rather than fails if the
@@ -144,13 +108,13 @@ Two consequences of the copy-and-`SetTime` pattern are worth knowing:
   survivable in a fixed-length scan, where an out-of-domain probe silently reuses the previous
   probe's time and the loop ends after its fixed number of steps anyway, and fatal in a loop whose
   exit condition depends on the probe having moved. Measured one hour below the domain maximum:
-  v1's `mcMoonGetRiseSet` reports no rise where v2's window scan (which computes past the edge
+  v1's `mcMoonGetRiseSet` reported no rise where the window scan (which computes past the edge
   instead) finds one. Windows within a day of either endpoint are outside what either surface
   promises.
 - `timeZone` used to be the only member without a default initializer (D12/G33). It has one now,
   so a locally constructed `Data` is fully value-initialized whether or not `SetTime` runs first.
 
-## 5. Canonical home
+## 4. Canonical home
 
 This repo is the standalone home.
 
@@ -161,7 +125,7 @@ measured in this repo against USNO, JPL or a compiled oracle. Per fix-plan
 decision 0.1 this repo is the canonical home — the engine is developed here and vendored out,
 never the reverse.
 
-## 6. Build
+## 5. Build
 
 - `CMakeLists.txt`: `project(mcApi CXX)` — **one language**. It was `project(mcApi C CXX)` with a
   `file(GLOB_RECURSE C_SOURCE src/*.c)` while the C99 astronomy-engine was compiled into the
@@ -192,7 +156,7 @@ never the reverse.
   refused at compile time, so nothing warns you.)
 - Consumers compile the sources with emscripten (web) / NDK (Android) — C++ only now.
 
-## 7. Gates
+## 6. Gates
 
 The invariants above are machine-checked; each script is standalone and runs from the repo root.
 

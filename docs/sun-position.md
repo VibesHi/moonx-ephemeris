@@ -79,7 +79,7 @@ it is small: measured, the engine's own solar ecliptic latitude peaks at **0.285
 
 - v2 / core: `SunEclipticAt`, `SunHorizontalAt`, `PhaseAngleAt`, `ElongationAt`,
   `ElongationPreciseAt` and the rise/set scans in [`core.cpp`](../src/core.cpp).
-- v1: `MCObject::Data::RequireSunPosition` ([mcobject.cpp:61](../src/mcobject.cpp)) → `e2q` with
+- v1 (removed 2026-09-03): `MCObject::Data::RequireSunPosition` → `e2q` with
   β = 0, cached behind `StatusSunPosition`.
 
 Sun horizontal position, sunrise/set, elongation, phase angle and everything downstream flow

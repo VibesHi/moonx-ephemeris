@@ -11,24 +11,33 @@ fixed behavior, and the flip list below records the outcome of every single row.
 ```bash
 tests/run_tests.sh                 # build + run everything
 tests/run_tests.sh "[phase]"       # one area by tag: [utils] [transform] [position] [phase]
-                                   #   [newmoon] [riseset] [moonday] [zodiac] [api] [char] [oracle]
+                                   #   [newmoon] [riseset] [moonday] [zodiac] [v2] [char] [oracle]
 tests/run_tests.sh "phase_*"       # or by test-name glob
 tests/run_tests.sh --reporter junit  # JUnit XML for CI (any Catch2 CLI flag works)
 tests/coverage.sh                  # instrumented build + llvm-cov line report for src/
 tests/run_tidy.sh                  # clang-tidy under the committed config (must be 0 findings)
-tests/check_exports.sh             # symbol hygiene: only mc*/mdc* exported (-fvisibility=hidden)
-tests/run_tsan.sh                  # ThreadSanitizer: v2's thread-safety contract (must be 0 races)
+tests/check_exports.sh             # symbol hygiene: only mdc* exported (-fvisibility=hidden)
+tests/run_tsan.sh                  # ThreadSanitizer: the thread-safety contract (must be 0 races)
 ```
 
-State (2026-09-03, after the ephemeris port): **109 test cases, 11 763 assertions, 0 failures**;
-tidy 0 findings, exports clean, TSan 0 races. The port added the 2 `[oracle]` cases to the 107 the
-audit follow-up closed with. Coverage of `src/` measured the same day: **98.81 % lines / 98.22 %
-functions / 95.95 % regions** across all 13 shipping translation units, the five new ephemeris
-files included. Vendored TUs — Catch2 and the astronomy-engine oracle — are compiled
-uninstrumented and are not in the report. Runtime ≈ 8 s (plus a one-time cached compile of the
-Catch2 and astronomy-engine TUs), ≈ 40 s instrumented. Project-local test utilities live in [testing.h](testing.h) (engine time
-helpers via [test_helpers.h](test_helpers.h), an `InRange` matcher, printf-style `Str()` for
-`INFO`).
+State (2026-09-03, after v1 was removed): **89 test cases, 24 862 assertions, 0 failures**;
+tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The count fell from 110 because the
+deprecated `mc*` surface went and took its scaffolding with it: `api_tests.cpp` (16 cases pinning
+v1's object model — buffer lifecycle, gating, caches), six `v2_tests` cases that existed only to
+prove v2 == v1 bitwise, and three `phase_tests` cases asserting v1's `NextPhase` cursor semantics.
+Assertion count rose, because the surviving tests sweep wider grids.
+
+Coverage of `src/` the same day: **98.13 % lines / 98.23 % regions / 96.52 % branches** across the
+11 shipping translation units. (Regions and branches both improved on the pre-removal figures —
+95.95 % and 91.67 % — because what remains is exercised harder.) Three functions report 0 %: the
+`constexpr` constructors of the VSOP tables in `sun/solar_series.cpp`, which build compile-time
+tables and cannot execute at runtime. That is a coverage artifact, not a gap; do not "fix" it.
+
+Vendored TUs — Catch2 and the astronomy-engine oracle — are compiled uninstrumented and are not in
+the report. Runtime ≈ 8 s (plus a one-time cached compile of the Catch2 and astronomy-engine TUs),
+≈ 40 s instrumented. Project-local test utilities live in [testing.h](testing.h) (engine time
+helpers and `CivilDayStart` via [test_helpers.h](test_helpers.h), a `PhasesInRange` wrapper, an
+`InRange` matcher, printf-style `Str()` for `INFO`).
 
 ## Layers
 
@@ -36,11 +45,11 @@ helpers via [test_helpers.h](test_helpers.h), an `InRange` matcher, printf-style
 |---|---|---|---|
 | Unit | `utils_tests`, `transform_tests` | math identities, published constants | pin the math layer incl. its traps (HMS ×15, azimuth conventions) and the published GMST value the +64 s bias used to miss |
 | External truth | `position_tests`, `phase_tests`, `newmoon_tests`, `riseset_tests` | **USNO** golden headers in [goldens/](goldens/) | measure accuracy against almanac truth; tolerance bands = today's measured error + margin |
-| Contract | `api_tests`, `moonday_zodiac_tests`, parts of `phase_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, input rejection, the behaviors that were quirks D3/D4/D7/D8 until the accuracy phase, and **termination**: `api_next_moon_day_start_terminates_at_the_domain_edge` pins the post-audit fix to v1's `mcGetNextMoonDayStart`, which hung on valid input near the top of the supported time domain (see below) |
+| Contract | `moonday_zodiac_tests`, parts of `phase_tests` and `v2_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, input rejection, the behaviors that were quirks D3/D4/D7/D8 until the accuracy phase, and **termination**: `v2_next_lunar_day_start_terminates_at_the_domain_edge` pins it. v1's equivalent once hung on valid input near the top of the domain; that surface is gone, but the same exposure existed in this core (it returned a time 2 114 s PAST the domain top) and was fixed 2026-09-03 |
 | Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | exact regression lock: ANY output change fails until deliberately regenerated |
-| v2 surface | `v2_tests` | v1 bit-equivalence + USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |
+| Surface | `v2_tests` | USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |
 | Port fidelity | `oracle_tests` (tag `[oracle]`) | the **reference engine** ([third_party/astronomy/](third_party/astronomy/README.md)), linked into the test binary and nowhere else | prove the ephemeris in `src/` is a faithful transcription of the engine it replaced: 80 000 samples over years −2000…+3000 at matched Terrestrial Time, Moon chain and ΔT bit-identical, Sun within 2.0e−10 arcsec / 9.2e−05 m |
-| Concurrency | `thread_safety_check.cpp` (via `run_tsan.sh`, not part of the Catch2 suite) | ThreadSanitizer | prove — not assert — that v2 is thread-safe by construction, now with every source in the binary instrumented |
+| Concurrency | `thread_safety_check.cpp` (via `run_tsan.sh`, not part of the Catch2 suite) | ThreadSanitizer | prove — not assert — that the surface is thread-safe by construction, with every source in the binary instrumented |
 
 ## Tolerance philosophy
 
@@ -100,8 +109,9 @@ tracing, per field:
   `elong` 2.36′) — the position swap; the old truncated series was up to ~4.5′ off in longitude
   and ~540 km RMS in distance.
 - Derived v1 scalars (`phase` 0.000109 = the elongation change ÷ 360°, `age` 0.08 h,
-  `luminance` 0.000269, `planetshine` 0.000301, `posAngle` 6.62′) — v1 keeps its documented
-  formulas, so these move only with their inputs. v2's redefined age is not in this v1 snapshot.
+  `luminance` 0.000269, `planetshine` 0.000301, `posAngle` 6.62′) — that snapshot was taken through
+  v1, which kept its own documented formulas, so these moved only with their inputs. The golden was
+  rebased onto `mdc*` on 2026-09-03 and no longer carries these columns.
 - `gmst`/`lmst` 64.175 s — exactly the D5 UT-feed fix, and nothing else.
 - Horizontal (`sunAlt` 12.22′, `moonAlt` 14.33′, `sunAz` 14.9′, `moonAz` 28.33′) — the D5 hour
   angle shift plus the positions. The azimuth pair straddles north, so the raw numbers look like
@@ -136,5 +146,5 @@ source list and could no longer link now that the position funnels reference the
 - Rise/set comparisons query at 18:00 UTC with tz=0. Since the D4 fix the window is the local
   civil day, so any hour of that day selects the same events; the 18:00 choice is retained from
   the noon-anchored era, where it was what made the window equal the USNO UTC day.
-- `mcGetRelativePlanetshine` is safe on reused objects since D3 was fixed (2026-09-02); tests no
-  longer have to avoid it.
+- (v1's `mcGetRelativePlanetshine` and its stale-cache defect D3 went with that surface on
+  2026-09-03; `mdcEarthshine` is stateless and has nothing to invalidate.)

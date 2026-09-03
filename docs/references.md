@@ -84,8 +84,8 @@ equation of time is ever wanted, write it fresh against a source.
   in these docs as a JPL-verified accuracy claim.
 - **Phase instants** — on the USNO
   phase oracle, this repo measures 92.8 %
-  on the v2 surface and **94.5 % on the deprecated v1 surface** over 2020–2030 (n = 545) — v1 is
-  the better scorer here, and the two differ only in solver seeding. Minute-exact throughout is
+  over 2020–2030 (n = 545). (The removed v1 surface scored 94.5 % on the same rows; it was
+  the better scorer here, and the two differed only in solver seeding.) Minute-exact throughout is
   the **ROUNDED** statistic (engine instant rounded to the nearest minute in absolute UT vs USNO's
   published minute); the corresponding **RAW** residuals, unrounded against the same published
   minutes, are v2 mean +0.0793 / RMS 0.2987 min and v1 mean +0.0580 / RMS 0.2925 min.

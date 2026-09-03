@@ -1,11 +1,8 @@
 # Accuracy — measured, current state
 
-> Applies to **both** API surfaces: v1 (`mc*`) and v2 (`mdc*`) compute through the same core
-> and series, verified bit-equal where quirk-free (`tests/v2_tests.cpp`) — except for the three
-> quantities [§6](#6-where-v1-and-v2-deliberately-differ) lists as deliberate differences, and for
-> **phase-event instants**, which agree only within the shared 60 s solver tolerance because the two
-> surfaces seed that solver differently. Where a statistic differs by surface this page prints both,
-> and §2 says plainly which one currently scores higher.
+> Applies to the `mdc*` surface, which since **2026-09-03** is the only one. The deprecated `mc*`
+> object API was removed that day; where a figure below is labelled "v1" it is a HISTORICAL
+> measurement of code that no longer exists, kept because it explains how a number was arrived at.
 >
 > **Every mean, RMS and range of a time comparison against USNO on this page is labelled RAW or
 > ROUNDED** — the two methods defined at the top of §2. Both are legitimate; mixing them unlabelled
@@ -94,7 +91,7 @@ Two things to read carefully:
 `mdcGmst` remains **mean** sidereal time by owner decision (2026-09-02); see the frame note in
 §5.2.
 
-## 2. Phase instants (`mcEnumeratePhases`/`mcNextPhase`, `mdcNextPhaseAfter`/`mdcPhasesInRange`)
+## 2. Phase instants (`mdcNextPhaseAfter`, `mdcPhasesInRange`)
 
 **Two statistics, and every number below says which.** They differ because the oracle publishes
 rounded minutes:
@@ -191,7 +188,7 @@ Two further breaking changes on this surface, both 2026-09-02:
   anchored on local *noon* (the engine's `t = 0` is 2000-01-01T11:58:56Z), so any query between
   local 00:00 and 11:59 returned the **previous** day's events — an app asking for "today" at
   9 a.m. showed yesterday's sunrise (D4). v2 was always immune; it takes explicit windows.
-- v1's rise/set getters now return `InvalidDate` without `mcSetTime` instead of silently scanning
+- v1's rise/set getters returned `InvalidDate` without `mcSetTime` instead of silently scanning
   the day window around the zero-initialized epoch and reporting `Success` (audit G52).
 
 The "next moonrise" horizon is a flat **30 h** in both surfaces. It used to be 24 h plus two
@@ -206,12 +203,12 @@ the Moon can stay below the horizon longest (G23).
 | earthshine (`mdcEarthshine`) | `cos²(e/2)`, up to **0.232 pp** off | `(1 − cos i)/2`. `earthshine + illuminated == 1.0` **exactly**, verified at bit level |
 | age (`mdcMoonAge`, split out of `mdcPhaseInfo` 2026-09-03) | `phaseFraction × 29.53` mean days — a rescaled elongation, diverging from elapsed time by up to **18.46 h** within a single lunation, and by **22.64 h** when the divergence is sampled hourly across 2020–2030 (the two scopes are different measurements — §6) | elapsed time since the **actual** new moon (USNO's own definition). Carries the new-moon solver's accuracy: worst **35.29 s** vs USNO, of which ±30 s is USNO's rounding |
 | phase fraction | elongation / 360° | unchanged — exact by definition; carries only the position residual |
-| most-recent new moon (`mcGetNewMoon`, `mdcMostRecentNewMoon`) | exited on **step size** (<60 s), stopping systematically ~50 s short of its own root (D14); worst disagreement with the enumerator ~90 s | exits on the **residual** (elongation < 0.1″) and is bounded: worst disagreement with the enumerator **8.7 s** over 37 new moons, worst deviation from USNO **35.29 s** — measured over 2020–2030 at four probe offsets (+1 h, +2 d, +14 d, +28 d), 544 probes |
-| lunar day number (`mcGetRiseCount`, `mdcLunarDayNumber`) | boundary events carried ±3–7 min of error | boundaries are now new-moon-class (≤35.29 s) or moonrise-class (≤0.58 min); the day *number* is wrong only within those seconds around a boundary. Still an hourly probe scan |
-| lunar-day boundary (`mcGetNextMoonDayStart`, `mdcNextLunarDayStart`) | inherited new-moon (±4 min-class) or moonrise (+5 min bias) error | inherits the two rows above. Still NaN when no moonrise falls in the 30 h horizon (polar day/night). v1's copy also **hung** on valid input near the top of the supported domain until the post-audit fix — §5.4 |
-| zodiac ingress (`mcGetNextMoonZodiacLon`, `mdcNextZodiacIngress`) | series error at lunar rates: ±minutes, worst ~±9 min, plus the solver tolerance | the series error is gone; the bisection bracket was tightened 60 s → **5 s** with the midpoint returned (G26, 2026-09-03), measured over 643 ingresses: time residual max **2.30 s** (was 36.91 s), longitude max **0.000397°** (was 0.006354°). Both v1 and v2 copies changed. The returned longitude is exact by construction. Not separately measured against an external oracle |
+| most-recent new moon (`mdcMostRecentNewMoon`) | exited on **step size** (<60 s), stopping systematically ~50 s short of its own root (D14); worst disagreement with the enumerator ~90 s | exits on the **residual** (elongation < 0.1″) and is bounded: worst disagreement with the enumerator **8.7 s** over 37 new moons, worst deviation from USNO **35.29 s** — measured over 2020–2030 at four probe offsets (+1 h, +2 d, +14 d, +28 d), 544 probes |
+| lunar day number (`mdcLunarDayNumber`) | boundary events carried ±3–7 min of error | boundaries are now new-moon-class (≤35.29 s) or moonrise-class (≤0.58 min); the day *number* is wrong only within those seconds around a boundary. Still an hourly probe scan |
+| lunar-day boundary (`mdcNextLunarDayStart`) | inherited new-moon (±4 min-class) or moonrise (+5 min bias) error | inherits the two rows above. Still NaN when no moonrise falls in the 30 h horizon (polar day/night). The equivalent v1 call once **hung** on valid input near the top of the supported domain; that surface is gone, and the same exposure was found and fixed in this core on 2026-09-03 — §5.4 |
+| zodiac ingress (`mdcNextZodiacIngress`) | series error at lunar rates: ±minutes, worst ~±9 min, plus the solver tolerance | the series error is gone; the bisection bracket was tightened 60 s → **5 s** with the midpoint returned (G26, 2026-09-03), measured over 643 ingresses: time residual max **2.30 s** (was 36.91 s), longitude max **0.000397°** (was 0.006354°). The returned longitude is exact by construction. Not separately measured against an external oracle |
 | bright-limb angle | v1's `posAngle` is quadrant-ambiguous with an unidentified formula (D9) | **unchanged in v1** — still not trustworthy. v2's `mdcMoonBrightLimbAngle` is the corrected replacement: full-quadrant `atan2`, zenith-referenced, documented convention |
-| planetshine (v1 `mcGetRelativePlanetshine`) | display heuristic `luminance^1.25` **plus** stale-cache defect D3 — it returned the value computed at the first time ever queried on an object, for that object's whole life | the heuristic is unchanged and still has no astronomical referent; D3 is fixed, so it now tracks `mcSetTime`. The physical quantity is v2's `mdcEarthshine` |
+| earthshine (`mdcEarthshine`) | v1's `mcGetRelativePlanetshine` was a display heuristic, `luminance^1.25`, with no astronomical referent — and it cached the first time ever queried on an object (defect D3) | that function was removed with v1 on 2026-09-03. `mdcEarthshine` is the physical quantity: the Earth's illuminated fraction seen from the Moon |
 
 Formulas and call contracts for this table: [phases-and-new-moon.md](phases-and-new-moon.md),
 [moon-days-and-zodiac.md](moon-days-and-zodiac.md), [api.md](api.md).
@@ -239,7 +236,7 @@ means searching for the preceding new moon — measured 13.6 µs against 0.71 µ
 instantaneous scalars. It is therefore its own entry point, `mdcMoonAge`, so that callers wanting
 only phase and illumination are not charged ~19× for a number they did not ask for (design note
 [_analysis/08](../_analysis/08-v2-phase-scalars-split.md), implemented 2026-09-03). v1's
-`mcGetPhaseInformation` is unchanged and keeps its mean-age multiply.
+(v1's `mcGetPhaseInformation` kept a mean-age multiply; it was removed with that surface.)
 
 ## 5. Residual error sources, largest first
 
@@ -339,7 +336,7 @@ All four are accepted-and-documented limitations, not oversights.
 
 ### 5.4 Solver and scan tolerances
 
-Read from [`src/core.cpp`](../src/core.cpp); v1 keeps its own copies, and the last row is exactly
+Read from [`src/core.cpp`](../src/core.cpp). (v1 kept its own copies of these until it was removed.) The last row is exactly
 where they were *not* in step until the post-sweep audit:
 
 | solver | stopping rule | resulting tolerance |
@@ -367,31 +364,23 @@ above is the oracle, not the library. At the 12.19°/day mean elongation rate th
 which is most of the 0.00495° elongation residual in §1. Where a measured number is
 oracle-limited, this page says so.
 
-## 6. Where v1 and v2 deliberately differ
+## 6. Three quantities that used to have two answers
 
-v1 and v2 share one core and are verified bit-equal on positions and every derived quantity except
-these three — and except phase-event instants, which are not a deliberate difference at all (see
-the note under the table). The differences below are deliberate: v1's own documented contract *defines* those
-formulas, v1 is deprecated and removed at 3.0.0, and changing a documented formula under existing
-embedders buys nothing.
+Until 2026-09-03 this library shipped two surfaces, and three quantities deliberately differed
+between them: the deprecated `mc*` API kept its own documented formulas while `mdc*` computed the
+real thing. **v1 was removed, so only the correct form remains.** The section is kept because the
+sizes are facts about what changed, not about a comparison:
 
-| quantity | v1 (`mc*`, deprecated) | v2 (`mdc*`) |
+| quantity | the old v1 formula, now gone | what `mdc*` computes |
 |---|---|---|
-| illuminated fraction / luminance | `sin²(e/2)` — its documented formula, kept | true phase angle, `(1 + cos i)/2` |
-| age | `phaseFraction × 29.53` mean days — its documented formula, kept | elapsed time since the actual new moon. Measured divergence between the two, by scope: **18.46 h** across a single lunation, **22.50 h** sampled hourly through 2026, **22.64 h** sampled hourly across 2020–2030 |
-| bright-limb angle | `posAngle` out of `mcGetMoonHorizontalPosition`, defect D9, still pinned | `mdcMoonBrightLimbAngle`, the corrected replacement — a separate entry point, not a renamed one |
+| illuminated fraction | `sin²(e/2)` on the ecliptic longitude difference — ignored the Moon's latitude and the finite Sun distance, up to 0.213 pp off | true phase angle, `(1 + cos i)/2` |
+| age | `phaseFraction × 29.53` mean days, a rescaled elongation | elapsed time since the actual preceding new moon. The two differ by **18.46 h** across a single lunation and up to **22.64 h** sampled hourly over 2020–2030, because the Moon's angular rate varies ~22 % |
+| bright-limb angle | `posAngle`, a quadrant-ambiguous `acos` (defect D9) | `mdcMoonBrightLimbAngle`, full-quadrant `atan2`, zenith-referenced |
 
-`tests/v2_tests.cpp`'s `v2_positions_bit_equal_v1` asserts the first two as **deliberate
-differences** (`age1 != age2`, luminance within 0.003) rather than equalities, so nobody can
-quietly re-converge them. The third is not an equivalence at all: v1's `posAngle` has no v2
-counterpart, and `mdcMoonBrightLimbAngle` is checked on its own terms
-(`v2_bright_limb_angle_vector_crosscheck`, `v2_bright_limb_angle_geometry_sanity`).
-
-One difference is **not** deliberate and is not a quality gap either: **phase-event instants**. The
-two surfaces seed the same solver differently, so they agree only within its 60 s tolerance rather
-than bit-for-bit — and on the USNO goldens v1 lands on the published minute slightly more often than
-v2 (94.5 % against 92.8 %, §2). Neither surface is the more accurate one; the difference is inside
-the oracle's own ±0.5 min rounding.
+Phase-event instants also differed between the surfaces, by up to the solver's 60 s tolerance,
+because they seeded it differently. On the USNO goldens v1 landed on the published minute slightly
+more often (94.5 % against 92.8 %) — a difference **inside the oracle's own ±0.5 min rounding**, not
+a quality gap, and moot now that one solver remains.
 
 ## 7. What is *not* measured
 
@@ -444,7 +433,7 @@ one compares a percentage to an almanac.
   function in `src/` is executed**. Details in [`tests/README.md`](../tests/README.md).
 - **Phases and rise/set**: run `tests/run_tests.sh`. It measures against the checked-in USNO
   goldens and prints the current statistics (`phase_current_accuracy_documented` WARNs mean, RMS
-  and the beyond-5-min count). That test measures **RAW** error through v1's `mcEnumeratePhases`
+  and the beyond-5-min count). That test measured **RAW** error through v1's `mcEnumeratePhases`
   and reads mean +0.0580 min / RMS 0.2925 min; the same RAW comparison on the v2 surface is
   +0.0793 / 0.2987 (§2). The **ROUNDED** pairs — +0.0440 / 0.2346 on v1 and +0.0642 / 0.2675 on v2
   — are a different statistic, not the same one re-run: earlier revisions of this page quoted the

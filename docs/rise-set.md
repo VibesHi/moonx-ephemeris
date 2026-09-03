@@ -2,8 +2,7 @@
 
 ## 1. Horizontal position
 
-`mcGetSunHorizontalPosition` / `mcGetMoonHorizontalPosition`
-([mcobject.cpp:541](../src/mcobject.cpp), [mcobject.cpp:268](../src/mcobject.cpp)); the v2
+`mdcSunHorizontal` / `mdcMoonHorizontal`; the
 equivalents are `mdcSunHorizontal` / `mdcMoonHorizontal`
 ([core.cpp:164](../src/core.cpp), [core.cpp:156](../src/core.cpp)):
 
@@ -23,7 +22,7 @@ equivalents are `mdcSunHorizontal` / `mdcMoonHorizontal`
    `posAngle = acos(cos(sunAlt)·cos(moonAlt)·sin(sunAz−moonAz))`, computed *before* the parallax
    step. Provenance unidentified; quadrant-ambiguous ([0, π] only) and not the Meeus ch. 48
    bright-limb angle. **D9 is deliberately still pinned in v1** — the deprecated surface keeps its
-   documented output until v1 is removed at 3.0.0. v2 does not carry it: `mdcMoonBrightLimbAngle`
+   documented output until v1 was removed at 3.0.0. The current surface does not carry it: `mdcMoonBrightLimbAngle`
    ([core.cpp:174](../src/core.cpp)) is the corrected replacement — the zenith-referenced bright-limb
    position angle from the full-quadrant `atan2` form, range (−π, π].
 
@@ -56,8 +55,7 @@ position error.
 ## 2. The day window — the local civil day (D4 fixed)
 
 `GetMoonRiseSet` / `GetSunRiseSet` compute events for "the current local day". **Changed
-2026-09-02 (D4), a documented breaking change**: `GetLocalMidnight()`
-([mcobject.cpp:167](../src/mcobject.cpp)) now floors local time on the preceding **UTC midnight**
+2026-09-02 (D4), a documented breaking change**: `GetLocalMidnight()` now floors local time on the preceding **UTC midnight**
 (the engine epoch sits 43 136 s after one), so the window is the local **civil** day containing the
 set time.
 
@@ -75,7 +73,7 @@ v2 was never affected: `mdcMoonRiseSet` / `mdcSunRiseSet` take an **explicit** w
 
 ## 3. The scan — sign-change search + bisection
 
-For the 24 h window starting at that local midnight ([mcobject.cpp:301](../src/mcobject.cpp);
+For the 24 h window starting at that local midnight (`mcobject.cpp:301` (removed with v1);
 v2's shared implementation is `RiseSetScan`, [core.cpp:196](../src/core.cpp)):
 
 1. Sample the **upper-limb height** (§4) on a coarse grid. Step by latitude — Moon: 3 h below 58°,
@@ -93,11 +91,10 @@ Risks accepted by the design, and what is known about them:
   is that the engine now agrees with USNO on the *presence* of every event in the 5 locations ×
   8 dates grid (it disagreed on three before the D10 fix). Outside that grid the risk is unmeasured.
 - **Only the *first* rise and the *first* set per window are reported**, by contract. A second rise
-  in the same civil day is not returned by these entry points; `mcMoonGetNextRise` /
+  in the same civil day is not returned by these entry points; `mdcMoonNextRise` /
   `mdcMoonNextRise` is the way to walk events forward.
 
-`mcMoonGetNextRise(from)` ([mcobject.cpp:384](../src/mcobject.cpp),
-[core.cpp:258](../src/core.cpp)) is the same machinery scanning forward from an arbitrary time,
+`mdcMoonNextRise(from)` ([core.cpp:258](../src/core.cpp)) is the same machinery scanning forward from an arbitrary time,
 keeping only −→+ crossings and returning NaN when it finds none.
 
 **The search horizon is now a flat 30 h (G23, changed 2026-09-02).** It used to be
@@ -120,7 +117,7 @@ there are genuinely days apart in winter (measured max interval between successi
 2026–2028: ≈200 h at Tromsø, ≈125 h at Reykjavík, against ≈25.7 h at Greenwich) — but it does mean
 callers **must** handle NaN at high latitude.
 
-`mcGetRiseCount`'s hourly scan reuses the same altitude machinery, and since 2026-09-02 the same
+`mdcLunarDayNumber`'s hourly scan reuses the same altitude machinery, and since 2026-09-02 the same
 upper-limb definition (see [moon-days-and-zodiac.md](moon-days-and-zodiac.md)).
 
 ## 4. What the times mean physically — and their measured error
@@ -129,7 +126,7 @@ upper-limb definition (see [moon-days-and-zodiac.md](moon-days-and-zodiac.md)).
 own definition page ([aa.usno.navy.mil/faq/RST_defs](https://aa.usno.navy.mil/faq/RST_defs),
 fetched 2026-09-02): rise and set are when the body's **apparent upper limb** touches the horizon.
 As implemented ([core.cpp:73](../src/core.cpp), [core.cpp:80](../src/core.cpp),
-[mcobject.cpp:30](../src/mcobject.cpp)):
+`mcobject.cpp:30` (removed with v1)):
 
 - **Sun** — geometric zenith distance of the centre 90.8333°, i.e. the centre 50′ below the horizon
   = 34′ mean horizontal refraction + 16′ mean solar semidiameter.

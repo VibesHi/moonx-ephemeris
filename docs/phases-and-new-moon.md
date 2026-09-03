@@ -1,7 +1,7 @@
 # Phase quantities, phase-event enumeration, and the new-moon solver
 
 All phase *timing* reduces to one scalar: **elongation** e = λ_moon − λ_sun (mod 2π), computed in
-`GetElongation` ([mcobject.cpp:203](../src/mcobject.cpp)) and `ElongationAt`
+`GetElongation` and `ElongationAt`
 ([core.cpp:108](../src/core.cpp)). e = 0 new moon, 90° first quarter, 180° full, 270° last quarter.
 That core is unchanged by the 2026-09-02 accuracy phase — but every number it produces moved, because
 both position series were replaced (see [moon-position.md](moon-position.md),
@@ -12,18 +12,21 @@ instants and ±0.5 min is ±0.0042° at 12.19°/day.
 ## 1. Instantaneous quantities
 
 The two surfaces **deliberately differ here**. v1's contract *defines* its formulas ("luminance =
-sin²(e/2)", "age = phase × 29.53 mean days"), so v1 keeps them until it is removed at 3.0.0; v2 uses
+sin²(e/2)", "age = phase × 29.53 mean days"), so v1 kept them until it was removed at 3.0.0; v2 uses
 the real geometry.
 
 | API | formula | notes |
 |---|---|---|
-| `mcGetElongation` / `mdcElongation` | e = norm(λm − λs, 2π) | longitude-only elongation; unchanged |
-| `mcGetElongationPrecise` / `mdcElongationPrecise` | acos(cos β · cos(λm−λs)), folded to 2π−e when e > π | great-circle Moon–Sun separation; unchanged. At exact longitude conjunction it reduces to acos(cos β) = \|β\| — so near new moon it bottoms out at the Moon's ecliptic latitude, not at 0 |
-| `mcGetPhaseInformation` (v1) | phase = e/2π; **age = phase·29.53**; **luminance = sin²(e/2)** | pinned as documented; the two marked quantities are the known-approximate ones — see below |
-| `mcGetPhaseInformationPrecise` (v1) | same, luminance from the precise elongation | phase/age still longitude-only |
-| `mdcPhaseInfo` (v2) | phaseFraction = e/2π; **ageDays = t − (actual new moon)**; **illuminatedFraction = (1 + cos i)/2** | changed 2026-09-02 (G13/G12); `i` is the true phase angle, tan i = R sin ψ/(D − R cos ψ) with ψ the geocentric elongation, D the Moon's distance, R the Sun's ([core.cpp:61](../src/core.cpp)) |
-| `mcGetRelativePlanetshine` (v1) | \|sin(e/2)\|^2.5 = luminance^1.25 | **misnamed**: it *increases* with the Moon's illuminated fraction (1.0 at full moon, 0 at new) — a display-brightness heuristic, not an earthshine model. Its stale-cache bug **D3 is fixed** (2026-09-02): `StatusMoonPlanetshine` is in `StatusResetTime`, so `mcSetTime` now invalidates it. Before the fix it returned the value computed at the *first* time ever queried on that object, for the object's whole life |
-| `mdcEarthshine` (v2) | (1 − cos i)/2 | new: the illuminated fraction of Earth's disc seen from the Moon — the physical driver of earthshine. `earthshine + illuminatedFraction = 1.0` to the last bit, verified |
+| `mdcElongation` | e = norm(λm − λs, 2π) | longitude-only elongation |
+| `mdcElongationPrecise` | acos(cos β · cos(λm−λs)), folded to 2π−e when e > π | great-circle Moon–Sun separation |
+| `mdcPhaseInfo` | phaseFraction = e/2π; **illuminatedFraction = (1 + cos i)/2** | `i` is the true phase angle; ONE ephemeris evaluation, no search |
+| `mdcMoonAge` | **ageDays = t − (actual preceding new moon)** | a bounded SEARCH, ~an order of magnitude dearer than the scalars above — its own entry point so callers pay only when they want it |
+| `mdcEarthshine` | (1 − cos i)/2 | the illuminated fraction of Earth's disc seen from the Moon — the physical driver of earthshine, and the exact complement of `illuminatedFraction` |
+
+The deprecated `mc*` surface published four of these with different formulas — `age = phase·29.53`,
+`luminance = sin²(e/2)`, and a "planetshine" display curve `|sin(e/2)|^2.5` that *increased* with
+the Moon's own illumination rather than the Earth's. It was removed on 2026-09-03; only the forms
+above remain.
 
 **What changed, measured.** Against the vendored engine's independent `Astronomy_Illumination`
 (NOVAS-derived, a different code path entirely), the illuminated fraction's maximum deviation drops
@@ -35,15 +38,18 @@ the Sun's finite distance, and reported a full moon as exactly 1.000 where the t
 2020–2030 — because the Moon's angular rate varies about 22 %; it is now the age
 USNO's own definition describes, "the time counted from New Moon".
 
-> **Cost change**: because `ageDays` is now a real elapsed time, `mdcPhaseInfo` is **no longer
-> O(1)** — it runs the bounded new-moon solver of §3 on every call. `mcGetPhaseInformation` stays a
-> multiply. Callers that only want the position in the cycle should read `phaseFraction`.
+> **Cost**: the age is a real elapsed time, so computing it means running the bounded new-moon
+> solver of §3. That is why it is `mdcMoonAge`, a separate entry point, and not a field of
+> `mdcPhaseInfo` — which stays one ephemeris evaluation for callers who only want the position in
+> the cycle and the illuminated fraction (design note `_analysis/08`).
 
-## 2. Phase-event enumeration — `mcEnumeratePhases` + `mcNextPhase`
+## 2. Phase-event enumeration — `mdcPhasesInRange` / `mdcNextPhaseAfter`
 
-`EnumeratePhases(start, end)` ([mcobject.cpp:656](../src/mcobject.cpp)) stores the range and resets
-the cursor; each `NextPhase(when, kind)` call produces the next quarter-phase event. No prior
-`mcSetTime` is needed.
+`mdcPhasesInRange(t0, t1, out, capacity, &count)` fills the caller's buffer with the quarter-phase
+events in the range; `mdcNextPhaseAfter(from, &when, &kind)` returns the single next one. Both are
+stateless — there is nothing to configure first. (The removed v1 surface did this with a stored
+range and a cursor, `EnumeratePhases` + `NextPhase`, whose two indistinguishable `Complete` statuses
+were defect D8.)
 
 **Input contract (new 2026-09-02, D16/G47).** Both endpoints must be finite and inside the supported
 time domain — years ≈ −1999…+3000, the published coverage of the ΔT model the ephemeris uses;
@@ -113,16 +119,15 @@ only the collapse from 12.8 % to 92.8 % minute-exact is.
 Per kind after (2020–2030, ROUNDED): new +0.044, first quarter +0.117, full +0.059, last quarter
 +0.037 min.
 
-**The v1 enumerator scores higher.** On the same 2020–2030 goldens `mcNextPhase` is **94.5 %**
+**Historical: the removed v1 enumerator scored higher.** On the same 2020–2030 goldens it was **94.5 %**
 minute-exact against v2's 92.8 % (v1 RAW mean +0.0580, RMS 0.2925, range −0.56…+0.61; v1 ROUNDED
 mean +0.0440, RMS 0.2346). Same core, same positions — the two differ only in solver seeding, and
 the gap is a fraction of the oracle's own rounding, so neither surface is the more accurate one on
 phase instants. See [accuracy.md](accuracy.md).
 
-## 3. Most-recent new moon — `mcGetNewMoon` / `mdcMostRecentNewMoon`
+## 3. Most-recent new moon — `mdcMostRecentNewMoon`
 
-A separate, **damped** solver ([mcobject.cpp:732](../src/mcobject.cpp),
-[core.cpp:302](../src/core.cpp)): from the given time, iterate
+A separate, **damped** solver ([core.cpp:302](../src/core.cpp)): from the given time, iterate
 `t += −e/360° · (100/180) · SM`. Since e ∈ [0, 2π), every step is negative → it always walks
 **backwards** to the new moon that began the current lunation (the 100/180 damping prevents
 overshoot past it).
@@ -141,7 +146,7 @@ Behavioral notes (verified):
   Independently re-measured 2026-09-02 over 40 lunations from 2026-01: worst disagreement with the
   enumerator 7.31 s, and the elongation at the returned instant is at most **0.092″** — i.e. the
   loop really is exiting on its stated residual, not on the iteration cap.
-- The value is cached per object time (`StatusNewMoon`); `mcSetTime` invalidates correctly. v2 has
+- (v1 cached this value per object time and invalidated it on `mcSetTime`; there is no cache now.) v2 has
   no cache (and no object).
 - Result is the new moon **at or before** the given time; exactly *at* a new moon the residual test
   breaks on the first pass and the instant is returned unchanged.
@@ -149,7 +154,7 @@ Behavioral notes (verified):
   termination provable is its own 60-iteration cap, not that rejection: the audit's hang in
   `mcGetNextMoonDayStart` showed that a rejected probe can leave a caller's loop unable to progress
   at all, so the domain gate is a precondition for a meaningful answer rather than a termination
-  proof ([architecture.md](architecture.md) §4).
+  proof ([architecture.md](architecture.md) §3).
 
 ## 4. Where phase times feed other features
 

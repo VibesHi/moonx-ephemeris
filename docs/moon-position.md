@@ -130,7 +130,7 @@ Two funnels, one implementation:
 - v2 / core: `MoonEclipticAt`, `MoonEquatorialAt`, `MoonHorizontalGeometric`, `PhaseAngleAt`,
   `ElongationAt`, `ElongationPreciseAt` and the zodiac scan in
   [`core.cpp`](../src/core.cpp).
-- v1: `MCObject::Data::RequireMoonPosition` ([mcobject.cpp:76](../src/mcobject.cpp)), which caches
+- v1 (removed 2026-09-03): `MCObject::Data::RequireMoonPosition`, which cached
   the result behind `StatusMoonPosition` and then calls `e2q`.
 
 Every Moon-derived quantity on both surfaces — phase instants, rise/set, zodiac ingresses, lunar

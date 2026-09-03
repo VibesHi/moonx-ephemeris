@@ -11,17 +11,14 @@ the contract below.
 port, which moved no number).** Positions come from the series in `src/math/`, `src/moon/` and
 `src/sun/` — transcribed from astronomy-engine and verified bit-for-bit against it — and the
 derived times moved with them when they replaced the old truncated series. Against this repo's USNO
-goldens: phase instants **92.8 % minute-exact on the v2 surface** over 2020–2030 (n = 545) where
+goldens: phase instants **92.8 % minute-exact** over 2020–2030 (n = 545) where
 they were 12.8 % exact and −5…+7 min. Two comparison methods run through these docs and each is
 labelled wherever it appears: **RAW** = engine instant − USNO's published instant (USNO publishes
 rounded minutes, so ±0.5 min of any RAW spread is the oracle's own quantisation); **ROUNDED** =
 engine instant rounded to the nearest minute in absolute UT − the same published instant, which is
 the "does a reader see the same printed minute?" statistic every minute-exact percentage counts.
-v2 over those rows: RAW mean +0.0793, RMS 0.2987, range −0.58…+0.64 min; ROUNDED mean +0.0642,
-RMS 0.2675, every event within ±1 min. **The deprecated v1 surface scores higher on
-minute-exactness — 94.5 % against v2's 92.8 %** (v1 RAW mean +0.0580, RMS 0.2925; ROUNDED mean
-+0.0440, RMS 0.2346): same core, same positions, differing only in solver seeding, and the gap is
-a fraction of the oracle's own rounding — v2 is not the more accurate surface for phase instants.
+Over those rows: RAW mean +0.0793, RMS 0.2987, range −0.58…+0.64 min; ROUNDED mean +0.0642,
+RMS 0.2675, every event within ±1 min.
 Also: **rise/set worst 35 s** across 5 locations × 8 dates including 70 °N, with zero presence
 disagreements, where they were ±5–23 min with three; Sun longitude at the 2026 cardinal instants worst
 **1.57″** (was −15…+75″). Illuminated fraction and earthshine are now computed from the true
@@ -39,8 +36,9 @@ passes; deliberately changing a rule requires updating this section, the tests t
 the consumers. Every claim below is verified by the test suite or a recorded check.
 
 - **Language & ABI.** C++17 sources (floor raised from C++11 in refactor step A7; compile
-  verified with `-std=c++17 -fno-exceptions`), flat `extern "C"` API, caller-allocated fixed-size object (`mcGetApiBufferSize` — always query,
-  never hardcode). No ownership crosses the boundary. The tree is embedded verbatim by
+  verified with `-std=c++17 -fno-exceptions`), flat `extern "C"` API, **no object and no
+  allocation** — every entry point is a pure function of its arguments. No ownership crosses the
+  boundary. The tree is embedded verbatim by
   emscripten (web) and the NDK (Android): nothing in `src/` may assume a hosted OS beyond
   `<cmath>` — no I/O, no clocks, no locale, no OS calls. There is no longer any exception to
   this rule.
@@ -75,7 +73,7 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   upgrade procedure and gate coverage — and, on the evidence above, a reason it cannot be a
   test-only oracle instead.
 - **Errors & safety.** A native fault here surfaces as an opaque crash in JS/Kotlin — so:
-  **no exceptions, no `abort`/`exit`, no heap allocation; every failure is an `mcStatus`
+  **no exceptions, no `abort`/`exit`, no heap allocation; every failure is a status code
   return code** (verified across our sources: zero throw/malloc/abort sites; builds under
   `-fno-exceptions`).
   Out-params are unspecified on non-Success — always check the status. Absent rise/set events
@@ -93,8 +91,7 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   caller's buffer; there is no global mutable state (the former runtime-initialized constants are
   `constexpr` since A7). Stack is bounded: scans reuse one ~250 B probe copy; the one
   recursion (`NextPhase`) is ≤ ~8 frames.
-- **Concurrency.** v2 (`mdc*`) is thread-safe by construction — pure functions, no shared state.
-  v1: one object = one thread (mutable cache, no locks); distinct objects share no mutable state
+- **Concurrency.** Thread-safe by construction — pure functions, no shared state, no caches
   and are safe on different threads. The ephemeris underneath holds no mutable state, caches
   nothing and takes no locks; [`tests/run_tsan.sh`](tests/run_tsan.sh) proves it, now with every
   source in the binary instrumented because every source in it is ours. (Historically this gate
@@ -116,7 +113,7 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   a synodic month at a time and ignored `SetTime`'s status, so near the top of the supported
   domain the probe is rejected, the cached new moon never changes and the loop spun forever. It is
   now bounded *and* status-checking, pinned by
-  `api_next_moon_day_start_terminates_at_the_domain_edge`. Both v1 and v2 day-start probes are in
+  `v2_next_lunar_day_start_terminates_at_the_domain_edge`. The day-start probe is in
   the bounded set today.
   Measured 2026-09-03, both ends under one recipe: a binary
   taking the address of **every** exported `mc*`/`mdc*` entry point, built
@@ -137,7 +134,7 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   recorded in `_analysis/`; any output change requires a reviewed regeneration of the
   characterization golden ([tests/README.md](tests/README.md)).
 
-## Quick start (v2 — C or C++)
+## Quick start (C or C++)
 
 ```c
 #include "src/mdc.h"
@@ -173,7 +170,7 @@ tests/run_tests.sh            # builds and runs the whole suite natively
 tests/run_tests.sh "[oracle]" # just the port-vs-reference-engine comparison
 tests/run_tidy.sh             # clang-tidy under the committed config (must be 0 findings)
 tests/check_exports.sh        # symbol hygiene: only mc*/mdc* exported, no Astronomy_* at all
-tests/run_tsan.sh             # ThreadSanitizer on v2's thread-safety contract
+tests/run_tsan.sh             # ThreadSanitizer on the thread-safety contract
 tests/coverage.sh             # instrumented build + line-coverage report (llvm-cov)
 ```
 

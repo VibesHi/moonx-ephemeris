@@ -2,9 +2,9 @@
 
 ## 1. The time argument and its epoch
 
-Both surfaces take **seconds since the J2000 epoch**: `mdc*(t, …)` directly, `mcSetTime(obj, t,
-tzHours)` on the v1 object. Internally it is stored as Julian centuries, `time = seconds / (86400 ·
-36525)`. This library defines no epoch constant of its own — the epoch is a **caller convention**:
+Every entry point takes **seconds since the J2000 epoch**: `mdc*(t, …)`. (The removed v1 surface
+took the same scale, via `mcSetTime(obj, t, tzHours)` on its object.) Internally it is converted to
+Julian centuries, `time = seconds / (86400 · 36525)`. This library defines no epoch constant of its own — the epoch is a **caller convention**:
 callers subtract `946727936000` ms
 (= 2000-01-01T**11:58:56**Z) from Unix time, and `demo.cpp` uses the same constant.
 
@@ -102,8 +102,7 @@ internal search loop on a finite interval (audit G53).
 `tzHours` (e.g. +3 for Minsk) is used **only** to anchor the day window of rise/set-style
 computations; positions and phase instants are timezone-independent.
 
-Since 2026-09-02 that window is the **local civil day**: `GetLocalMidnight`
-([mcobject.cpp:167](../src/mcobject.cpp)) floors on the preceding UTC midnight plus the offset, so
+Since 2026-09-02 that window is the **local civil day**: `GetLocalMidnight` floors on the preceding UTC midnight plus the offset, so
 boundaries fall at local 00:00. It used to floor on engine time's own origin — 11:58:56Z, nearly
 local **noon** at Greenwich — so boundaries fell at local noon and any query between local 00:00
 and 11:59 returned the *previous* calendar day's events (defect D4). This is a **breaking change** for callers who relied on the old
@@ -135,7 +134,7 @@ midnight-`T0` (effect < 10⁻⁵ s).
 
 `LocalStellarTime = GMST + longitudeRad/(2π)·86400` — the longitude offset in sidereal seconds,
 exact by definition (verified +7200.000 s at 30°E). Hour angle is then formed as
-`τ = LMST/86400·2π − α` ([mcobject.cpp:279](../src/mcobject.cpp) for v1,
+`τ = LMST/86400·2π − α` (`mcobject.cpp:279` (removed with v1) for v1,
 [core.cpp](../src/core.cpp) for v2).
 
 **Mean, not apparent.** `mdcGmst` returns GMST and stays that way by owner decision (audit G3).

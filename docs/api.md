@@ -1,14 +1,14 @@
 # API reference — v2 (`src/mdc.h`, the primary surface since 2.0.0)
 
 Stateless, C-valid, thread-safe by construction. Design record: [_analysis/05-v2-api-design.md](../_analysis/05-v2-api-design.md);
-the v1 `mc*` surface ([api.md](api.md)) is deprecated and removed in 3.0.0.
+It is the only surface: the deprecated `mc*` object API was removed at 3.0.0 on 2026-09-03.
 
 ## Conventions
 
 - **Pure functions**: no objects, no lifecycle, no hidden state, no caching. Any thread, any time.
   The thread-safety claim is **proved, not asserted**: `tests/run_tsan.sh` runs this surface on
   four concurrent threads under ThreadSanitizer and fails on any race, ours or a vendored
-  dependency's ([architecture.md](architecture.md) §7).
+  dependency's ([architecture.md](architecture.md) §6).
 - **Units, uniformly** (owner decision V3 — one lossless native unit per dimension):
   **radians** for every angle in and out; **kilometers** for every distance; **engine-seconds**
   for time (seconds since the consumer J2000 epoch 2000-01-01T11:58:56Z —
@@ -18,9 +18,9 @@ the v1 `mc*` surface ([api.md](api.md)) is deprecated and removed in 3.0.0.
   inclusive** (verified). It is the published coverage of the ΔT model the ephemeris uses; the
   ephemeris itself does not self-report limits (it returns plausible-looking values from year
   −3000 to +10000 and finite garbage at t = 1e30), so the surface enforces the domain.
-- Longitude east-positive, accepted `[−π, 2π]` inclusive (the radian mirror of v1's historical
+- Longitude east-positive, accepted `[−π, 2π]` inclusive (the radian mirror of the historical
   range; values are used as-is, not wrapped); latitude north-positive `[−π/2, +π/2]` — **both
-  poles valid** (a deliberate v1 difference: v1 rejects +90°). Azimuth from North, eastward,
+  poles valid**. Azimuth from North, eastward,
   `[0, 2π)`.
 - **At a pole the azimuth is degenerate and must not be read.** Verified: `±π/2` returns Success,
   and the altitude stays exact (at +π/2 it is the body's declination, at −π/2 its negation, less
@@ -32,16 +32,16 @@ the v1 `mc*` surface ([api.md](api.md)) is deprecated and removed in 3.0.0.
   `[0, 2π)`; bright-limb χ `(−π, π]`; GMST `[0, 86400)`; fractions `[0, 1]`.
 - **Returns**: `0` Success · `3` InvalidDate (empty range) · `5` ArgumentRange. `5` covers a
   **non-finite time, a time outside the domain above, a null output pointer, and an out-of-range
-  location** — verified for each. Unlike v1's original behavior, nothing invalid is answered with
+  location** — verified for each. Nothing invalid is answered with
   Success. Absent rise/set events are **NaN with Success**.
 - Validation applies to the **arguments**, not to the interior of a search window: a rise/set day
   or a next-rise horizon that starts inside the domain may extend past its end. Measured, one hour
   below the domain maximum, `mdcMoonRiseSet` reports events computed beyond it. Keep windows a day
   clear of the endpoints if that matters.
 - Accuracy: see [Accuracy](#accuracy) below and [accuracy.md](accuracy.md). Both surfaces compute
-  through the same two position funnels and the same expressions (v1 keeps its own copy of the
+  through the same two position funnels and the same expressions (the removed v1 surface kept its own copy of the
   layer, held in step until its removal), so positions and events are the same numbers on both —
-  the phase scalars are the deliberate exception, tabulated in *Equivalence to v1* at the end.
+  the phase scalars are the deliberate exception, noted at the end.
 
 ## Functions
 
@@ -55,10 +55,10 @@ the v1 `mc*` surface ([api.md](api.md)) is deprecated and removed in 3.0.0.
 | `mdcElongationPrecise(t, &e)` | great-circle separation, folded to the waning half |
 | `mdcPhaseInfo(t, &phase, &illum)` | The two instantaneous phase scalars, from ONE ephemeris evaluation. phase = e/2π (position in the cycle, exact by definition). **`illum` is `(1 + cos i)/2` from the true phase angle `i`** (`tan i = R sin ψ / (D − R cos ψ)`), not `sin²(e/2)`: agreement with the engine's independent `Astronomy_Illumination` is 0.00513 pp worst, 0.00317 pp mean (was 0.228 pp; changed 2026-09-02). Measured **0.71 µs/call** (clang −O2, arm64, best-of-7) |
 | `mdcMoonAge(t, &ageDays)` | Days since the **actual** preceding new moon — USNO's own definition — not `phase·29.53`, which drifts from it by up to 18.46 h across a single lunation (22.64 h sampled hourly over 2020–2030). Carries the new-moon solver's accuracy: worst 35.29 s vs USNO, of which ±30 s is USNO's rounding. **This is a search, not a getter**: measured 13.6 µs/call, about 19× `mdcPhaseInfo`. Split out of `mdcPhaseInfo` on 2026-09-03 (design note [_analysis/08](../_analysis/08-v2-phase-scalars-split.md)) precisely so callers who want only phase and illumination do not pay for it |
-| `mdcEarthshine(t, &frac)` | **corrected v1 "planetshine"**: illuminated fraction of Earth seen from the Moon = `(1 − cos i)/2`, maximal at new moon. Exact complement — `earthshine + illum == 1.0` bit-for-bit (verified). The v1 display curve is `pow(illum, 1.25)` if a caller wants it |
-| `mdcMoonHorizontal(t, lon, lat, &alt, &az)` | topocentric altitude, no refraction (same convention as v1). The parallax correction is altitude-only on a spherical Earth: ≤ 0.58′ of error above the horizon, and the ≤ 0.21′ topocentric **azimuth** shift is not applied at all |
+| `mdcEarthshine(t, &frac)` | the physical quantity that v1's "planetshine" display curve stood in for: illuminated fraction of Earth seen from the Moon = `(1 − cos i)/2`, maximal at new moon. Exact complement — `earthshine + illum == 1.0` bit-for-bit (verified). The v1 display curve is `pow(illum, 1.25)` if a caller wants it |
+| `mdcMoonHorizontal(t, lon, lat, &alt, &az)` | topocentric altitude, no refraction. The parallax correction is altitude-only on a spherical Earth: ≤ 0.58′ of error above the horizon, and the ≤ 0.21′ topocentric **azimuth** shift is not applied at all |
 | `mdcSunHorizontal(t, lon, lat, &alt, &az)` | geometric, no refraction; solar parallax (8.8″) not applied |
-| `mdcMoonBrightLimbAngle(t, lon, lat, &χ)` | **corrected v1 "posAngle"**: zenith-referenced bright-limb position angle, full-quadrant atan2, (−π, π], positive toward increasing azimuth; verified against an independent vector derivation |
+| `mdcMoonBrightLimbAngle(t, lon, lat, &χ)` | the corrected replacement for v1's quadrant-ambiguous "posAngle": zenith-referenced bright-limb position angle, full-quadrant atan2, (−π, π], positive toward increasing azimuth; verified against an independent vector derivation |
 | `mdcMoonRiseSet(dayStart, lon, lat, &rise, &set)` | events in the **explicit** window `[dayStart, dayStart+86400)` — the caller defines the day; no timezone anywhere in v2. Convention (**changed 2026-09-02**): apparent **upper limb** per USNO — Moon topocentric centre at −(34′ + asin(1737.4 km / distance)) |
 | `mdcSunRiseSet(dayStart, lon, lat, &rise, &set)` | same window semantics; Sun centre at −50′ (34′ refraction + 16′ mean semidiameter) |
 | `mdcMoonNextRise(from, lon, lat, &rise)` | first rise within a flat **30 h** horizon; NaN when none. (The header comment used to say "~25 h" against a 30 h code horizon; it was corrected after the audit and now states the flat 30 h, widened because the Moon can stay down longer than 24 h at high latitude) |
@@ -92,11 +92,10 @@ the post-refactor audit found in these docs, so every phase-instant mean and RMS
 method. (The distinction is specific to the phase-instant oracle; the rise/set row above is a
 different comparison and carries no such label.)
 
-**v1 scores higher than v2 on phase instants.** Over the same 2020–2030 goldens the v1 enumerator is
-**94.5 %** minute-exact against v2's 92.8 % (v1 RAW mean +0.0580, RMS 0.2925, range −0.56…+0.61;
-v1 ROUNDED mean +0.0440, RMS 0.2346). Same core, same positions — the two differ only in solver
-seeding, and the gap is a fraction of the oracle's own rounding. v2 is the better *surface*; it is
-not the more accurate one here.
+**Historical note on phase instants.** The removed v1 enumerator landed on USNO's published minute
+slightly more often over the 2020–2030 goldens — 94.5 % against 92.8 % — because the two surfaces
+seeded the same solver differently. The gap was a fraction of the oracle's own ±0.5 min rounding,
+neither surface was the more accurate one, and only one solver remains.
 
 Per-output honesty — different outputs sit in different accuracy classes, and the gap is frame
 difference, not series error:
@@ -128,19 +127,17 @@ if (mdcPhaseInfo(unixSeconds - 946727936.0, &phase, &illum) == 0) {
 }
 ```
 
-## Equivalence to v1 (tested, `tests/v2_tests.cpp`)
+## What changed when v1 was removed (2026-09-03)
 
-Positions, elongations, GMST, horizontal coordinates, matched-window rise/set, most-recent new
-moon, zodiac ingress and lunar-day values are **bit-equal** to v1 for identical inputs — the same
-expressions over the same funnels. Phase events agree within the shared 60 s solver tolerance, and `mdcPhaseInfo`'s
-`phase` fraction is bit-equal too. The deliberate differences:
+The `mc*` object API is gone. It shared this core and computed bit-equal positions, so nothing in
+the table above moved when it went; what disappeared was its own layer:
 
-| difference | v1 | v2 |
-|---|---|---|
-| `age` | `phase·29.53` mean days | elapsed time since the actual new moon (up to 22.50 h apart, measured hourly through 2026) |
-| illuminated fraction | `sin²(e/2)` | `(1 + cos i)/2` from the true phase angle (up to 0.211 pp apart, same measurement) |
-| earthshine / bright-limb angle | `pow(illum, 1.25)` display curve; quadrant-ambiguous `posAngle` (D9) | `mdcEarthshine`, `mdcMoonBrightLimbAngle` |
-| day window | local civil day from `mcSetTime`'s tz | explicit `[dayStart, dayStart+86400)`, no timezone |
-| poles | +90° rejected | both poles accepted (azimuth degenerate, see Conventions) |
-| phase seeding | fixed in v1 too (D7), but v2 is immune by construction | clean stateless seed |
-| validation | fixed in v1 too (D16/G47) | correct from day one |
+| the old v1 behaviour | now |
+|---|---|
+| age = `phaseFraction × 29.53` mean days | `mdcMoonAge`: elapsed time since the actual preceding new moon (differs by up to 22.64 h) |
+| illuminated fraction = `sin²(e/2)` | `mdcPhaseInfo`: true phase angle, `(1 + cos i)/2` |
+| `posAngle`, a quadrant-ambiguous `acos` | `mdcMoonBrightLimbAngle`, full-quadrant `atan2` |
+| "planetshine", a display curve with no referent | `mdcEarthshine`, the physical quantity |
+| day window taken from the object's stored timezone | explicit `[dayStart, dayStart+86400)` — the caller picks the window |
+| a caller-allocated object with a four-bit invalidation cache | nothing; every call is a pure function |
+| `mcGetLocalStellarTime` | `mdcLmst`, added 2026-09-03 so the capability was not lost with the surface |
