@@ -56,8 +56,9 @@ constexpr double kAstronomicalUnitKm = 149597870.7;   // IAU 2012 definition (th
 // family; derivable from first principles). Illuminated fraction is then (1 + cos i)/2 exactly.
 // This replaces sin^2(e/2), which used the ecliptic-LONGITUDE difference and so ignored the Moon's
 // latitude and the finite Sun distance: measured up to 0.213 pp off, and it reported a full moon as
-// exactly 1.000 where the truth is ~0.9981 (audit G12). Validated against the vendored engine's
-// independent Astronomy_Illumination: agreement <= 0.005 pp over 2020-2030.
+// exactly 1.000 where the truth is ~0.9981 (audit G12). Validated against the reference engine's
+// independent illumination model (tests/third_party/astronomy/): agreement <= 0.005 pp over
+// 2020-2030.
 // Same computation from positions the caller already has, so a function needing both the
 // elongation and the illuminated fraction evaluates the ephemeris once instead of twice.
 double PhaseAngleFrom(double moonLam, double moonBeta, double moonRatio, double sunLam, double sunAu)

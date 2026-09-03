@@ -4,19 +4,25 @@
 # dependency — fails this gate.
 #
 # History: vendoring astronomy-engine introduced exactly one real race (upstream's non-atomic
-# `_CalcMoonCount`, incremented on every Moon calculation). It is removed by the recorded patch in
-# src/astronomy/patches/; this gate is what keeps it removed across upgrades.
+# `_CalcMoonCount`, incremented on every Moon calculation), removed by a recorded local patch.
+# That engine is no longer part of the library — it is a test-only oracle under
+# tests/third_party/astronomy/ — so the race it carried can no longer reach a shipping build at
+# all. What this gate now proves is the stronger and simpler statement: OUR OWN ephemeris, which
+# replaced it, is race-free. The ported series and frame layer hold no mutable state, cache
+# nothing, and take no locks; this is where that claim is checked rather than asserted.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p tests/.build
 
+# Every shipping source, all instrumented — there is no uninstrumented dependency left to hide a
+# race behind.
 SRCS="src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
-      src/math/utils.cpp src/math/transform.cpp"
+      src/math/utils.cpp src/math/transform.cpp \
+      src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
+      src/moon/lunar_series.cpp src/sun/solar_series.cpp"
 
-# The vendored TU must be instrumented too — an uninstrumented dependency hides its own races.
-clang -std=c99 -O1 -g -w -fsanitize=thread -c src/astronomy/astronomy.c -o tests/.build/astronomy_tsan.o
 clang++ -std=c++17 -O1 -g -fsanitize=thread -I. \
-    tests/thread_safety_check.cpp $SRCS tests/.build/astronomy_tsan.o -o tests/.build/tsan_check
+    tests/thread_safety_check.cpp $SRCS -o tests/.build/tsan_check
 
 OUT=$(tests/.build/tsan_check 2>&1 || true)
 echo "$OUT" | grep -v '^$' | tail -20

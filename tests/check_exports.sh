@@ -7,14 +7,17 @@ mkdir -p tests/.build
 
 OUT=tests/.build/libmdc_check.so
 
-# Vendored astronomy-engine, compiled AS C with the SAME hidden-visibility flags. Without
-# -fvisibility=hidden here its 119 Astronomy_* symbols land in the shared object's export table.
-ASTRO_OBJ=tests/.build/astronomy_pic.o
-clang -std=c99 -O1 -fPIC -fvisibility=hidden -w -c src/astronomy/astronomy.c -o "$ASTRO_OBJ"
+# EVERY shipping source, and nothing else. The vendored astronomy-engine used to be compiled in
+# here (as C, with -fvisibility=hidden, because without that flag its 119 Astronomy_* symbols
+# landed in the export table); it is now a test-only oracle under tests/third_party/astronomy/ and
+# is deliberately absent, so this gate also proves the shipped object carries no Astronomy_* at all.
+SRCS="src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+      src/math/utils.cpp src/math/transform.cpp \
+      src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
+      src/moon/lunar_series.cpp src/sun/solar_series.cpp"
 
 clang++ -std=c++17 -O1 -shared -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -I. \
-    src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
-    src/math/utils.cpp src/math/transform.cpp "$ASTRO_OBJ" -o "$OUT"
+    $SRCS -o "$OUT"
 
 # Defined, external symbols; strip the platform underscore prefix; ignore linker-injected cruft.
 SYMS=$(nm -gU "$OUT" 2>/dev/null || nm -g --defined-only "$OUT")
@@ -29,6 +32,17 @@ if [ -n "$BAD" ]; then
     exit 1
 fi
 echo "check_exports: OK (only mc*/mdc* exported)"
+
+# The vendored engine must be absent from the shipped object ENTIRELY — not merely hidden from the
+# export table. The check above only sees exported symbols, so a statically-linked-but-hidden
+# engine would slip past it; this one reads the whole symbol table, defined and undefined alike.
+ENGINE=$(nm -a "$OUT" 2>/dev/null | grep -c 'Astronomy_' || true)
+if [ "$ENGINE" -ne 0 ]; then
+    echo "check_exports: FAILED — $ENGINE Astronomy_* symbols in the shipped library."
+    echo "  The engine is a TEST-ONLY oracle (tests/third_party/astronomy/); it must never link in."
+    exit 1
+fi
+echo "check_exports: OK (no Astronomy_* symbols in the shipped library)"
 
 # v2 header must be valid C (design V1)
 CC=$(command -v clang || command -v cc)

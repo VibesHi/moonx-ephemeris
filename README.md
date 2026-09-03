@@ -6,11 +6,13 @@ sidereal time. The primary API since 2.0.0 is **[src/mdc.h](src/mdc.h)** — sta
 functions, C-valid header, thread-safe by construction ([docs/api-v2.md](docs/api-v2.md)).
 The legacy `mc*` object API ([src/mcapi.h](src/mcapi.h), [docs/api.md](docs/api.md)) is
 deprecated and will be removed in 3.0.0. Consumed via WASM on web and JNI on Android.
- The one third-party
-component inside `src/` is the vendored ephemeris — see the contract below.
+ `src/` contains no
+third-party code at all — see the contract below.
 
-**Accuracy status (measured 2026-09-02, after the accuracy phase).** Positions now come from
-the vendored astronomy-engine, and the derived times moved with them. Against this repo's USNO
+**Accuracy status (measured 2026-09-02, after the accuracy phase; unchanged by the 2026-09-03
+port, which moved no number).** Positions come from the series in `src/math/`, `src/moon/` and
+`src/sun/` — transcribed from astronomy-engine and verified bit-for-bit against it — and the
+derived times moved with them when they replaced the old truncated series. Against this repo's USNO
 goldens: phase instants **92.8 % minute-exact on the v2 surface** over 2020–2030 (n = 545) where
 they were 12.8 % exact and −5…+7 min. Two comparison methods run through these docs and each is
 labelled wherever it appears: **RAW** = engine instant − USNO's published instant (USNO publishes
@@ -41,26 +43,39 @@ the consumers. Every claim below is verified by the test suite or a recorded che
 - **Language & ABI.** C++17 sources (floor raised from C++11 in refactor step A7; compile
   verified with `-std=c++17 -fno-exceptions`), flat `extern "C"` API, caller-allocated fixed-size object (`mcGetApiBufferSize` — always query,
   never hardcode). No ownership crosses the boundary. The tree is embedded verbatim by
-  emscripten (web) and the NDK (Android): nothing we write in `src/` may assume a hosted OS beyond
-  `<cmath>` — no I/O, no clocks, no locale, no OS calls. The vendored ephemeris is the one
-  exception, bounded below.
-- **Dependencies.** Exactly one, vendored, and it is not optional: **astronomy-engine v2.1.19**
-  (MIT, © 2019–2023 Don Cross) under [src/astronomy/](src/astronomy/), copied verbatim from the
-  upstream release tag with its sha256 recorded, and compiled as C. It is the ephemeris behind
-  every position, and it is the only case where third-party code may enter `src/`: adding another
-  requires the same treatment (recorded provenance, checksum, upgrade procedure, gate coverage).
-  Because it is verbatim, it is not itself held to the `<cmath>`-only rule: the translation unit
-  includes `<math.h>`, `<stdint.h>`, `<stdio.h>`, `<stdlib.h>` and `<string.h>` unconditionally
-  plus a conditional clock header, and carries `calloc`/`free` inside features we do not
-  use (the gravity simulator, the Pluto segment cache). What we actually reach is three functions
-  — `Astronomy_SunPosition`, `Astronomy_EclipticGeoMoon`, `Astronomy_TimeFromDays` — none of which
-  allocates, reads a clock or touches those globals; the same call-graph walk backs the
-  thread-safety audit below, and a change that pulls a new upstream function into our surface must
-  redo it. Exactly one local patch exists
-  ([0001-remove-nonatomic-global-counter.patch](src/astronomy/patches/0001-remove-nonatomic-global-counter.patch)), removing a non-atomic
-  global counter that ThreadSanitizer proved a real race against v2's thread-safety contract; a
-  patch is admissible only when a normative contract here would otherwise be false, and it must
-  be recorded and gated. Test-only: Catch2 v3.16.0 (BSL-1.0) under `tests/third_party/`.
+  emscripten (web) and the NDK (Android): nothing in `src/` may assume a hosted OS beyond
+  `<cmath>` — no I/O, no clocks, no locale, no OS calls. There is no longer any exception to
+  this rule.
+- **Dependencies.** **None.** The shipped library is `src/*.cpp` and nothing else: one C++17
+  compiler, `<cmath>`, no link-time dependency, no C translation unit, no vendored code.
+
+  This became true again on 2026-09-03. Between 2026-09-02 and that date the ephemeris **was**
+  astronomy-engine v2.1.19 (MIT, © 2019–2023 Don Cross), vendored verbatim into `src/astronomy/`,
+  brought in to fix two measured position defects (audit G6/G9) that this repo's own truncated
+  series could not survive. Of its 13 063 lines and 261 functions, **19 functions and about 800
+  lines were ever reachable**; the rest — other planets, eclipses, transits, the Pluto gravity
+  simulator, star catalogs, constellations — was dead weight carrying `stdio.h`, `stdlib.h`,
+  `calloc`/`free` and a conditional clock header into a library whose whole contract is that it
+  has none of those. That reachable part has been **transcribed into this repo's own files**
+  (`src/math/`, `src/moon/`, `src/sun/`), with every formula cited to the model it comes from
+  rather than to the file it was copied from: the Improved Lunar Ephemeris (Brown) as adapted by
+  Montenbruck & Pfleger, VSOP87 truncated for Earth, IAU 2000B nutation, IAU 2006 mean obliquity
+  and precession, and the Espenak/Meeus ΔT polynomial. See
+  [_analysis/09-port-vs-vendor.md](_analysis/09-port-vs-vendor.md).
+
+  **No number moved in the process.** The transcription is verified mechanically, not trusted:
+  the engine is retained under [tests/third_party/astronomy/](tests/third_party/astronomy/) as a
+  **test-only oracle** — the same category as Catch2, never compiled into the library — and
+  [tests/oracle_tests.cpp](tests/oracle_tests.cpp) compares the two over 80 000 samples spanning
+  years −2000…+3000 on every test run. The Moon's entire chain and ΔT are **bit-identical**; the
+  Sun agrees to 2.0 × 10⁻¹⁰ arcsec and 9.2 × 10⁻⁵ m, the residual being the engine's own
+  auto-vectorized `VsopCoords` rather than any difference in arithmetic. `tests/check_exports.sh`
+  fails if a single `Astronomy_*` symbol reaches the built library.
+
+  Test-only dependencies: Catch2 v3.16.0 (BSL-1.0) and astronomy-engine, both under
+  `tests/third_party/`. Adding third-party code to `src/` requires recorded provenance, checksum,
+  upgrade procedure and gate coverage — and, on the evidence above, a reason it cannot be a
+  test-only oracle instead.
 - **Errors & safety.** A native fault here surfaces as an opaque crash in JS/Kotlin — so:
   **no exceptions, no `abort`/`exit`, no heap allocation; every failure is an `mcStatus`
   return code** (verified across our sources: zero throw/malloc/abort sites; builds under
@@ -74,16 +89,19 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   ΔT model, because the ephemeris itself will not report its own limits (verified: it returns
   success with plausible values from year −3000 to +10000). A null buffer or null out-pointer is
   a status, not a crash.
-- **Memory.** Zero dynamic allocation on any call path we reach (our own code has no `malloc`
-  site; the vendored engine's allocating features are unreachable, above); all state lives in the
+- **Memory.** Zero dynamic allocation anywhere — there is no `malloc`/`calloc`/`new` site in the
+  library at all, which is now a property of the whole tree rather than of a reachability
+  argument over someone else's code; all state lives in the
   caller's buffer; there is no global mutable state (the former runtime-initialized constants are
   `constexpr` since A7). Stack is bounded: scans reuse one ~250 B probe copy; the one
   recursion (`NextPhase`) is ≤ ~8 frames.
 - **Concurrency.** v2 (`mdc*`) is thread-safe by construction — pure functions, no shared state.
   v1: one object = one thread (mutable cache, no locks); distinct objects share no mutable state
-  and are safe on different threads. The vendored engine is held to the same promise by the patch
-  above, proven by the [`tests/run_tsan.sh`](tests/run_tsan.sh) gate (measured: 4 race reports
-  before the patch, 0 after) — which also catches a future upstream upgrade that forgets it.
+  and are safe on different threads. The ephemeris underneath holds no mutable state, caches
+  nothing and takes no locks; [`tests/run_tsan.sh`](tests/run_tsan.sh) proves it, now with every
+  source in the binary instrumented because every source in it is ours. (Historically this gate
+  existed to hold the vendored engine to the same promise: it reported 4 races from a non-atomic
+  counter in upstream's `CalcMoon`, and 0 after the local patch that removed it.)
 - **Determinism.** Output is a pure function of (time, location, tz) and libm — no wall clock,
   no randomness, no environment. Same toolchain ⇒ bit-identical results (the characterization
   golden depends on this); across libms only last-ulp drift is acceptable.
@@ -102,9 +120,14 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   now bounded *and* status-checking, pinned by
   `api_next_moon_day_start_terminates_at_the_domain_edge`. Both v1 and v2 day-start probes are in
   the bounded set today.
-  WASM size is budgeted; the vendored ephemeris adds ~196 KB of object code at
-  `-O2` (measured), so the pre-vendoring ~34 KB WASM figure no longer holds and has not been
-  re-measured — any engine change must still report its size delta.
+  WASM size is budgeted. Measured 2026-09-03 on a dead-stripped binary referencing
+  the **whole** public API (`-O2 -fvisibility=hidden -Wl,-dead_strip`, Apple clang 17, arm64),
+  summing every non-zero section: **48,837 bytes, down from 60,429** with the vendored engine —
+  −11,592 bytes (−19 %). Almost all of it is constant data (`__const` 12,512 → 752 bytes: the
+  engine's coefficient tables for seven planets we never compute); `__text` is within 204 bytes
+  either way, because the linker was already dead-stripping 96 % of the engine. The
+  pre-vendoring ~34 KB WASM figure still has not been re-measured. Any ephemeris change must
+  report its size delta.
 - **Math precision.** Every formula cites a published source ([docs/references.md](docs/references.md));
   accuracy is *measured* against USNO/JPL, never asserted from theory
   ([docs/accuracy.md](docs/accuracy.md)) — the JPL half of that is still owed, see the roadmap;
@@ -134,20 +157,20 @@ Full v2 contract: [docs/api-v2.md](docs/api-v2.md). Legacy v1 (`mc*`): [docs/api
 # library + demo (CMake ≥ 3.5; Android SDK cmake works)
 cmake -B build && cmake --build build && ./build/mcApi-demo
 
-# or directly — the library is these sources plus the vendored ephemeris, which is
-# compiled as C (upstream's tested configuration):
-clang -std=c99 -O2 -c src/astronomy/astronomy.c -o astronomy.o
+# or directly — one compiler invocation, no dependency to build first:
 clang++ -std=c++17 -O2 -I. demo.cpp src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp \
     src/sun/sunpos.cpp src/moon/moonpos.cpp src/math/utils.cpp src/math/transform.cpp \
-    astronomy.o -o demo
+    src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
+    src/moon/lunar_series.cpp src/sun/solar_series.cpp -o demo
 ```
 
 ## Tests
 
 ```bash
 tests/run_tests.sh            # builds and runs the whole suite natively
+tests/run_tests.sh "[oracle]" # just the port-vs-reference-engine comparison
 tests/run_tidy.sh             # clang-tidy under the committed config (must be 0 findings)
-tests/check_exports.sh        # symbol hygiene: only mc*/mdc* exported
+tests/check_exports.sh        # symbol hygiene: only mc*/mdc* exported, no Astronomy_* at all
 tests/run_tsan.sh             # ThreadSanitizer on v2's thread-safety contract
 tests/coverage.sh             # instrumented build + line-coverage report (llvm-cov)
 ```
@@ -175,9 +198,11 @@ the two phase plans.
 ## Repository layout
 
 ```
-src/            the engine (the only code consumers embed); this repo is its canonical
-                home — formatting governed by .clang-format, lint by .clang-tidy
-src/astronomy/  vendored astronomy-engine (MIT) + its checksum, upgrade procedure and one patch
+src/            the engine (the only code consumers embed, and now all of it); this repo is
+                its canonical home — formatting governed by .clang-format, lint by .clang-tidy
+src/math/       time scale (ΔT), nutation/obliquity, and the frame rotations
+src/moon/       the lunar series and the Moon position funnel
+src/sun/        the solar (Earth VSOP87) series and the Sun position funnel
 demo.cpp        manual smoke demo: v2 (primary) and v1 (deprecated) on the same instants,
                 printed side by side (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)

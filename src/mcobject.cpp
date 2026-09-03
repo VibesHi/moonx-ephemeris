@@ -693,9 +693,9 @@ mcStatus MCObject::Data::NextPhase(double& when, int& phaseKind)
         // it swaps quarter indices 1 and 3, seeding up to 0.375 month AFTER the requested start —
         // and the catch-up recursion below only ever steps FORWARD, so the event in between is
         // lost with no error. That was the other half of D7, missed when the n == 4 case was
-        // fixed: verified against two independent oracles (this repo's v2 chain and upstream's
-        // Astronomy_SearchMoonQuarter) on a 1995 start. mdc::core::NextPhaseAfter has always done
-        // this correctly; the two now agree.
+        // fixed: verified against two independent oracles (this repo's v2 chain, and the reference
+        // engine's own moon-quarter search — tests/third_party/astronomy/) on a 1995 start.
+        // mdc::core::NextPhaseAfter has always done this correctly; the two now agree.
         const int n = (int)(((lround(4 * m) % 4) + 4) % 4);
         phase.current = (floor(m) + (n - 1) * 0.25) * SynodicMonth + FirstNewMoon;
         phase.currentPhase = (n + 3) % 4;

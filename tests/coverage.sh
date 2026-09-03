@@ -6,11 +6,13 @@ cd "$(dirname "$0")/.."
 mkdir -p tests/.build
 
 SRCS="src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
-      src/math/utils.cpp src/math/transform.cpp"
+      src/math/utils.cpp src/math/transform.cpp \
+      src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
+      src/moon/lunar_series.cpp src/sun/solar_series.cpp"
 TESTS="tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.cpp \
        tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
        tests/moonday_zodiac_tests.cpp tests/api_tests.cpp tests/characterization_tests.cpp \
-       tests/v2_tests.cpp"
+       tests/v2_tests.cpp tests/oracle_tests.cpp"
 
 CATCH_SRC=tests/third_party/catch2/catch_amalgamated.cpp
 CATCH_OBJ=tests/.build/catch_amalgamated.o
@@ -19,9 +21,11 @@ if [ ! -f "$CATCH_OBJ" ] || [ "$CATCH_SRC" -nt "$CATCH_OBJ" ]; then
     clang++ -std=c++17 -O1 -w -c "$CATCH_SRC" -o "$CATCH_OBJ"
 fi
 
-# Vendored astronomy-engine TU, compiled AS C (upstream's tested configuration) and cached the same
-# way. Built with the same flags as in run_tests.sh so the two scripts share one cached object.
-ASTRO_SRC=src/astronomy/astronomy.c
+# The vendored astronomy-engine, needed here only because tests/oracle_tests.cpp compares this
+# repo's ported ephemeris against it; it is not part of the library. Compiled AS C (upstream's
+# tested configuration) with the same flags as in run_tests.sh, so the two scripts share one cached
+# object. Deliberately uninstrumented and out of the coverage report below.
+ASTRO_SRC=tests/third_party/astronomy/astronomy.c
 ASTRO_OBJ=tests/.build/astronomy.o
 if [ ! -f "$ASTRO_OBJ" ] || [ "$ASTRO_SRC" -nt "$ASTRO_OBJ" ]; then
     echo "compiling vendored astronomy-engine (one-time)..."
@@ -40,4 +44,6 @@ echo
 # Our sources only — vendored TUs (Catch2, astronomy-engine) are deliberately out of coverage scope.
 "$LLVMCOV" report tests/.build/mc_tests_cov -instr-profile=tests/.build/mc.profdata \
     src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
-    src/math/utils.cpp src/math/transform.cpp
+    src/math/utils.cpp src/math/transform.cpp \
+    src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
+    src/moon/lunar_series.cpp src/sun/solar_series.cpp
