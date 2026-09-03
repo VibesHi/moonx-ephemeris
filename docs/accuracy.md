@@ -58,8 +58,10 @@ code is ~196 KB at `-O2`.
 |---|---|---|---|
 | Sun ecliptic λ | −15…+75″ (missing aberration + truncated centre) | worst **1.57″** | USNO 2026 equinox/solstice instants |
 | Moon−Sun elongation | ±0.07° | worst **0.00495°** — *oracle-limited* | USNO new-moon instants |
-| Moon ecliptic λ | mean −15″, RMS 74″, extremes ±270″ (±4.5′) | **not measured** — see [§7](#7-what-is-not-measured) | before: JPL DE441, 7 309 samples 2024–2029 (handoff §3) |
-| Moon distance | ~540 km RMS | **not measured** — see [§7](#7-what-is-not-measured) | before: earlier goldens (handoff §5) |
+| Moon ecliptic λ | mean −15″, RMS 74″, extremes ±270″ (±4.5′) | **RMS 0.84″** (2020–2030); era-dependent, see below | **JPL Horizons**, TT-pinned, 3 654 + 19 923 epochs |
+| Moon ecliptic β | not measured | **RMS 0.38″** (2020–2030) | JPL Horizons, same run |
+| Moon distance | ~540 km RMS | **RMS 29.3 km**, mean −10.5 km | JPL Horizons, same run |
+| Sun distance | not measured | **RMS 607.6 km**, mean −25.8 km | JPL Horizons, same run |
 | GMST | +64.18 s constant (= +0.267° of hour angle on every horizontal position and rise/set scan) | GMST(2000-01-01 12:00:00 UTC) = **67310.548 s**, the published value to the millisecond | published GMST at J2000 |
 
 Two things to read carefully:
@@ -67,12 +69,27 @@ Two things to read carefully:
 - The elongation residual is **the oracle's, not ours**. USNO publishes minute-rounded instants,
   and ±0.5 min is ±0.0042° at the mean elongation rate of 12.19°/day — i.e. 0.00495° is what a
   perfect engine would measure against this oracle.
-- The Moon rows are honestly blank. Before the swap they were measured against JPL DE441 in the
-  handoff investigation; **after** the swap no equivalent measurement has been made (§7). What the
-  two measured rows do give is a bound by subtraction, and only that: elongation is Moon λ minus
-  Sun λ, so at the sampled new-moon instants |Δλ_Moon| ≤ 0.00495° + 1.57″ ≈ 19″, most of which is
-  the oracle's rounding. That bound says nothing about the Moon's **latitude** or **distance**, and
-  nothing about instants away from new moon.
+- **The Moon rows are no longer blank.** They were measured against JPL Horizons on 2026-09-03
+  (method and full tables: [_analysis/11-jpl-horizons.md](../_analysis/11-jpl-horizons.md)). Two
+  conditions travel with every figure above. **METHOD:** both sides are evaluated at the same
+  pinned **Terrestrial Time**, so ΔT is deliberately absent from these residuals — they describe
+  the *ephemeris*, not any event time (§5.1 owns ΔT). **ERA:** the Moon's longitude error is a
+  parabola centred near J2000, so a single number is meaningless without its century:
+
+  | century | 1700 | 1800 | 1900 | 2000 | 2100 | 2200 |
+  |---|---|---|---|---|---|---|
+  | Moon λ RMS | 14.116″ | 5.997″ | 1.474″ | **0.823″** | 2.096″ | 7.330″ |
+  | Moon β RMS | 0.353″ | 0.268″ | 0.312″ | 0.531″ | 0.975″ | 1.687″ |
+  | Sun λ RMS | 1.075″ | 0.755″ | 0.577″ | 0.655″ | 0.822″ | 1.036″ |
+
+  Moon **distance** is the exception: 29.2 km RMS at every century sampled, a flat systematic
+  rather than a drift. The Sun's longitude is likewise era-stable and stays ~55× inside the
+  1-arcminute bound its truncated VSOP87 series is designed to.
+
+- The Moon's longitude residual **includes the light-time correction this library does not apply**
+  (audit G11). Applying it in isolation makes the modern era *worse* — RMS 0.84″ → 1.27″ — because
+  the lunar series carries a ≈ +0.70″ bias that currently cancels it. See
+  [_analysis/11](../_analysis/11-jpl-horizons.md) §4 before touching either.
 
 `mdcGmst` remains **mean** sidereal time by owner decision (2026-09-02); see the frame note in
 §5.2.

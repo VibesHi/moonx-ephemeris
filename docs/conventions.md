@@ -115,11 +115,16 @@ offered.
 
 ## 4. What this library does not claim
 
-- **Not a positional ephemeris of record.** No comparison against JPL Horizons has been run against
-  the *current* code — acceptance criterion 2 of [_analysis/02-fix-plan.md](../_analysis/02-fix-plan.md)
-  is still outstanding. (The *pre-swap* series was measured against DE441; that number describes the
-  old series and must not be read forward.) Until that run happens, no arcsecond-level positional
-  claim is authorised in this repository.
+- **Not a positional ephemeris of record**, but no longer unmeasured. The JPL Horizons comparison
+  ran on 2026-09-03 against the current code, at pinned Terrestrial Time, over 1700–2300
+  ([_analysis/11-jpl-horizons.md](../_analysis/11-jpl-horizons.md)); acceptance criterion 2 of
+  [_analysis/02-fix-plan.md](../_analysis/02-fix-plan.md) is discharged. Geocentric positional
+  claims are now authorised **with their era attached**, because the Moon's longitude error is a
+  parabola centred near J2000 — 0.82″ RMS in the 2000s, 14.1″ at 1700, 7.3″ at 2200. A bare
+  arcsecond claim with no epoch is still a defect. Nothing is authorised for **topocentric**
+  positions (still oracle-bounded only), for **event times** (the run pins TT and so says nothing
+  about ΔT — §3), or **outside 1700–2300**. (The *pre-swap* series was measured against DE441; that
+  number describes the old series and must not be read forward.)
 - **Not sub-second on event times.** The oracle is minute-rounded; our agreement is measured in
   seconds, and single-era figures carry uncertainty of that order.
 - **Not valid outside the declared domain**, by construction — see §3.

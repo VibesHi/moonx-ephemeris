@@ -34,10 +34,13 @@ struct SolarSeries
 // thousands of Earth terms; what is tabulated here is 51 of them (28+3+1 in longitude, 0+2 in
 // latitude, 14+2+1 in radius). The truncation is the one the ephemeris this file is transcribed
 // from selected, and its stated design bound is **1 arcminute** of heliocentric position. That
-// bound is the accuracy claim for this function — it is a truncated series, not the reference
-// theory, and any accuracy statement about the Sun in this library inherits it. Measured against
-// the untruncated theory this project has NOT re-derived that bound; it is quoted, not verified
-// (see docs/references.md on which claims this repo has measured and which it has inherited).
+// bound is the design claim for this function — it is a truncated series, not the reference theory.
+//
+// THAT BOUND IS NOW VERIFIED, and it is very conservative. Measured against JPL Horizons at pinned
+// Terrestrial Time on 2026-09-03 (_analysis/11-jpl-horizons.md), the apparent geocentric solar
+// longitude never exceeds **1.08″ RMS** in any century from 1700 to 2300 — about 55× inside the
+// quoted 1 arcminute. Distance RMS is 607–814 km. Previously this comment said the bound was
+// "quoted, not verified"; it is now measured, over 19 923 epochs.
 //
 // NO ALLOCATION, NO STATE. The tables are read-only; the routine is a pure function of its
 // argument and is safe to call concurrently.
