@@ -12,14 +12,12 @@
 # nothing, and take no locks; this is where that claim is checked rather than asserted.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. "$(dirname "$0")/sources.sh"
 mkdir -p tests/.build
 
 # Every shipping source, all instrumented — there is no uninstrumented dependency left to hide a
 # race behind.
-SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
-      src/math/utils.cpp src/math/transform.cpp \
-      src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
-      src/moon/lunar_series.cpp src/sun/solar_series.cpp"
+SRCS="$MDC_SRCS"
 
 clang++ -std=c++17 -O1 -g -fsanitize=thread -I. \
     tests/thread_safety_check.cpp $SRCS -o tests/.build/tsan_check

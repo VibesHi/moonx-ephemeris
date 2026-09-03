@@ -3,6 +3,7 @@
 # Exits nonzero if ANY finding is reported (acceptance: clean under the committed config).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. "$(dirname "$0")/sources.sh"
 
 TIDY=$(command -v clang-tidy || ls "$HOME"/Library/Android/sdk/ndk/*/toolchains/llvm/prebuilt/*/bin/clang-tidy 2>/dev/null | head -1)
 [ -n "$TIDY" ] || { echo "clang-tidy not found"; exit 2; }
@@ -60,10 +61,7 @@ fi
 # the rest, not third-party code exempt from the gate.
 OUT=$("$TIDY" --quiet \
     --header-filter="$HEADER_FILTER" \
-    src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
-    src/math/utils.cpp src/math/transform.cpp \
-    src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
-    src/moon/lunar_series.cpp src/sun/solar_series.cpp \
+    $MDC_SRCS \
     -- -std=c++17 -I. "${EXTRA[@]}" 2>/dev/null || true)
 
 echo "$OUT"

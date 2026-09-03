@@ -26,28 +26,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: ASan + UBSan (abort on UB)
         run: |
-          # THIS SOURCE LIST HAS TO BE KEPT IN STEP WITH tests/run_tests.sh BY HAND, and it has
-          # already gone stale once: between the vendoring commit and 2026-09-03 this job could
-          # not link at all, because it was the one build path the accuracy phase forgot to
-          # update, and the sanitizer gate was silently dead until the post-phase review found
-          # it. If you add or move a source, add it here too.
+          # Source list comes from tests/sources.sh — the ONE copy. This job used to carry its
+          # own, with a comment asking the next person to keep it in step by hand; it went stale
+          # twice (the vendoring commit, then the v1 removal) and both times this was the build
+          # path that noticed, after the fact. There is nothing to keep in step now.
+          . tests/sources.sh
           #
-          # The astronomy-engine is now a TEST-ONLY ORACLE under tests/third_party/ — it is no
-          # longer part of the library, and it is compiled here only because
-          # tests/oracle_tests.cpp compares our ported ephemeris against it. Still compiled AS C,
-          # and still instrumented deliberately: an uninstrumented dependency would hide its own
-          # diagnostics.
+          # The astronomy-engine is a TEST-ONLY ORACLE under tests/third_party/ — not part of the
+          # library, compiled here only because tests/oracle_tests.cpp compares our ported
+          # ephemeris against it. Still compiled AS C, and still instrumented deliberately: an
+          # uninstrumented dependency would hide its own diagnostics.
           clang -std=c99 -O1 -g -w -fsanitize=address,undefined -fno-sanitize-recover=undefined \
             -c tests/third_party/astronomy/astronomy.c -o astronomy_san.o
           clang++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -I. \
-            src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
-            src/math/utils.cpp src/math/transform.cpp \
-            src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
-            src/moon/lunar_series.cpp src/sun/solar_series.cpp astronomy_san.o \
-            tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.cpp \
-            tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
-            tests/moonday_zodiac_tests.cpp tests/api_tests.cpp tests/characterization_tests.cpp \
-            tests/v2_tests.cpp tests/oracle_tests.cpp \
+            $MDC_SRCS astronomy_san.o \
+            $MDC_TESTS \
             tests/third_party/catch2/catch_amalgamated.cpp \
             -o mc_tests_san
           ./mc_tests_san

@@ -1,0 +1,30 @@
+# THE source list. Sourced by every build path — the test/coverage/tidy/exports/tsan/regen scripts
+# and the CI workflow — so that adding or removing a translation unit is a ONE-LINE change here.
+#
+# WHY THIS FILE EXISTS. The list used to be duplicated in seven places, each carrying a comment
+# telling the next person to keep it in step by hand. It drifted twice, and both times the drift was
+# invisible locally and only surfaced in CI:
+#   2026-09-02  vendoring astronomy-engine broke the ASan/UBSan job, which was red on origin before
+#               anyone noticed, because it was the seventh copy.
+#   2026-09-03  removing v1 broke the same job again — the copy still named src/mcapi.cpp,
+#               src/mcobject.cpp and tests/api_tests.cpp after they were deleted.
+# A hand-synchronised list across seven files is not a convention, it is a defect with a comment
+# attached. There is one copy now.
+#
+# Usage:  . "$(dirname "$0")/sources.sh"      -> $MDC_SRCS, $MDC_TESTS
+# From the workflow (repo root):  . tests/sources.sh
+
+# The shipped library: every translation unit under src/, and nothing else. No third-party code —
+# the ephemeris (math/deltat, math/nutation, math/frames, moon/lunar_series, sun/solar_series) is
+# this repo's own transcription, and astronomy-engine survives only as a test-only oracle.
+MDC_SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+      src/math/utils.cpp src/math/transform.cpp \
+      src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
+      src/moon/lunar_series.cpp src/sun/solar_series.cpp"
+
+# The Catch2 suite. tests/gen_characterization.cpp is deliberately absent: it is a standalone
+# generator with its own main(), built only by regen_characterization.sh.
+MDC_TESTS="tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.cpp \
+       tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
+       tests/moonday_zodiac_tests.cpp tests/characterization_tests.cpp \
+       tests/v2_tests.cpp tests/oracle_tests.cpp"

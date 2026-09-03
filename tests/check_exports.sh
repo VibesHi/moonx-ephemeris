@@ -4,6 +4,7 @@
 # (Internals live in namespace mdc and must not leak into consumers' symbol tables.)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. "$(dirname "$0")/sources.sh"
 mkdir -p tests/.build
 
 OUT=tests/.build/libmdc_check.so
@@ -12,10 +13,7 @@ OUT=tests/.build/libmdc_check.so
 # here (as C, with -fvisibility=hidden, because without that flag its 119 Astronomy_* symbols
 # landed in the export table); it is now a test-only oracle under tests/third_party/astronomy/ and
 # is deliberately absent, so this gate also proves the shipped object carries no Astronomy_* at all.
-SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
-      src/math/utils.cpp src/math/transform.cpp \
-      src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
-      src/moon/lunar_series.cpp src/sun/solar_series.cpp"
+SRCS="$MDC_SRCS"
 
 clang++ -std=c++17 -O1 -shared -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -I. \
     $SRCS -o "$OUT"
