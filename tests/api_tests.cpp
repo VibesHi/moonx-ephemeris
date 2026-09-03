@@ -100,6 +100,106 @@ TEST_CASE("api_settime_accepts_any_epoch_distance", "[api]") {
     CHECK_THAT(lam, InRange(0.0, 2 * kPi));
 }
 
+// Every cached quantity, against both reset masks. ADDED 2026-09-03 after the post-phase review
+// showed by mutation testing that 9 of the 16 mask entries could be DELETED with the whole suite
+// still green — the D3 test covered exactly one bit (planetshine) and nothing guarded the rest.
+// A stale cache is silently-wrong-with-Success, the worst failure this API can have, and
+// docs/api.md and docs/architecture.md both publish a per-bit table asserting these resets.
+// Method: drive one object to a different time AND place, bring it back, and require every getter
+// to agree bit-for-bit with a freshly constructed object at the same inputs.
+namespace {
+struct AllOutputs {
+    double eclLon, eclLat, eclDist, ra, dec, elong, elongP, phase, age, lum, shine;
+    double gmst, lmst, sunAlt, sunAz, sunDist, moonAlt, moonAz, posAngle;
+    double sunRise, sunSet, moonRise, moonSet, newMoon;
+    int riseCount;
+};
+AllOutputs ReadAll(void* mc) {
+    AllOutputs o{};
+    double d;
+    (void)mcGetEclipticPosition(mc, o.eclLon, o.eclLat, o.eclDist);
+    (void)mcGetEquatorialPosition(mc, o.ra, o.dec, d);
+    (void)mcGetElongation(mc, o.elong);
+    (void)mcGetElongationPrecise(mc, o.elongP);
+    (void)mcGetPhaseInformation(mc, o.phase, o.age, o.lum);
+    (void)mcGetRelativePlanetshine(mc, o.shine);
+    (void)mcGetGlobalStellarTime(mc, o.gmst);
+    (void)mcGetLocalStellarTime(mc, o.lmst);
+    (void)mcGetSunHorizontalPosition(mc, o.sunAlt, o.sunAz, o.sunDist);
+    (void)mcGetMoonHorizontalPosition(mc, o.moonAlt, o.moonAz, o.posAngle);
+    (void)mcGetSunRiseSet(mc, o.sunRise, o.sunSet);
+    (void)mcMoonGetRiseSet(mc, o.moonRise, o.moonSet);
+    (void)mcGetNewMoon(mc, o.newMoon);
+    (void)mcGetRiseCount(mc, o.riseCount);
+    return o;
+}
+bool Same(double a, double b) { return (std::isnan(a) && std::isnan(b)) || a == b; }
+} // namespace
+
+TEST_CASE("api_every_cached_quantity_is_invalidated", "[api]") {
+    struct Point { double lonDeg, latDeg, t, tz; const char* name; };
+    const Point pts[] = {
+        {27.5590, 53.9006, Eng(2026, 3, 10, 12), 3.0, "minsk 2026-03-10"},
+        {151.2093, -33.8688, Eng(2026, 6, 21, 4), 10.0, "sydney 2026-06-21"},
+        {0.0, 51.4800, Eng(1997, 10, 10, 19), 0.0, "greenwich 1997-10-10"},
+        {18.9560, 69.6496, Eng(2026, 1, 1, 11), 1.0, "tromso polar night"},
+    };
+    for (const auto& p : pts) {
+        Mc fresh;
+        REQUIRE(mcSetLocation(fresh, p.lonDeg, p.latDeg) == 0);
+        REQUIRE(mcSetTime(fresh, p.t, p.tz) == 0);
+        const AllOutputs want = ReadAll(fresh);
+
+        // Vary ONE dimension at a time. Changing both at once lets either mask cover for the
+        // other — a bit missing from StatusResetTime is still cleared by the SetLocation call —
+        // which is exactly how the gap survived: a combined probe passes with the bit deleted.
+        // (a) time-only: same place, driven to another date and back  -> StatusResetTime
+        Mc timeOnly;
+        REQUIRE(mcSetLocation(timeOnly, p.lonDeg, p.latDeg) == 0);
+        REQUIRE(mcSetTime(timeOnly, Eng(2024, 8, 3, 2), p.tz) == 0);
+        (void)ReadAll(timeOnly);                                       // fill every cache there
+        REQUIRE(mcSetTime(timeOnly, p.t, p.tz) == 0);                  // only the time changes
+        const AllOutputs gotT = ReadAll(timeOnly);
+        // (b) location-only: same instant, driven to another place and back -> StatusResetLocation
+        Mc placeOnly;
+        REQUIRE(mcSetTime(placeOnly, p.t, p.tz) == 0);
+        REQUIRE(mcSetLocation(placeOnly, -78.4678, -0.1807) == 0);     // Quito
+        (void)ReadAll(placeOnly);
+        REQUIRE(mcSetLocation(placeOnly, p.lonDeg, p.latDeg) == 0);    // only the place changes
+        const AllOutputs gotL = ReadAll(placeOnly);
+
+        for (int which = 0; which < 2; ++which) {
+        const AllOutputs& got = which == 0 ? gotT : gotL;
+        INFO(Str("%s, %s", p.name, which == 0 ? "time-only change" : "location-only change"));
+        CHECK(Same(got.eclLon, want.eclLon));
+        CHECK(Same(got.eclLat, want.eclLat));
+        CHECK(Same(got.eclDist, want.eclDist));
+        CHECK(Same(got.ra, want.ra));
+        CHECK(Same(got.dec, want.dec));            // guards StatusEclipticInclination too
+        CHECK(Same(got.elong, want.elong));
+        CHECK(Same(got.elongP, want.elongP));
+        CHECK(Same(got.phase, want.phase));
+        CHECK(Same(got.age, want.age));
+        CHECK(Same(got.lum, want.lum));
+        CHECK(Same(got.shine, want.shine));        // StatusMoonPlanetshine (D3)
+        CHECK(Same(got.gmst, want.gmst));          // GlobalStellarTime
+        CHECK(Same(got.lmst, want.lmst));          // LocalStellarTime (both masks)
+        CHECK(Same(got.sunAlt, want.sunAlt));      // StatusSunHorizontal (both masks)
+        CHECK(Same(got.sunAz, want.sunAz));
+        CHECK(Same(got.sunDist, want.sunDist));    // StatusSunPosition
+        CHECK(Same(got.moonAlt, want.moonAlt));    // StatusMoonHorizontal (both masks)
+        CHECK(Same(got.moonAz, want.moonAz));
+        CHECK(Same(got.posAngle, want.posAngle));
+        CHECK(Same(got.sunRise, want.sunRise));    // StatusSunRiseSet (both masks)
+        CHECK(Same(got.sunSet, want.sunSet));
+        CHECK(Same(got.moonRise, want.moonRise));  // StatusMoonRiseSet (both masks)
+        CHECK(Same(got.moonSet, want.moonSet));
+        CHECK(Same(got.newMoon, want.newMoon));    // StatusNewMoon
+        CHECK(got.riseCount == want.riseCount);
+        }
+    }
+}
+
 TEST_CASE("api_planetshine_cache_invalidated_by_settime_D3", "[api]") {
     // FLIPPED 2026-09-02 (defect D3 / audit G31 fixed). StatusMoonPlanetshine was missing from
     // StatusResetTime, so mcGetRelativePlanetshine returned the value computed at the FIRST time

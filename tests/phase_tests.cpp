@@ -3,6 +3,7 @@
 // truncated-series accuracy (docs/accuracy.md §2) — tighten after the fix:
 // target ≥90% minute-exact, worst ≤ ±1 min (handoff §9).
 #include "testing.h"
+#include "../src/mdc.h"
 #include "goldens/usno_phases.h"
 #include <cmath>
 #include <vector>
@@ -90,6 +91,41 @@ TEST_CASE("phase_current_accuracy_documented", "[phase]") {
     CHECK(over5 == 0);                     // measured 0/545 (was 59/545)
 }
 
+TEST_CASE("phase_seed_is_correct_before_the_anchor_D7", "[phase]") {
+    // The OTHER half of D7, found by the post-phase review and fixed 2026-09-03. The quarter-index
+    // fold used abs(k % 8) % 4, i.e. |k| mod 4 — right for starts at or after the FirstNewMoon
+    // anchor (2000-01-06) and WRONG before it, where it swaps quarter indices 1 and 3. That seeded
+    // the cursor up to 0.375 month AFTER the requested start, and since the catch-up recursion only
+    // steps forward, the event in between was lost with no error. A 1995-01 start reported the
+    // 01-16 full moon and never the 01-08 first quarter.
+    // v2's mdcNextPhaseAfter has always folded correctly, so it is the oracle here: for a dense
+    // sweep of pre-anchor starts the two surfaces must name the same first event.
+    int checked = 0, mismatches = 0;
+    for (int y = 1960; y < 2000; y += 3) {
+        for (int mo = 1; mo <= 12; ++mo) {
+            for (int d : {3, 11, 19, 27}) {
+                const double start = Eng(y, mo, d, 7);
+                double w2 = 0;
+                int k2 = -1;
+                if (mdcNextPhaseAfter(start, &w2, &k2) != 0) continue;
+                Mc mc;
+                if (mcEnumeratePhases(mc, start, start + 60 * 86400.0) != 0) continue;
+                double w1 = 0;
+                int k1 = -1;
+                if (mcNextPhase(mc, w1, k1) != 0) continue;
+                ++checked;
+                INFO(Str("start %s: v1 kind %d at %s, v2 kind %d at %s", FmtUtc(start).c_str(), k1,
+                         FmtUtc(w1).c_str(), k2, FmtUtc(w2).c_str()));
+                const bool ok = (k1 == k2) && std::fabs(w1 - w2) < 120.0;
+                CHECK(ok);
+                if (!ok) ++mismatches;
+            }
+        }
+    }
+    CHECK(checked >= 600);
+    CHECK(mismatches == 0);
+}
+
 TEST_CASE("phase_pre2000_enumeration_1997", "[phase]") {
     Mc mc;
     (void)mcEnumeratePhases(mc, Eng(1997, 9, 1), Eng(1997, 12, 1));
@@ -107,7 +143,7 @@ TEST_CASE("phase_pre2000_enumeration_1997", "[phase]") {
         const double t = UsnoEng(p);
         bool found = false;
         for (const auto& e : got)
-            if (e.kind == p.kind && std::fabs(e.when - t) <= 8 * 60.0) {
+            if (e.kind == p.kind && std::fabs(e.when - t) <= 90.0) {   // tightened with the swap
                 found = true;
                 break;
             }

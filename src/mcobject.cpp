@@ -684,9 +684,19 @@ mcStatus MCObject::Data::NextPhase(double& when, int& phaseKind)
         // PAST the start whenever the new moon sat at or after its mean-grid slot, so the first
         // reported event was the following last quarter and up to three events (~22 days) were
         // silently skipped. Measured over 2020-2030: 69 starts hit the bad window, 23 of them
-        // skipped. Folding 4 -> 0 makes the seed land at or before `start` in every case; the
-        // catch-up recursion below then walks forward to the first event at/after it.
-        const int n = (int)std::abs(lround(4 * m) % 8) % 4;
+        // skipped. Folding the quarter index into [0, 4) makes the seed land at or before `start`
+        // in every case; the catch-up recursion below then walks forward to the first event
+        // at/after it.
+        //
+        // The fold must be a FLOOR-modulo, not abs(). `abs(k % 8) % 4` computes |k| mod 4, which
+        // equals k mod 4 only for k >= 0; for a start before the FirstNewMoon anchor (2000-01-06)
+        // it swaps quarter indices 1 and 3, seeding up to 0.375 month AFTER the requested start —
+        // and the catch-up recursion below only ever steps FORWARD, so the event in between is
+        // lost with no error. That was the other half of D7, missed when the n == 4 case was
+        // fixed: verified against two independent oracles (this repo's v2 chain and upstream's
+        // Astronomy_SearchMoonQuarter) on a 1995 start. mdc::core::NextPhaseAfter has always done
+        // this correctly; the two now agree.
+        const int n = (int)(((lround(4 * m) % 4) + 4) % 4);
         phase.current = (floor(m) + (n - 1) * 0.25) * SynodicMonth + FirstNewMoon;
         phase.currentPhase = (n + 3) % 4;
     }

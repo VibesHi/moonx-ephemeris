@@ -1,6 +1,7 @@
 // Rise/set vs USNO goldens (tolerance bands DOCUMENT the current no-refraction convention,
 // docs/rise-set.md §4), plus window anchoring (D4), polar NaN, and self-consistency.
 #include "testing.h"
+#include "../src/mdc.h"
 #include "goldens/usno_riseset.h"
 #include <cmath>
 #include <cstring>
@@ -207,4 +208,38 @@ TEST_CASE("riseset_southern_hemisphere_utc_window", "[riseset]") {
     CHECK((!std::isnan(sr) && !std::isnan(ss)));
     CHECK_THAT(ss - Eng(2026, 6, 21), InRange(5 * 3600.0, 9 * 3600.0));   // set ~07:0x UTC
     CHECK_THAT(sr - Eng(2026, 6, 21), InRange(19 * 3600.0, 23 * 3600.0)); // rise ~21:0x UTC
+}
+
+TEST_CASE("riseset_next_rise_horizon_is_a_flat_30h_G23", "[riseset]") {
+    // ADDED 2026-09-03. The G23 fix replaced a step-dependent horizon (24 h + 2 latitude-dependent
+    // steps, i.e. 24.25 h above 62° but 27 h at mid-latitude — shortest exactly where the Moon
+    // stays down longest) with a flat 30 h. That constant is published in six documents and in
+    // src/mdc.h, and the post-phase review showed by mutation that reverting it left the entire
+    // suite green: nothing asserted it. This does.
+    // Witness: Helsinki, the latitude two other tests already use. From 2026-01-02 11:04:05 UT the
+    // next moonrise is 25.4 h away — inside 30 h, outside the old bound — and it is an ordinary
+    // rise, not a graze: the Moon climbs to +34° afterwards.
+    const double lonDeg = 24.94, latDeg = 60.17;
+    const double from = Eng(2026, 1, 2, 11, 4, 5);
+    Mc mc;
+    REQUIRE(mcSetLocation(mc, lonDeg, latDeg) == 0);
+    REQUIRE(mcSetTime(mc, from, 0.0) == 0);
+    double rise = 0;
+    CHECK(mcMoonGetNextRise(mc, from, rise) == 0);
+    REQUIRE_FALSE(std::isnan(rise));
+    const double hours = (rise - from) / 3600.0;
+    INFO(Str("next rise %.3f h after the query", hours));
+    CHECK(hours > 24.5);    // the old step-dependent bound would have missed it
+    CHECK(hours < 30.0);    // and it must be inside the documented horizon
+    // v2 must agree — it carries its own copy of the constant.
+    double rise2 = 0;
+    CHECK(mdcMoonNextRise(from, lonDeg * kDeg, latDeg * kDeg, &rise2) == 0);
+    CHECK_THAT(rise2, WithinAbs(rise, 1.0));
+    // And the Moon really is up afterwards: not a grazing event.
+    Mc probe;
+    REQUIRE(mcSetLocation(probe, lonDeg, latDeg) == 0);
+    REQUIRE(mcSetTime(probe, rise + 4 * 3600.0, 0.0) == 0);
+    double alt = 0, az = 0, pa = 0;
+    CHECK(mcGetMoonHorizontalPosition(probe, alt, az, pa) == 0);
+    CHECK(alt / kDeg > 5.0);
 }
