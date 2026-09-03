@@ -94,8 +94,8 @@ Each is measured and documented where it bites, not hidden here:
 | mean obliquity + mean sidereal time against true-of-date positions | α 2.54″, δ 8.88″, altitude 0.71′ | [time-and-coordinates.md](time-and-coordinates.md) §3 |
 | Moon light time / aberration | ≤0.762″ in λ | [moon-position.md](moon-position.md) §4 |
 | solar parallax | 8.8″, not applied | [sun-position.md](sun-position.md) §4 |
-| topocentric azimuth shift for the Moon | ≤0.20′ on-sky, ignored | [moon-position.md](moon-position.md) §4 |
-| altitude-only, spherical-Earth Moon parallax | ≤0.54′ above the horizon | [rise-set.md](rise-set.md) |
+| topocentric azimuth shift for the Moon | ≤0.21′ on-sky, ignored | [moon-position.md](moon-position.md) §4 |
+| altitude-only, spherical-Earth Moon parallax | ≤0.58′ above the horizon | [rise-set.md](rise-set.md) |
 | Sun's ecliptic latitude (β = 0 in `e2q`) | ≤0.285″ | [sun-position.md](sun-position.md) §3 |
 
 ## 5. Correction notice — what the previous edition of this page got wrong

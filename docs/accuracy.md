@@ -295,11 +295,16 @@ error exists.
 
 Measured against the same rigorous chain (which uses a flattened Earth):
 
-- Moon parallax is applied to **altitude only**, on a **spherical** Earth. Error ≤ **0.54′** above
+- Moon parallax is applied to **altitude only**, on a **spherical** Earth. Error ≤ **0.58′** above
   the horizon, i.e. ≤ ~4 s of rise/set time — against a rigorous parallax that itself reaches
   **60.7′** (matching USNO's published 54′–61′ range). The approximation removes ~99 % of a very
   large effect.
-- The topocentric **azimuth** shift is not applied at all: ≤ **0.20′** on-sky.
+- The topocentric **azimuth** shift is not applied at all: ≤ **0.21′** on-sky.
+- Both bounds were re-measured 2026-09-03 on a dense grid — 98 910 samples, 35 latitudes from
+  −85° to +85° every 5°, a full year at 3.1 h — against the oracle's rigorous topocentric chain:
+  worst 0.5720′ above the horizon (0.7576′ including below-horizon geometry) and 0.2059′ on-sky.
+  The figures previously carried here (0.54′ / 0.20′) came from a four-latitude sample and were
+  maxima of that sample, not bounds — a post-review correction.
 - **Solar parallax (8.8″) is not applied at all.**
 - The Earth radius used is 6378.0 km where the engine's own constant is 6378.1366 km.
 

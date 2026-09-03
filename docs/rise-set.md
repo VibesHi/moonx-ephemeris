@@ -42,8 +42,8 @@ vendored engine's own rigorous chain, which computes the same quantities without
 
 | approximation | measured size |
 |---|---|
-| Moon parallax applied to altitude only, spherical Earth | ≤ **0.54′** above the horizon (the rigorous parallax itself reaches 60.7′, matching USNO's published 54–61′) |
-| topocentric azimuth shift not applied at all | ≤ **0.20′** on-sky |
+| Moon parallax applied to altitude only, spherical Earth | ≤ **0.58′** above the horizon (the rigorous parallax itself reaches 60.7′, matching USNO's published 54–61′) |
+| topocentric azimuth shift not applied at all | ≤ **0.21′** on-sky |
 | solar parallax not applied | 8.8″ by definition (not applied, not measured further) |
 | frame: true-of-date λ/β through `e2q(`**mean**` ε)` and **mean** sidereal time | vs the engine's rigorous equator-of-date + GAST, 1068 samples: α 2.54″, δ **8.88″** (= the nutation-in-obliquity term), geometric altitude **42.5″ (0.71′)**, our GMST − its GAST 0.65 s (= the equation of the equinoxes) |
 
@@ -159,7 +159,7 @@ oracle's. The three pinned presence exceptions (Minsk 2026-03-10, Tromsø 2025-0
 every event in the grid happens at all.
 
 What is left in the budget, all of it inside the measured 35 s today: ≈7 s from the mean-frame
-pairing (§1); ≤7.5 s from the 15 s bisection bracket; the ≤0.54′ parallax approximation; and the
+pairing (§1); ≤7.5 s from the 15 s bisection bracket; the ≤0.58′ parallax approximation; and the
 time scale itself — the vendored engine's default ΔT model (Espenak/Meeus) returns 75.05 s for
 2026 where the actual TT−UTC is 69.184 s, i.e. **+5.87 s and growing** (+8.41 s by 2030, +15.54 s
 by 2040, +23.78 s by 2050, because the model extrapolates a rotation slowdown that stalled after

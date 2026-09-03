@@ -1,113 +1,146 @@
 # Reference standard and conventions (NORMATIVE)
 
-What this library computes, which published authority it reproduces, and where it deliberately
-stops. This page is normative: a change that breaks a statement here is a breaking change even if
-every test passes, and any claim elsewhere in the repository that contradicts it is a defect.
+Which published authority this library reproduces, the definitions it implements, the conventions
+it fixes, and where it deliberately stops. This page is normative: a change that breaks a statement
+here is a breaking change even if every test passes, and any claim elsewhere that contradicts it is
+a defect.
 
-It exists because of a specific failure. On 2026-09-03 an analysis concluded that the engine
-carried a large positional systematic, and recommended a change on that basis. It was wrong: the
-residual belonged to a *convention* embedded in the reference data, not to our positions. Nobody
-could tell, because the repository had never written down which convention it targets. Now it has.
+**This page fixes conventions; it does not hold measurements.** Every number lives in
+[accuracy.md](accuracy.md) or in `_analysis/`, and is cited from here rather than copied, so a
+measurement can be re-run without editing a normative document. (The first version of this page
+froze figures and one of them was wrong within a day.)
+
+It exists because of a specific failure. On 2026-09-03 an analysis concluded the engine carried a
+large positional systematic and recommended a change on that basis. It was wrong: the residual
+belonged to a *convention* embedded in the reference data, not to our positions. Nobody could tell,
+because the repository had never written down which convention it targets.
 
 ## 1. The reference standard
 
-**The United States Naval Observatory's Astronomical Applications data** (`aa.usno.navy.mil`) is
-the authority this library reproduces:
+**The United States Naval Observatory's Astronomical Applications data** (`aa.usno.navy.mil`) is the
+authority this library reproduces:
 
-| quantity | endpoint | what we keep |
+| quantity | endpoint | golden file |
 |---|---|---|
-| phase instants | `/api/moon/phases/year` | `tests/goldens/usno_phases.h` — 595 rows, 1997 + 2020–2030 |
-| rise/set | `/api/rstt/oneday` | `tests/goldens/usno_riseset.h` — 5 locations × 8 dates, tz = 0 |
+| phase instants | `/api/moon/phases/year` | `tests/goldens/usno_phases.h` |
+| rise/set | `/api/rstt/oneday` | `tests/goldens/usno_riseset.h` |
 
-USNO computes from the JPL Development Ephemerides. We do not: we use a truncated model whose
-agreement with USNO is *measured*, never assumed ([accuracy.md](accuracy.md)).
+USNO publishes times in UT, rounded to the minute. Their computations are more accurate than ours;
+**we do not know from a published source which ephemeris underlies the AA data services** — the FAQ
+pages, the API documentation and the ASA page we cite do not say, and this document will not assert
+it. What matters here is that USNO's published values are the reference and our agreement with them
+is measured, never assumed ([accuracy.md](accuracy.md)).
 
-A second, weaker reference is used for verification only, never for truth: the
+A second reference is used for verification only: the
 [astronomy-engine](https://github.com/cosinekitty/astronomy) sources, compiled as an oracle in the
-test suite. It settles "does our implementation compute what we intended", not "is the intention
-right".
+test suite. It bounds *our own transforms and approximations against the ephemeris we implement* —
+it cannot bound that ephemeris against reality, and no claim about agreement with reality may rest
+on it.
 
-## 2. The definitions we reproduce, in USNO's own words
+## 2. The definitions we implement
+
+Quoted from USNO, with our own reading marked as ours.
 
 - **Phases.** *"the phases New Moon, First Quarter, Full Moon, and Last Quarter are defined to occur
   when the excess of the apparent ecliptic (celestial) longitude of the Moon over that of the Sun is
-  0, 90, 180, and 270 degrees, respectively"* — geocentric, and therefore independent of the
-  observer's location. We solve exactly this quantity. We do **not** use the geometric
-  (aberration-free) longitude difference, which lands about 40 s late.
-- **Rise/set.** *"the geometric zenith distance of center of the Sun is 90.8333 degrees"* — 50′
-  below the horizon, being 34′ of mean horizontal refraction plus the 16′ mean solar semidiameter,
-  i.e. the apparent **upper limb** at the horizon. For the Moon the same refraction applies with its
-  own, distance-dependent semidiameter, and USNO notes the Moon's centre is then *"5 to 10
-  arcminutes above the observer's geocentric horizon"*. We implement the topocentric form of that.
-- **Age of the Moon.** *"the time counted from New Moon"* — elapsed time, not a rescaled elongation.
-- **Illuminated fraction.** The lit fraction of the apparent disc, computed from the phase angle —
-  not from the ecliptic longitude difference.
+  0, 90, 180, and 270 degrees, respectively"* (`/faq/moon_phases`). The same page adds that *"For
+  practical purposes, phases of the Moon … are independent of the location on the Earth"*.
+  **Ours:** we adopt the *geocentric* reading — USNO does not use that word on that page — which is
+  what makes the instant exactly rather than practically location-independent. We solve the excess
+  of the Sun's *apparent* longitude by the Moon's *true-of-date* longitude; the Moon's own
+  light-time displacement (≤0.8″, ≈1.5 s of event time) is not applied, an accepted omission
+  (audit G11). We do **not** use geometric, aberration-free longitudes, which land ~40 s late.
+- **Rise/set.** USNO's stated criterion for the Sun is *"the geometric zenith distance of center of
+  the Sun is 90.8333 degrees"* — 50′ below the horizon, being 34′ of mean horizontal refraction plus
+  the 16′ mean solar semidiameter, i.e. the apparent **upper limb** at the horizon. For the Moon
+  USNO states a **geocentric** criterion (zenith distance 90.5666° + apparent radius − horizontal
+  parallax), whose consequence is that the centre sits *"5 to 10 arcminutes above the observer's
+  'geocentric horizon'"* (`/faq/RST_defs`). **Ours:** we implement the equivalent **topocentric**
+  criterion — parallax is applied first, then the event is the centre at −(34′ + semidiameter). The
+  5–10′ figure belongs to USNO's geocentric formulation and must not be quoted for ours.
+- **Age of the Moon.** *"the time counted from New Moon"* (`/faq/crescent`) — elapsed time, not a
+  rescaled elongation.
+- **Illuminated fraction.** The lit fraction of the apparent disc, from the phase angle, not from
+  the ecliptic longitude difference.
 
-Sources fetched 2026-09-02/03: `aa.usno.navy.mil/faq/moon_phases`, `/faq/RST_defs`, `/faq/crescent`.
+**These are the definitions the primary v2 (`mdc*`) surface reproduces.** The deprecated v1 (`mc*`)
+surface deliberately keeps its own documented age (`phase × 29.53`) and illuminated fraction
+(`sin²(e/2)`) until it is removed at 3.0.0. Those are contract, not defects ([api.md](api.md)).
 
-## 3. Time scales, stated exactly
+**Two published outputs reproduce no external authority at all**: the traditional lunar day (day 1
+at the new moon, +1 at each moonrise, location-dependent) and the zodiac ingress (tropical, 30°
+boundaries, no ayanamsa). Their conventions are fixed *here, by choice*, and no accuracy claim
+against an external oracle exists or is possible for them
+([moon-days-and-zodiac.md](moon-days-and-zodiac.md)).
 
-- **Input.** All public times are seconds since the consumer J2000 epoch, 2000-01-01T11:58:56Z.
-  That instant is J2000.0 TT expressed in the UTC of 1999–2005, when `TT − UTC` was exactly
-  64.184 s. Elapsed time from it is UTC-based.
-- **Positions** are evaluated at Terrestrial Time, reached with the **Espenak/Meeus ΔT model**
-  (NASA's *Five Millennium Canon of Solar Eclipses*).
-- **Sidereal time** is a function of UT, and is fed the UTC-based value. The residual is DUT1:
-  +0.074 s today, bounded by ±0.9 s for as long as leap seconds exist.
+## 3. Conventions this library fixes
 
-### The ΔT convention — deliberate, measured, and the thing that misled us
+**Units.** v2 is radians, kilometres and engine-seconds throughout, in and out. v1 takes location in
+degrees, returns angles in radians, and reports the Moon's distance as a fraction of 384 400 km and
+the Sun's in AU. ([api-v2.md](api-v2.md), [api.md](api.md).)
 
-`TT − UTC` is exactly knowable from the leap-second count (69.184 s since 2017, per IERS Bulletin
-C). The Espenak/Meeus model does **not** reproduce it: it reads +5.9 s high in 2026 and +23.8 s
-high by 2050. Substituting the exact value is therefore the obvious "fix", **and it makes agreement
-with published almanacs worse.** Measured, varying only the ΔT source, against USNO data spanning
-ninety years — including years deliberately outside our golden file:
+**Time.** `t = 0` is 2000-01-01T11:58:56Z — J2000.0 TT expressed in the UTC of 1999–2005 (when
+`TT − UTC` was exactly 64.184 s) and **rounded to the whole second**, so the epoch is 0.184 s later
+than the unrounded instant. The engine-time → UT bridge is therefore exactly **64 s**
+(`kEngineEpochToUtSeconds`), a value settled by measurement over the alternatives
+([_analysis/07](../_analysis/07-calculation-audit.md) G2).
 
-| era | with the Espenak/Meeus model | with exact `TT − UTC` |
-|---|---|---|
-| 1960 | +3.01 s | +3.01 s |
-| 1980 | −2.80 s | −3.05 s |
-| 1997 | −5.18 s | −5.25 s |
-| 2020–2024 | +3.52 s | +7.32 s |
-| 2025–2030 | +5.34 s | +12.48 s |
-| 2050 | **−0.60 s** | **+24.17 s** |
+**Positions** are evaluated at Terrestrial Time, reached with the **Espenak/Meeus ΔT model** (NASA's
+*Five Millennium Canon of Solar Eclipses*), which the ephemeris applies internally. ΔT must **never**
+be pre-applied at the bridge.
 
-With the model the bias oscillates inside ±5 s across ninety years with no trend. With the exact
-value it is identical before ~2005 and then diverges monotonically. **USNO's published times embed
-a ΔT consistent with the same model** — for past dates ΔT is measured and everyone agrees; for
-future dates nobody can know it, so it is predicted, and we predict it the same way.
+**Sidereal time** is a function of UT1 and is fed the UTC-based value. The residual is DUT1, bounded
+by ±0.9 s for as long as leap seconds exist; for its current value see IERS `finals2000A.daily`.
 
-**Therefore: this library targets the published-almanac instant, not the physical instant.** For
-past and near dates the two are the same to under a second. For distant future dates they diverge
-by the ΔT prediction error — about 24 s by 2050 — and that divergence is inherent to publishing a
-future almanac time, not a defect in either engine. A consumer who needs the physical instant
-rather than the published one needs a different contract; none has asked, and
-[_analysis/10-delta-t.md](../_analysis/10-delta-t.md) records how it would be offered.
+**Supported domain**: −40 … +10 Julian centuries from the epoch (≈ years −2000 … +3000), whole
+centuries taken from the ΔT model's published coverage (−1999 … +3000). Outside it — and for NaN or
+±infinity — every time-taking entry point on both surfaces returns `ArgumentRange` (5).
+
+### The ΔT convention: we target the published instant, not the physical one
+
+`TT − UTC` is exactly knowable from the leap-second count (IERS Bulletin C), and the Espenak/Meeus
+model does not reproduce it — it reads about +6 s high today, growing to about +24 s by 2050.
+Substituting the exact value is the obvious "fix", **and it makes agreement with published almanacs
+worse**: measured across ninety years of USNO data, the model keeps our bias trendless while the
+exact value diverges monotonically after ~2005. USNO's published times evidently embed the same
+model. The measurement, its method and its uncertainties are in
+[_analysis/10-delta-t.md](../_analysis/10-delta-t.md); it is not repeated here.
+
+**Therefore this library targets the published-almanac instant, not the physical instant.** Before
+about 2005 the two agree to well under a second. They have since diverged with the model — by 2026
+the published instant already differs from the physical one by about 6 s — and that divergence is
+inherent to the almanac convention, not a defect in either engine. A consumer needing the physical
+instant needs a different contract; none has asked, and `_analysis/10` records how it would be
+offered.
 
 ## 4. What this library does not claim
 
-- **Not a positional ephemeris of record.** Our agreement with USNO is measured on *event times*
-  and on a small number of position spot-checks. A direct comparison against JPL Horizons has never
-  been run (acceptance criterion 2 of [_analysis/02-fix-plan.md](../_analysis/02-fix-plan.md),
-  still outstanding). Until it is, no arcsecond-level positional claim is authorised here.
-- **Not sub-second on event times.** The published oracle is minute-rounded; our own agreement is
-  measured in seconds.
-- **Not valid outside its declared domain** (about years −2000…+3000): outside it every entry point
-  returns `ArgumentRange` rather than a number no one has verified.
+- **Not a positional ephemeris of record.** No comparison against JPL Horizons has been run against
+  the *current* code — acceptance criterion 2 of [_analysis/02-fix-plan.md](../_analysis/02-fix-plan.md)
+  is still outstanding. (The *pre-swap* series was measured against DE441; that number describes the
+  old series and must not be read forward.) Until that run happens, no arcsecond-level positional
+  claim is authorised in this repository.
+- **Not sub-second on event times.** The oracle is minute-rounded; our agreement is measured in
+  seconds, and single-era figures carry uncertainty of that order.
+- **Not valid outside the declared domain**, by construction — see §3.
 - **Not a topocentric position service.** The Moon's parallax correction is altitude-only on a
-  spherical Earth (measured error ≤0.54′ above the horizon); topocentric azimuth is not corrected
-  (≤0.20′); solar parallax (8.8″) is not applied.
+  spherical Earth, topocentric azimuth is not corrected, and solar parallax (8.8″) is not applied.
+  The measured sizes of all three are in [accuracy.md](accuracy.md) §5.
 
 ## 5. How accuracy claims must be made here
 
-1. **Measure against the reference standard**, or against a compiled oracle, or cite a published
-   source read at the time of writing. Nothing rests on recollection.
-2. **State the comparison method.** Event-time errors are RAW (against USNO's published instant) or
-   ROUNDED (after rounding ours to the minute, which is what decides "minute-exact"). The two differ;
-   a figure without its method is not a figure.
+Four rules. Each exists because it was broken.
+
+1. **Measure, or cite a source read at the time of writing.** Nothing rests on recollection. This
+   page's own first version asserted an ephemeris basis for USNO's services that no cited source
+   states; §1 now says plainly that we do not know it.
+2. **State the comparison method.** Phase-instant errors against USNO are either RAW (against the
+   published, minute-rounded instant) or ROUNDED (ours rounded to the minute first, which is what
+   decides "minute-exact"). The two differ by design; a figure without its method is not a figure.
+   This applies to every event-time comparison, rise/set included.
 3. **Do not attribute a discrepancy without testing the attribution outside the goldens' span.**
    The goldens cover 1997 and 2020–2030 — enough to measure accuracy, far too narrow to locate its
    cause, because hypotheses differing only in slope look identical over thirty years. The USNO API
-   answers for any year; there is no excuse. This rule exists because it was broken.
+   answers for any year.
 4. **Another codebase's output is not evidence.** Not a fork of this engine, not a competing app.
    Only a published authority, or a measurement made here.

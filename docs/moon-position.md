@@ -105,9 +105,9 @@ Still not modelled, each measured rather than asserted:
   λ one light time earlier moves it by at most **0.762″** (2020–2030, 3-hourly).
 - **Not topocentric.** λ, β, distance are geocentric. Consumers that need altitude subtract an
   altitude-only, spherical-Earth parallax term ([rise-set.md](rise-set.md)); measured against the
-  engine's rigorous topocentric chain that approximation errs **≤ 0.54′** above the horizon (the
+  engine's rigorous topocentric chain that approximation errs **≤ 0.58′** above the horizon (the
   rigorous parallax itself reaches 60.7′), and the topocentric **azimuth** shift, which this library
-  ignores entirely, is **≤ 0.20′** on-sky.
+  ignores entirely, is **≤ 0.21′** on-sky.
 - **The equatorial conversion downstream uses MEAN obliquity.** `e2q(λ, β, EclipticInclination(T))`
   receives an ECT longitude but a mean obliquity, so equatorial outputs carry up to **8.88″** in δ
   and 2.54″ in α of pure frame difference (measured against the engine's own rigorous chain, 1068
