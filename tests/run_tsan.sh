@@ -16,7 +16,7 @@ mkdir -p tests/.build
 
 # Every shipping source, all instrumented — there is no uninstrumented dependency left to hide a
 # race behind.
-SRCS="src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
       src/math/utils.cpp src/math/transform.cpp \
       src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
       src/moon/lunar_series.cpp src/sun/solar_series.cpp"

@@ -13,8 +13,12 @@ using Catch::Matchers::WithinAbs;
 
 namespace
 {
-constexpr double kV1Pi = 3.14159265358979323846;  // v1's constant, for identical deg->rad inputs
-double V1Rad(double deg) { return deg / 180 * kV1Pi; }  // exactly v1 SetLocation's conversion
+// Degrees to radians for test inputs. The literal is kept rather than switched to kDeg so the
+// exact bit pattern of every location argument in this file is unchanged by the removal of v1 —
+// it was originally here to match v1's SetLocation conversion for bitwise cross-checks, and
+// changing it now would perturb measured tolerances for no reason.
+constexpr double kTestPi = 3.14159265358979323846;
+double Rad(double deg) { return deg / 180 * kTestPi; }
 // Engine time of the UTC midnight starting the day that contains `engSec`. The engine epoch sits
 // 43136 s after a UTC midnight (2000-01-01T11:58:56Z = midnight + 11h58m56s), so UTC day starts are
 // congruent to -43136 mod 86400. Updated 2026-09-02: this used to subtract 43200, matching v1's
@@ -50,97 +54,13 @@ TEST_CASE("v2_validation_rejects_bad_inputs", "[v2]") {
     CHECK(mdcLunarDayNumber(Eng(2026, 1, 1), 0.0, 0.9, nullptr) == 5);
 }
 
-TEST_CASE("v2_positions_bit_equal_v1", "[v2]") {
-    for (double t : {Eng(2026, 9, 2, 8, 30), Eng(1997, 10, 10, 19, 45, 36), Eng(2126, 6, 15)}) {
-        Mc mc;
-        (void)mcSetTime(mc, t, 0);
-        double lam1, bet1, dist1, ra1, dec1, d1b, e1, ep1, ph1, age1, lum1, g1;
-        (void)mcGetEclipticPosition(mc, lam1, bet1, dist1);
-        (void)mcGetEquatorialPosition(mc, ra1, dec1, d1b);
-        (void)mcGetElongation(mc, e1);
-        (void)mcGetElongationPrecise(mc, ep1);
-        (void)mcGetPhaseInformation(mc, ph1, age1, lum1);
-        (void)mcGetGlobalStellarTime(mc, g1);
-
-        double lam2, bet2, distKm, ra2, dec2, dKm2, e2, ep2, ph2, age2, lum2, g2;
-        CHECK(mdcMoonEcliptic(t, &lam2, &bet2, &distKm) == 0);
-        CHECK(mdcMoonEquatorial(t, &ra2, &dec2, &dKm2) == 0);
-        CHECK(mdcElongation(t, &e2) == 0);
-        CHECK(mdcElongationPrecise(t, &ep2) == 0);
-        CHECK(mdcPhaseInfo(t, &ph2, &lum2) == 0);
-        CHECK(mdcMoonAge(t, &age2) == 0);
-        CHECK(mdcGmst(t, &g2) == 0);
-
-        CHECK(lam1 == lam2);
-        CHECK(bet1 == bet2);
-        CHECK(distKm == dist1 * 384400.0);   // same multiply, bit-equal
-        CHECK(ra1 == ra2);
-        CHECK(dec1 == dec2);
-        CHECK(e1 == e2);
-        CHECK(ep1 == ep2);
-        CHECK(ph1 == ph2);
-        CHECK(g1 == g2);
-        // DELIBERATE v1/v2 differences since 2026-09-02 (audit G12/G13, owner decision):
-        //  - age: v1 returns phaseFraction x 29.53 mean days, an elongation rescaling that its own
-        //    docs describe as a mean age; v2 returns the real elapsed time since the new moon
-        //    (USNO's definition). They differ by 18.46 h across a single lunation, and by up to
-        //    22.64 h sampled hourly over 2020-2030.
-        //  - illuminated fraction: v1 keeps sin^2(elongation/2), the formula its docs state
-        //    verbatim; v2 computes it from the true phase angle, up to 0.21 pp different.
-        // v1 is deprecated and removed at 3.0.0, and its documented contract defines these two by
-        // formula, so they stay as documented rather than changing under existing embedders.
-        CHECK(age1 != age2);
-        CHECK_THAT(lum1, WithinAbs(lum2, 0.003));   // same quantity, better formula
-    }
-}
-
-TEST_CASE("v2_horizontal_bit_equal_v1", "[v2]") {
-    const double t = Eng(2026, 3, 10, 12);
-    Mc mc;
-    (void)mcSetLocation(mc, 27.5590, 53.9006);
-    (void)mcSetTime(mc, t, 3);
-    double alt1, az1, pa1, sAlt1, sAz1, sDist1;
-    (void)mcGetMoonHorizontalPosition(mc, alt1, az1, pa1);
-    (void)mcGetSunHorizontalPosition(mc, sAlt1, sAz1, sDist1);
-
-    double alt2, az2, sAlt2, sAz2;
-    CHECK(mdcMoonHorizontal(t, V1Rad(27.5590), V1Rad(53.9006), &alt2, &az2) == 0);
-    CHECK(mdcSunHorizontal(t, V1Rad(27.5590), V1Rad(53.9006), &sAlt2, &sAz2) == 0);
-    CHECK(alt1 == alt2);
-    CHECK(az1 == az2);
-    CHECK(sAlt1 == sAlt2);
-    CHECK(sAz1 == sAz2);
-}
-
-TEST_CASE("v2_riseset_bit_equal_v1_on_matching_window", "[v2]") {
-    // With D4 fixed, v1's tz=0 window IS the UTC civil day for a query at any hour; feed v2 that
-    // same window start -> identical scan -> bit-equal events. (Before the fix this equivalence
-    // only held for afternoon queries, which is what D4 was.)
-    const double q = Eng(2026, 3, 10, 18);
-    Mc mc;
-    (void)mcSetLocation(mc, 0.0, 51.48);
-    (void)mcSetTime(mc, q, 0.0);
-    double mr1, ms1, sr1, ss1;
-    (void)mcMoonGetRiseSet(mc, mr1, ms1);
-    (void)mcGetSunRiseSet(mc, sr1, ss1);
-
-    const double dayStart = UtcDayStart(q);
-    double mr2, ms2, sr2, ss2;
-    CHECK(mdcMoonRiseSet(dayStart, V1Rad(0.0), V1Rad(51.48), &mr2, &ms2) == 0);
-    CHECK(mdcSunRiseSet(dayStart, V1Rad(0.0), V1Rad(51.48), &sr2, &ss2) == 0);
-    CHECK(mr1 == mr2);
-    CHECK(ms1 == ms2);
-    CHECK(sr1 == sr2);
-    CHECK(ss1 == ss2);
-}
-
-TEST_CASE("v2_riseset_usno_grid_same_bands_as_v1", "[v2]") {
+TEST_CASE("v2_riseset_usno_grid_within_documented_bands", "[v2]") {
     for (int i = 0; i < kUsnoRiseSetCount; ++i) {
         const UsnoRiseSetDay& r = kUsnoRiseSet[i];
         const double dayStart = Eng(r.year, r.month, r.day);
         double sr, ss, mr, ms;
-        CHECK(mdcSunRiseSet(dayStart, V1Rad(r.lonDeg), V1Rad(r.latDeg), &sr, &ss) == 0);
-        CHECK(mdcMoonRiseSet(dayStart, V1Rad(r.lonDeg), V1Rad(r.latDeg), &mr, &ms) == 0);
+        CHECK(mdcSunRiseSet(dayStart, Rad(r.lonDeg), Rad(r.latDeg), &sr, &ss) == 0);
+        CHECK(mdcMoonRiseSet(dayStart, Rad(r.lonDeg), Rad(r.latDeg), &mr, &ms) == 0);
         struct { double got; short want; double lo, hi; } evs[] = {   // tightened with D10/G20
             {sr, r.sunRise, -1.0, +1.0}, {ss, r.sunSet, -1.0, +1.0},
             {mr, r.moonRise, -1.0, +1.0}, {ms, r.moonSet, -1.0, +1.0},
@@ -151,32 +71,6 @@ TEST_CASE("v2_riseset_usno_grid_same_bands_as_v1", "[v2]") {
             INFO(Str("%s %04d-%02d-%02d", r.location, r.year, r.month, r.day));
             CHECK_THAT(errMin, InRange(e.lo, e.hi));
         }
-    }
-}
-
-TEST_CASE("v2_phase_events_match_v1_enumerator", "[v2]") {
-    // v1 padded enumeration vs v2 batch over 2026: same events (Newton converges to the same
-    // roots from either seeding), within the 60 s solver tolerance on each side.
-    Mc mc;
-    (void)mcEnumeratePhases(mc, Eng(2025, 12, 1), Eng(2027, 1, 15));
-    std::vector<double> whens1;
-    std::vector<int> kinds1;
-    for (;;) {
-        double when = 0;
-        int kind = -1;
-        if (mcNextPhase(mc, when, kind) != 0) break;
-        if (when >= Eng(2026, 1, 1) && when < Eng(2027, 1, 1)) {
-            whens1.push_back(when);
-            kinds1.push_back(kind);
-        }
-    }
-    MdcPhaseEvent ev[64];
-    int n = 0;
-    CHECK(mdcPhasesInRange(Eng(2026, 1, 1), Eng(2027, 1, 1), ev, 64, &n) == 0);
-    CHECK((size_t)n == whens1.size());
-    for (int i = 0; i < n && i < (int)whens1.size(); ++i) {
-        CHECK(ev[i].kind == kinds1[i]);
-        CHECK_THAT(ev[i].when, WithinAbs(whens1[i], 120.0));
     }
 }
 
@@ -200,7 +94,7 @@ TEST_CASE("v2_next_phase_has_no_seed_skip", "[v2]") {
     CHECK(proved == 12);
 }
 
-TEST_CASE("v2_phase_accuracy_same_as_v1_baseline", "[v2]") {
+TEST_CASE("v2_phase_accuracy_against_usno", "[v2]") {
     // Same core, new surface: USNO stats must stay inside the documented v1 bands. Retuned
     // 2026-09-02 with the position swap; measured mean over this 2024+2026 subset: +0.102 min.
     double sum = 0;
@@ -222,53 +116,15 @@ TEST_CASE("v2_phase_accuracy_same_as_v1_baseline", "[v2]") {
     CHECK_THAT(sum / n, InRange(-0.25, 0.25));
 }
 
-TEST_CASE("v2_most_recent_new_moon_bit_equal_v1", "[v2]") {
-    for (double t : {Eng(2026, 1, 25, 12), Eng(1997, 10, 10, 19, 45, 36)}) {
-        Mc mc;
-        (void)mcSetTime(mc, t, 0);
-        double nm1 = 0, nm2 = 0;
-        (void)mcGetNewMoon(mc, nm1);
-        CHECK(mdcMostRecentNewMoon(t, &nm2) == 0);
-        CHECK(nm1 == nm2);
-    }
-}
-
-TEST_CASE("v2_zodiac_and_lunar_day_equal_v1", "[v2]") {
-    const double from = Eng(2026, 1, 1);
-    Mc mc;
-    double w1 = 0, lon1 = 0;
-    (void)mcGetNextMoonZodiacLon(mc, from, w1, lon1);
-    double w2 = 0, lon2 = 0;
-    CHECK(mdcNextZodiacIngress(from, &w2, &lon2) == 0);
-    CHECK(w1 == w2);
-    CHECK(lon1 == lon2);
-
-    Mc mc2;
-    (void)mcSetLocation(mc2, 0.0, 51.48);
-    (void)mcSetTime(mc2, Eng(2026, 1, 20, 12), 0.0);
-    int day1 = -1, day2 = -1;
-    (void)mcGetRiseCount(mc2, day1);
-    CHECK(mdcLunarDayNumber(Eng(2026, 1, 20, 12), V1Rad(0.0), V1Rad(51.48), &day2) == 0);
-    CHECK(day1 == day2);
-
-    double ds1 = 0, ds2 = 0, nr1 = 0, nr2 = 0;
-    (void)mcGetNextMoonDayStart(mc2, Eng(2026, 1, 20, 12), ds1);
-    (void)mcMoonGetNextRise(mc2, Eng(2026, 1, 20, 12), nr1);
-    CHECK(mdcNextLunarDayStart(Eng(2026, 1, 20, 12), V1Rad(0.0), V1Rad(51.48), &ds2) == 0);
-    CHECK(mdcMoonNextRise(Eng(2026, 1, 20, 12), V1Rad(0.0), V1Rad(51.48), &nr2) == 0);
-    CHECK(ds1 == ds2);
-    CHECK(nr1 == nr2);
-}
-
 TEST_CASE("v2_polar_nan_semantics", "[v2]") {
     const double dayStart = UtcDayStart(Eng(2026, 1, 1, 12));
     double r = 0, s = 0, nr = 0, ds = 0;
-    CHECK(mdcMoonRiseSet(dayStart, V1Rad(18.9560), V1Rad(69.6496), &r, &s) == 0);
+    CHECK(mdcMoonRiseSet(dayStart, Rad(18.9560), Rad(69.6496), &r, &s) == 0);
     CHECK_THAT(r, IsNaN());
     CHECK_THAT(s, IsNaN());
-    CHECK(mdcMoonNextRise(Eng(2026, 1, 1, 12), V1Rad(18.9560), V1Rad(69.6496), &nr) == 0);
+    CHECK(mdcMoonNextRise(Eng(2026, 1, 1, 12), Rad(18.9560), Rad(69.6496), &nr) == 0);
     CHECK_THAT(nr, IsNaN());
-    CHECK(mdcNextLunarDayStart(Eng(2026, 1, 1, 12), V1Rad(18.9560), V1Rad(69.6496), &ds) == 0);
+    CHECK(mdcNextLunarDayStart(Eng(2026, 1, 1, 12), Rad(18.9560), Rad(69.6496), &ds) == 0);
     CHECK_THAT(ds, IsNaN());
 }
 
@@ -299,7 +155,7 @@ TEST_CASE("v2_bright_limb_angle_vector_crosscheck", "[v2]") {
     // vectors, project the Sun direction onto the Moon's tangent plane, and measure the angle
     // from the local-zenith direction toward increasing azimuth. Pure vector algebra — no
     // shared spherical-trig with the implementation. Must agree everywhere the Moon is up.
-    const double lon = V1Rad(27.5590), lat = V1Rad(53.9006);
+    const double lon = Rad(27.5590), lat = Rad(53.9006);
     int checked = 0;
     for (double t = Eng(2026, 3, 8); t < Eng(2026, 3, 22); t += 7200.0) {
         double altM, azM, altS, azS, chi, distKm;
@@ -448,7 +304,7 @@ TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
     // taken: the surface's whole job is validation, so every null-pointer arm of every entry point
     // is exercised here rather than the two or three that happened to be sampled.
     const double t = Eng(2026, 1, 20, 12);
-    const double lon = V1Rad(0.0), lat = V1Rad(51.48);
+    const double lon = Rad(0.0), lat = Rad(51.48);
     double a = 0, b = 0, c = 0;
     int i = 0;
     MdcPhaseEvent ev[4];
@@ -584,30 +440,20 @@ TEST_CASE("v2_supported_time_domain_boundaries", "[v2]") {
 }
 
 TEST_CASE("v2_mid_band_latitudes_scan_the_v2_core", "[v2]") {
-    // Audit G39: the rise/set scan picks its coarse step from latitude, and the MIDDLE band of both
-    // scans had never been entered through the v2 core — Moon 58°–62° (1 h step) and Sun 63°–66°
-    // (1 h step). riseset_tests.cpp exercises them through v1's own copy of the selection in
-    // mcobject.cpp; that is a different function and left these lines dark. Same two cities, same
-    // window, so the two paths can be compared directly.
+    // Audit G39: the rise/set scan picks its coarse step from latitude, and the MIDDLE band of
+    // both scans — Moon 58°–62° (1 h step) and Sun 63°–66° (1 h step) — needs entering explicitly.
+    // This used to cross-check the v2 core bitwise against v1's own copy of the step selection in
+    // mcobject.cpp; with v1 removed there is one implementation, and what remains is the physical
+    // definition of the event, which is the assertion that always carried the weight.
     const double dayStart = Eng(2026, 3, 10);
     {
-        // Helsinki 60.17°N — Moon mid band. Cross-checked BITWISE against v1 (D4 is fixed, so v1's
-        // tz=0 window is exactly this UTC civil day), then against the physical event definition.
-        const double lon = V1Rad(24.94), lat = V1Rad(60.17);
+        // Helsinki 60.17°N — Moon mid band.
+        const double lon = Rad(24.94), lat = Rad(60.17);
         double rise = 0, set = 0, nextRise = 0;
         CHECK(mdcMoonRiseSet(dayStart, lon, lat, &rise, &set) == 0);
         CHECK(mdcMoonNextRise(Eng(2026, 3, 10, 12), lon, lat, &nextRise) == 0);
-        Mc mc;
-        (void)mcSetLocation(mc, 24.94, 60.17);
-        (void)mcSetTime(mc, dayStart + 18 * 3600.0, 0.0);
-        double rise1 = 0, set1 = 0, nextRise1 = 0;
-        (void)mcMoonGetRiseSet(mc, rise1, set1);
-        (void)mcMoonGetNextRise(mc, Eng(2026, 3, 10, 12), nextRise1);
         INFO(Str("moon rise %s set %s nextRise %s", FmtUtc(rise).c_str(), FmtUtc(set).c_str(),
                  FmtUtc(nextRise).c_str()));
-        CHECK(rise == rise1);
-        CHECK(set == set1);
-        CHECK(nextRise == nextRise1);
         CHECK_THAT(rise - dayStart, InRange(0.0, 86400.0));
         CHECK_THAT(set - dayStart, InRange(0.0, 86400.0));
         // Physical check, same convention and band as riseset_tests.cpp: at a reported event the
@@ -630,17 +476,10 @@ TEST_CASE("v2_mid_band_latitudes_scan_the_v2_core", "[v2]") {
     }
     {
         // Skellefteå 64.75°N — Sun mid band (the Moon takes the 15 min band at this latitude).
-        const double lon = V1Rad(20.95), lat = V1Rad(64.75);
+        const double lon = Rad(20.95), lat = Rad(64.75);
         double rise = 0, set = 0;
         CHECK(mdcSunRiseSet(dayStart, lon, lat, &rise, &set) == 0);
-        Mc mc;
-        (void)mcSetLocation(mc, 20.95, 64.75);
-        (void)mcSetTime(mc, dayStart + 18 * 3600.0, 0.0);
-        double rise1 = 0, set1 = 0;
-        (void)mcGetSunRiseSet(mc, rise1, set1);
         INFO(Str("sun rise %s set %s", FmtUtc(rise).c_str(), FmtUtc(set).c_str()));
-        CHECK(rise == rise1);
-        CHECK(set == set1);
         CHECK_THAT((set - rise) / 3600.0, InRange(10.5, 11.7));   // measured 11.121 h near equinox
         // Sun's centre exactly 50′ below the horizon at the event (34′ refraction + 16′
         // semidiameter). Measured 2026-09-02: −0.8451° at rise, −0.8214° at set.
@@ -727,7 +566,7 @@ TEST_CASE("v2_lunar_day_start_takes_the_new_moon_branch", "[v2]") {
     // Measured 2026-09-02 at Greenwich/51.48°N: from 2026-02-17 09:00 UT the boundary is the new
     // moon at 12:01:06 UT (USNO publishes 12:01), while the next moonrise is not until
     // 2026-02-18 07:32 UT — 19.5 h later.
-    const double lon = V1Rad(0.0), lat = V1Rad(51.48);
+    const double lon = Rad(0.0), lat = Rad(51.48);
     struct {
         double from, usnoNewMoon;
     } cases[] = {
@@ -762,7 +601,7 @@ TEST_CASE("v2_lunar_day_number_counts_the_partial_final_hour", "[v2]") {
     // 2026-01-18 19:51:55 UT, so the hourly grid lands on ...:51:55; at 2026-01-19 08:50 UT the
     // last grid point (07:51:55) has the Moon 7.06° below the horizon while the query instant has
     // it 0.39° above — the moonrise at 08:40:03 falls inside the unwalked remainder.
-    const double lon = V1Rad(0.0), lat = V1Rad(51.48);
+    const double lon = Rad(0.0), lat = Rad(51.48);
     const double t = Eng(2026, 1, 19, 8, 50);
     double newMoon = 0, altGrid = 0, altNow = 0, az = 0;
     CHECK(mdcMostRecentNewMoon(t, &newMoon) == 0);
@@ -779,13 +618,6 @@ TEST_CASE("v2_lunar_day_number_counts_the_partial_final_hour", "[v2]") {
     CHECK(mdcLunarDayNumber(t - 3600.0, lon, lat, &dayAnHourEarlier) == 0);
     CHECK(day == 2);                      // the rise inside the final hour is counted
     CHECK(dayAnHourEarlier == 1);         // and an hour earlier it has not happened yet
-    // v1 carries its own copy of this walk and must agree.
-    Mc mc;
-    (void)mcSetLocation(mc, 0.0, 51.48);
-    (void)mcSetTime(mc, t, 0.0);
-    int day1 = -1;
-    (void)mcGetRiseCount(mc, day1);
-    CHECK(day1 == day);
 }
 
 TEST_CASE("v2_phase_scalars_are_true_geometry", "[v2]") {
@@ -876,7 +708,7 @@ TEST_CASE("v2_bright_limb_angle_geometry_sanity", "[v2]") {
     // Waxing crescent, evening, northern mid-latitudes: the Sun sits below and azimuth-ahead of
     // the Moon, so the lit limb points down-and-westward: chi in (pi/2, pi).
     const double t = Eng(2026, 1, 22, 17, 0);   // ~4 days after new moon, Minsk evening
-    const double lon = V1Rad(27.5590), lat = V1Rad(53.9006);
+    const double lon = Rad(27.5590), lat = Rad(53.9006);
     double altM, azM, altS, azS, chi;
     (void)mdcMoonHorizontal(t, lon, lat, &altM, &azM);
     (void)mdcSunHorizontal(t, lon, lat, &altS, &azS);
@@ -885,4 +717,43 @@ TEST_CASE("v2_bright_limb_angle_geometry_sanity", "[v2]") {
     CHECK(mdcMoonBrightLimbAngle(t, lon, lat, &chi) == 0);
     INFO(Str("altM=%.3f altS=%.3f azM=%.3f azS=%.3f chi=%.3f", altM, altS, azM, azS, chi));
     CHECK_THAT(chi, InRange(kPi / 2, kPi));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Carried over from api_tests.cpp when v1 was removed (2026-09-03). Everything else in that file
+// asserted v1's OBJECT MODEL — buffer lifecycle, gating before SetTime, cache invalidation — none
+// of which exists on a stateless surface. These two assert behaviour, not plumbing.
+
+TEST_CASE("v2_elongation_precise_folds_when_waning", "[v2]") {
+    // The precise elongation must be folded into the waning half, not left as the raw acos, or a
+    // waning Moon reports the same value as the waxing Moon at the same illumination.
+    const double t = Eng(2026, 1, 10, 12);   // waning: e in (180, 360) degrees
+    double e = 0, ep = 0;
+    CHECK(mdcElongation(t, &e) == 0);
+    CHECK(mdcElongationPrecise(t, &ep) == 0);
+    CHECK(e > kPi);
+    CHECK(ep > kPi);
+}
+
+TEST_CASE("v2_next_lunar_day_start_terminates_at_the_domain_edge", "[v2]") {
+    // Regression test carried over from v1, where the equivalent call once SPUN FOREVER on valid
+    // input near the top of the supported domain: it probed forward a synodic month at a time and
+    // ignored the range rejection, so the loop never advanced. v1's copy is gone, but the core
+    // walk it wrapped is shared, so the property still needs pinning here.
+    // If this ever regresses the suite HANGS rather than fails, which is the loudest possible
+    // signal; that is deliberate. Truth assertion — termination may never be "relaxed".
+    const double domainMax = 10.0 * 86400.0 * 36525.0;   // +10 Julian centuries, the documented top
+    const double lon = 0.0, lat = Rad(51.48);
+    for (double offset : {10 * 86400.0, 3 * 86400.0, 43200.0, 0.0}) {
+        double when = 0;
+        INFO(Str("from = domainMax - %.0f s", offset));
+        CHECK(mdcNextLunarDayStart(domainMax - offset, lon, lat, &when) == 0);
+        // Either a real boundary or NaN (the documented "no such event"), but it must RETURN and
+        // must never invent a time outside the supported domain.
+        CHECK((std::isnan(when) || when <= domainMax));
+    }
+    // The ordinary case is unaffected: a boundary within a lunar day of the query.
+    double when = 0;
+    CHECK(mdcNextLunarDayStart(Eng(2026, 1, 15), lon, lat, &when) == 0);
+    CHECK_THAT(when, InRange(Eng(2026, 1, 15), Eng(2026, 1, 17)));
 }

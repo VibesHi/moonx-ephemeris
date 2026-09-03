@@ -45,11 +45,24 @@ inline InRangeMatcher InRange(double lo, double hi) {
 // so the two things v1 did implicitly are done here, once, in the open.
 
 // mdcPhasesInRange as a vector, replacing v1's stateful EnumeratePhases/NextPhase cursor pair.
-// Returns empty on a rejected range so callers can test that too.
-inline std::vector<MdcPhaseEvent> PhasesInRange(double t0, double t1, int cap = 64) {
-    std::vector<MdcPhaseEvent> out((size_t)cap);
-    int count = 0;
-    if (mdcPhasesInRange(t0, t1, out.data(), cap, &count) != 0) return {};
-    out.resize((size_t)count);
-    return out;
+// Continues past the per-call capacity the way the header prescribes, so the caller gets EVERY
+// event in the range however long it is. Returns empty on a rejected range so callers can test
+// that too; `ok` distinguishes "rejected" from "genuinely empty".
+inline std::vector<MdcPhaseEvent> PhasesInRange(double t0, double t1, bool* ok = nullptr) {
+    constexpr int kChunk = 64;
+    std::vector<MdcPhaseEvent> all;
+    MdcPhaseEvent buf[kChunk];
+    double from = t0;
+    for (;;) {
+        int count = 0;
+        if (mdcPhasesInRange(from, t1, buf, kChunk, &count) != 0) {
+            if (ok) *ok = false;
+            return {};
+        }
+        all.insert(all.end(), buf, buf + count);
+        if (count < kChunk) break;
+        from = buf[count - 1].when + 60.0;   // past the solver tolerance, per mdc.h
+    }
+    if (ok) *ok = true;
+    return all;
 }

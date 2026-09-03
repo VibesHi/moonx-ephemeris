@@ -60,7 +60,7 @@ fi
 # the rest, not third-party code exempt from the gate.
 OUT=$("$TIDY" --quiet \
     --header-filter="$HEADER_FILTER" \
-    src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+    src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
     src/math/utils.cpp src/math/transform.cpp \
     src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
     src/moon/lunar_series.cpp src/sun/solar_series.cpp \

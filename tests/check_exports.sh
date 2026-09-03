@@ -1,5 +1,6 @@
 #!/bin/bash
-# A4 gate: with -fvisibility=hidden, a shared build of the engine must export ONLY the mc* API.
+# A4 gate: with -fvisibility=hidden, a shared build of the engine must export ONLY the mdc* API.
+# (It used to allow mc* too; v1 was removed 2026-09-03, so an mc* symbol is now a defect.)
 # (Internals live in namespace mdc and must not leak into consumers' symbol tables.)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,7 +12,7 @@ OUT=tests/.build/libmdc_check.so
 # here (as C, with -fvisibility=hidden, because without that flag its 119 Astronomy_* symbols
 # landed in the export table); it is now a test-only oracle under tests/third_party/astronomy/ and
 # is deliberately absent, so this gate also proves the shipped object carries no Astronomy_* at all.
-SRCS="src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
       src/math/utils.cpp src/math/transform.cpp \
       src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
       src/moon/lunar_series.cpp src/sun/solar_series.cpp"
@@ -31,7 +32,7 @@ if [ -n "$BAD" ]; then
     echo "$BAD" | sed 's/^/  /'
     exit 1
 fi
-echo "check_exports: OK (only mc*/mdc* exported)"
+echo "check_exports: OK (only mdc* exported)"
 
 # The vendored engine must be absent from the shipped object ENTIRELY — not merely hidden from the
 # export table. The check above only sees exported symbols, so a statically-linked-but-hidden

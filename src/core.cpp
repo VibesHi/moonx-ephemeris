@@ -428,20 +428,40 @@ int LunarDayNumber(double tSec, double lonRad, double latRad)
 
 double NextLunarDayStart(double fromSec, double lonRad, double latRad)
 {
-    // v1 semantics: the earlier of the next new moon at/after `fromSec` and the next moonrise.
+    // The earlier of the next new moon at/after `fromSec` and the next moonrise.
     // Probe forward a synodic month at a time until the "most recent" new moon lands at/after
     // `fromSec`. Bounded (audit G30/G53): the probe step is slightly shorter than the longest real
     // synodic month (29.83 d), so this needs at most three passes; the cap is a backstop only.
-    double newMoon = 0;
+    //
+    // THE PROBE MUST STAY INSIDE THE SUPPORTED DOMAIN. Found 2026-09-03 while porting v1's
+    // domain-edge regression test onto this surface: without the check below, a query within about
+    // half a day of the top of the domain probes the ephemeris PAST it and returns a new moon
+    // ~2 114 s beyond `kMaxSupportedTimeSeconds` — a value computed by unsupported extrapolation,
+    // handed out as if it were in contract. v1 was immune only because its probe went through
+    // SetTime, which rejected the out-of-domain time; this core function had no equivalent guard
+    // and no test, so the defect survived the v2 surface being written.
+    // NaN is the documented "no such event" answer and is what a caller already handles.
+    double newMoon = std::nan("");
     for (int i = 0; i < 8; ++i)
     {
-        newMoon = MostRecentNewMoon(fromSec + i * kSynodicMonthSec);
-        if (newMoon >= fromSec) break;
+        const double probe = fromSec + i * kSynodicMonthSec;
+        if (!TimeSupported(probe)) break;
+        const double candidate = MostRecentNewMoon(probe);
+        if (candidate >= fromSec)
+        {
+            if (TimeSupported(candidate)) newMoon = candidate;
+            break;
+        }
     }
 
-    const double nextRise = MoonNextRise(fromSec, lonRad, latRad);
+    // Same rule for the rise branch: MoonNextRise scans a flat 30 h forward, so within 30 h of the
+    // top of the domain it can land outside it. A boundary we cannot stand behind is not a
+    // boundary — report "no such event" rather than an extrapolated time.
+    double nextRise = MoonNextRise(fromSec, lonRad, latRad);
+    if (!TimeSupported(nextRise)) nextRise = std::nan("");
+
     if (newMoon < nextRise) return newMoon;
-    return nextRise;   // NaN propagates when no rise is found (documented v1 semantics)
+    return nextRise;   // NaN propagates when no event is found (documented semantics)
 }
 
 } // namespace mdc::core

@@ -19,14 +19,8 @@ struct Event {
 static const std::vector<Event>& EngineEvents() {
     static std::vector<Event> ev = [] {
         std::vector<Event> v;
-        Mc mc;
-        (void)mcEnumeratePhases(mc, Eng(2019, 12, 1), Eng(2031, 1, 31));
-        for (;;) {
-            double when = 0;
-            int kind = -1;
-            if (mcNextPhase(mc, when, kind) != 0) break;
-            v.push_back({when, kind});
-        }
+        for (const MdcPhaseEvent& e : PhasesInRange(Eng(2019, 12, 1), Eng(2031, 1, 31)))
+            v.push_back({e.when, e.kind});
         return v;
     }();
     return ev;
@@ -108,14 +102,13 @@ TEST_CASE("phase_seed_is_correct_before_the_anchor_D7", "[phase]") {
                 double w2 = 0;
                 int k2 = -1;
                 if (mdcNextPhaseAfter(start, &w2, &k2) != 0) continue;
-                Mc mc;
-                if (mcEnumeratePhases(mc, start, start + 60 * 86400.0) != 0) continue;
-                double w1 = 0;
-                int k1 = -1;
-                if (mcNextPhase(mc, w1, k1) != 0) continue;
+                const auto evs = PhasesInRange(start, start + 60 * 86400.0);
+                if (evs.empty()) continue;
+                const double w1 = evs.front().when;
+                const int k1 = evs.front().kind;
                 ++checked;
-                INFO(Str("start %s: v1 kind %d at %s, v2 kind %d at %s", FmtUtc(start).c_str(), k1,
-                         FmtUtc(w1).c_str(), k2, FmtUtc(w2).c_str()));
+                INFO(Str("start %s: range-first kind %d at %s, next-after kind %d at %s",
+                         FmtUtc(start).c_str(), k1, FmtUtc(w1).c_str(), k2, FmtUtc(w2).c_str()));
                 const bool ok = (k1 == k2) && std::fabs(w1 - w2) < 120.0;
                 CHECK(ok);
                 if (!ok) ++mismatches;
@@ -127,15 +120,9 @@ TEST_CASE("phase_seed_is_correct_before_the_anchor_D7", "[phase]") {
 }
 
 TEST_CASE("phase_pre2000_enumeration_1997", "[phase]") {
-    Mc mc;
-    (void)mcEnumeratePhases(mc, Eng(1997, 9, 1), Eng(1997, 12, 1));
     std::vector<Event> got;
-    for (;;) {
-        double when = 0;
-        int kind = -1;
-        if (mcNextPhase(mc, when, kind) != 0) break;
-        got.push_back({when, kind});
-    }
+    for (const MdcPhaseEvent& e : PhasesInRange(Eng(1997, 9, 1), Eng(1997, 12, 1)))
+        got.push_back({e.when, e.kind});
     int checked = 0;
     for (int i = 0; i < kUsnoPhaseCount; ++i) {
         const UsnoPhase& p = kUsnoPhases[i];
@@ -197,11 +184,10 @@ TEST_CASE("phase_seed_correct_outside_the_bad_window", "[phase]") {
                     break;
                 }
             if (!expect) continue;
-            Mc mc;
-            (void)mcEnumeratePhases(mc, start, start + 40 * 86400.0);
-            double when = 0;
-            int kind = -1;
-            CHECK(mcNextPhase(mc, when, kind) == 0);
+            const auto evs = PhasesInRange(start, start + 40 * 86400.0);
+            REQUIRE_FALSE(evs.empty());
+            const double when = evs.front().when;
+            const int kind = evs.front().kind;
             INFO(Str("start %s: got kind %d %s, expected kind %d %s", FmtUtc(start).c_str(), kind,
                      FmtUtc(when).c_str(), expect->kind, FmtUtc(expect->when).c_str()));
             CHECK((std::fabs(when - expect->when) < 90 && kind == expect->kind));
@@ -224,11 +210,10 @@ TEST_CASE("phase_seed_skip_fixed_D7", "[phase]") {
         if (e.kind != 0) continue;                  // new moons only
         const double start = e.when - 60.0;         // one minute before the new moon
         if (SeedIndexMod8(start) != 4) continue;    // the formerly-bad window
-        Mc mc;
-        (void)mcEnumeratePhases(mc, start, start + 40 * 86400.0);
-        double when = 0;
-        int kind = -1;
-        CHECK(mcNextPhase(mc, when, kind) == 0);
+        const auto evs = PhasesInRange(start, start + 40 * 86400.0);
+        REQUIRE_FALSE(evs.empty());
+        const double when = evs.front().when;
+        const int kind = evs.front().kind;
         INFO(Str("start %s -> kind %d at %s", FmtUtc(start).c_str(), kind, FmtUtc(when).c_str()));
         CHECK(kind == 0);                           // the new moon itself, never a jump ahead
         CHECK_THAT(when, WithinAbs(e.when, 90.0));
@@ -249,11 +234,10 @@ TEST_CASE("phase_first_event_is_always_the_next_one", "[phase]") {
             for (const auto& e : ev)
                 if (e.when >= start) { expect = &e; break; }
             if (!expect) continue;
-            Mc mc;
-            (void)mcEnumeratePhases(mc, start, start + 40 * 86400.0);
-            double when = 0;
-            int kind = -1;
-            CHECK(mcNextPhase(mc, when, kind) == 0);
+            const auto evs = PhasesInRange(start, start + 40 * 86400.0);
+            REQUIRE_FALSE(evs.empty());
+            const double when = evs.front().when;
+            const int kind = evs.front().kind;
             INFO(Str("start %s: got kind %d %s, expected kind %d %s", FmtUtc(start).c_str(), kind,
                      FmtUtc(when).c_str(), expect->kind, FmtUtc(expect->when).c_str()));
             CHECK(kind == expect->kind);
@@ -275,17 +259,12 @@ TEST_CASE("phase_padded_enumeration_recovers_from_seed_skip", "[phase]") {
         if (SeedIndexMod8(start) != 4) continue;
         const double m = (start - kFirstNewMoonEng) / kSynodicMonthSec;
         if (std::floor(m) != (double)std::lround(m)) continue; // only actual skip cases
-        Mc mc;
-        (void)mcEnumeratePhases(mc, start - 40 * 86400.0, start + 40 * 86400.0);
         double firstAtOrAfter = 0;
         int kindAtOrAfter = -1;
-        for (;;) {
-            double when = 0;
-            int kind = -1;
-            if (mcNextPhase(mc, when, kind) != 0) break;
-            if (when >= start && kindAtOrAfter < 0) {
-                firstAtOrAfter = when;
-                kindAtOrAfter = kind;
+        for (const MdcPhaseEvent& e : PhasesInRange(start - 40 * 86400.0, start + 40 * 86400.0)) {
+            if (e.when >= start && kindAtOrAfter < 0) {
+                firstAtOrAfter = e.when;
+                kindAtOrAfter = e.kind;
             }
         }
         CHECK(kindAtOrAfter == 0);
@@ -298,64 +277,16 @@ TEST_CASE("phase_padded_enumeration_recovers_from_seed_skip", "[phase]") {
 // ---- contract ---------------------------------------------------------------------------
 
 TEST_CASE("phase_enumerate_rejects_empty_range", "[phase]") {
-    Mc mc;
-    CHECK(mcEnumeratePhases(mc, 1000.0, 1000.0) == 3); // InvalidDate
-    CHECK(mcEnumeratePhases(mc, 1000.0, 999.0) == 3);
+    MdcPhaseEvent buf[4];
+    int count = -1;
+    CHECK(mdcPhasesInRange(1000.0, 1000.0, buf, 4, &count) == 3); // InvalidDate
+    CHECK(mdcPhasesInRange(1000.0, 999.0, buf, 4, &count) == 3);
 }
 
-TEST_CASE("phase_complete_always_carries_a_range_checkable_event_D8", "[phase]") {
-    // FLIPPED 2026-09-02 (defect D8 / audit G28 fixed). There used to be TWO indistinguishable
-    // flavors of Complete: an early exit that returned with `when`/`kind` UNWRITTEN, and a
-    // post-refinement exit that returned a valid event past `end`. Callers could not tell which
-    // they had. The early exit is gone, so Complete now ALWAYS carries a converged event and the
-    // documented caller idiom (range-check `when`) always works.
-    const auto& ev = EngineEvents();
-    size_t i = 1;
-    while (i < ev.size() && ev[i].when < Eng(2026, 1, 1))
-        ++i;
-    const double gapStart = ev[i - 1].when + 86400.0, gapEnd = ev[i].when - 86400.0;
-    CHECK(gapEnd > gapStart);
-    Mc mc;
-    CHECK(mcEnumeratePhases(mc, gapStart, gapEnd) == 0);
-    double when = -999;
-    int kind = -999;
-    const int st = mcNextPhase(mc, when, kind);
-    CHECK(st == 1);            // Complete
-    CHECK(when != -999);       // written, always (was: may be left untouched)
-    CHECK(kind >= 0);
-    CHECK(kind <= 3);
-    CHECK((when > gapEnd || when < gapStart));   // and never a silent in-range event
-    // Once Complete, stays Complete.
-    CHECK(mcNextPhase(mc, when, kind) == 1);
-}
-
-TEST_CASE("phase_complete_with_payload_flavor_D8", "[phase]") {
-    // The OTHER Complete flavor: the cursor's mean-grid slot lies inside the range but the
-    // converged event lands past `end` — NextPhase then returns Complete WITH the out-params
-    // filled by that beyond-range event. Requires a pair whose spacing exceeds SM/4 enough.
-    const auto& ev = EngineEvents();
-    int exercised = 0;
-    for (size_t i = 1; i < ev.size() && exercised < 3; ++i) {
-        if (ev[i].when - ev[i - 1].when < kSynodicMonthSec / 4 + 3 * 3600.0) continue;
-        const double endT = ev[i].when - 1800.0; // grid slot < end < converged event
-        Mc mc;
-        CHECK(mcEnumeratePhases(mc, ev[i - 1].when - 3600.0, endT) == 0);
-        double when = -999;
-        int kind = -999;
-        CHECK(mcNextPhase(mc, when, kind) == 0);       // the previous event, in range
-        CHECK(mcNextPhase(mc, when, kind) == 1);       // Complete…
-        CHECK_THAT(when, WithinAbs(ev[i].when, 90.0)); // …with the beyond-end event filled in
-        CHECK(kind == ev[i].kind);
-        ++exercised;
-    }
-    CHECK(exercised == 3);
-}
-
-TEST_CASE("phase_enumeration_needs_no_prior_settime", "[phase]") {
-    Mc mc; // fresh object: EnumeratePhases/NextPhase must work without mcSetTime
-    CHECK(mcEnumeratePhases(mc, Eng(2026, 1, 1), Eng(2026, 3, 1)) == 0);
-    double when = 0;
-    int kind = -1;
-    CHECK(mcNextPhase(mc, when, kind) == 0);
-    CHECK_THAT(when, InRange(Eng(2025, 12, 25), Eng(2026, 3, 2)));
-}
+// REMOVED with v1 (2026-09-03): phase_complete_always_carries_a_range_checkable_event_D8,
+// phase_complete_with_payload_flavor_D8 and phase_enumeration_needs_no_prior_settime. All three
+// asserted properties of v1's stateful NextPhase CURSOR — the two flavors of its `Complete` status
+// and the fact that enumeration worked on an object with no SetTime. mdcPhasesInRange has no
+// cursor and no object: it fills a caller's buffer and reports a count, so there is no Complete
+// status to disambiguate and nothing to configure beforehand. The behaviour those tests protected
+// cannot regress because the mechanism that could regress is gone.

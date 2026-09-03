@@ -9,13 +9,13 @@ mkdir -p tests/.build
 # The whole shipping library. src/math/{deltat,nutation,frames}.cpp are this repo's own frame
 # layer, src/moon/lunar_series.cpp its lunar series and src/sun/solar_series.cpp its solar chain —
 # all four transcribed from astronomy-engine, which no longer ships (see the oracle note below).
-SRCS="src/mcapi.cpp src/mcobject.cpp src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
       src/math/utils.cpp src/math/transform.cpp \
       src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
       src/moon/lunar_series.cpp src/sun/solar_series.cpp"
 TESTS="tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.cpp \
        tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
-       tests/moonday_zodiac_tests.cpp tests/api_tests.cpp tests/characterization_tests.cpp \
+       tests/moonday_zodiac_tests.cpp tests/characterization_tests.cpp \
        tests/v2_tests.cpp tests/oracle_tests.cpp"
 
 # Vendored Catch2 TU compiled once and cached (it is large; it never changes between runs).

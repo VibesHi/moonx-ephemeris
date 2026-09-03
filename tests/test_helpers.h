@@ -1,6 +1,6 @@
-// Shared helpers: engine-time conversions (no OS timezone involvement), RAII api object.
+// Shared helpers: engine-time conversions (no OS timezone involvement) and civil-day windowing.
 #pragma once
-#include "../src/mcapi.h"
+#include "../src/mdc.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -57,30 +57,13 @@ inline std::string FmtUtc(double engSec) {
     return b;
 }
 
-// RAII wrapper for the C API object.
-struct Mc {
-    void* p;
-    Mc() {
-        p = std::malloc((size_t)mcGetApiBufferSize());
-        (void)mcInit(p);
-    }
-    ~Mc() {
-        (void)mcDestroy(p);
-        std::free(p);
-    }
-    Mc(const Mc&) = delete;
-    Mc& operator=(const Mc&) = delete;
-    operator void*() const {
-        return p;
-    }
-};
+// (The `Mc` RAII wrapper for v1's C API object lived here until 2026-09-03. It went with v1: the
+// mdc* surface is stateless, so there is no object to allocate, initialise or destroy.)
 
-// Engine elongation in degrees [0,360) at an engine time (fresh object; geocentric).
+// Engine elongation in degrees [0,360) at an engine time (geocentric).
 inline double ElongationDegAt(double t) {
-    Mc mc;
-    (void)mcSetTime(mc, t, 0);
     double e = 0;
-    (void)mcGetElongation(mc, e);
+    (void)mdcElongation(t, &e);
     return e / kDeg;
 }
 
