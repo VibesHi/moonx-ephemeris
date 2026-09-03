@@ -144,8 +144,8 @@ This repo is the standalone home.
 
 
 
-
-Per fix-plan
+Every figure this project asserts is
+measured in this repo against USNO, JPL or a compiled oracle. Per fix-plan
 decision 0.1 this repo is the canonical home — the engine is developed here and vendored out,
 never the reverse.
 

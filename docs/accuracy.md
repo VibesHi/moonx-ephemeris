@@ -183,7 +183,7 @@ the Moon can stay below the horizon longest (G23).
 |---|---|---|
 | illuminated fraction (v2/core) | `sin²(e/2)` on the ecliptic-**longitude** difference: max **0.228 pp** deviation from an independent oracle, and it reported a full moon as exactly 1.000 where the truth is ~0.9981 | true phase angle *i*: `(1 + cos i)/2` with `tan i = R sin ψ / (D − R cos ψ)`. Max deviation **0.00513 pp**, mean 0.00317 pp |
 | earthshine (`mdcEarthshine`) | `cos²(e/2)`, up to **0.232 pp** off | `(1 − cos i)/2`. `earthshine + illuminated == 1.0` **exactly**, verified at bit level |
-| age (`mdcPhaseInfo` `ageDays`) | `phaseFraction × 29.53` mean days — a rescaled elongation, diverging from elapsed time by up to **18.46 h** within a single lunation, and by **22.64 h** when the divergence is sampled hourly across 2020–2030 (the two scopes are different measurements — §6) | elapsed time since the **actual** new moon (USNO's own definition). Carries the new-moon solver's accuracy: worst **35.29 s** vs USNO, of which ±30 s is USNO's rounding |
+| age (`mdcMoonAge`, split out of `mdcPhaseInfo` 2026-09-03) | `phaseFraction × 29.53` mean days — a rescaled elongation, diverging from elapsed time by up to **18.46 h** within a single lunation, and by **22.64 h** when the divergence is sampled hourly across 2020–2030 (the two scopes are different measurements — §6) | elapsed time since the **actual** new moon (USNO's own definition). Carries the new-moon solver's accuracy: worst **35.29 s** vs USNO, of which ±30 s is USNO's rounding |
 | phase fraction | elongation / 360° | unchanged — exact by definition; carries only the position residual |
 | most-recent new moon (`mcGetNewMoon`, `mdcMostRecentNewMoon`) | exited on **step size** (<60 s), stopping systematically ~50 s short of its own root (D14); worst disagreement with the enumerator ~90 s | exits on the **residual** (elongation < 0.1″) and is bounded: worst disagreement with the enumerator **8.7 s** over 37 new moons, worst deviation from USNO **35.29 s** — measured over 2020–2030 at four probe offsets (+1 h, +2 d, +14 d, +28 d), 544 probes |
 | lunar day number (`mcGetRiseCount`, `mdcLunarDayNumber`) | boundary events carried ±3–7 min of error | boundaries are now new-moon-class (≤35.29 s) or moonrise-class (≤0.58 min); the day *number* is wrong only within those seconds around a boundary. Still an hourly probe scan |
@@ -213,8 +213,12 @@ we could reduce.
    2026, **22.64 h** sampled hourly across 2020–2030. "22.63 h across a lunation", which earlier
    revisions of this page printed, mixes a multi-year magnitude with a one-lunation scope.
 
-**Cost change worth knowing**: because `ageDays` is a real age, **`mdcPhaseInfo` is no longer
-O(1)** — it runs a bounded solver on every call. v1's `mcGetPhaseInformation` keeps its multiply.
+**Cost, and why the API is shaped the way it is**: because the age is a real age, obtaining it
+means searching for the preceding new moon — measured 13.6 µs against 0.71 µs for the two
+instantaneous scalars. It is therefore its own entry point, `mdcMoonAge`, so that callers wanting
+only phase and illumination are not charged ~19× for a number they did not ask for (design note
+[_analysis/08](../_analysis/08-v2-phase-scalars-split.md), implemented 2026-09-03). v1's
+`mcGetPhaseInformation` is unchanged and keeps its mean-age multiply.
 
 ## 5. Residual error sources, largest first
 

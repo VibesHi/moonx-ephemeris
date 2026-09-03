@@ -1,8 +1,12 @@
-# v2 phase-scalar split — design note (checkpoint: review before coding)
+# v2 phase-scalar split — design note
+
+> **STATUS: APPROVED AND IMPLEMENTED, 2026-09-03.** Option A shipped: `mdcPhaseInfo(t, &phase,
+> &illum)` + `mdcMoonAge(t, &ageDays)`. Measured after: **`mdcPhaseInfo` 10.85 → 0.709 µs** (15×
+> cheaper for the common case), `mdcMoonAge` 13.6 µs when actually wanted. Suite 107 cases /
+> 11 742 assertions green; the characterization golden is untouched (v1 only).
 
 Written 2026-09-03, after the accuracy phase. Follows the pattern of
-[05-v2-api-design.md](05-v2-api-design.md): propose, get reviewed, then code. **Nothing here is
-implemented.**
+[05-v2-api-design.md](05-v2-api-design.md): propose, get reviewed, then code.
 
 ## The problem, measured
 

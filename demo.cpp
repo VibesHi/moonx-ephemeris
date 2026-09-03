@@ -156,9 +156,11 @@ void DemoV2(void* obj, double time, double tz, double lonDeg, double latDeg, dou
     // v2 computes the quantities themselves: ageDays is the elapsed time since the ACTUAL new
     // moon, and illuminatedFraction is (1 + cos i)/2 from the true phase angle i. The two ages
     // can differ by hours, because the Moon's angular rate varies across a lunation.
-    // Cost note: mdcPhaseInfo therefore runs a bounded solver — it is no longer O(1).
+    // Cost note: the age is a separate call because it runs a bounded new-moon search,
+    // about an order of magnitude dearer than the two instantaneous scalars.
     double phase = 0, age = 0, illum = 0;
-    std::cout << "mdcPhaseInfo: " << mdcPhaseInfo(time, &phase, &age, &illum) << std::endl;
+    std::cout << "mdcPhaseInfo: " << mdcPhaseInfo(time, &phase, &illum) << std::endl;
+    std::cout << "mdcMoonAge:   " << mdcMoonAge(time, &age) << std::endl;
     std::cout << "phaseFraction " << phase << "  ageDays " << age << "  illuminatedFraction "
               << illum << std::endl;
     double v1Phase = 0, v1Age = 0, v1Lum = 0;

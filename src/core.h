@@ -24,7 +24,8 @@ void SunEclipticAt(double tSec, double& lonRad, double& distAu);
 // phase scalars
 [[nodiscard]] double ElongationAt(double tSec);
 [[nodiscard]] double ElongationPreciseAt(double tSec);
-void PhaseInfoAt(double tSec, double& phaseFraction, double& ageDays, double& illuminatedFraction);
+void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction);
+[[nodiscard]] double MoonAgeAt(double tSec);   // days since the preceding new moon (a search)
 [[nodiscard]] double EarthshineAt(double tSec);   // illuminated fraction of Earth seen from the Moon
 
 // sidereal

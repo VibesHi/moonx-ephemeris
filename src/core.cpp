@@ -130,24 +130,31 @@ double ElongationPreciseAt(double tSec)
     return ex > 180 * Deg() ? 360 * Deg() - e : e;
 }
 
-void PhaseInfoAt(double tSec, double& phaseFraction, double& ageDays, double& illuminatedFraction)
+void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction)
 {
-    // One ephemeris evaluation feeds both the elongation and the phase angle; they used to be
-    // computed from two independent evaluations of the same instant. Bit-identical, half the work.
+    // Both scalars come from ONE ephemeris evaluation: the phase fraction is the elongation, the
+    // illuminated fraction is the phase angle built from the same positions.
     double moonLam, moonBeta, moonRatio, sunLam, sunAu;
     MoonPos(Centuries(tSec), moonLam, moonBeta, moonRatio);
     SunPos(Centuries(tSec), sunLam, sunAu);
-    // phaseFraction stays the elongation fraction (0 new, 0.25 first quarter, ...): a position in
-    // the cycle, exact by definition.
+    // phaseFraction is the elongation fraction (0 new, 0.25 first quarter, ...): a position in the
+    // cycle, exact by definition.
     phaseFraction = norm(moonLam - sunLam + 360 * Deg(), 360 * Deg()) / (360 * Deg());
-    // ageDays is now the AGE: elapsed time since the actual new moon, which is what USNO's own
-    // definition says ("the Moon's 'age' - the time counted from New Moon"). It used to be
-    // phaseFraction x 29.53 mean days, a rescaled elongation that diverges from elapsed time by
-    // 18.46 h across a single lunation and up to 22.64 h sampled hourly over 2020-2030, because
-    // the Moon's angular rate varies ~22 %. Owner decision
-    // 2026-09-02 (audit G13); this costs a bounded solver call instead of a multiply.
-    ageDays = (tSec - MostRecentNewMoon(tSec)) / 86400.0;
     illuminatedFraction = (1 + cos(PhaseAngleFrom(moonLam, moonBeta, moonRatio, sunLam, sunAu))) / 2;
+}
+
+double MoonAgeAt(double tSec)
+{
+    // The AGE: elapsed time since the actual preceding new moon — USNO's definition ("the Moon's
+    // 'age' - the time counted from New Moon"). It used to live inside PhaseInfoAt as
+    // phaseFraction x 29.53 mean days, a rescaled elongation that diverges from elapsed time by
+    // 18.46 h across a single lunation and up to 22.64 h hourly over 2020-2030, because the Moon's
+    // angular rate varies ~22 % (audit G13).
+    //
+    // It is a SEARCH, not a getter — ~10 us against ~0.7 us for the two instantaneous scalars — so
+    // it is its own entry point, like every other search in this library, instead of being charged
+    // to callers who did not ask for it (design note _analysis/08).
+    return (tSec - MostRecentNewMoon(tSec)) / 86400.0;
 }
 
 double EarthshineAt(double tSec)

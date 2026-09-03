@@ -42,7 +42,8 @@ TEST_CASE("v2_validation_rejects_bad_inputs", "[v2]") {
     CHECK(mdcElongation(Eng(2026, 1, 1), nullptr) == 5);      // null out-param
     CHECK(mdcMoonHorizontal(Eng(2026, 1, 1), 0.0, 2.0, &a, &b) == 5);   // |lat| > pi/2
     CHECK(mdcMoonHorizontal(Eng(2026, 1, 1), std::nan(""), 0.5, &a, &b) == 5);
-    CHECK(mdcPhaseInfo(Eng(2026, 1, 1), &a, &b, nullptr) == 5);
+    CHECK(mdcPhaseInfo(Eng(2026, 1, 1), &a, nullptr) == 5);
+    CHECK(mdcMoonAge(Eng(2026, 1, 1), nullptr) == 5);
     MdcPhaseEvent ev[4];
     CHECK(mdcPhasesInRange(1000.0, 1000.0, ev, 4, &i) == 3);  // empty range -> InvalidDate
     CHECK(mdcPhasesInRange(0.0, 1.0, nullptr, 4, &i) == 5);
@@ -66,7 +67,8 @@ TEST_CASE("v2_positions_bit_equal_v1", "[v2]") {
         CHECK(mdcMoonEquatorial(t, &ra2, &dec2, &dKm2) == 0);
         CHECK(mdcElongation(t, &e2) == 0);
         CHECK(mdcElongationPrecise(t, &ep2) == 0);
-        CHECK(mdcPhaseInfo(t, &ph2, &age2, &lum2) == 0);
+        CHECK(mdcPhaseInfo(t, &ph2, &lum2) == 0);
+        CHECK(mdcMoonAge(t, &age2) == 0);
         CHECK(mdcGmst(t, &g2) == 0);
 
         CHECK(lam1 == lam2);
@@ -275,7 +277,8 @@ TEST_CASE("v2_earthshine_truths", "[v2]") {
     for (double t = Eng(2026, 1, 1); t < Eng(2026, 3, 1); t += 6 * 3600.0) {
         double es = -1, ph, age, lum;
         CHECK(mdcEarthshine(t, &es) == 0);
-        CHECK(mdcPhaseInfo(t, &ph, &age, &lum) == 0);
+        CHECK(mdcPhaseInfo(t, &ph, &lum) == 0);
+        CHECK(mdcMoonAge(t, &age) == 0);
         CHECK_THAT(es, InRange(0.0, 1.0));
         CHECK_THAT(es + lum, WithinAbs(1.0, 1e-12));
     }
@@ -462,8 +465,9 @@ TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
     CHECK(mdcMoonEquatorial(t, &a, &b, nullptr) == 5);
 
     CHECK(mdcElongationPrecise(t, nullptr) == 5);
-    CHECK(mdcPhaseInfo(t, nullptr, &b, &c) == 5);
-    CHECK(mdcPhaseInfo(t, &a, nullptr, &c) == 5);
+    CHECK(mdcPhaseInfo(t, nullptr, &c) == 5);
+    CHECK(mdcPhaseInfo(t, &a, nullptr) == 5);
+    CHECK(mdcMoonAge(t, nullptr) == 5);
     CHECK(mdcEarthshine(t, nullptr) == 5);
     CHECK(mdcGmst(t, nullptr) == 5);
     CHECK(mdcMostRecentNewMoon(t, nullptr) == 5);
@@ -498,7 +502,8 @@ TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
         CHECK(mdcMoonEcliptic(bad, &a, &b, &c) == 5);
         CHECK(mdcMoonEquatorial(bad, &a, &b, &c) == 5);
         CHECK(mdcElongationPrecise(bad, &a) == 5);
-        CHECK(mdcPhaseInfo(bad, &a, &b, &c) == 5);
+        CHECK(mdcPhaseInfo(bad, &a, &b) == 5);
+        CHECK(mdcMoonAge(bad, &c) == 5);
         CHECK(mdcEarthshine(bad, &a) == 5);
         CHECK(mdcGmst(bad, &a) == 5);
         CHECK(mdcMostRecentNewMoon(bad, &a) == 5);
@@ -812,7 +817,8 @@ TEST_CASE("v2_phase_scalars_are_true_geometry", "[v2]") {
         double moonLon = 0, moonLat = 0, moonKm = 0, sunLon = 0, sunKm = 0;
         // statuses are OR-ed and asserted once: 1448 iterations x 6 calls would otherwise bury the
         // measured results under nine thousand identical passing assertions
-        statusOr |= mdcPhaseInfo(t, &phase, &ageDays, &illum);
+        statusOr |= mdcPhaseInfo(t, &phase, &illum);
+        statusOr |= mdcMoonAge(t, &ageDays);
         statusOr |= mdcEarthshine(t, &earthshine);
         statusOr |= mdcElongation(t, &elong);
         statusOr |= mdcMostRecentNewMoon(t, &newMoon);
@@ -859,7 +865,8 @@ TEST_CASE("v2_phase_scalars_are_true_geometry", "[v2]") {
     double worstAgeGap = 0;
     for (double t = Eng(2026, 1, 1); t < Eng(2026, 3, 1); t += 1800.0) {
         double phase = 0, ageDays = 0, illum = 0;
-        (void)mdcPhaseInfo(t, &phase, &ageDays, &illum);
+        (void)mdcPhaseInfo(t, &phase, &illum);
+        (void)mdcMoonAge(t, &ageDays);
         worstAgeGap = std::fmax(worstAgeGap, std::fabs(ageDays - phase * 29.53));
     }
     CHECK_THAT(worstAgeGap * 24.0, InRange(18.0, 19.0));

@@ -24,7 +24,8 @@ void Hammer(int seed)
         (void)mdcMoonEquatorial(t, &a, &b, &c);
         (void)mdcSunEcliptic(t, &a, &b);
         (void)mdcElongation(t, &a);
-        (void)mdcPhaseInfo(t, &a, &b, &c);
+        (void)mdcPhaseInfo(t, &a, &b);
+        (void)mdcMoonAge(t, &c);
         (void)mdcEarthshine(t, &a);
         (void)mdcGmst(t, &a);
         (void)mdcMoonHorizontal(t, 0.4810, 0.9408, &a, &b);

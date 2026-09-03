@@ -93,10 +93,17 @@ extern "C"
         return Ok();
     }
 
-    int mdcPhaseInfo(double t, double* phaseFraction, double* ageDays, double* illuminatedFraction)
+    int mdcPhaseInfo(double t, double* phaseFraction, double* illuminatedFraction)
     {
-        if (!Finite(t) || !phaseFraction || !ageDays || !illuminatedFraction) return Bad();
-        mdc::core::PhaseInfoAt(t, *phaseFraction, *ageDays, *illuminatedFraction);
+        if (!Finite(t) || !phaseFraction || !illuminatedFraction) return Bad();
+        mdc::core::PhaseInfoAt(t, *phaseFraction, *illuminatedFraction);
+        return Ok();
+    }
+
+    int mdcMoonAge(double t, double* ageDays)
+    {
+        if (!Finite(t) || !ageDays) return Bad();
+        *ageDays = mdc::core::MoonAgeAt(t);
         return Ok();
     }
 

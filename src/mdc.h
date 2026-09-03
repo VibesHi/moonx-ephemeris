@@ -50,7 +50,14 @@ extern "C"
     /* phase scalars */
     MDC_API int mdcElongation(double t, double* elongRad);
     MDC_API int mdcElongationPrecise(double t, double* elongRad);
-    MDC_API int mdcPhaseInfo(double t, double* phaseFraction, double* ageDays, double* illuminatedFraction);
+    /* Instantaneous phase scalars, one ephemeris evaluation. phaseFraction is the elongation
+     * fraction (0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter); illuminatedFraction is
+     * the lit fraction of the disc, from the true phase angle. */
+    MDC_API int mdcPhaseInfo(double t, double* phaseFraction, double* illuminatedFraction);
+    /* Age of the Moon: days elapsed since the actual preceding new moon (USNO's definition).
+     * This one runs a bounded search and costs about an order of magnitude more than the two
+     * scalars above — it is a separate call so that callers pay for it only when they want it. */
+    MDC_API int mdcMoonAge(double t, double* ageDays);
     /* Illuminated fraction of Earth as seen from the Moon (cos^2(e/2)) — the physical earthshine
      * driver. v1's "planetshine" display curve is derivable as pow(illuminatedFraction, 1.25). */
     MDC_API int mdcEarthshine(double t, double* earthIlluminatedFraction);

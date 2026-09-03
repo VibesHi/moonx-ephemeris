@@ -90,9 +90,10 @@ the consumers. Every claim below is verified by the test suite or a recorded che
 - **Performance.** Position calls are single ephemeris evaluations: **0.32 µs** per Moon call,
   **0.28 µs** per Sun call (measured; 0.08 / 0.05 µs before the swap — the accuracy is paid for
   in cycles). Search calls are bounded scans (costs per call in [docs/api.md](docs/api.md));
-  the heaviest is lunar-day counting at ~700 probes, ≈ 0.4 ms. **`mdcPhaseInfo` is no longer
-  O(1)**: `ageDays` is now the time since the *actual* new moon, so the call runs a bounded
-  solver — budget it as a search, not a getter. Every loop is bounded — but only since the
+  the heaviest is lunar-day counting at ~700 probes, ≈ 0.4 ms. The Moon's **age** is the time
+  since the *actual* new moon, so it is a search (≈13.6 µs) and lives in its own call,
+  `mdcMoonAge`; `mdcPhaseInfo` returns the two instantaneous scalars for ≈0.71 µs. Budget the
+  first as a search, the second as a getter. Every loop is bounded — but only since the
   post-audit fix, and the unqualified form of this claim was false when it was first written.
   `mcGetNewMoon` (D14) was capped and re-based on its residual on 2026-09-02; the audit that
   followed then found v1's `mcGetNextMoonDayStart` **hanging on valid input** — it probed forward
@@ -119,7 +120,8 @@ the consumers. Every claim below is verified by the test suite or a recorded che
 /* stateless: no objects, no lifecycle, any thread. radians / kilometers / engine-seconds. */
 double t = unixSeconds - 946727936.0;   /* seconds since 2000-01-01T11:58:56Z */
 double phase, age, illum, rise, set;
-mdcPhaseInfo(t, &phase, &age, &illum);
+mdcPhaseInfo(t, &phase, &illum);        /* ~0.7 us: the two instantaneous scalars */
+mdcMoonAge(t, &ageDays);                /* ~13 us: a new-moon search, only when wanted */
 mdcMoonRiseSet(dayStartT, 0.4810, 0.9408, &rise, &set);   /* explicit day window, radians */
 ```
 
