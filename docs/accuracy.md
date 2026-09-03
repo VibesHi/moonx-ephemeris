@@ -245,6 +245,33 @@ documented rather than silently carried.
 
 ### 5.1 The ΔT model — the dominant long-term term
 
+**Where agreement with USNO ends, measured 2026-09-03.** This is the practical form of the problem,
+and it is now pinned by `phase_usno_agreement_boundary_is_the_deltat_model_G57`. Our phase instants
+against USNO, one full year of events per row:
+
+| year | mean (ours − USNO) | minute-exact | our ΔT | USNO's ΔT, implied |
+|---|---|---|---|---|
+| 2020 | +1.8 s | 94.0 % | 34.8 s | 36.6 s |
+| 2045 | +4.6 s | 100.0 % | 82.9 s | 87.5 s |
+| 2050 | +0.2 s | 89.8 % | 93.0 s | 93.2 s |
+| 2055 | −3.4 s | 87.8 % | 103.3 s | 99.8 s |
+| 2060 | −14.3 s | 78.0 % | 113.7 s | 99.4 s |
+| 2070 | −35.5 s | 28.6 % | 135.0 s | 99.5 s |
+| 2090 | −64.6 s | 0.0 % | 179.5 s | 114.9 s |
+| 2100 | −88.7 s | 0.0 % | 202.7 s | 114.1 s |
+
+**Agreement holds through about 2055 and degrades quickly after it.** The last column is the ΔT the
+offset implies USNO is using; it flattens toward ~114 s while the canon's parabola keeps climbing.
+The implied values carry roughly ±4 s of noise (USNO's ±30 s minute rounding over ~50 events).
+
+**None of this is an ephemeris error.** At 2100 our Moon longitude is 2.096″ against JPL Horizons
+(§1), worth about 4 s of event time — twenty times too small to produce 88.7 s. It is the time
+scale, and it is not a defect in either engine: **ΔT is an observed quantity, not a computed one**
+(it tracks the Earth's actual rotation), so past the observed record every publisher extrapolates
+and extrapolations legitimately differ. This library deliberately does **not** chase USNO's
+extrapolation — that would mean encoding a guess about an undocumented model into the engine —
+and instead states the boundary here.
+
 The vendored ephemeris applies the **Espenak/Meeus** ΔT model internally. That model extrapolates
 a rotation slowdown that stalled after about 2005, so it now runs high against reality, and the
 gap grows:

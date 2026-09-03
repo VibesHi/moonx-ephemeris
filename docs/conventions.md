@@ -110,10 +110,15 @@ model. The measurement, its method and its uncertainties are in
 **MEASURED LIMIT OF THAT CLAIM (2026-09-03).** The agreement above was measured across ninety
 years of USNO data and does **not** extend to USNO's full published range. Tested year by year over
 1700–2100 ([_analysis/11](../_analysis/11-jpl-horizons.md) §8), our phase instants sit within ±25 s
-of USNO from 1700 through 2060 — inside the oracle's own minute rounding — and then diverge to
-**−88.7 s by 2100**, where none of it can come from the ephemeris (whose contribution there is
-≈4 s). USNO evidently does *not* follow the Espenak/Meeus parabola past about 2060. The statement
-below therefore holds for roughly 1700–2060 and is false at the top of the published range.
+of USNO from 1700 through about **2055** — inside the oracle's own minute rounding — and then
+degrade: −14.3 s at 2060, −35.5 s at 2070, **−88.7 s at 2100**, where none of it can come from the
+ephemeris (whose contribution there is ≈4 s). USNO's implied ΔT flattens toward ~114 s while the
+Espenak/Meeus parabola climbs to 202.7 s, so USNO evidently does *not* follow that canon past the
+mid-2050s. The statement below therefore holds for roughly **1700–2055** and is false at the top of
+the published range. The boundary is pinned by
+`phase_usno_agreement_boundary_is_the_deltat_model_G57`, and this library deliberately does not
+chase USNO's extrapolation: ΔT is observed, not computed, and matching an undocumented model would
+be encoding a guess.
 
 **Therefore this library targets the published-almanac instant, not the physical instant.** Before
 about 2005 the two agree to well under a second. They have since diverged with the model — by 2026

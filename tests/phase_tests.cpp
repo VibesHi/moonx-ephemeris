@@ -290,3 +290,54 @@ TEST_CASE("phase_enumerate_rejects_empty_range", "[phase]") {
 // cursor and no object: it fills a caller's buffer and reports a count, so there is no Complete
 // status to disambiguate and nothing to configure beforehand. The behaviour those tests protected
 // cannot regress because the mechanism that could regress is gone.
+
+// ---------------------------------------------------------------------------------------------
+// Audit G57 / _analysis/11 §8: WHERE agreement with USNO ends, and why.
+//
+// Our ΔT comes from the Espenak/Meeus canon. USNO's published times follow it closely through the
+// mid-2050s and then diverge — measured 2026-09-03, USNO's implied ΔT flattens toward ~114 s while
+// the canon's parabola climbs to 202.7 s by 2100. That is NOT an ephemeris error: our Moon
+// longitude at 2100 is 2.096" (JPL Horizons, note 11 §3), worth about 4 s of event time against an
+// observed 88.7 s.
+//
+// This test exists so the boundary is machine-checked instead of remembered. It is a
+// CURRENT-STATE assertion: the bands encode today's measured divergence so that silent WORSENING
+// fails, and they may only ever tighten. It is not a claim that either side is wrong — ΔT past the
+// observed record is an extrapolation, and two publishers may legitimately differ.
+TEST_CASE("phase_usno_agreement_boundary_is_the_deltat_model_G57", "[phase]") {
+    struct Era { int year; double meanLo, meanHi; double minExactLo; };
+    // measured 2026-09-03 (mean seconds, ours − USNO; minute-exact %), with margin
+    const Era eras[] = {
+        {2055, -20.0, +10.0, 70.0},   // measured  -3.4 s, 87.8 %
+        {2070, -55.0, -15.0, 10.0},   // measured -35.5 s, 28.6 %
+        {2085, -80.0, -30.0,  0.0},   //  between the two rows below
+        {2100, -110.0, -65.0, 0.0},   // measured -88.7 s,  0.0 %
+    };
+    for (const Era& era : eras) {
+        std::vector<double> errs;
+        for (int i = 0; i < kUsnoPhaseFarCount; ++i) {
+            const UsnoPhase& p = kUsnoPhasesFar[i];
+            if (p.year != era.year) continue;
+            const double want = Eng(p.year, p.month, p.day, p.hour, p.minute);
+            double when = 0;
+            int kind = -1;
+            REQUIRE(mdcNextPhaseAfter(want - 6 * 3600.0, &when, &kind) == 0);
+            if (kind != p.kind || std::fabs(when - want) > 3600.0) continue;
+            errs.push_back(when - want);
+        }
+        REQUIRE(errs.size() > 40);
+        double mean = 0;
+        int exact = 0;
+        for (double e : errs) {
+            mean += e;
+            if (std::fabs(std::round(e / 60.0)) < 0.5) ++exact;
+        }
+        mean /= (double)errs.size();
+        const double pct = 100.0 * exact / (double)errs.size();
+        INFO(Str("year %d: mean %+.1f s over %zu events, %.1f%% minute-exact", era.year, mean,
+                 errs.size(), pct));
+        CHECK(mean > era.meanLo);
+        CHECK(mean < era.meanHi);
+        CHECK(pct >= era.minExactLo);
+    }
+}
