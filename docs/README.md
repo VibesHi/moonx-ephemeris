@@ -10,6 +10,7 @@ instant) — the two are different statistics and are never mixed unlabelled.
 
 | doc | contents |
 |---|---|
+| [conventions.md](conventions.md) | **NORMATIVE, read first.** Which published authority this library reproduces (USNO Astronomical Applications), the event definitions quoted in USNO's own words, the time scales stated exactly, the deliberate ΔT-convention decision and its ninety-year measurement, what the library explicitly does *not* claim, and the rules any accuracy claim in this repository must follow |
 | [architecture.md](architecture.md) | layering (v2 → core → the two position funnels → the vendored ephemeris), v1's object model/ABI and status-bit cache, the internal-iteration pattern, build, and the machine-checked gates |
 | [api-v2.md](api-v2.md) | **the primary API since 2.0.0**: stateless `mdc*` surface — radians/kilometers/engine-seconds, input validation and the supported time domain, per-function notes, measured accuracy, equivalence to v1 |
 | [api.md](api.md) | v1 (`mc*`, deprecated, removed in 3.0.0): every entry point in `src/mcapi.h` — 25 declared functions, counted in the header and all documented there — plus the 2026-09-02 behavior changes an embedder will see, status codes, and the quirks v1 keeps on purpose |
