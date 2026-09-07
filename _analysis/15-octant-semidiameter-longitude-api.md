@@ -189,7 +189,7 @@ zodiac/phase solver code paths.
 
 ## 7. Verification record (all measured 2026-09-07, Apple clang 17/arm64)
 
-**Gates.** Suite **96 cases / 31 015 assertions** green (was 90 / 25 076); tidy 0; exports
+**Gates.** Suite **96 cases / 30 995 assertions** green (was 90 / 25 076); tidy 0; exports
 `mdc*`-only with exactly the five new symbols; TSan 0 races with the new entry points hammered;
 cmake + demo build. Characterization regenerated **once**; the mechanical review script verified
 all 30 pre-existing tokens of each of the 15 scenario rows byte-identical, the phase/zodiac

@@ -171,7 +171,7 @@ The suite pins behavior against external truth: USNO golden files for phase inst
 (tolerance bands are the measured errors, and may only tighten), engine characterization goldens
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
 the math layer, and API-contract tests. State now, after the 3.1.0 additions: **96 test cases,
-31 015 assertions, 0 failures** (2026-09-07) — the earlier drop from 110 cases with the `mc*`
+30 995 assertions, 0 failures** natively (2026-09-07; the count is libm-dependent — 30 986 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
@@ -257,13 +257,20 @@ _analysis/      surveys, defect register, calculation audit, fix planning
    mechanically verified. The campaign also validated the shared solver seeding guard
    domain-wide for the first time (drift reaches 1.35 d at the −2000 edge against the 1.5 d
    guard; an independent whole-domain check found 0/2 500 mismatches).
-7. ⏭ **Outstanding.** CI compiles and runs nothing through **emscripten or the Android NDK** —
-   the two toolchains consumers actually ship this library through — so a float-sensitive
-   library rides toolchains no gate has ever exercised (the characterization suite's 1e-9
-   cross-libm tolerance included); a compile+run job for each is the one unverified thing left.
-   The post-2055 ΔT divergence is documented and machine-checked rather than chased
-   ([docs/conventions.md](docs/conventions.md) §3). Nothing else is on file: new work starts
-   with its own `_analysis/` note.
+7. ⏭ **The ship toolchains: verified by hand 2026-09-07, still not gated.** Both were run
+   locally for the first time. **emscripten** (6.0.3): the whole suite compiles to WebAssembly
+   and **passes under node — 96 cases, 0 failures on musl's libm**, which is the first time the
+   characterization goldens' 1e-9 cross-libm tolerance has ever met a second libm. It held.
+   **Android NDK** (28, aarch64): the library compiles clean under the shipping contract flags
+   (`-fno-exceptions`) and the full test binary links; executing it needs a device or emulator
+   and was not done here. That run also produced the finding it existed to find — one *test*
+   (`transform_safe_asin_clamps_at_exact_zenith_and_nadir_G55`) asserted that a bare
+   `std::asin(1 + ulp)` returns NaN, which is true on Apple's libm and false on musl. The
+   shipping clamp behaved identically on both; the non-portable assertion was the defect, and is
+   fixed. **What remains is the gate, not the knowledge**: CI still builds neither toolchain, so
+   nothing stops the next such assumption. The post-2055 ΔT divergence is documented and
+   machine-checked rather than chased ([docs/conventions.md](docs/conventions.md) §3). Nothing
+   else is on file: new work starts with its own `_analysis/` note.
 
 Licensed under the [MIT License](LICENSE) (owner's decision, 2026-09-02, closing defect D15);
 third-party notices for astronomy-engine and Catch2 are in the same file.

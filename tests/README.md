@@ -20,8 +20,11 @@ tests/check_exports.sh             # symbol hygiene: only mdc* exported (-fvisib
 tests/run_tsan.sh                  # ThreadSanitizer: the thread-safety contract (must be 0 races)
 ```
 
-State (2026-09-07, after the 3.1.0 additions): **96 test cases, 31 015 assertions, 0 failures**;
-tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. History of the count: it fell from
+State (2026-09-07, after the 3.1.0 additions): **96 test cases, 30 995 assertions, 0 failures**
+natively; tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The **assertion count is
+libm-dependent** — 30 986 under emscripten/musl — because a few sweeps assert per data-dependent
+hit (the G55 clamp sweep fires on 10 latitudes under Apple libm, 8 under musl); the case count
+and the pass/fail verdict are not. History of the count: it fell from
 110 to 90 when the deprecated `mc*` surface went and took its scaffolding with it —
 `api_tests.cpp` (16 cases pinning v1's object model), six `v2_tests` cases that existed only to
 prove v2 == v1 bitwise, and three `phase_tests` cases asserting v1's `NextPhase` cursor
@@ -33,6 +36,45 @@ fine-scan first-boundary verifier spanning the whole domain, semidiameter asin-s
 with measured range bands, the `mdcNextMoonLongitude` contract (residual, zodiac agreement,
 strict-next and plateau semantics), one more characterization case — plus the five entry points'
 arms in the validation tests.
+
+**Run on a second libm, 2026-09-07 — the first time.** The whole suite was compiled to
+WebAssembly (emscripten 6.0.3) and run under node: **96 cases, 0 failures on musl's libm**,
+including the characterization goldens, whose `CharClose` 1e-9 *relative* tolerance existed for
+exactly this cross-libm case and had never been exercised by one. It held — no golden field
+needed the tolerance's slack beyond last-ulp drift. The exercise also caught one **test**
+asserting a host-libm property rather than a library property:
+`transform_safe_asin_clamps_at_exact_zenith_and_nadir_G55` checked that a bare
+`std::asin(1 + ulp)` returns NaN — true on Apple's libm, false on musl, which returns a finite
+value for the same out-of-domain input. The shipping `SafeAsin` clamp produced identical results
+on both libms; only the test's self-justification was non-portable, and it is gone (the
+`if (cosZenith > 1.0)` guard and the `clamped >= 1` count already carry that argument).
+
+Reproduce (bash, from the repo root — neither is in the gate scripts yet, which is what roadmap
+item 7 still owes):
+
+```bash
+. tests/sources.sh
+# emscripten: build the suite to WASM and run it on musl's libm
+emcc -std=c99 -O2 -c tests/third_party/astronomy/astronomy.c -o /tmp/astro.o
+em++ -std=c++17 -O2 -I. $MDC_SRCS $MDC_TESTS \
+    tests/third_party/catch2/catch_amalgamated.cpp /tmp/astro.o \
+    -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4MB -o /tmp/mc_tests.js
+node /tmp/mc_tests.js          # 96 cases, 0 failures
+
+# Android NDK: the library under the shipping contract flags, then the suite binary
+NDKBIN=$ANDROID_HOME/ndk/28.0.13004108/toolchains/llvm/prebuilt/darwin-x86_64/bin
+$NDKBIN/aarch64-linux-android35-clang++ -std=c++17 -O2 -fno-exceptions -I. -c $MDC_SRCS
+$NDKBIN/aarch64-linux-android35-clang -std=c99 -O2 -c \
+    tests/third_party/astronomy/astronomy.c -o /tmp/astro-ndk.o
+$NDKBIN/aarch64-linux-android35-clang++ -std=c++17 -O2 -I. $MDC_SRCS $MDC_TESTS \
+    tests/third_party/catch2/catch_amalgamated.cpp /tmp/astro-ndk.o -llog -o /tmp/mc_tests_android
+```
+
+Two toolchain gotchas worth keeping: emscripten's **default** exception mode is required unless
+its cache is writable (`-fwasm-exceptions` needs a compiler-rt variant Homebrew ships no sources
+for, so it tries to rebuild and fails); and the NDK link needs **`-llog`**, because Catch2's
+debug-console path calls `__android_log_write`. Running the NDK binary needs a device or
+emulator and was not part of this verification.
 
 Coverage of `src/`, measured 2026-09-07 at the 3.1.0 state: **97.51 % lines / 96.17 % regions /
 91.86 % branches** across the 11 shipping translation units. The story of these percentages is

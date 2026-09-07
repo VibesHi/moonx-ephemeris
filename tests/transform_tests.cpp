@@ -91,15 +91,20 @@ TEST_CASE("transform_q2h_conventions", "[transform]") {
 TEST_CASE("transform_safe_asin_clamps_at_exact_zenith_and_nadir_G55", "[transform]") {
     // Audit G55, pinned 2026-09-02. q2h/e2q/q2e feed asin a SUM of products of sines and cosines:
     // every term is inside [−1, 1], but the sum can round to just outside it when the true value is
-    // within an ulp of ±1 — an exact zenith or nadir passage. asin(1 + ulp) is NaN, and a NaN
-    // altitude would be returned WITH Success and, worse, silently disable the rise/set scans'
+    // within an ulp of ±1 — an exact zenith or nadir passage. Feeding that to a bare asin is a
+    // DOMAIN ERROR, and what comes back is implementation-defined: Apple's libm returns NaN, musl
+    // (the emscripten/WASM libm, measured 2026-09-07) returns a finite value. On the NaN libms a
+    // NaN altitude would be returned WITH Success and, worse, silently disable the rise/set scans'
     // sign-change test (every prevAlt·alt < 0 comparison against a NaN is false), so the body would
-    // simply never be seen to rise. SafeAsin clamps instead.
+    // simply never be seen to rise. SafeAsin clamps instead — which is what makes the result the
+    // SAME on every toolchain this library ships through, rather than merely non-NaN on one.
 
     // Hand-built cos(zenith) slightly above 1: hour angle 0 with declination == latitude puts the
-    // body exactly overhead, so cos(zenith) is sin²φ + cos²φ. Measured 2026-09-02: 10 of the 181
-    // whole-degree latitudes in [−90°, +90°] make that sum round to 1 + 2.22e−16, whose bare
-    // std::asin is NaN — φ = ±8°, ±12°, ±28°, ±34°, ±63°.
+    // body exactly overhead, so cos(zenith) is sin²φ + cos²φ. Some whole-degree latitudes in
+    // [−90°, +90°] make that sum round to 1 + 2.22e−16. WHICH ones is libm-dependent — 10 of the
+    // 181 on Apple libm (φ = ±8°, ±12°, ±28°, ±34°, ±63°, measured 2026-09-02), 8 under
+    // emscripten/musl (φ = ±8°, ±12°, ±58°, ±82°, measured 2026-09-07) — so this sweep asserts
+    // only that the trap is live somewhere on the current toolchain, never where.
     int clamped = 0;
     for (int i = -90; i <= 90; ++i) {
         const double phi = i * kDeg;
@@ -111,15 +116,19 @@ TEST_CASE("transform_safe_asin_clamps_at_exact_zenith_and_nadir_G55", "[transfor
         // ulp-below-1 inputs give asin(1−ulp) = π/2 − 1.5e−8; the clamped ones give π/2 exactly.
         CHECK_THAT(alt, WithinAbs(kPi / 2, 1e-7));
         if (cosZenith > 1.0) {
-            CHECK(std::isnan(std::asin(cosZenith)));   // the unclamped call really would be NaN
-            CHECK(alt == kPi / 2);                     // the literal the clamp returns
+            // The guard above IS the proof that the clamp is load-bearing here: the argument is
+            // outside asin's domain, so an unclamped call is a domain error. What such a call
+            // returns is NOT asserted — it is implementation-defined, and asserting NaN (as this
+            // test did until 2026-09-07) fails on musl, which returns a finite value. That
+            // assertion was a claim about the host libm, not about this library.
+            CHECK(alt == kPi / 2);   // the literal the clamp returns — portable, and the point
             ++clamped;
         }
     }
     CHECK(clamped >= 1);   // not a vacuous sweep: the trap is live on this toolchain
 
-    // Same at the nadir (τ = 180°, δ = −φ  →  cos(zenith) = −(sin²φ + cos²φ)). Measured: 10 of the
-    // 181 latitudes give −1 − 2.22e−16 there too.
+    // Same at the nadir (τ = 180°, δ = −φ  →  cos(zenith) = −(sin²φ + cos²φ)): a libm-dependent
+    // subset of the latitudes gives −1 − 2.22e−16 there too.
     int clampedNadir = 0;
     for (int i = -90; i <= 90; ++i) {
         const double phi = i * kDeg;
@@ -130,8 +139,7 @@ TEST_CASE("transform_safe_asin_clamps_at_exact_zenith_and_nadir_G55", "[transfor
         CHECK(!std::isnan(alt));
         CHECK_THAT(alt, WithinAbs(-kPi / 2, 1e-7));
         if (cosZenith < -1.0) {
-            CHECK(std::isnan(std::asin(cosZenith)));
-            CHECK(alt == -kPi / 2);
+            CHECK(alt == -kPi / 2);   // see the zenith loop: the unclamped return is not asserted
             ++clampedNadir;
         }
     }
