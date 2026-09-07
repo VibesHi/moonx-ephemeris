@@ -7,8 +7,9 @@ thread-safe by construction ([docs/api.md](docs/api.md)). It is the only surface
 object API was **removed on 2026-09-03 at 3.0.0**. `src/` contains no third-party code at all — see
 the contract below.
 
-**Accuracy status (measured 2026-09-02, after the accuracy phase; unchanged by the 2026-09-03
-port, which moved no number).** Positions come from the series in `src/math/`, `src/moon/` and
+**Accuracy status (USNO figures measured 2026-09-02, after the accuracy phase, and unchanged by
+the 2026-09-03 port, which moved no number; JPL figures measured 2026-09-03).** Positions come
+from the series in `src/math/`, `src/moon/` and
 `src/sun/` — transcribed from astronomy-engine and verified bit-for-bit against it — and the
 derived times moved with them when they replaced the old truncated series. Against this repo's USNO
 goldens: phase instants **92.8 % minute-exact** over 2020–2030 (n = 545) where
@@ -23,11 +24,18 @@ Also: **rise/set worst 35 s** across 5 locations × 8 dates including 70 °N, wi
 disagreements, where they were ±5–23 min with three; Sun longitude at the 2026 cardinal instants worst
 **1.57″** (was −15…+75″). Illuminated fraction and earthshine are now computed from the true
 phase angle (max 0.00513 pp against an independent oracle) and `ageDays` is elapsed time since
-the actual new moon. **Still unmeasured:** the acceptance measurement against JPL Horizons —
-network-blocked in the development sandbox, the rig exists, the number is outstanding and must
-not be assumed. **Known growing limitation:** the ephemeris's ΔT model reads +5.87 s high for
-2026 and drifts further (+23.78 s by 2050). The full trust table, with every residual and every
-accepted approximation, is [docs/accuracy.md](docs/accuracy.md).
+the actual new moon. **Measured against JPL Horizons on 2026-09-03** (TT-pinned, so ΔT stays out
+of the residual; method and full tables in
+[_analysis/11-jpl-horizons.md](_analysis/11-jpl-horizons.md)): Moon ecliptic longitude RMS
+**0.84″** over 2020–2030 — a parabola by era (14.1″ at 1700, 7.3″ at 2200), so no arcsecond claim
+stands without its century — Moon distance RMS 29.3 km flat across every century sampled, and
+topocentric altitude RMS 0.45′–1.45′ airless, the Sun's +0.10′…+0.14′ bias being exactly the 8.8″
+solar parallax we do not apply. **Known growing limitation:** the ephemeris's ΔT model reads
++5.87 s high for 2026 and drifts further (+23.78 s by 2050); measured across USNO's whole
+published range, agreement with USNO holds through about **2055** and then the two ΔT
+extrapolations diverge — −88.7 s by 2100, none of it the ephemeris
+([docs/conventions.md](docs/conventions.md) §3). The full trust table, with every residual and
+every accepted approximation, is [docs/accuracy.md](docs/accuracy.md).
 
 ## Engineering contract (normative)
 
@@ -79,7 +87,7 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   Out-params are unspecified on non-Success — always check the status. Absent rise/set events
   are NaN *with* Success (the one NaN-by-design case). **The library never answers a question it
   cannot answer correctly:** since 2026-09-02 non-finite input and out-of-domain times are
-  *rejected* with `ArgumentRange` (5) at every entry point on both surfaces, instead of being
+  *rejected* with `ArgumentRange` (5) at every entry point, instead of being
   accepted (defect D16). The **supported time domain** is −40…+10 Julian centuries from the
   epoch — about years −1999…+3000 — sourced from the published coverage of the ephemeris's
   ΔT model, because the ephemeris itself will not report its own limits (verified: it returns
@@ -114,7 +122,7 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   their pre-swap cost.
 - **Math precision.** Every formula cites a published source ([docs/references.md](docs/references.md));
   accuracy is *measured* against USNO/JPL, never asserted from theory
-  ([docs/accuracy.md](docs/accuracy.md)) — the JPL half of that is still owed, see the roadmap;
+  ([docs/accuracy.md](docs/accuracy.md));
   test tolerances only tighten, unless a decision is
   recorded in `_analysis/`; any output change requires a reviewed regeneration of the
   characterization golden ([tests/README.md](tests/README.md)).
@@ -126,14 +134,14 @@ the consumers. Every claim below is verified by the test suite or a recorded che
 
 /* stateless: no objects, no lifecycle, any thread. radians / kilometers / engine-seconds. */
 double t = unixSeconds - 946727936.0;   /* seconds since 2000-01-01T11:58:56Z */
-double phase, age, illum, rise, set;
+double phase, ageDays, illum, rise, set;
 mdcPhaseInfo(t, &phase, &illum);        /* ~0.7 us: the two instantaneous scalars */
-mdcMoonAge(t, &ageDays);                /* ~13 us: a new-moon search, only when wanted */
+mdcMoonAge(t, &ageDays);                /* ~4 us: a new-moon search, only when wanted */
 mdcMoonRiseSet(dayStartT, 0.4810, 0.9408, &rise, &set);   /* explicit day window, radians */
 ```
 
 Full API contract: [docs/api.md](docs/api.md).
-[demo.cpp](demo.cpp) prints both surfaces side by side on the same instants.
+[demo.cpp](demo.cpp) prints the whole surface on a few instants (prints values, asserts nothing).
 
 ## Build
 
@@ -154,7 +162,7 @@ clang++ -std=c++17 -O2 -I. demo.cpp src/core.cpp src/mdc.cpp \
 tests/run_tests.sh            # builds and runs the whole suite natively
 tests/run_tests.sh "[oracle]" # just the port-vs-reference-engine comparison
 tests/run_tidy.sh             # clang-tidy under the committed config (must be 0 findings)
-tests/check_exports.sh        # symbol hygiene: only mc*/mdc* exported, no Astronomy_* at all
+tests/check_exports.sh        # symbol hygiene: only mdc* exported, no Astronomy_* at all
 tests/run_tsan.sh             # ThreadSanitizer on the thread-safety contract
 tests/coverage.sh             # instrumented build + line-coverage report (llvm-cov)
 ```
@@ -162,11 +170,14 @@ tests/coverage.sh             # instrumented build + line-coverage report (llvm-
 The suite pins behavior against external truth: USNO golden files for phase instants and rise/set
 (tolerance bands are the measured errors, and may only tighten), engine characterization goldens
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
-the math layer, and API-contract tests. State now, after the port (+2 cases): **109 test cases,
-11 763 assertions, 0 failures**; clang-tidy 0 findings, exports clean, ThreadSanitizer 0 races.
-Coverage of `src/` (vendored oracle and Catch2 excluded), measured 2026-09-03: **98.81 % lines /
-98.22 % functions / 95.95 % regions** over all thirteen shipping translation units. See
-[tests/README.md](tests/README.md), including the flip list with each fix's outcome.
+the math layer, and API-contract tests. State now, after the v1 removal: **90 test cases,
+25 076 assertions, 0 failures** (re-run 2026-09-07) — the case count fell with the `mc*`
+scaffolding while the assertion count rose, an accounting
+[tests/README.md](tests/README.md) gives case by case; clang-tidy 0 findings, exports clean
+(`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
+excluded), measured 2026-09-03: **98.13 % lines / 98.23 % regions / 96.52 % branches** over the
+eleven shipping translation units. See [tests/README.md](tests/README.md), including the flip
+list with each fix's outcome.
 
 ## Documentation
 
@@ -186,8 +197,7 @@ src/            the engine (the only code consumers embed, and now all of it); t
 src/math/       time scale (ΔT), nutation/obliquity, and the frame rotations
 src/moon/       the lunar series and the Moon position funnel
 src/sun/        the solar (Earth VSOP87) series and the Sun position funnel
-demo.cpp        manual smoke demo of the mdc* surface,
-                printed side by side (prints values, asserts nothing)
+demo.cpp        manual smoke demo of the mdc* surface (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)
 tests/          native test suite + goldens + scripts
 _analysis/      surveys, defect register, calculation audit, fix planning
@@ -223,12 +233,24 @@ _analysis/      surveys, defect register, calculation audit, fix planning
    regenerated **bit-identical**, all pre-existing tests passed unchanged at their existing
    tolerances, and `[oracle]` measures the Moon and ΔT bit-identical to the engine over 80 000
    samples. The library is dependency-free again and 11 592 bytes smaller.
-5. ⏭ **Outstanding.** Acceptance criterion 2 — measure positions against **JPL Horizons** and
-   record the numbers — is unmet, not because the answer is expected to be fine but because the
-   fetch is network-blocked here; until it runs, [docs/accuracy.md](docs/accuracy.md) is USNO-only.
-   The ΔT drift above is a real, growing error term and will eventually need its own decision.
-   The remaining items are the owner's release acts: the repository has never been tagged though
-   the version macros say 2.0.0, and the CI workflow stays unexercised until the first push.
+5. ✅ **v3.0.0 and the external-truth campaign**, 2026-09-03: the deprecated `mc*` surface
+   removed outright (owner's decision — no deprecation window), the version macros raised to
+   3.0.0, the repository tagged `v3.0.0`, and the CI workflow live since the first push (it runs
+   on every push; six job definitions, the test job on a macOS + Linux matrix). Acceptance
+   criterion 2 was discharged the same day: positions measured against **JPL Horizons**
+   ([_analysis/11-jpl-horizons.md](_analysis/11-jpl-horizons.md)) — geocentric per era, across
+   the whole declared domain, and topocentric — and phase instants against USNO's whole
+   published range, which located the **~2055 ΔT boundary** now pinned by test
+   ([docs/conventions.md](docs/conventions.md) §3). The audit's gap register G1–G60 is closed,
+   and the solver-efficiency pass ([_analysis/12-solver-efficiency.md](_analysis/12-solver-efficiency.md))
+   pulled the event searches back to 1.3–3.4× their pre-swap cost.
+6. ⏭ **Outstanding.** CI compiles and runs nothing through **emscripten or the Android NDK** —
+   the two toolchains consumers actually ship this library through — so a float-sensitive
+   library rides toolchains no gate has ever exercised (the characterization suite's 1e-9
+   cross-libm tolerance included); a compile+run job for each is the one unverified thing left.
+   The post-2055 ΔT divergence is documented and machine-checked rather than chased
+   ([docs/conventions.md](docs/conventions.md) §3). Nothing else is on file: new work starts
+   with its own `_analysis/` note.
 
 Licensed under the [MIT License](LICENSE) (owner's decision, 2026-09-02, closing defect D15);
 third-party notices for astronomy-engine and Catch2 are in the same file.
