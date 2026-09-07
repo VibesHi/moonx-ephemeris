@@ -83,9 +83,10 @@ beforehand; it sets its own probe times internally.
 
 1. λ_moon(dateFrom) → the next multiple of 30° ahead (360° folded to 0°: the Pisces→Aries wrap is
    handled via a `< 180°` test).
-2. Bisect over a fixed **3.5-day** window until the bracket is ≤ 5 s; return the **midpoint of that
-   final bracket** as `occurTime`, and the boundary as `lon` (radians, an exact multiple of 30°,
-   always in [0°, 330°]).
+2. Solve the crossing inside a fixed **3.5-day** bracket with the bracketed secant described
+   below (since 2026-09-03; it replaced a 5 s-bracket bisection that returned the bracket
+   midpoint), and return the polished instant as `occurTime` and the boundary as `lon` (radians,
+   an exact multiple of 30°, always in [0°, 330°]).
 
 The algorithm is unchanged by the accuracy phase, but one numerical hazard under it was closed.
 **G54, fixed 2026-09-02** ([utils.cpp:7](../src/math/utils.cpp)): `norm()` did not always honour its
@@ -116,17 +117,37 @@ case ~16×. Both surfaces carried their own copy of this loop and **both** were 
 resolve an ingress identically.
 
 On top of that tolerance the ingress *time* inherits the lunar-longitude error of the position
-series, which improved with everything else on 2026-09-02 but has **not** been measured directly
-since: the JPL Horizons comparison is TLS-blocked in the current sandbox and remains outstanding
-(see [accuracy.md](accuracy.md)). The closest measured proxy is the phase instants, which agree with
-USNO to within ±1 min across all 545 events of 2020–2030 — **ROUNDED** range −1.00…+1.00 min, and
-**RAW** (unrounded, against USNO's published minute) −0.58…+0.64 min on the v2 surface. The
-*longitude* returned is exact by construction.
+series, measured against JPL Horizons on 2026-09-03 ([accuracy.md](accuracy.md) §1): 0.84″ RMS
+over 2020–2030 ≈ **1.5 s of ingress time** at the mean longitude rate, era-dependent like the
+longitude itself (the 1700s' 14.1″ is ≈26 s). The phase instants remain the USNO-checked proxy:
+within ±1 min across all 545 events of 2020–2030 — **ROUNDED** range −1.00…+1.00 min, **RAW**
+−0.58…+0.64 min on the v2 surface. The *longitude* returned is exact by construction.
+
+## 3a. The generic longitude crossing — `mdcNextMoonLongitude` (3.1.0)
+
+The ingress above is the k·30° special case of a general question the surface now answers
+directly: *when does the Moon's apparent longitude of date next reach `target`?* The solver
+(_analysis/15 §4) is the same safeguarded-secant family over a rate-bounded bracket
+(the measured 11.76–15.39°/day envelope), with the longitude advance unwrapped against the
+mid-rate line — so any target in [−π, 2π] works, including a full-revolution query (a target
+equal to the current longitude answers ~27.3 d out; "next" is strict). Measured: residual worst
+**2.4e-8°** over 2 000 whole-domain probes (asserted < 1e-5°); agreement with
+`mdcNextZodiacIngress` at its own boundaries worst **2.3 ms**; ~5 ephemeris evaluations
+([performance.md](performance.md)).
 
 ## 4. Which zodiac convention this is
 
 Boundaries are multiples of 30° of **tropical ecliptic longitude of date** (no ayanamsa) — the
-Western/tropical zodiac. Since the position swap the longitude is the vendored engine's *true*
-ecliptic and equinox of date rather than a truncated series, which is why the ingress instants moved;
-the convention did not. A sidereal variant would subtract an ayanamsa before the 30° split; none
-exists here.
+Western/tropical zodiac. Since the position swap the longitude is the *true* ecliptic and
+equinox of date rather than a truncated series, which is why the ingress instants moved;
+the convention did not.
+
+**Sidereal zodiacs stay downstream, correctly.** A sidereal boundary is a tropical longitude
+target — boundary + ayanamsa(t) — and `mdcNextMoonLongitude` solves exactly that for whichever
+ayanamsa model the caller adopts (the drift of any published ayanamsa across one search span is
+≈0.4″ ≈ 3 s of event time, so evaluating it once at `from` suffices). The model itself is
+deliberately not encoded here: ayanamsas are a family of published conventions, not one
+authority, and choosing one is product policy ([conventions.md](conventions.md) §2). What the
+engine guarantees is that the *instant* for any chosen target is solved correctly — labelling a
+tropical crossing time with a sidereal sign name is off by
+ayanamsa/rate ≈ **1.8 days**.

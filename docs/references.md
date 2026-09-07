@@ -54,6 +54,7 @@ domain — [time-and-coordinates.md](time-and-coordinates.md) §1.
 | `core.cpp: EarthshineAt` | (1 − cos i)/2 | complement of the above by construction; verified bit-level that earthshine + illuminated = 1.0 |
 | `core.cpp: PhaseInfoAt` | age = elapsed time since the **actual** preceding new moon | USNO's definition of the Moon's age. Replaced phaseFraction × 29.53 mean days on 2026-09-02. The two diverge by up to **18.46 h** across a single lunation; the figure grows with the sample, to **22.50 h** sampled hourly through 2026 and **22.64 h** sampled hourly over 2020–2030 — quote whichever scope the sentence means, since a per-lunation claim of ~22.6 h is not what a single lunation shows |
 | `mdc.cpp` | astronomical unit 149 597 870.7 km | IAU 2012 definition. Used only for the Sun's public distance; the Moon's uses the engine's own `KM_PER_AU`, because the engine's Moon distance is defined through it |
+| `core.cpp: MoonSemidiameterAt / SunSemidiameterAt` (3.1.0) | apparent geocentric semidiameter = asin(R/d) on the published distances | R_moon = 1737.4 km, the IAU mean lunar radius already fixed by the rise/set row above; R_sun = **695 700 km**, the IAU 2015 Resolution B3 *nominal* solar radius (6.957×10⁸ m; Mamajek et al., arXiv:1510.07674 — read via Wikipedia "Solar radius" 2026-09-07). JPL Horizons' result headers state the **identical** radii, so the Horizons verification of these outputs carries no radius-constant term ([accuracy.md](accuracy.md)) |
 
 Removed and not replaced: `TimeEquationRad`, intended as the standard two-term equation of time
 but 15× under-scaled by the `HMS` trap, dead code, deleted in the 2026-09 refactor (A9). If an
@@ -75,13 +76,15 @@ equation of time is ever wanted, write it fresh against a source.
   of our transform code and our approximations, but **not** of the ephemeris: it cannot detect an
   error in the engine itself. Everything it produced is labelled as such where quoted
   ([time-and-coordinates.md](time-and-coordinates.md) §3, [accuracy.md](accuracy.md)).
-- **JPL Horizons (DE441)** — **outstanding**. The DE441 numbers that appear in these docs (Moon λ
-  RMS 74″/±4.5′, Sun λ +29.8″, distance ~540 km RMS) were measured by the 2026-09-01 investigation
-  and describe the **old** series only. The current code has **never** been compared against JPL
-  directly: the fetch was TLS-blocked in the sandbox this phase ran in. The fix plan's acceptance
-  criterion 2 ("measure at the swap and record") is therefore **not met**; it needs a
-  network-enabled run against `ssd.jpl.nasa.gov` and a recorded result. Do not read any statement
-  in these docs as a JPL-verified accuracy claim.
+- **JPL Horizons** — **fetched and measured, 2026-09-03** (an earlier revision of this bullet
+  said "outstanding"; the campaign is [_analysis/11](../_analysis/11-jpl-horizons.md), rig at
+  [tests/horizons/](../tests/horizons/), TT-pinned so ΔT stays out of the residuals): geocentric
+  longitude/latitude/distance over 1700–2300 and the whole declared domain, topocentric alt/az at
+  three sites, and — 2026-09-07, for the 3.1.0 semidiameters — angular diameters
+  (`QUANTITIES='13'`, whose result header shows Horizons embedding the same radius constants we
+  use: 1737.4 km, 695 700 km). Headline results live in [accuracy.md](accuracy.md). The DE441
+  numbers describing the **old** series (Moon λ RMS 74″/±4.5′, ~540 km) remain historical
+  baselines and must not be read forward.
 - **Phase instants** — on the USNO
   phase oracle, this repo measures 92.8 %
   over 2020–2030 (n = 545). (The removed v1 surface scored 94.5 % on the same rows; it was

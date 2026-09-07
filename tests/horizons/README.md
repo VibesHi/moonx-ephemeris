@@ -30,6 +30,11 @@ done
 # wide_301.txt / wide_10.txt: same URL with START_TIME='1700-01-01' STOP_TIME='2300-01-01'
 # STEP_SIZE='11 d' — 11 days aliases poorly with both the 27.32 d anomalistic and 29.53 d
 # synodic months, so lunar phase coverage stays even.
+# angdiam_301.txt / angdiam_10.txt (3.1.0 semidiameter verification, _analysis/15): same URL with
+# QUANTITIES='13' (target angular diameter). The result header's "Target radii" line states the
+# radius Horizons embeds — read it; horizons_angdiam_compare.py reports the residual both against
+# our radii and against Horizons', which separates any constant term mechanically. (Measured
+# 2026-09-07: the radii are identical on both sides — 1737.4 km, 695 700 km.)
 
 # 2. Build the evaluator against the shipping series.
 clang++ -std=c++17 -O2 -I. tests/horizons/horizons_eval.cpp \
@@ -38,6 +43,7 @@ clang++ -std=c++17 -O2 -I. tests/horizons/horizons_eval.cpp \
 
 # 3. Compare.
 MDC_HZ_DIR=... python3 tests/horizons/horizons_compare.py
+MDC_HZ_DIR=... python3 tests/horizons/horizons_angdiam_compare.py   # the semidiameter run
 ```
 
 `horizons_compare.py` expects `horizons_eval` beside itself, or adjust `SP` in the script.

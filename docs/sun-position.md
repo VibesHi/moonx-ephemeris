@@ -54,6 +54,13 @@ Measured here 2026-09-02, 6-hourly over 2000–2050:
 `mdcSunEcliptic` converts to km with the IAU-2012 astronomical unit
 (149 597 870.7 km) — [api.md](api.md).
 
+Since 3.1.0 the surface also publishes the **apparent geocentric semidiameter**,
+`mdcSunSemidiameter` = asin(695 700 km / distance) on this same (apparent, light-time-retarded)
+distance, with the IAU 2015 B3 nominal solar radius ([references.md](references.md)) —
+15.7′–16.3′ over the year, verified against JPL Horizons' angular diameter (same radius
+constant) at 0.0078″ diameter RMS. The rise/set condition keeps its **fixed 16′** by USNO's
+published definition; the two deliberately do not track each other.
+
 ## 3. Ecliptic latitude is discarded
 
 `SunPos` returns longitude only, and every consumer feeds `e2q` with β = 0. That is not free but

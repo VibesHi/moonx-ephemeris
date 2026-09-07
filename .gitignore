@@ -6,3 +6,4 @@ demo.dSYM
 demo
 tests/.build/
 tests/.usno_cache/
+tests/horizons/horizons_eval

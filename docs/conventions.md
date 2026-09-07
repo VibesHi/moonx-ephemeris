@@ -69,11 +69,26 @@ fraction (`sin²(e/2)`) and a quadrant-ambiguous bright-limb angle — was **rem
 rather than carried to a 3.0.0 boundary. Nothing in this library now computes a quantity by a
 formula it does not stand behind.
 
-**Two published outputs reproduce no external authority at all**: the traditional lunar day (day 1
-at the new moon, +1 at each moonrise, location-dependent) and the zodiac ingress (tropical, 30°
-boundaries, no ayanamsa). Their conventions are fixed *here, by choice*, and no accuracy claim
-against an external oracle exists or is possible for them
-([moon-days-and-zodiac.md](moon-days-and-zodiac.md)).
+**Three published outputs reproduce no external authority at all**: the traditional lunar day
+(day 1 at the new moon, +1 at each moonrise, location-dependent), the zodiac ingress (tropical,
+30° boundaries, no ayanamsa), and — since 3.1.0 — the **8-phase octant**: eight half-open
+45°-sectors of elongation **starting at the quarter events**, numbered 0 new, 1 waxing crescent,
+2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent,
+so that a quarter event of kind k begins octant 2k and the even octant boundaries are the same
+instants the phase machinery publishes (bit-identical by construction). USNO defines only the
+four quarters; the octant partition is fixed *here, by choice*, like the other two
+([phases-and-new-moon.md](phases-and-new-moon.md) §5,
+[moon-days-and-zodiac.md](moon-days-and-zodiac.md)).
+
+Two neighbouring 3.1.0 conventions, for completeness: the **apparent semidiameter** is
+asin(R/d) on the same true-of-date distances the position surface publishes, with the IAU mean
+lunar radius (1737.4 km) and the IAU 2015 B3 nominal solar radius (695 700 km) — measured
+against JPL Horizons, which embeds the identical radii ([accuracy.md](accuracy.md)); the Sun's
+rise/set condition keeps its fixed 16′ by USNO's published definition regardless. And
+`mdcNextMoonLongitude` deliberately takes the target longitude as an argument: a *sidereal*
+boundary is the caller's target plus the caller's ayanamsa — the ayanamsa model is policy with
+several published variants and none is encoded here, which is the same stance as the tropical
+ingress above, restated for the generic solver.
 
 ## 3. Conventions this library fixes
 

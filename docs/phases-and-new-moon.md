@@ -160,7 +160,33 @@ Behavioral notes (verified):
   at all, so the domain gate is a precondition for a meaningful answer rather than a termination
   proof ([architecture.md](architecture.md) §3).
 
-## 4. Where phase times feed other features
+## 4. The 8-phase octant — `mdcPhaseOctant` / `mdcNextOctantAfter` (3.1.0)
+
+The octant partitions the lunation into eight half-open 45°-sectors of elongation **starting at
+the quarter events**: octant(t) = floor(elongation/45°) — 0 new, 1 waxing crescent, 2 first
+quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent. No
+external authority publishes octants (USNO defines the four quarters only): the convention is
+fixed by this library, normatively in [conventions.md](conventions.md) §2, chosen event-anchored
+so that **a quarter event of kind k begins octant 2k** and the identity is exact:
+`mdcNextOctantAfter` *composes* `mdcNextPhaseAfter` for the even boundaries — the same instants,
+bit-identical — and finds the odd boundaries (45° + 90°k) with the same mean-grid-seeded Newton
+at the same 60 s tolerance, on the half-slot-offset grid.
+
+Measured (2026-09-07, `_analysis/15`): boundary spacing 3.18–4.16 d over 2020–2030 (the
+elongation rate's ±22 % around one-eighth of a synodic month); an independent fine-scan
+first-boundary check agreed with the solver on **2 500 whole-domain probes with zero
+mismatches**; the odd events drift up to 1.348 d from their mean grid domain-wide (quarters:
+1.352 d), inside the shared 1.5 d seeding guard everywhere — see the guard comment in
+[core.cpp](../src/core.cpp) for why that margin is thinner at the −2000 edge than the modern-era
+figure suggests. Cost: the scalar is one elongation evaluation (~0.7 µs); the search is one
+phase search plus one odd search (~6.5 µs) — [performance.md](performance.md).
+
+For comparison, deriving intermediate phases as *temporal midpoints* of the quarter pairs — a
+common downstream shortcut — misses these boundaries by 165 min on average (326 min worst,
+measured over 296 pairs 2024–2030, `_analysis/14`), because the elongation rate varies across
+the quarter.
+
+## 5. Where phase times feed other features
 
 `GetNextMoonDayStart` and `GetRiseCount` consume `GetNewMoon`, and `mdcPhaseInfo`'s `ageDays` now
 does too; zodiac ingresses and rise/set use the same positions. Everything time-like inherits the

@@ -12,33 +12,46 @@ warmup precedes the timed repetitions: without it the first entry point measured
 cold-cache cost for the whole run, which is exactly the flaw that first made `mdcLmst` appear
 2.5× *faster* than the `mdcGmst` it calls.
 
-**Machine.** Apple clang 17.0.0, arm64 (M4 Max), 2026-09-03. **Absolute numbers do not transfer to
-mobile or WASM; the ratios roughly do.**
+**Machine.** Apple clang 17.0.0, arm64 (M4 Max), re-measured 2026-09-07 in one run when the
+3.1.0 entry points joined the table (same-machine repeatability between runs is a few percent to
+~10 %, which is why the whole table is one run rather than a mix). **Absolute numbers do not
+transfer to mobile or WASM; the ratios roughly do.**
 
 ## Per entry point
 
 | entry point | `-O2` | `-Os` |
 |---|---|---|
-| `mdcGmst` | 5.7 ns | 11.5 ns |
-| `mdcLmst` | 9.4 ns | 13.9 ns |
-| `mdcSunEcliptic` | 303 ns | 309 ns |
-| `mdcMoonEquatorial` | 404 ns | 665 ns |
-| `mdcMoonEcliptic` | 406 ns | 648 ns |
-| `mdcMoonHorizontal` | 477 ns | 757 ns |
-| `mdcElongation` | 627 ns | 945 ns |
-| `mdcPhaseInfo` | 724 ns | 1.031 µs |
-| `mdcEarthshine` | 731 ns | 999 ns |
-| `mdcMoonBrightLimbAngle` | 949 ns | 1.212 µs |
+| `mdcGmst` | 3.4 ns | 2.9 ns |
+| `mdcLmst` | 5.6 ns | 4.9 ns |
+| `mdcSunSemidiameter` | 301 ns | 327 ns |
+| `mdcSunEcliptic` | 305 ns | 328 ns |
+| `mdcMoonEcliptic` | 361 ns | 661 ns |
+| `mdcMoonSemidiameter` | 367 ns | 672 ns |
+| `mdcMoonEquatorial` | 410 ns | 722 ns |
+| `mdcMoonHorizontal` | 492 ns | 794 ns |
+| `mdcPhaseOctant` | 689 ns | 1.023 µs |
+| `mdcElongation` | 692 ns | 1.012 µs |
+| `mdcPhaseInfo` | 751 ns | 1.079 µs |
+| `mdcEarthshine` | 759 ns | 1.082 µs |
+| `mdcMoonBrightLimbAngle` | 980 ns | 1.324 µs |
 | **searches and scans** | | |
-| `mdcNextZodiacIngress` (secant) | 1.43 µs | 2.60 µs |
-| `mdcMoonNextRise` (scan) | 5.38 µs | 8.62 µs |
-| `mdcNextPhaseAfter` (search) | 2.98 µs | 4.43 µs |
-| `mdcSunRiseSet` (scan) | 7.64 µs | 7.86 µs |
-| `mdcMoonRiseSet` (scan) | 8.68 µs | 13.88 µs |
-| `mdcMostRecentNewMoon` (search) | 4.17 µs | 6.23 µs |
-| `mdcMoonAge` (search) | 4.24 µs | 6.21 µs |
-| `mdcNextLunarDayStart` (scan) | 9.84 µs | 15.41 µs |
-| `mdcLunarDayNumber` (hourly walk) | 118.83 µs | 188.24 µs |
+| `mdcNextZodiacIngress` (secant) | 1.59 µs | 2.79 µs |
+| `mdcNextMoonLongitude` (search) | 2.39 µs | 4.25 µs |
+| `mdcNextPhaseAfter` (search) | 3.30 µs | 4.86 µs |
+| `mdcMostRecentNewMoon` (search) | 4.57 µs | 6.63 µs |
+| `mdcMoonAge` (search) | 4.57 µs | 6.75 µs |
+| `mdcMoonNextRise` (scan) | 5.57 µs | 8.91 µs |
+| `mdcNextOctantAfter` (search) | 6.48 µs | 9.61 µs |
+| `mdcSunRiseSet` (scan) | 7.87 µs | 8.09 µs |
+| `mdcMoonRiseSet` (scan) | 9.06 µs | 14.63 µs |
+| `mdcNextLunarDayStart` (scan) | 10.31 µs | 15.53 µs |
+| `mdcLunarDayNumber` (hourly walk) | 122.91 µs | 195.24 µs |
+
+The five 3.1.0 rows (_analysis/15) land where their construction predicts: the semidiameters are
+one position evaluation plus an `asin`; `mdcPhaseOctant` is one elongation evaluation;
+`mdcNextMoonLongitude` is the zodiac solver's family over a wider bracket (~5 evaluations); and
+`mdcNextOctantAfter` costs one phase search plus one odd-boundary search — it *composes*
+`mdcNextPhaseAfter` so that its even boundaries are that solver's instants bit-identically.
 
 The search rows above reflect the **2026-09-03 solver-efficiency pass**
 ([_analysis/12](../_analysis/12-solver-efficiency.md)): the new-moon solver is seeded on the
@@ -56,9 +69,9 @@ Three things worth reading off this table:
 
 - **Two tiers, and the boundary is a search.** Everything above the divider is one or two ephemeris
   evaluations, hundreds of nanoseconds. Everything below runs a solver or a scan: single-digit
-  microseconds since the solver pass, except the hourly walk at ~119 µs — still a factor of a few
+  microseconds since the solver pass, except the hourly walk at ~123 µs — still a factor of a few
   to a couple hundred over the scalar tier. That is why `mdcMoonAge` is a separate entry point rather
-  than a field of `mdcPhaseInfo`: even after the solver pass it is 4.24 µs against 724 ns — ~6×,
+  than a field of `mdcPhaseInfo`: even after the solver pass it is 4.57 µs against 751 ns — ~6×,
   and 19× when the split was designed — charged to every caller for a quantity most do not want
   (design note `_analysis/08`).
 - **`mdcLunarDayNumber` is the heaviest thing here by an order of magnitude**, because it counts
@@ -81,7 +94,7 @@ whole library, no dependencies.
 
 **Both columns are measured with the same harness on the same machine.** They are a *separate run*
 from the per-entry-point table above, so the same quantity differs by a few percent between the two
-(e.g. `mdcMoonEcliptic` 406 ns there, 387 ns here). That spread is this harness's repeatability on a
+(e.g. `mdcMoonEcliptic` 361 ns there, 387 ns here). That spread is this harness's repeatability on a
 shared machine, and it is the reason no conclusion on this page rests on a difference smaller than
 about 10 %. The pre-swap tree is
 checked out into a git worktree at `60e6137~1` (`7c0b8a8`, the last commit before the position

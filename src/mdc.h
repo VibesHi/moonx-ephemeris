@@ -105,11 +105,13 @@ extern "C"
     /* tropical-zodiac ingress: next multiple-of-30-degrees boundary crossing of the Moon */
     MDC_API int mdcNextZodiacIngress(double from, double* when, double* boundaryRad);
     /* Next instant the Moon's apparent ecliptic longitude of date reaches targetLonRad
-     * (accepted [-pi, 2*pi] like every longitude argument, reduced mod 2*pi). Strictly after
-     * `from`: a target equal to the current longitude answers one revolution (~27.3 d) out.
-     * The tropical ingress is the k*30-degree special case; a SIDEREAL boundary is this call
-     * with the caller's ayanamsa added — the ayanamsa model is deliberately the caller's, not
-     * the engine's (docs/conventions.md section 2). */
+     * (accepted [-pi, 2*pi] like every longitude argument, reduced mod 2*pi). Strictly next:
+     * a target equal to the current longitude answers one revolution (~27.3 d) out; a target
+     * within one ulp of it is a sub-representable crossing and may answer `from` itself by
+     * rounding (the internal offset is strictly positive) — or one revolution out, both
+     * faithful (docs/api.md). The tropical ingress is the k*30-degree special case; a SIDEREAL
+     * boundary is this call with the caller's ayanamsa added — the ayanamsa model is
+     * deliberately the caller's, not the engine's (docs/conventions.md section 2). */
     MDC_API int mdcNextMoonLongitude(double from, double targetLonRad, double* when);
 
     /* traditional lunar day: day 1 starts at the new moon, later days at each moonrise */

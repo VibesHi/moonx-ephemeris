@@ -169,9 +169,10 @@ time scale itself — the vendored engine's default ΔT model (Espenak/Meeus) re
 2026 where the actual TT−UTC is 69.184 s, i.e. **+5.87 s and growing** (+8.41 s by 2030, +15.54 s
 by 2040, +23.78 s by 2050, because the model extrapolates a rotation slowdown that stalled after
 ~2005). That last term is the one that degrades on its own with no code change, and it is the
-reason this page's numbers carry a date. The library has also **not** been measured against JPL
-Horizons — that comparison is TLS-blocked in the current sandbox and remains outstanding. The full
-picture is in [accuracy.md](accuracy.md).
+reason this page's numbers carry a date. The positional side has been measured against JPL
+Horizons since 2026-09-03 — including topocentric altitude at 0.45′–1.45′ RMS, ≈5.8 s at a
+mid-latitude horizon rate, comfortably inside the 35 s above. The full picture is in
+[accuracy.md](accuracy.md).
 
 
 

@@ -97,10 +97,16 @@ double MoonLimbHeightAt(double tSec, double lonRad, double latRad)
 }
 
 // ---- mean-lunation-grid seeding (solver-efficiency work, _analysis/12) -----------------------
-// True phase events sit within ~0.74 d of the engine's own mean-lunation grid (measured in-repo,
-// the D7 analysis; Meeus ch. 49's periodic corrections bound the drift at ~0.6 d — the grid anchor
-// kFirstNewMoonSec IS Meeus's 2000-01-06 anchor in engine seconds). The guard is ~2x that bound:
-// outside it, a neighbouring lunation's true event cannot cross a query instant.
+// True phase events drift around the engine's own mean-lunation grid (the anchor
+// kFirstNewMoonSec IS Meeus ch. 49's 2000-01-06 anchor in engine seconds). Measured drift:
+// ~0.74 d in the modern era (the D7 analysis; Meeus's periodic corrections bound it at ~0.6 d
+// there) — but DOMAIN-WIDE it grows to 1.352 d for the quarters and 1.348 d for the octant
+// boundaries, worst at the −2000 edge, so the 1.5 d guard's margin there is ~3.5 h, not the ~2x
+// an earlier revision of this comment claimed from the modern-era figure alone. The guard is
+// nevertheless CORRECT everywhere: an independent first-boundary check (fine elongation scan +
+// bisection, no shared solver code) agreed with the seeded solvers on 2500 whole-domain probes
+// with zero mismatches (_analysis/15). If the domain ever widens, re-run that measurement before
+// trusting this constant.
 constexpr double kPhaseDriftGuardSec = 1.5 * 86400.0;
 
 // Full-step Newton on the elongation from a mean-grid seed, exiting on the RESIDUAL (< 0.1"), the

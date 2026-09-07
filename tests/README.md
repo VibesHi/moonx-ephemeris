@@ -20,32 +20,35 @@ tests/check_exports.sh             # symbol hygiene: only mdc* exported (-fvisib
 tests/run_tsan.sh                  # ThreadSanitizer: the thread-safety contract (must be 0 races)
 ```
 
-State (2026-09-03, end of day): **90 test cases, 25 076 assertions, 0 failures**;
-tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The count fell from 110 because the
-deprecated `mc*` surface went and took its scaffolding with it: `api_tests.cpp` (16 cases pinning
-v1's object model — buffer lifecycle, gating, caches), six `v2_tests` cases that existed only to
-prove v2 == v1 bitwise, and three `phase_tests` cases asserting v1's `NextPhase` cursor semantics.
-Assertion count rose, because the surviving tests sweep wider grids. Added since the removal: the
-two `mdcLmst` cases and `phase_usno_agreement_boundary_is_the_deltat_model_G57` with its far-year
-goldens (`kUsnoPhasesFar`).
+State (2026-09-07, after the 3.1.0 additions): **96 test cases, 31 055 assertions, 0 failures**;
+tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. History of the count: it fell from
+110 to 90 when the deprecated `mc*` surface went and took its scaffolding with it —
+`api_tests.cpp` (16 cases pinning v1's object model), six `v2_tests` cases that existed only to
+prove v2 == v1 bitwise, and three `phase_tests` cases asserting v1's `NextPhase` cursor
+semantics — while assertions rose because the survivors sweep wider grids; the removal era also
+added the two `mdcLmst` cases and `phase_usno_agreement_boundary_is_the_deltat_model_G57` with
+its far-year goldens (`kUsnoPhasesFar`). The 3.1.0 expansion (_analysis/15) added six cases: the
+octant convention truths, the even-boundaries-are-the-phase-events bit-identity, an independent
+fine-scan first-boundary verifier spanning the whole domain, semidiameter asin-self-consistency
+with measured range bands, the `mdcNextMoonLongitude` contract (residual, zodiac agreement,
+strict-next and plateau semantics), one more characterization case — plus the five entry points'
+arms in the validation tests.
 
-Coverage of `src/`, re-measured 2026-09-07 at HEAD: **98.20 % lines / 97.22 % regions /
-94.05 % branches** across the 11 shipping translation units. The triple previously printed here
-(98.13 / 98.23 / 96.52) was measured **before the 2026-09-03 solver pass** and never re-run after
-it. The pass grew `src/core.cpp` — the only shipping file it touched — by 54 regions and 44
-branches of solver code, and the branch sides never taken (19 of core.cpp's 134; every other TU's
-row is unchanged between the two runs) are, verified line by line, its loop caps, the
-bracket-escape and degenerate-slope safeguards of the Illinois/secant refinements, the mean-rate
-fallback, and domain/numeric guards — paths that exist to bound worst cases no current test input
-constructs. The 19 sides were then analysed one by one — a 2.9 M-call reachability census,
-per-side verdicts, the cost of a test seam —
-in [_analysis/13](../_analysis/13-untested-defensive-branches.md): all unreachable at the current
-constants and kept as armor, so coverage runs should show exactly these sides untaken, and a
-*different* missed set in `core.cpp` is the signal to re-run that census before touching the
-guards. Lines held (98.13 → 98.20 %), and regions and branches remain above the pre-removal
-figures — 95.95 % and 91.67 % — because what remains is exercised harder. Three functions report 0 %: the
-`constexpr` constructors of the VSOP tables in `sun/solar_series.cpp`, which build compile-time
-tables and cannot execute at runtime. That is a coverage artifact, not a gap; do not "fix" it.
+Coverage of `src/`, measured 2026-09-07 at the 3.1.0 state: **97.51 % lines / 96.17 % regions /
+91.86 % branches** across the 11 shipping translation units. The story of these percentages is
+`core.cpp`'s defensive branches, and it is fully accounted in
+[_analysis/13](../_analysis/13-untested-defensive-branches.md): every untaken branch side there
+(33 at 3.1.0 — the 19 the 2026-09-03 solver pass left, censused unreachable over a 2.9 M-call
+sweep, plus the 14 the 3.1.0 solvers added, censused the same way over 1.3 M calls before
+landing) is a loop cap, bracket-escape/degenerate-slope safeguard, numeric clamp, or domain
+guard whose triggering input no in-contract call constructs. Coverage runs at the current
+constants should show **exactly that missed set**; a different one means the solvers changed —
+re-run the census before touching the guards. (History of the triple: 98.13 / 98.23 / 96.52
+measured before the solver pass; 98.20 / 97.22 / 94.05 after it, when the pass's armor landed;
+the 3.1.0 dip is the new solvers' armor plus their odd-twin sampling shadows, with `mdc.cpp`
+back at 100 % on all four measures.) Three functions report 0 %: the `constexpr` constructors of
+the VSOP tables in `sun/solar_series.cpp`, which build compile-time tables and cannot execute at
+runtime. That is a coverage artifact, not a gap; do not "fix" it.
 
 Vendored TUs — Catch2 and the astronomy-engine oracle — are compiled uninstrumented and are not in
 the report. Runtime ≈ 8 s (plus a one-time cached compile of the Catch2 and astronomy-engine TUs),

@@ -968,4 +968,19 @@ TEST_CASE("v2_next_moon_longitude_contract", "[v2]") {
     REQUIRE(mdcMoonEcliptic(t0, &lam, &lat, &dist) == 0);
     REQUIRE(mdcNextMoonLongitude(t0, lam, &when) == 0);
     CHECK_THAT((when - t0) / 86400.0, InRange(27.0, 27.7));
+    // (d) a target one ulp AHEAD of the current longitude has TWO faithful answers, decided by
+    // whether that radian ulp survives the solver's internal degree conversion: the crossing is
+    // sub-representable, answered essentially at `probe` (the internal offset is strictly
+    // positive but `probe + t` may round to `probe` itself — this is where the solver's
+    // mean-rate fallback fires, measured correct to ~1e-13 deg), or the ulp vanishes and the
+    // exactly-equal reading answers one revolution out. Both outcomes occur across -O0/-O2
+    // builds of the same code (_analysis/15); the contract admits both.
+    for (double probe : {Eng(2024, 2, 2), Eng(2026, 4, 10), Eng(2028, 11, 30)}) {
+        REQUIRE(mdcMoonEcliptic(probe, &lam, &lat, &dist) == 0);
+        REQUIRE(mdcNextMoonLongitude(probe, std::nextafter(lam, 7.0), &when) == 0);
+        INFO(Str("probe %.0f -> when %.6f", probe, when));
+        CHECK(when >= probe);
+        const double days = (when - probe) / 86400.0;
+        CHECK((when - probe < 1.0 || (days > 27.0 && days < 27.7)));
+    }
 }

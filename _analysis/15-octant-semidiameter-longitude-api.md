@@ -1,8 +1,10 @@
 # Surface expansion at 3.1.0: octant, semidiameter, generic longitude crossing (design)
 
-Status: **design locked 2026-09-07; implementation follows in this change set.**
-
-The owner approved the
+Status: **implemented and verified 2026-09-07** — the record is §7; the design below is as
+locked, with two deviations noted where they occurred (the bracket extension in §4; the
+ulp-plateau contract in §4's invariants, found by the −O0 coverage build). The engine can now
+identify the lunar phase octant, find its next boundary, compute lunar and solar semidiameters
+and find the Moon's next crossing of a chosen ecliptic longitude. The owner approved the
 proposed API shape on 2026-09-07. Per the standing rule, each addition is justified on engine
 merits — citable definition, pure function of its arguments, testable — never by consumer
 adoption. This note fixes the design: names, conventions, algorithms, invariants, the test and
@@ -122,7 +124,11 @@ its outputs are characterization-pinned):
 **Invariants to verify:** residual |λ(when) − target| in the zodiac solver's 1e-6° class
 (measured, then banded with margin); at 30° targets, agreement with `mdcNextZodiacIngress`
 (measured — both converge on the same monotone function, expected within milliseconds; banded
-with margin); when > from always; the r₀ ≈ 2π case lands one sidereal month (~27.3 d) out.
+with margin); the internal offset t > 0 always (found in verification: `from + t` may round to
+`from` itself for a sub-representable crossing, and a one-ulp target legitimately answers either
+essentially-now or one revolution out depending on whether the ulp survives the degree
+conversion — the -O0 coverage build takes the other branch than -O2 on the same inputs, so the
+contract and its test admit both); the r₀ ≈ 2π case lands one sidereal month (~27.3 d) out.
 
 ## 5. What this change set must touch (the production-grade checklist)
 
@@ -177,3 +183,55 @@ A baked-in ayanamsa model (policy; §4 makes any model correct downstream), octa
 range enumerators (µs-cost composition over the `Next…` calls), composite phase structs (the
 surface is scalar pure functions), topocentric semidiameter, and any change to the existing
 zodiac/phase solver code paths.
+
+## 7. Verification record (all measured 2026-09-07, Apple clang 17/arm64)
+
+**Gates.** Suite **96 cases / 31 055 assertions** green (was 90 / 25 076); tidy 0; exports
+`mdc*`-only with exactly the five new symbols; TSan 0 races with the new entry points hammered;
+cmake + demo build. Characterization regenerated **once**; the mechanical review script verified
+all 30 pre-existing tokens of each of the 15 scenario rows byte-identical, the phase/zodiac
+sequences and four pinned scalars byte-identical, and only the declared additions present (2
+semidiameter columns, the octant column, a 16-event octant sequence cycling +1 mod 8, one pinned
+crossing).
+
+**Octant solver.** Independent first-boundary check (2 h fine scan + bisection on the octant
+scalar, no shared solver code): **0 mismatches over 2 500 whole-domain probes**, worst
+|solver−scan| 8.8 s (both methods' tolerance class). Boundary spacing 3.177–4.164 d over
+2020–2030. **The §2.1 obligation returned the campaign's main finding:** drift vs the mean grid
+is 0.895 d (odd) / 0.74 d (quarters) in the modern era, but **domain-wide reaches 1.348 d (odd)
+and 1.352 d (quarters)**, worst at the −2000 edge — the existing in-code claim that the 1.5 d
+guard is "~2× the measured bound" was a modern-era measurement silently generalized (the
+conventions.md rule-3 pattern, found in our own solver comment). The guard is *proven correct*
+everywhere by the 0/2 500 check, so the constant stands and the comment now carries the
+domain-wide numbers; dense signed drift at the edges: −1.348…+0.249 d (bottom),
+−0.977…+0.608 d (top).
+
+**Semidiameters vs JPL Horizons** (`QUANTITIES='13'`, TT-pinned, 2020–2030 daily, n = 3 654 per
+body; Horizons' result headers state radii **identical** to ours — 1737.4 km, 695 700 km — so
+the radius-constant term is mechanically zero): Moon diameter mean +0.051″, **RMS 0.141″**,
+worst +0.253″ — the known 29.3 km distance error at its predicted size (2·SD·Δd/d ≈ 0.148″);
+Sun mean +0.0003″, **RMS 0.0078″**, worst +0.021″ — likewise the 607 km prediction exactly. Rig
+committed (`tests/horizons/horizons_angdiam_compare.py`; fetch needs the usual unsandboxed curl).
+
+**Crossing solver.** Residual worst **2.4e-8°** over 2 000 whole-domain probes with spread
+targets (suite band 1e-5°); agreement with `mdcNextZodiacIngress` at its boundaries worst
+**2.3 ms** (suite band 0.5 s); revolution length 27.224–27.449 d. The −O0 coverage build then
+exposed the **ulp-plateau contract**: a target one ulp above the current longitude answers
+either essentially-now — where `from + t` can round to `from` itself, t > 0 notwithstanding —
+or one revolution out, depending on whether the radian ulp survives the internal degree
+conversion; −O0 and −O2 legitimately take different branches on the same inputs. The contract,
+its test, api.md and the header now admit both readings.
+
+**Guard census** (the _analysis/13 discipline extended to the new code; verbatim copies with
+counters, 1 345 242 calls incl. slot-boundary, syzygy-adjacent, domain-edge and
+adversarial-target probes): **12 new sides never fire** — the octant clamp, the odd solver's two
+caps, the composition's two NaN branches, and the crossing's extension pair, bracket-escape
+pair, zero-step, cap and final-polish guards — same armor classes as _analysis/13, recorded in
+its §7 addendum. **Two sides are reachable semantics, not armor**, and are now suite-covered:
+`r0 == 0 → 360` (the exactly-current-longitude reading; fired 2 866× in census, test case (c))
+and the mean-rate fallback (fires **only** for ulp-ahead targets, always at iteration 0, result
+correct to 1.1e-13° — measured by dedicated attribution; test case (d)).
+
+**Cost** ([performance.md](../docs/performance.md), whole table re-measured as one run):
+semidiameters 301/367 ns, `mdcPhaseOctant` 689 ns, `mdcNextMoonLongitude` 2.39 µs,
+`mdcNextOctantAfter` 6.48 µs at `-O2` — each where its construction predicts.

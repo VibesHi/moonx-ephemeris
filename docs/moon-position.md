@@ -66,6 +66,12 @@ Measured here 2026-09-02, evaluating this file's own expressions hourly over 200
 kilometres; the v2 surface (`mdcMoonEcliptic`, `mdcMoonEquatorial`) does that for you and returns
 km directly ([api.md](api.md)).
 
+Since 3.1.0 the surface also publishes the **apparent geocentric semidiameter**,
+`mdcMoonSemidiameter` = asin(1737.4 km / distance) on this same distance — 14.7′–16.8′ over the
+range above, verified against JPL Horizons' angular diameter (identical radius constant) at
+0.141″ diameter RMS, which is the known 29.3 km distance error at exactly its predicted size
+([accuracy.md](accuracy.md), `_analysis/15`).
+
 ## 3. The time bridge
 
 `MoonPos` converts engine time to **UT days** and hands that to the engine, which applies ΔT
