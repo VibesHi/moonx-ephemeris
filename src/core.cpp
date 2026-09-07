@@ -520,26 +520,26 @@ int LunarDayNumber(double tSec, double lonRad, double latRad)
 
 double NextLunarDayStart(double fromSec, double lonRad, double latRad)
 {
-    // The earlier of the next new moon at/after `fromSec` and the next moonrise.
-    // Probe forward a synodic month at a time until the "most recent" new moon lands at/after
-    // `fromSec`. Bounded (audit G30/G53): the probe step is slightly shorter than the longest real
-    // synodic month (29.83 d), so this needs at most three passes; the cap is a backstop only.
+    // The earlier of the next new moon at/after `fromSec` and the next moonrise. The new-moon
+    // half indexes the mean-lunation grid directly (2026-09-03, _analysis/12; it replaced probing
+    // MostRecentNewMoon forward a month at a time — each probe a full solver run, up to three per
+    // call). floor() names the lunation containing `fromSec`; its own event answers only inside
+    // the drift guard (drift-late), the next lunation is the normal case, and one more covers
+    // drift-early.
     //
-    // THE PROBE MUST STAY INSIDE THE SUPPORTED DOMAIN. Found 2026-09-03 while porting v1's
-    // domain-edge regression test onto this surface: without the check below, a query within about
-    // half a day of the top of the domain probes the ephemeris PAST it and returns a new moon
-    // ~2 114 s beyond `kMaxSupportedTimeSeconds` — a value computed by unsupported extrapolation,
-    // handed out as if it were in contract. v1 was immune only because its probe went through
-    // SetTime, which rejected the out-of-domain time; this core function had no equivalent guard
-    // and no test, so the defect survived the v2 surface being written.
-    // NaN is the documented "no such event" answer and is what a caller already handles.
-    // Next new moon at/after `fromSec`, found by indexing the mean-lunation grid directly
-    // (2026-09-03, _analysis/12) instead of probing MostRecentNewMoon forward a month at a time —
-    // each of those probes was a full solver run, and up to three of them ran per call. floor()
-    // names the lunation containing `fromSec`; its own event answers only inside the drift guard
-    // (drift-late), the next lunation is the normal case, and one more covers drift-early. The
-    // domain rule is unchanged: never evaluate the ephemeris outside the supported domain, and
-    // never return an instant outside it — NaN is the documented "no such event" answer.
+    // THE SEARCH MUST STAY INSIDE THE SUPPORTED DOMAIN. Found 2026-09-03 while porting v1's
+    // domain-edge regression test onto this surface: without these guards, a query within about
+    // half a day of the top of the domain evaluated the ephemeris PAST it and returned an instant
+    // ~2 114 s beyond `kMaxSupportedTimeSeconds` — an unsupported extrapolation handed out as if
+    // it were in contract. Measured at the pre-fix commit (_analysis/13): that overshoot came
+    // through the RISE branch below — the next moonrise past the top. The new-moon half is
+    // guarded symmetrically, though at the current domain top its own overshoot band is
+    // unreachable (the nearest true new moon past the top lies 19.2 d out), which is why its
+    // TimeSupported(candidate) side never fires under coverage. v1 was immune only because its
+    // probes went through SetTime, which rejected the out-of-domain time; this core function had
+    // no equivalent guard and no test, so the defect survived the v2 surface being written.
+    // The rule: never evaluate the ephemeris outside the supported domain, and never return an
+    // instant outside it — NaN is the documented "no such event" answer a caller already handles.
     double newMoon = std::nan("");
     const double kLun = std::floor((fromSec - kFirstNewMoonSec) / kSynodicMonthSec);
     const double grid0 = kFirstNewMoonSec + kLun * kSynodicMonthSec;

@@ -37,7 +37,12 @@ branches of solver code, and the branch sides never taken (19 of core.cpp's 134;
 row is unchanged between the two runs) are, verified line by line, its loop caps, the
 bracket-escape and degenerate-slope safeguards of the Illinois/secant refinements, the mean-rate
 fallback, and domain/numeric guards — paths that exist to bound worst cases no current test input
-constructs. Lines held (98.13 → 98.20 %), and regions and branches remain above the pre-removal
+constructs. The 19 sides were then analysed one by one — a 2.9 M-call reachability census,
+per-side verdicts, the cost of a test seam —
+in [_analysis/13](../_analysis/13-untested-defensive-branches.md): all unreachable at the current
+constants and kept as armor, so coverage runs should show exactly these sides untaken, and a
+*different* missed set in `core.cpp` is the signal to re-run that census before touching the
+guards. Lines held (98.13 → 98.20 %), and regions and branches remain above the pre-removal
 figures — 95.95 % and 91.67 % — because what remains is exercised harder. Three functions report 0 %: the
 `constexpr` constructors of the VSOP tables in `sun/solar_series.cpp`, which build compile-time
 tables and cannot execute at runtime. That is a coverage artifact, not a gap; do not "fix" it.
