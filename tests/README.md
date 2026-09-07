@@ -29,9 +29,16 @@ Assertion count rose, because the surviving tests sweep wider grids. Added since
 two `mdcLmst` cases and `phase_usno_agreement_boundary_is_the_deltat_model_G57` with its far-year
 goldens (`kUsnoPhasesFar`).
 
-Coverage of `src/` the same day: **98.13 % lines / 98.23 % regions / 96.52 % branches** across the
-11 shipping translation units. (Regions and branches both improved on the pre-removal figures —
-95.95 % and 91.67 % — because what remains is exercised harder.) Three functions report 0 %: the
+Coverage of `src/`, re-measured 2026-09-07 at HEAD: **98.20 % lines / 97.22 % regions /
+94.05 % branches** across the 11 shipping translation units. The triple previously printed here
+(98.13 / 98.23 / 96.52) was measured **before the 2026-09-03 solver pass** and never re-run after
+it. The pass grew `src/core.cpp` — the only shipping file it touched — by 54 regions and 44
+branches of solver code, and the branch sides never taken (19 of core.cpp's 134; every other TU's
+row is unchanged between the two runs) are, verified line by line, its loop caps, the
+bracket-escape and degenerate-slope safeguards of the Illinois/secant refinements, the mean-rate
+fallback, and domain/numeric guards — paths that exist to bound worst cases no current test input
+constructs. Lines held (98.13 → 98.20 %), and regions and branches remain above the pre-removal
+figures — 95.95 % and 91.67 % — because what remains is exercised harder. Three functions report 0 %: the
 `constexpr` constructors of the VSOP tables in `sun/solar_series.cpp`, which build compile-time
 tables and cannot execute at runtime. That is a coverage artifact, not a gap; do not "fix" it.
 

@@ -54,9 +54,12 @@ an external positional authority, and three of its shipped accuracy claims turne
 when it finally was ([_analysis/11](../_analysis/11-jpl-horizons.md)).
 
 **Cost.** All performance figures live in [performance.md](performance.md) — one place, one
-reproducible harness (`tests/bench/`). Summary: a Moon position is 406 ns and a Sun position 303 ns
-at `-O2`; searches and scans are tens of microseconds. The pre-swap series was ~5× faster and ~90×
-less accurate.
+reproducible harness (`tests/bench/`). Summary: a Moon position is ~406 ns and a Sun position
+~303 ns at `-O2`; event searches are single-digit microseconds since the 2026-09-03 solver pass,
+the hourly-walk `mdcLunarDayNumber` ~119 µs. Per position the pre-swap series was ~2.8× cheaper on
+the Moon and ~24× on the Sun, for ~90× less angular accuracy. (An earlier revision here said "~5×
+faster" — a ratio of the deleted first harness's figures, which that page records as
+non-reproducing.)
 
 ## 1. Positions
 
@@ -243,8 +246,9 @@ we could reduce.
 **Cost, and why the API is shaped the way it is**: because the age is a real age, obtaining it
 means searching for the preceding new moon — measured 4.24 µs against 0.72 µs for the two
 instantaneous scalars. It is therefore its own entry point, `mdcMoonAge`, so that callers wanting
-only phase and illumination are not charged ~19× for a number they did not ask for (design note
-[_analysis/08](../_analysis/08-v2-phase-scalars-split.md), implemented 2026-09-03). v1's
+only phase and illumination are not charged ~6× (19× when the split was designed, before the
+solver pass cheapened the search) for a number they did not ask for (design note
+[_analysis/08](../_analysis/08-v2-phase-scalars-split.md), implemented 2026-09-03).
 (v1's `mcGetPhaseInformation` kept a mean-age multiply; it was removed with that surface.)
 
 ## 5. Residual error sources, largest first
@@ -469,11 +473,11 @@ one compares a percentage to an almanac.
 
 ## 10. Reproduction
 
-- **Suite state** (2026-09-02, after the coverage sweep and the audit follow-up): **104 test cases,
-  10 578 assertions, 0 failures** — the sweep added 15 cases and the audit follow-up one regression
-  test. Coverage of `src/` measured after the sweep: `core.cpp` 97.90 % regions / 100.00 % functions
-  / 98.88 % lines, `mdc.cpp` 100 % on all four measures, `math/transform.cpp` 100 % — **every
-  function in `src/` is executed**. Details in [`tests/README.md`](../tests/README.md).
+- **Suite state**: current counts, coverage and the flip list live in
+  [`tests/README.md`](../tests/README.md) — one home. (A dated copy that stood here went stale:
+  "104 cases / 10 578 assertions" and "every function in `src/` is executed" were true on
+  2026-09-02 and are neither the current counts nor, since the port brought `constexpr` VSOP
+  table constructors, the current function coverage.)
 - **Phases and rise/set**: run `tests/run_tests.sh`. It measures against the checked-in USNO
   goldens and prints the current statistics (`phase_current_accuracy_documented` WARNs mean, RMS
   and the beyond-5-min count). That test measured **RAW** error through v1's `mcEnumeratePhases`
@@ -499,5 +503,8 @@ one compares a percentage to an almanac.
   appendix of [`_analysis/07-calculation-audit.md`](../_analysis/07-calculation-audit.md).
 - **Illumination (§4)**: compare `mdcPhaseInfo`'s illuminated fraction against
   `Astronomy_Illumination` from the same vendored source — no shared code between the two.
-- **Positions vs JPL Horizons (§7)**: queries per handoff §8; the run needs network egress this
-  sandbox denies.
+- **Positions vs JPL Horizons (§1, §7)**: the rig is committed at
+  [`tests/horizons/`](../tests/horizons/) and ran 2026-09-03
+  ([_analysis/11](../_analysis/11-jpl-horizons.md)). Horizons is TLS-blocked from the development
+  sandbox, so it needs an unsandboxed shell; query with `TIME_TYPE='TT'` to keep ΔT out of the
+  residuals.

@@ -55,8 +55,9 @@ protected is the grid semantics and the scan structure themselves, not their cos
 Three things worth reading off this table:
 
 - **Two tiers, and the boundary is a search.** Everything above the divider is one or two ephemeris
-  evaluations, hundreds of nanoseconds. Everything below runs a solver or a scan and costs tens of
-  microseconds — a factor of 6 to 250. That is why `mdcMoonAge` is a separate entry point rather
+  evaluations, hundreds of nanoseconds. Everything below runs a solver or a scan: single-digit
+  microseconds since the solver pass, except the hourly walk at ~119 µs — still a factor of a few
+  to a couple hundred over the scalar tier. That is why `mdcMoonAge` is a separate entry point rather
   than a field of `mdcPhaseInfo`: even after the solver pass it is 4.24 µs against 724 ns — ~6×,
   and 19× when the split was designed — charged to every caller for a quantity most do not want
   (design note `_analysis/08`).
@@ -143,4 +144,7 @@ reproduce.)
 The old lunar series measured mean −15″, RMS 74″ against JPL DE441 with extremes of ±4.5′; the
 current one measures **0.84″ RMS** over 2020–2030 ([accuracy.md](accuracy.md) §1). Phase instants
 went from **12.8 % to 92.8 %** minute-exact against USNO, and worst rise/set error from 23 min to
-35 s. Roughly 3–7× the cost on the Moon and 14–22× on the Sun, for about 90× the angular accuracy.
+35 s. Roughly 2.5–4.7× the cost per Moon position and ~24× per Sun position (the table above; an
+earlier revision closed with "3–7× and 14–22×" — the deleted first measurement run's ratios, the
+same ghost chased out of the README the day the table was re-measured), for about 90× the angular
+accuracy.

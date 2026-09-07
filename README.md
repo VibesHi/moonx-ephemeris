@@ -175,9 +175,10 @@ the math layer, and API-contract tests. State now, after the v1 removal: **90 te
 scaffolding while the assertion count rose, an accounting
 [tests/README.md](tests/README.md) gives case by case; clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
-excluded), measured 2026-09-03: **98.13 % lines / 98.23 % regions / 96.52 % branches** over the
-eleven shipping translation units. See [tests/README.md](tests/README.md), including the flip
-list with each fix's outcome.
+excluded), re-measured 2026-09-07: **98.20 % lines / 97.22 % regions / 94.05 % branches** over
+the eleven shipping translation units — the dip from the previously quoted triple is the solver
+pass's untested defensive branches, accounted line by line in
+[tests/README.md](tests/README.md). See that page too for the flip list with each fix's outcome.
 
 ## Documentation
 
