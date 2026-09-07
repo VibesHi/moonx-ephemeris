@@ -46,6 +46,8 @@ void MoonHorizontalGeometric(double tSec, double lonRad, double latRad, double& 
 constexpr double kHorizonRefractionArcmin = 34.0;
 constexpr double kSolarSemidiameterArcmin = 16.0;
 constexpr double kMoonRadiusKm = 1737.4;          // IAU mean lunar radius
+constexpr double kSunRadiusKm = 695700.0;         // IAU 2015 B3 nominal solar radius (6.957e8 m),
+                                                  // source read 2026-09-07 (_analysis/15 section 3)
 constexpr double kMoonMeanDistanceKm = 384400.0;  // the engine's native Moon distance unit
 constexpr double kNextRiseHorizonSeconds = 30 * 3600.0;   // G23, see MoonNextRise
 constexpr double kAstronomicalUnitKm = 149597870.7;   // IAU 2012 definition (the Sun's unit)
@@ -138,6 +140,27 @@ void SunEclipticAt(double tSec, double& lonRad, double& distAu)
     SunPos(Centuries(tSec), lonRad, distAu);
 }
 
+double MoonSemidiameterAt(double tSec)
+{
+    // Apparent geocentric semidiameter, asin(R/d): the same true-of-date distance the position
+    // surface publishes (no light-time — G11's accepted omission) with the IAU mean radius the
+    // rise/set condition already uses. ~14.7-16.8 arcmin over the distance extremes.
+    double lam, beta, ratio;
+    MoonEclipticAt(tSec, lam, beta, ratio);
+    return asin(kMoonRadiusKm / (kMoonMeanDistanceKm * ratio));
+}
+
+double SunSemidiameterAt(double tSec)
+{
+    // Same definition with the IAU 2015 B3 nominal radius on the apparent (light-time-retarded)
+    // distance SunEclipticAt returns. ~15.7-16.3 arcmin over the year. The rise/set condition
+    // keeps its OWN fixed 16 arcmin — that is USNO's published definition, a convention, and it
+    // deliberately does not track this instantaneous value.
+    double lam, au;
+    SunEclipticAt(tSec, lam, au);
+    return asin(kSunRadiusKm / (kAstronomicalUnitKm * au));
+}
+
 double ElongationAt(double tSec)
 {
     double moonLam, moonBeta, moonDist, sunLam, sunDist;
@@ -167,6 +190,19 @@ void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction
     // cycle, exact by definition.
     phaseFraction = norm(moonLam - sunLam + 360 * Deg(), 360 * Deg()) / (360 * Deg());
     illuminatedFraction = (1 + cos(PhaseAngleFrom(moonLam, moonBeta, moonRatio, sunLam, sunAu))) / 2;
+}
+
+int PhaseOctantAt(double tSec)
+{
+    // The octant convention (docs/conventions.md section 2, fixed here by choice like the lunar
+    // day): eight half-open 45-degree sectors of elongation starting AT the quarter events —
+    // 0 new, 1 waxing crescent, 2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous,
+    // 6 last quarter, 7 waning crescent. A quarter event of kind k begins octant 2k.
+    const int oct = (int)floor(ElongationAt(tSec) / (45 * Deg()));
+    // norm() keeps the elongation in [0, 360), but this division can still round an
+    // ulp-below-360 value up across 8.0 (the G54 wrap class); an instant a hair before the new
+    // moon is waning crescent.
+    return oct > 7 ? 7 : oct;
 }
 
 double MoonAgeAt(double tSec)
@@ -445,6 +481,74 @@ void NextPhaseAfter(double fromSec, double& when, int& kind)
     kind = -1;
 }
 
+namespace
+{
+
+// Odd octant boundaries (elongation 45 + 90*j degrees) by exactly NextPhaseAfter's method on the
+// half-slot-offset mean grid: the same two-slots-back seeding, the same drift-guard pruning, the
+// same Newton with the same 60 s exit, the same caps — so the odd boundaries carry the same
+// solver-tolerance class as the phase events. The odd events' drift around this grid is measured
+// in _analysis/15's verification and stays inside the same 1.5 d guard the quarters justified.
+void NextOddBoundaryAfter(double fromSec, double& when, int& octant)
+{
+    const double q = kSynodicMonthSec / 4;
+    const double anchor = kFirstNewMoonSec + q / 2;   // mean instant of the first 45 deg boundary
+    long long slot = (long long)std::ceil((fromSec - anchor) / q) - 2;
+    slot += (fromSec - (anchor + (double)(slot + 1) * q) < kPhaseDriftGuardSec) ? 1 : 2;
+    for (int guard = 0; guard < 16; ++guard, ++slot)
+    {
+        double current = anchor + (double)slot * q;
+        const int j = (int)(((slot % 4) + 4) % 4);
+        const double target = (45 + 90 * j) * Deg();
+        for (int i = 0; i < 10; ++i)
+        {
+            const double e = ElongationAt(current);
+            double correction = (target - e) / (360 * Deg()) * kSynodicMonthSec;
+            if (correction < -kSynodicMonthSec / 2) correction += kSynodicMonthSec;
+            current += correction;
+            if (std::fabs(correction) < 60) break;
+        }
+        if (current > fromSec)
+        {
+            when = current;
+            octant = 2 * j + 1;
+            return;
+        }
+    }
+    when = std::nan("");   // unreachable for supported inputs; never silently loop
+    octant = -1;
+}
+
+} // namespace
+
+void NextOctantAfter(double fromSec, double& when, int& octant)
+{
+    // The earlier of the next quarter event — an even octant boundary, the SAME instant
+    // NextPhaseAfter returns, bit-identically, which is what anchors the octant convention to the
+    // USNO-verified phase machinery — and the next odd boundary. The two candidates are >= ~3 d
+    // apart (45 degrees at the fastest elongation rate), so "earlier" is never ambiguous.
+    double whenQuarter;
+    int kindQuarter;
+    NextPhaseAfter(fromSec, whenQuarter, kindQuarter);
+    double whenOdd;
+    int octantOdd;
+    NextOddBoundaryAfter(fromSec, whenOdd, octantOdd);
+    if (std::isnan(whenQuarter))   // the solvers' unreachable-for-supported-inputs NaN paths
+    {
+        when = whenOdd;
+        octant = octantOdd;
+        return;
+    }
+    if (std::isnan(whenOdd) || whenQuarter < whenOdd)
+    {
+        when = whenQuarter;
+        octant = 2 * kindQuarter;
+        return;
+    }
+    when = whenOdd;
+    octant = octantOdd;
+}
+
 double NextZodiacIngress(double fromSec, double& boundaryRad)
 {
     // v1's bisection, verbatim expressions, minus the object plumbing.
@@ -486,6 +590,68 @@ double NextZodiacIngress(double fromSec, double& boundaryRad)
         if (std::fabs(step) < 1.0) break;   // final linear polish applied, no extra evaluation
     }
     boundaryRad = resultDegree * Deg();
+    if (!(t > 0)) t = (a + b) / 2.0;
+    return fromSec + t;
+}
+
+double NextMoonLongitudeAfter(double fromSec, double targetLonRad)
+{
+    // Next instant the Moon's apparent ecliptic longitude of date reaches the target (design:
+    // _analysis/15 section 4). The tropical ingress above is the k*30-degree special case and
+    // keeps its own solver; a sidereal boundary is this function with the caller's ayanamsa
+    // added — the ayanamsa model is deliberately not the engine's.
+    //
+    // The longitude never retrogrades — measured rate 11.76-15.39 deg/day, the same envelope the
+    // ingress solver cites — so the crossing is single inside a rate-bounded bracket and the same
+    // safeguarded-secant family applies. The unwrap resolves whole turns against the mid-rate
+    // line, unambiguous while the true advance stays within 180 degrees of it; the rate bounds
+    // cap the deviation at ~62 degrees over the widest (full-revolution) bracket.
+    double lam, beta, dist;
+    MoonPos(Centuries(fromSec), lam, beta, dist);
+    const double lam0Deg = lam * 180 / kPi;
+    const double targetDeg = norm(targetLonRad, 2 * kPi) * 180 / kPi;
+    double r0 = targetDeg - lam0Deg;
+    r0 -= 360.0 * std::floor(r0 / 360.0);
+    if (r0 == 0.0) r0 = 360.0;   // "next" is strict: at the crossing, answer one revolution out
+
+    const double daySec = 86400.0;
+    const double rateMin = 11.76 / daySec;   // deg per second
+    const double rateMax = 15.39 / daySec;
+    const double rateMid = (11.76 + 15.39) / 2 / daySec;
+    auto gapDeg = [&](double t) {   // unwrapped advance since fromSec, minus r0: the signed gap
+        double l, b2, d2;
+        MoonPos(Centuries(fromSec + t), l, b2, d2);
+        double adv = l * 180 / kPi - lam0Deg;
+        adv -= 360.0 * std::floor(adv / 360.0);
+        adv += 360.0 * std::floor((rateMid * t - adv) / 360.0 + 0.5);
+        return adv - r0;
+    };
+
+    double a = 0.0;                            // gap(a) = -r0 < 0 by construction
+    double b = r0 / rateMin + 0.5 * daySec;    // past the crossing by the rate bound
+    double db = gapDeg(b);
+    for (int i = 0; i < 4 && !(db > 0); ++i)
+    {
+        b += 2 * daySec;   // defensive: only a rate-envelope violation reaches here
+        db = gapDeg(b);
+    }
+    if (!(db > 0)) return std::nan("");   // envelope broken twice over; never answer wrongly
+
+    double tPrev = 0.0, dPrev = -r0;
+    double t = r0 / rateMax;   // first step at the fast bound: never overshoots the crossing
+    for (int i = 0; i < 30; ++i)
+    {
+        if (!(t > a && t < b)) t = (a + b) / 2.0;   // safeguard: never leave the bracket
+        const double d = gapDeg(t);
+        if (d < 0) a = t; else b = t;
+        double rate = (t != tPrev) ? (d - dPrev) / (t - tPrev) : 0.0;
+        if (!(rate > 1e-9)) rate = rateMid;
+        const double step = -d / rate;
+        tPrev = t;
+        dPrev = d;
+        t += step;
+        if (std::fabs(step) < 1.0) break;   // final linear polish applied, no extra evaluation
+    }
     if (!(t > 0)) t = (a + b) / 2.0;
     return fromSec + t;
 }

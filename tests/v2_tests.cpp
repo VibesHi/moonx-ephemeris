@@ -347,6 +347,14 @@ TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
     CHECK(mdcNextZodiacIngress(t, &a, nullptr) == 5);
     CHECK(mdcNextLunarDayStart(t, lon, lat, nullptr) == 5);
 
+    // the 3.1.0 additions (_analysis/15)
+    CHECK(mdcPhaseOctant(t, nullptr) == 5);
+    CHECK(mdcNextOctantAfter(t, nullptr, &i) == 5);
+    CHECK(mdcNextOctantAfter(t, &a, nullptr) == 5);
+    CHECK(mdcMoonSemidiameter(t, nullptr) == 5);
+    CHECK(mdcSunSemidiameter(t, nullptr) == 5);
+    CHECK(mdcNextMoonLongitude(t, 1.0, nullptr) == 5);
+
     // ...and the non-finite/out-of-domain time arm of every one of them, which is the other half of
     // the same guard expression. Out-of-domain uses the documented −40…+10 Julian centuries.
     constexpr double kCentury = 86400.0 * 36525.0;
@@ -375,7 +383,20 @@ TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
         CHECK(mdcNextLunarDayStart(bad, lon, lat, &a) == 5);
         CHECK(mdcPhasesInRange(bad, t, ev, 4, &i) == 5);   // t0 and t1 are checked separately
         CHECK(mdcPhasesInRange(t, bad, ev, 4, &i) == 5);
+        // the 3.1.0 additions (_analysis/15)
+        CHECK(mdcPhaseOctant(bad, &i) == 5);
+        CHECK(mdcNextOctantAfter(bad, &a, &i) == 5);
+        CHECK(mdcMoonSemidiameter(bad, &a) == 5);
+        CHECK(mdcSunSemidiameter(bad, &a) == 5);
+        CHECK(mdcNextMoonLongitude(bad, 1.0, &a) == 5);
+        CHECK(mdcNextMoonLongitude(t, bad, &a) == 5);   // the target is validated like a longitude
     }
+    // ...and the target's range boundary, one ulp outside on both ends (mirrors the location
+    // contract: longitudes accept [-pi, 2*pi] inclusive).
+    CHECK(mdcNextMoonLongitude(t, std::nextafter(-kTestPi, -1e9), &a) == 5);
+    CHECK(mdcNextMoonLongitude(t, std::nextafter(2 * kTestPi, 1e9), &a) == 5);
+    CHECK(mdcNextMoonLongitude(t, -kTestPi, &a) == 0);
+    CHECK(mdcNextMoonLongitude(t, 2 * kTestPi, &a) == 0);
 }
 
 TEST_CASE("v2_location_range_contract", "[v2]") {
@@ -798,4 +819,153 @@ TEST_CASE("v2_lmst_validation_contract", "[v2]") {
     CHECK(mdcLmst(Eng(2026, 1, 1), std::nextafter(-kPi, -INFINITY), &out) == 5);
     CHECK(mdcLmst(Eng(2026, 1, 1), 2 * kPi, &out) == 0);             // inclusive upper bound
     CHECK(mdcLmst(Eng(2026, 1, 1), -kPi, &out) == 0);                // inclusive lower bound
+}
+
+// ---- the 3.1.0 additions: octant, semidiameter, generic longitude crossing (_analysis/15) ----
+
+TEST_CASE("v2_phase_octant_convention_truths", "[v2]") {
+    // The octant convention (conventions.md section 2): half-open 45-degree elongation sectors
+    // starting AT the quarter events, so a quarter event of kind k begins octant 2k. Truth
+    // assertions; the +-300 s probes clear the phase solver's 60 s tolerance with 5x margin.
+    double from = Eng(2026, 1, 1);
+    for (int i = 0; i < 10; ++i) {
+        double when = 0;
+        int kind = -1, oct = -1;
+        REQUIRE(mdcNextPhaseAfter(from, &when, &kind) == 0);
+        REQUIRE(mdcPhaseOctant(when + 300.0, &oct) == 0);
+        INFO(Str("event %d kind %d at %.0f", i, kind, when));
+        CHECK(oct == 2 * kind);
+        REQUIRE(mdcPhaseOctant(when - 300.0, &oct) == 0);
+        CHECK(oct == (2 * kind + 7) % 8);
+        from = when + 60;
+    }
+    // The scalar cycles +1 mod 8, monotonically, across a lunation (hourly sweep).
+    int prev = -1;
+    for (int h = 0; h <= 24 * 31; ++h) {
+        int oct = -1;
+        REQUIRE(mdcPhaseOctant(Eng(2026, 3, 1) + h * 3600.0, &oct) == 0);
+        CHECK((oct >= 0 && oct <= 7));
+        if (prev >= 0 && oct != prev) CHECK(oct == (prev + 1) % 8);
+        prev = oct;
+    }
+}
+
+TEST_CASE("v2_next_octant_even_boundaries_are_the_phase_events", "[v2]") {
+    // By construction (the octant solver composes NextPhaseAfter for even boundaries), the even
+    // instants are the SAME doubles mdcNextPhaseAfter returns — bit-identical, not merely close.
+    // Octants alternate odd/even and advance +1 mod 8; spacing band measured over 2020-2030:
+    // 3.177..4.164 d (current-state band with margin).
+    double from = Eng(2026, 1, 1), phaseFrom = Eng(2026, 1, 1);
+    double prevWhen = 0;
+    int prevOct = -1;
+    for (int i = 0; i < 16; ++i) {
+        double when = 0;
+        int oct = -1;
+        REQUIRE(mdcNextOctantAfter(from, &when, &oct) == 0);
+        INFO(Str("boundary %d octant %d at %.0f", i, oct, when));
+        if (prevOct >= 0) {
+            CHECK(oct == (prevOct + 1) % 8);
+            CHECK_THAT((when - prevWhen) / 86400.0, InRange(3.0, 4.4));
+        }
+        if (oct % 2 == 0) {
+            double whenQ = 0;
+            int kind = -1;
+            REQUIRE(mdcNextPhaseAfter(phaseFrom, &whenQ, &kind) == 0);
+            CHECK(when == whenQ);   // bit-identical
+            CHECK(oct == 2 * kind);
+            phaseFrom = whenQ + 60;
+        }
+        prevWhen = when;
+        prevOct = oct;
+        from = when + 60;
+    }
+}
+
+TEST_CASE("v2_next_octant_finds_the_true_first_boundary", "[v2]") {
+    // Independent verification: the true first boundary after `from` is found by scanning
+    // mdcPhaseOctant (2 h steps, then bisection) — no solver code shared — and must agree with
+    // mdcNextOctantAfter in both octant and instant. Probes span the WHOLE domain including both
+    // edges, because the mean-grid drift that the solver's seeding guard absorbs is largest there
+    // (measured domain-wide: up to 1.35 d against the 1.5 d guard; _analysis/15).
+    constexpr double kCentury = 86400.0 * 36525.0;
+    for (int i = 0; i <= 24; ++i) {
+        const double from = -40.0 * kCentury + (49.99 * kCentury) * i / 24.0 + i * 54321.0;
+        double when = 0;
+        int oct = -1;
+        REQUIRE(mdcNextOctantAfter(from, &when, &oct) == 0);
+        int o0 = -1;
+        REQUIRE(mdcPhaseOctant(from, &o0) == 0);
+        double a = from, b = from;
+        for (int s = 1; s <= 12 * 50; ++s) {   // 2 h steps; a boundary lies within ~4.2 d
+            b = from + s * 7200.0;
+            int o = -1;
+            REQUIRE(mdcPhaseOctant(b, &o) == 0);
+            if (o != o0) break;
+            a = b;
+        }
+        while (b - a > 1.0) {
+            const double m = (a + b) / 2;
+            int o = -1;
+            REQUIRE(mdcPhaseOctant(m, &o) == 0);
+            (o == o0 ? a : b) = m;
+        }
+        int trueOct = -1;
+        REQUIRE(mdcPhaseOctant(b, &trueOct) == 0);
+        INFO(Str("probe %d from %.0f: solver oct %d @%.0f, scan oct %d @%.0f", i, from, oct, when,
+                 trueOct, b));
+        CHECK(oct == trueOct);
+        // both carry solver/scan tolerance (60 s Newton exit; the scalar flips within it)
+        CHECK_THAT(when, WithinAbs(b, 180.0));
+    }
+}
+
+TEST_CASE("v2_semidiameter_is_asin_on_the_published_distance", "[v2]") {
+    // Truth: the semidiameter IS asin(R/d) on the distance the position surface publishes —
+    // recomputed here from the public calls, bit-identical. Bands are the measured 2020-2030
+    // ranges with margin (moon 14.687..16.750 arcmin, sun 15.724..16.260 measured).
+    const double kMoonR = 1737.4, kSunR = 695700.0;   // IAU mean radius; IAU 2015 B3 nominal
+    for (int d = 0; d < 366; ++d) {
+        const double t = Eng(2026, 1, 1) + d * 86400.0 + d * 977.0;
+        double sd = 0, lon = 0, lat = 0, distKm = 0;
+        REQUIRE(mdcMoonSemidiameter(t, &sd) == 0);
+        REQUIRE(mdcMoonEcliptic(t, &lon, &lat, &distKm) == 0);
+        INFO(Str("day %d", d));
+        CHECK(sd == std::asin(kMoonR / distKm));
+        CHECK_THAT(sd / kTestPi * 180 * 60, InRange(14.6, 16.8));
+        REQUIRE(mdcSunSemidiameter(t, &sd) == 0);
+        REQUIRE(mdcSunEcliptic(t, &lon, &distKm) == 0);
+        CHECK(sd == std::asin(kSunR / distKm));
+        CHECK_THAT(sd / kTestPi * 180 * 60, InRange(15.6, 16.35));
+    }
+}
+
+TEST_CASE("v2_next_moon_longitude_contract", "[v2]") {
+    // The generic crossing solver (_analysis/15 section 4). Bands are measured values with
+    // margin: residual worst 2.4e-8 deg over 2000 whole-domain probes; agreement with the zodiac
+    // solver at 30-degree targets worst 0.0023 s; revolution length 27.224..27.449 d.
+    for (int i = 0; i < 40; ++i) {
+        const double from = Eng(2024, 1, 5) + i * 53.0 * 86400.0;
+        // (a) at an ingress boundary target it agrees with the ingress solver
+        double whenZ = 0, boundary = 0, whenL = 0;
+        REQUIRE(mdcNextZodiacIngress(from, &whenZ, &boundary) == 0);
+        REQUIRE(mdcNextMoonLongitude(from, boundary, &whenL) == 0);
+        INFO(Str("probe %d from %.0f boundary %.1f deg", i, from, boundary / kTestPi * 180));
+        CHECK_THAT(whenL, WithinAbs(whenZ, 0.5));
+        // (b) it lands on an arbitrary target: strictly after, residual inside the band
+        const double target = std::fmod(i * 2.399963, 2 * kTestPi);
+        double when = 0;
+        REQUIRE(mdcNextMoonLongitude(from, target, &when) == 0);
+        CHECK(when > from);
+        double lam = 0, lat = 0, dist = 0;
+        REQUIRE(mdcMoonEcliptic(when, &lam, &lat, &dist) == 0);
+        double res = std::fabs(lam - target);
+        if (res > kTestPi) res = std::fabs(res - 2 * kTestPi);
+        CHECK(res / kTestPi * 180 < 1e-5);
+    }
+    // (c) a target equal to the current longitude answers one revolution out ("next" is strict)
+    const double t0 = Eng(2026, 4, 10);
+    double lam = 0, lat = 0, dist = 0, when = 0;
+    REQUIRE(mdcMoonEcliptic(t0, &lam, &lat, &dist) == 0);
+    REQUIRE(mdcNextMoonLongitude(t0, lam, &when) == 0);
+    CHECK_THAT((when - t0) / 86400.0, InRange(27.0, 27.7));
 }

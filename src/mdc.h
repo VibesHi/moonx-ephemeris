@@ -21,7 +21,7 @@
 /* NOLINTBEGIN(modernize-macro-to-enum) -- preprocessor-checkable version macros are the point
    (C header; sqlite3 idiom) */
 #define MDC_VERSION_MAJOR 3
-#define MDC_VERSION_MINOR 0
+#define MDC_VERSION_MINOR 1
 #define MDC_VERSION_PATCH 0
 /* NOLINTEND(modernize-macro-to-enum) */
 
@@ -46,6 +46,12 @@ extern "C"
     MDC_API int mdcMoonEcliptic(double t, double* lonRad, double* latRad, double* distKm);
     MDC_API int mdcMoonEquatorial(double t, double* raRad, double* decRad, double* distKm);
     MDC_API int mdcSunEcliptic(double t, double* lonRad, double* distKm);
+    /* Apparent geocentric semidiameter, radians: asin(R/d) on the same distances the position
+     * calls publish (Moon: the IAU mean radius 1737.4 km the rise/set condition uses; Sun: the
+     * IAU 2015 nominal radius 695 700 km). The Sun's rise/set convention keeps its FIXED
+     * 16 arcmin by definition — this is the true instantaneous value (~15.7-16.3 arcmin). */
+    MDC_API int mdcMoonSemidiameter(double t, double* semidiamRad);
+    MDC_API int mdcSunSemidiameter(double t, double* semidiamRad);
 
     /* phase scalars */
     MDC_API int mdcElongation(double t, double* elongRad);
@@ -54,6 +60,11 @@ extern "C"
      * fraction (0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter); illuminatedFraction is
      * the lit fraction of the disc, from the true phase angle. */
     MDC_API int mdcPhaseInfo(double t, double* phaseFraction, double* illuminatedFraction);
+    /* The 8-phase octant, a convention fixed by this library (docs/conventions.md section 2):
+     * eight half-open 45-degree sectors of elongation starting AT the quarter events — 0 new,
+     * 1 waxing crescent, 2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous,
+     * 6 last quarter, 7 waning crescent. A quarter event of kind k begins octant 2k. */
+    MDC_API int mdcPhaseOctant(double t, int* octant);
     /* Age of the Moon: days elapsed since the actual preceding new moon (USNO's definition).
      * This one runs a bounded search and costs several times more than the two
      * scalars above — it is a separate call so that callers pay for it only when they want it. */
@@ -86,9 +97,20 @@ extern "C"
      * continue with t0 = out[*count-1].when + 60 (past the 60 s solver tolerance). */
     MDC_API int mdcPhasesInRange(double t0, double t1, MdcPhaseEvent* out, int capacity, int* count);
     MDC_API int mdcMostRecentNewMoon(double t, double* when);
+    /* Next octant boundary (see mdcPhaseOctant). Even boundaries ARE the quarter events — the
+     * same instants mdcNextPhaseAfter returns — and odd boundaries are the 45+90k-degree
+     * elongation crossings, found by the same solver method at the same tolerance. */
+    MDC_API int mdcNextOctantAfter(double from, double* when, int* octant);
 
     /* tropical-zodiac ingress: next multiple-of-30-degrees boundary crossing of the Moon */
     MDC_API int mdcNextZodiacIngress(double from, double* when, double* boundaryRad);
+    /* Next instant the Moon's apparent ecliptic longitude of date reaches targetLonRad
+     * (accepted [-pi, 2*pi] like every longitude argument, reduced mod 2*pi). Strictly after
+     * `from`: a target equal to the current longitude answers one revolution (~27.3 d) out.
+     * The tropical ingress is the k*30-degree special case; a SIDEREAL boundary is this call
+     * with the caller's ayanamsa added — the ayanamsa model is deliberately the caller's, not
+     * the engine's (docs/conventions.md section 2). */
+    MDC_API int mdcNextMoonLongitude(double from, double targetLonRad, double* when);
 
     /* traditional lunar day: day 1 starts at the new moon, later days at each moonrise */
     MDC_API int mdcLunarDayNumber(double t, double lonRad, double latRad, int* day);

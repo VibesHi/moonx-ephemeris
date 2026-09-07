@@ -24,6 +24,8 @@ void Hammer(int seed)
         (void)mdcMoonEcliptic(t, &a, &b, &c);
         (void)mdcMoonEquatorial(t, &a, &b, &c);
         (void)mdcSunEcliptic(t, &a, &b);
+        (void)mdcMoonSemidiameter(t, &a);
+        (void)mdcSunSemidiameter(t, &a);
         (void)mdcElongation(t, &a);
         (void)mdcPhaseInfo(t, &a, &b);
         (void)mdcMoonAge(t, &c);
@@ -39,8 +41,11 @@ void Hammer(int seed)
             (void)mdcSunRiseSet(t, 0.4810, 0.9408, &a, &b);
             int kind = 0;
             (void)mdcNextPhaseAfter(t, &a, &kind);
+            (void)mdcNextOctantAfter(t, &a, &kind);
             (void)mdcMostRecentNewMoon(t, &a);
             (void)mdcNextZodiacIngress(t, &a, &b);
+            (void)mdcNextMoonLongitude(t, 1.234, &a);
+            (void)mdcPhaseOctant(t, &kind);
         }
     }
 }

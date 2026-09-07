@@ -54,12 +54,12 @@ int main() {
                               s.phaseFraction, s.illumFraction, s.ageDays, s.earthshine,
                               s.gmst,         s.lmst,      s.sunAlt,       s.sunAz,    s.moonAlt,  s.moonAz,
                               s.brightLimb,   s.sunRise,   s.sunSet,       s.moonRise, s.moonSet,
-                              s.newMoon};
+                              s.newMoon,      s.moonSemidiam, s.sunSemidiam};
         for (double v : out) {
             P(v);
             std::printf(", ");
         }
-        std::printf("%d},\n", s.lunarDay);
+        std::printf("%d, %d},\n", s.lunarDay, s.octant);
     }
     std::printf("};\n\n");
 
@@ -84,6 +84,24 @@ int main() {
         std::printf("},\n");
     }
     std::printf("};\n\n");
+
+    // 3.1.0 (_analysis/15): the octant boundary sequence and one arbitrary-target crossing.
+    CharOctantEvent oc[16];
+    const int no = ComputeOctantSequence(Eng(2026, 1, 1), 16, oc);
+    std::printf("inline const CharOctantEvent kCharOctantsFrom2026[] = {\n");
+    for (int i = 0; i < no; ++i) {
+        std::printf("    {");
+        P(oc[i].when);
+        std::printf(", %d},\n", oc[i].octant);
+    }
+    std::printf("};\n\n");
+    {
+        double when = 0;
+        (void)mdcNextMoonLongitude(Eng(2026, 2, 1), 123.456 * kDeg, &when);
+        std::printf("inline const double kCharCrossing123p456From2026Feb = ");
+        P(when);
+        std::printf(";\n");
+    }
 
     {
         double nr = 0, ds = 0;

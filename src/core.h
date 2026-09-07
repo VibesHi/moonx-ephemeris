@@ -20,11 +20,14 @@ namespace mdc::core
 void MoonEclipticAt(double tSec, double& lonRad, double& latRad, double& distRatio);
 void MoonEquatorialAt(double tSec, double& raRad, double& decRad, double& distRatio);
 void SunEclipticAt(double tSec, double& lonRad, double& distAu);
+[[nodiscard]] double MoonSemidiameterAt(double tSec);   // apparent geocentric, radians
+[[nodiscard]] double SunSemidiameterAt(double tSec);
 
 // phase scalars
 [[nodiscard]] double ElongationAt(double tSec);
 [[nodiscard]] double ElongationPreciseAt(double tSec);
 void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction);
+[[nodiscard]] int PhaseOctantAt(double tSec);   // 0..7, the 45-degree-sector convention
 [[nodiscard]] double MoonAgeAt(double tSec);   // days since the preceding new moon (a search)
 [[nodiscard]] double EarthshineAt(double tSec);   // illuminated fraction of Earth seen from the Moon
 
@@ -43,7 +46,9 @@ void SunRiseSetInWindow(double windowStart, double lonRad, double latRad, double
 [[nodiscard]] double MoonNextRise(double fromSec, double lonRad, double latRad);   // NaN if none in ~25h
 [[nodiscard]] double MostRecentNewMoon(double tSec);
 void NextPhaseAfter(double fromSec, double& when, int& kind);
+void NextOctantAfter(double fromSec, double& when, int& octant);
 [[nodiscard]] double NextZodiacIngress(double fromSec, double& boundaryRad);
+[[nodiscard]] double NextMoonLongitudeAfter(double fromSec, double targetLonRad);
 [[nodiscard]] int LunarDayNumber(double tSec, double lonRad, double latRad);
 [[nodiscard]] double NextLunarDayStart(double fromSec, double lonRad, double latRad);
 

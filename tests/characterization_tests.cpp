@@ -45,9 +45,13 @@ TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
         CMP(moonRise);
         CMP(moonSet);
         CMP(newMoon);
+        CMP(moonSemidiam);
+        CMP(sunSemidiam);
 #undef CMP
         INFO(Str("%s.lunarDay: got %d want %d", want.name, got.lunarDay, want.lunarDay));
         CHECK(got.lunarDay == want.lunarDay);
+        INFO(Str("%s.octant: got %d want %d", want.name, got.octant, want.octant));
+        CHECK(got.octant == want.octant);
     }
 }
 
@@ -71,6 +75,20 @@ TEST_CASE("characterization_zodiac_sequence_matches_snapshot", "[char]") {
         CHECK(CharClose(got[i].when, kCharZodiacFromMar2026[i].when));
         CHECK(CharClose(got[i].lonDeg, kCharZodiacFromMar2026[i].lonDeg));
     }
+}
+
+TEST_CASE("characterization_octant_sequence_matches_snapshot", "[char]") {   // 3.1.0
+    constexpr int n = (int)(sizeof(kCharOctantsFrom2026) / sizeof(kCharOctantsFrom2026[0]));
+    CharOctantEvent got[n];
+    CHECK(ComputeOctantSequence(Eng(2026, 1, 1), n, got) == n);
+    for (int i = 0; i < n; ++i) {
+        INFO(Str("octant[%d].when: got %.17g want %.17g", i, got[i].when, kCharOctantsFrom2026[i].when));
+        CHECK(CharClose(got[i].when, kCharOctantsFrom2026[i].when));
+        CHECK(got[i].octant == kCharOctantsFrom2026[i].octant);
+    }
+    double when = 0;
+    CHECK(mdcNextMoonLongitude(Eng(2026, 2, 1), 123.456 * kDeg, &when) == 0);
+    CHECK(CharClose(when, kCharCrossing123p456From2026Feb));
 }
 
 TEST_CASE("characterization_nextrise_daystart_match_snapshot", "[char]") {

@@ -109,8 +109,10 @@ its outputs are characterization-pinned):
 - r₀ = mod(target − λ(from), 2π); r₀ = 2π when the mod is 0 ("next" is strict).
 - Bracket [0, r₀/rate_min + 0.5 d], rate bounds the **in-repo measured** 11.76–15.39°/day; the
   upper end is past the crossing by the bound and short of the next revolution's crossing by
-  >15 d. A defensive expansion step (double b, bounded) guards the bracket invariant if the
-  rate bound is ever violated; it is expected never to fire (census class).
+  >15 d. A defensive extension (+2 d steps, at most 4 — fixed steps rather than doubling, so the
+  bracket can never grow to contain the next revolution's crossing; NaN if even that fails)
+  guards the bracket invariant if the rate bound is ever violated; it is expected never to fire
+  (census class).
 - Longitude unwrap across the bracket: advance(t) = mod(λ(t) − λ(from), 2π) + 2π·k, k resolved
   by rounding against the mid-rate estimate — unambiguous while the true advance deviates from
   the mid-rate line by <180°, which the rate bounds cap at ≈62° over the widest bracket.

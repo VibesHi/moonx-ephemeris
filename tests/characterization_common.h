@@ -35,7 +35,9 @@ struct CharScenario {
     double moonAlt, moonAz, brightLimb;
     double sunRise, sunSet, moonRise, moonSet;
     double newMoon;
+    double moonSemidiam, sunSemidiam;   // added at 3.1.0 (_analysis/15)
     int lunarDay;
+    int octant;                         // added at 3.1.0 (_analysis/15)
 };
 
 struct CharPhaseEvent {
@@ -44,6 +46,10 @@ struct CharPhaseEvent {
 };
 struct CharZodiacEvent {
     double when, lonDeg;
+};
+struct CharOctantEvent {   // added at 3.1.0 (_analysis/15)
+    double when;
+    int octant;
 };
 
 // CivilDayStart lives in testing.h, shared with the rest of the suite.
@@ -68,7 +74,10 @@ inline void ComputeScenario(CharScenario& s) {
     (void)mdcSunRiseSet(dayStart, lon, lat, &s.sunRise, &s.sunSet);
     (void)mdcMoonRiseSet(dayStart, lon, lat, &s.moonRise, &s.moonSet);
     (void)mdcMostRecentNewMoon(s.t, &s.newMoon);
+    (void)mdcMoonSemidiameter(s.t, &s.moonSemidiam);
+    (void)mdcSunSemidiameter(s.t, &s.sunSemidiam);
     (void)mdcLunarDayNumber(s.t, lon, lat, &s.lunarDay);
+    (void)mdcPhaseOctant(s.t, &s.octant);
 }
 
 // First `n` phase events at or after `start`.
@@ -91,6 +100,18 @@ inline int ComputeZodiacSequence(double from, int n, CharZodiacEvent* out) {
         double when = 0, boundary = 0;
         if (mdcNextZodiacIngress(from, &when, &boundary) != 0) break;
         out[i++] = {when, boundary / kDeg};
+        from = when + 60;
+    }
+    return i;
+}
+
+inline int ComputeOctantSequence(double from, int n, CharOctantEvent* out) {   // 3.1.0
+    int i = 0;
+    while (i < n) {
+        double when = 0;
+        int octant = -1;
+        if (mdcNextOctantAfter(from, &when, &octant) != 0) break;
+        out[i++] = {when, octant};
         from = when + 60;
     }
     return i;

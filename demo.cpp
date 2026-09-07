@@ -71,6 +71,12 @@ int main()
     std::cout << "mdcSunEcliptic: " << mdcSunEcliptic(time, &sLon, &sDistKm) << std::endl;
     std::cout << "  " << sLon << " rad  " << sDistKm << " km" << std::endl;
 
+    double mSemi = 0, sSemi = 0;
+    std::cout << "mdcMoonSemidiameter: " << mdcMoonSemidiameter(time, &mSemi) << "  -> " << mSemi
+              << " rad (" << mSemi * 180 / kPi * 60 << " arcmin)" << std::endl;
+    std::cout << "mdcSunSemidiameter:  " << mdcSunSemidiameter(time, &sSemi) << "  -> " << sSemi
+              << " rad (" << sSemi * 180 / kPi * 60 << " arcmin)" << std::endl;
+
     double gmst = 0;
     std::cout << "mdcGmst: " << mdcGmst(time, &gmst) << "  -> " << gmst << " s" << std::endl
               << std::endl;
@@ -81,7 +87,10 @@ int main()
     // because it runs a bounded new-moon search — several times dearer than the
     // instantaneous scalars beside it.
     double phase = 0, age = 0, illum = 0, earthshine = 0;
+    int octant = -1;
     std::cout << "mdcPhaseInfo: " << mdcPhaseInfo(time, &phase, &illum) << std::endl;
+    std::cout << "mdcPhaseOctant: " << mdcPhaseOctant(time, &octant) << "  -> " << octant
+              << " (0 new … 4 full … 7 waning crescent)" << std::endl;
     std::cout << "mdcMoonAge:   " << mdcMoonAge(time, &age) << std::endl;
     std::cout << "mdcEarthshine: " << mdcEarthshine(time, &earthshine) << std::endl;
     std::cout << "  phaseFraction " << phase << "  ageDays " << age << "  illuminated " << illum
@@ -125,6 +134,16 @@ int main()
     std::cout << "mdcNextZodiacIngress: " << mdcNextZodiacIngress(time, &ingress, &boundary)
               << "  -> boundary " << boundary << " rad" << std::endl;
     std::cout << "  " << PrintTime(ingress, tz);
+    double octWhen = 0, crossWhen = 0;
+    int octKind = -1;
+    std::cout << "mdcNextOctantAfter: " << mdcNextOctantAfter(time, &octWhen, &octKind)
+              << "  -> octant " << octKind << std::endl;
+    std::cout << "  " << PrintTime(octWhen, tz);
+    std::cout << "mdcNextMoonLongitude(boundary): "
+              << mdcNextMoonLongitude(time, boundary, &crossWhen)
+              << "  (the generic crossing; the ingress above is its 30-degree special case)"
+              << std::endl;
+    std::cout << "  " << PrintTime(crossWhen, tz);
     std::cout << "mdcLunarDayNumber: " << mdcLunarDayNumber(time, lonRad, latRad, &day) << "  -> "
               << day << std::endl
               << std::endl;

@@ -80,6 +80,13 @@ int main()
     Time("mdcSunEcliptic", [&](double t) { mdcSunEcliptic(t, &a, &b); Sink(a); });
     Time("mdcMoonEquatorial", [&](double t) { mdcMoonEquatorial(t, &a, &b, &c); Sink(a); });
     Time("mdcElongation", [&](double t) { mdcElongation(t, &a); Sink(a); });
+    Time("mdcMoonSemidiameter", [&](double t) { mdcMoonSemidiameter(t, &a); Sink(a); });
+    Time("mdcSunSemidiameter", [&](double t) { mdcSunSemidiameter(t, &a); Sink(a); });
+    Time("mdcPhaseOctant", [&](double t) {
+        int o = 0;
+        mdcPhaseOctant(t, &o);
+        Sink((double)o);
+    });
     Time("mdcPhaseInfo", [&](double t) { mdcPhaseInfo(t, &a, &b); Sink(a); });
     Time("mdcEarthshine", [&](double t) { mdcEarthshine(t, &a); Sink(a); });
     Time("mdcMoonHorizontal", [&](double t) { mdcMoonHorizontal(t, kLon, kLat, &a, &b); Sink(a); });
@@ -94,8 +101,15 @@ int main()
         mdcNextPhaseAfter(t, &a, &k);
         Sink(a);
     });
+    Time("mdcNextOctantAfter (search)", [&](double t) {
+        int o = 0;
+        mdcNextOctantAfter(t, &a, &o);
+        Sink(a);
+    });
     Time("mdcNextZodiacIngress (bisect)",
          [&](double t) { mdcNextZodiacIngress(t, &a, &b); Sink(a); });
+    Time("mdcNextMoonLongitude (search)",
+         [&](double t) { mdcNextMoonLongitude(t, 2.1, &a); Sink(a); });
     Time("mdcMoonRiseSet (scan)",
          [&](double t) { mdcMoonRiseSet(t, kLon, kLat, &a, &b); Sink(a); });
     Time("mdcSunRiseSet (scan)", [&](double t) { mdcSunRiseSet(t, kLon, kLat, &a, &b); Sink(a); });

@@ -87,6 +87,20 @@ extern "C"
         return Ok();
     }
 
+    int mdcMoonSemidiameter(double t, double* semidiamRad)
+    {
+        if (!ValidTime(t) || !semidiamRad) return Bad();
+        *semidiamRad = mdc::core::MoonSemidiameterAt(t);
+        return Ok();
+    }
+
+    int mdcSunSemidiameter(double t, double* semidiamRad)
+    {
+        if (!ValidTime(t) || !semidiamRad) return Bad();
+        *semidiamRad = mdc::core::SunSemidiameterAt(t);
+        return Ok();
+    }
+
     int mdcElongation(double t, double* elongRad)
     {
         if (!ValidTime(t) || !elongRad) return Bad();
@@ -105,6 +119,13 @@ extern "C"
     {
         if (!ValidTime(t) || !phaseFraction || !illuminatedFraction) return Bad();
         mdc::core::PhaseInfoAt(t, *phaseFraction, *illuminatedFraction);
+        return Ok();
+    }
+
+    int mdcPhaseOctant(double t, int* octant)
+    {
+        if (!ValidTime(t) || !octant) return Bad();
+        *octant = mdc::core::PhaseOctantAt(t);
         return Ok();
     }
 
@@ -200,10 +221,28 @@ extern "C"
         return Ok();
     }
 
+    int mdcNextOctantAfter(double from, double* when, int* octant)
+    {
+        if (!ValidTime(from) || !when || !octant) return Bad();
+        mdc::core::NextOctantAfter(from, *when, *octant);
+        return Ok();
+    }
+
     int mdcNextZodiacIngress(double from, double* when, double* boundaryRad)
     {
         if (!ValidTime(from) || !when || !boundaryRad) return Bad();
         *when = mdc::core::NextZodiacIngress(from, *boundaryRad);
+        return Ok();
+    }
+
+    int mdcNextMoonLongitude(double from, double targetLonRad, double* when)
+    {
+        // The target is a longitude and is validated on the same range as every other longitude
+        // argument ([-pi, 2*pi]); the core reduces it mod 2*pi.
+        if (!ValidTime(from) || !when) return Bad();
+        if (!std::isfinite(targetLonRad) || targetLonRad < -kPi || targetLonRad > 2 * kPi)
+            return Bad();
+        *when = mdc::core::NextMoonLongitudeAfter(from, targetLonRad);
         return Ok();
     }
 
