@@ -40,7 +40,8 @@ Our wrapper normalizes to [0, 2π) and takes the distance as the length of the r
 Because the vector is the light-time-retarded one, that distance is likewise retarded; measured,
 the retardation moves |r| by at most **1.7·10⁻⁶ AU (254 km)**.
 
-Cost: **303 ns/call** at `-O2` ([performance.md](performance.md); the truncated series was ~0.05 µs).
+Cost: a single ephemeris evaluation, hundreds of nanoseconds — the current figure lives only in
+[performance.md](performance.md) (an earlier copy here went stale within a re-run).
 
 ## 2. Units and measured ranges
 
@@ -54,12 +55,12 @@ Measured here 2026-09-02, 6-hourly over 2000–2050:
 `mdcSunEcliptic` converts to km with the IAU-2012 astronomical unit
 (149 597 870.7 km) — [api.md](api.md).
 
-Since 3.1.0 the surface also publishes the **apparent geocentric semidiameter**,
-`mdcSunSemidiameter` = asin(695 700 km / distance) on this same (apparent, light-time-retarded)
-distance, with the IAU 2015 B3 nominal solar radius ([references.md](references.md)) —
-15.7′–16.3′ over the year, verified against JPL Horizons' angular diameter (same radius
-constant) at 0.0078″ diameter RMS. The rise/set condition keeps its **fixed 16′** by USNO's
-published definition; the two deliberately do not track each other.
+Since 3.1.0 the surface also publishes the **geocentric semidiameter**, `mdcSunSemidiameter` =
+asin(695 700 km / distance) on this same (apparent, light-time-retarded) distance, with the IAU
+2015 B3 nominal solar radius ([references.md](references.md)) — 15.7′–16.3′ over the year,
+verified against JPL Horizons' angular diameter with the same radius constant on both sides
+(figures: [accuracy.md](accuracy.md) §1). The rise/set condition keeps its **fixed 16′** by
+USNO's published definition; the two deliberately do not track each other.
 
 ## 3. Ecliptic latitude is discarded
 
@@ -80,7 +81,9 @@ it is small: measured, the engine's own solar ecliptic latitude peaks at **0.285
 - **ΔT drift** (+5.87 s in 2026 and growing) applies here exactly as it does to the Moon —
   [time-and-coordinates.md](time-and-coordinates.md) §1. At the Sun's ~2.5″/min that is ~0.24″
   today.
-- **No direct JPL comparison yet** — outstanding, see [references.md](references.md).
+- **Measured against JPL Horizons since 2026-09-03**: longitude ≤1.08″ RMS in every century
+  1700–2300 — [accuracy.md](accuracy.md) §1, [_analysis/11](../_analysis/11-jpl-horizons.md).
+  (An earlier revision of this bullet said "outstanding".)
 
 ## 5. Where it is used
 

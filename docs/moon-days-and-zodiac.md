@@ -126,13 +126,15 @@ within ±1 min across all 545 events of 2020–2030 — **ROUNDED** range −1.0
 ## 3a. The generic longitude crossing — `mdcNextMoonLongitude` (3.1.0)
 
 The ingress above is the k·30° special case of a general question the surface now answers
-directly: *when does the Moon's apparent longitude of date next reach `target`?* The solver
+directly: *when does the Moon's ecliptic longitude of date next reach `target`?* (The same
+true-of-date, no-light-time longitude every position call publishes — G11; "apparent" is
+deliberately not the word, §4.) The solver
 (_analysis/15 §4) is the same safeguarded-secant family over a rate-bounded bracket
 (the measured 11.76–15.39°/day envelope), with the longitude advance unwrapped against the
 mid-rate line — so any target in [−π, 2π] works, including a full-revolution query (a target
-equal to the current longitude answers ~27.3 d out; "next" is strict). Measured: residual worst
-**2.4e-8°** over 2 000 whole-domain probes (asserted < 1e-5°); agreement with
-`mdcNextZodiacIngress` at its own boundaries worst **2.3 ms**; ~5 ephemeris evaluations
+equal to the current longitude answers ~27.3 d out; "next" is strict). Measured whole-domain:
+residual and zodiac-solver agreement both orders of magnitude inside the suite's 1e-5° / 0.5 s
+bands ([accuracy.md](accuracy.md) §4 owns the figures); ~5 ephemeris evaluations
 ([performance.md](performance.md)).
 
 ## 4. Which zodiac convention this is
@@ -144,8 +146,11 @@ the convention did not.
 
 **Sidereal zodiacs stay downstream, correctly.** A sidereal boundary is a tropical longitude
 target — boundary + ayanamsa(t) — and `mdcNextMoonLongitude` solves exactly that for whichever
-ayanamsa model the caller adopts (the drift of any published ayanamsa across one search span is
-≈0.4″ ≈ 3 s of event time, so evaluating it once at `from` suffices). The model itself is
+ayanamsa model the caller adopts. Ayanamsas drift at precession-class rates (~50.3″/yr), so even across the longest
+search span this call supports — a full revolution, ~27.3 d — the target moves ≤ ~3.8″ ≈ 7 s of
+event time at the mean lunar rate; evaluating the ayanamsa once at `from` therefore suffices at
+the solver's seconds scale. (An earlier revision asserted "≈0.4″ ≈ 3 s", which fails both its
+own factors — a review-pass correction.) The model itself is
 deliberately not encoded here: ayanamsas are a family of published conventions, not one
 authority, and choosing one is product policy ([conventions.md](conventions.md) §2). What the
 engine guarantees is that the *instant* for any chosen target is solved correctly — labelling a

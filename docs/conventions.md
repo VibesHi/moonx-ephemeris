@@ -76,8 +76,10 @@ formula it does not stand behind.
 2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent,
 so that a quarter event of kind k begins octant 2k and the even octant boundaries are the same
 instants the phase machinery publishes (bit-identical by construction). USNO defines only the
-four quarters; the octant partition is fixed *here, by choice*, like the other two
-([phases-and-new-moon.md](phases-and-new-moon.md) §5,
+four quarters; the octant partition is fixed *here, by choice*, like the other two — and for all
+three, **no accuracy claim against an external oracle exists or is possible**: their solvers are
+verified for self-consistency and against independent in-repo scans instead
+([phases-and-new-moon.md](phases-and-new-moon.md) §4,
 [moon-days-and-zodiac.md](moon-days-and-zodiac.md)).
 
 Two neighbouring 3.1.0 conventions, for completeness: the **apparent semidiameter** is

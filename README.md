@@ -114,8 +114,8 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   evaluations: **~360 ns** per Moon call, **~300 ns** per Sun call at `-O2`. Searches are single-
   digit microseconds since the 2026-09-03 solver pass; the heaviest call is `mdcLunarDayNumber` at
   **~123 µs** (~700 hourly grid points, ~55 % evaluated under the provable-sign skip).
-  `-Os` costs ~1.6× on the Moon chain and almost nothing on the Sun. Code size: `__text`
-  **21 744 bytes** dead-stripped with every entry point referenced. Against the pre-swap truncated series, measured
+  `-Os` costs 1.6–1.8× on the Moon chain and ~8 % on the Sun. Code size: `__text`
+  **25 368 bytes** dead-stripped (23 516 before 3.1.0's five entry points; method on that page). Against the pre-swap truncated series, measured
   in a worktree with the same harness: **~2.8× on the Moon and ~24× on the Sun** per position —
   size-optimised consumers should budget from the `-Os` column of that page. Bought ~90× the
   angular accuracy, and the 2026-09-03 solver pass pulled the event searches back to 1.3–3.4× of
@@ -171,7 +171,7 @@ The suite pins behavior against external truth: USNO golden files for phase inst
 (tolerance bands are the measured errors, and may only tighten), engine characterization goldens
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
 the math layer, and API-contract tests. State now, after the 3.1.0 additions: **96 test cases,
-31 055 assertions, 0 failures** (2026-09-07) — the earlier drop from 110 cases with the `mc*`
+31 015 assertions, 0 failures** (2026-09-07) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2

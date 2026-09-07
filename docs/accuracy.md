@@ -72,7 +72,7 @@ non-reproducing.)
 | Moon distance | ~540 km RMS | **RMS 29.3 km**, mean −10.5 km | JPL Horizons, same run |
 | Sun distance | not measured | **RMS 607.6 km**, mean −25.8 km | JPL Horizons, same run |
 | GMST | +64.18 s constant (= +0.267° of hour angle on every horizontal position and rise/set scan) | GMST(2000-01-01 12:00:00 UTC) = **67310.548 s**, the published value to the millisecond | published GMST at J2000 |
-| Moon angular diameter (3.1.0, `mdcMoonSemidiameter`×2) | not published | mean +0.051″, **RMS 0.141″**, worst +0.253″ (2020–2030 daily, n=3654) — the 29.3 km distance error at exactly its predicted size (2·SD·Δd/d ≈ 0.148″); Horizons embeds the identical 1737.4 km radius, so no constant term | **JPL Horizons** `QUANTITIES='13'`, TT-pinned |
+| Moon angular diameter (3.1.0, `mdcMoonSemidiameter`×2) | not published | mean +0.051″, **RMS 0.141″**, worst +0.253″ (2020–2030 daily, n=3654) — the 29.3 km distance error at its predicted size (2·SD·Δd/d ≈ 0.142″; an earlier revision printed 0.148″, a mis-evaluation of this very formula); Horizons embeds the identical 1737.4 km radius, so no constant term | **JPL Horizons** `QUANTITIES='13'`, TT-pinned |
 | Sun angular diameter (3.1.0, `mdcSunSemidiameter`×2) | not published | mean +0.0003″, **RMS 0.0078″**, worst +0.021″ — the 607 km distance error at predicted size; identical 695 700 km radius both sides | JPL Horizons, same run |
 
 Two things to read carefully:
@@ -223,7 +223,7 @@ the Moon can stay below the horizon longest (G23).
 | zodiac ingress (`mdcNextZodiacIngress`) | series error at lunar rates: ±minutes, worst ~±9 min, plus the solver tolerance | the series error is gone; the solver is a bracketed secant since 2026-09-03 (_analysis/12; it replaced G26's 5 s bisection, which had replaced a 60 s one): measured over 643 ingresses the longitude residual is **below 1e-6°** (was 0.000397°, originally 0.006354°), at 4 ephemeris evaluations per call instead of 17. The returned longitude is exact by construction. Not separately measured against an external oracle |
 | bright-limb angle | v1's `posAngle` is quadrant-ambiguous with an unidentified formula (D9) | **unchanged in v1** — still not trustworthy. v2's `mdcMoonBrightLimbAngle` is the corrected replacement: full-quadrant `atan2`, zenith-referenced, documented convention |
 | 8-phase octant (`mdcPhaseOctant`, `mdcNextOctantAfter`) | — (new at 3.1.0) | a convention fixed here ([conventions.md](conventions.md) §2): floor(elongation/45°). Even boundaries ARE the phase events (bit-identical by construction); odd boundaries carry the same 60 s solver tolerance. Independent fine-scan check: **0 mismatches over 2 500 whole-domain probes**; boundary spacing 3.18–4.16 d over 2020–2030. No external oracle exists for the partition itself |
-| generic longitude crossing (`mdcNextMoonLongitude`) | — (new at 3.1.0) | longitude residual at the returned instant worst **2.4e-8°** over 2 000 whole-domain probes (band 1e-5°); agrees with `mdcNextZodiacIngress` at 30° targets to worst **2.3 ms**; the instant otherwise carries the position series' era-dependent longitude error (§1), ≈1.5 s in the modern era |
+| generic longitude crossing (`mdcNextMoonLongitude`) | — (new at 3.1.0) | longitude residual at the returned instant worst **4.2e-8°**, agreement with `mdcNextZodiacIngress` at 30° targets worst **4.4 ms** — 4 000 whole-domain probes, 2026-09-07 (an earlier revision quoted 2.4e-8°/2.3 ms "whole-domain"; those were the 2020–2030 decade mislabeled — the review-pass re-measurement is the number). Suite bands 1e-5°/0.5 s. The instant otherwise carries the position series' era-dependent longitude error (§1), ≈1.5 s in the modern era |
 | earthshine (`mdcEarthshine`) | v1's `mcGetRelativePlanetshine` was a display heuristic, `luminance^1.25`, with no astronomical referent — and it cached the first time ever queried on an object (defect D3) | that function was removed with v1 on 2026-09-03. `mdcEarthshine` is the physical quantity: the Earth's illuminated fraction seen from the Moon |
 
 Formulas and call contracts for this table: [phases-and-new-moon.md](phases-and-new-moon.md),
@@ -437,9 +437,9 @@ full tables are in [_analysis/11-jpl-horizons.md](../_analysis/11-jpl-horizons.m
 figures are in §1 above. The run covers the **whole declared domain** (years −2000…+3000,
 20 069 epochs at TT), so the era table in §8 is measured rather than extrapolated.
 
-The apparent angular diameters joined the measured list on 2026-09-07 with the 3.1.0
-semidiameter entry points (§1: 0.141″ / 0.0078″ RMS vs Horizons, radius constants identical on
-both sides). The 3.1.0 octant partition and the lunar day/zodiac conventions have, by
+The angular diameters joined the measured list on 2026-09-07 with the 3.1.0 semidiameter entry
+points (§1 owns the figures; radius constants identical on both sides of the Horizons
+comparison). The 3.1.0 octant partition and the lunar day/zodiac conventions have, by
 construction, **no external oracle** — their solvers are verified for self-consistency and
 against independent in-repo scans instead (§4).
 

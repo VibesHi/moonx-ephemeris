@@ -46,10 +46,12 @@ extern "C"
     MDC_API int mdcMoonEcliptic(double t, double* lonRad, double* latRad, double* distKm);
     MDC_API int mdcMoonEquatorial(double t, double* raRad, double* decRad, double* distKm);
     MDC_API int mdcSunEcliptic(double t, double* lonRad, double* distKm);
-    /* Apparent geocentric semidiameter, radians: asin(R/d) on the same distances the position
-     * calls publish (Moon: the IAU mean radius 1737.4 km the rise/set condition uses; Sun: the
-     * IAU 2015 nominal radius 695 700 km). The Sun's rise/set convention keeps its FIXED
-     * 16 arcmin by definition — this is the true instantaneous value (~15.7-16.3 arcmin). */
+    /* Geocentric semidiameter, radians: asin(R/d) on the same distances the position calls
+     * publish — for the Moon the true-of-date, NO-light-time distance (G11's accepted omission;
+     * "apparent" deliberately not claimed), for the Sun the apparent light-time-retarded one.
+     * Radii: IAU mean 1737.4 km (the rise/set condition's constant, same shared expression);
+     * IAU 2015 nominal 695 700 km. The Sun's rise/set convention keeps its FIXED 16 arcmin by
+     * definition — this is the true instantaneous value (~15.7-16.3 arcmin). */
     MDC_API int mdcMoonSemidiameter(double t, double* semidiamRad);
     MDC_API int mdcSunSemidiameter(double t, double* semidiamRad);
 
@@ -92,6 +94,10 @@ extern "C"
         double when;
         int kind;
     } MdcPhaseEvent;
+    /* All "next" searches below may look and land past the domain top when queried near it — up
+     * to a synodic month for the phase/octant/longitude families (the api.md window-overshoot
+     * rule, at month scale). On the never-observed solver-exhaustion path, `when` is NaN and the
+     * kind/octant out-param is -1 — a loud failure, not a value. */
     MDC_API int mdcNextPhaseAfter(double from, double* when, int* kind);
     /* Fills up to `capacity` events. When *count == capacity the range may hold more events:
      * continue with t0 = out[*count-1].when + 60 (past the 60 s solver tolerance). */
@@ -99,13 +105,19 @@ extern "C"
     MDC_API int mdcMostRecentNewMoon(double t, double* when);
     /* Next octant boundary (see mdcPhaseOctant). Even boundaries ARE the quarter events — the
      * same instants mdcNextPhaseAfter returns — and odd boundaries are the 45+90k-degree
-     * elongation crossings, found by the same solver method at the same tolerance. */
+     * elongation crossings, found by the same solver method at the same tolerance. The returned
+     * instant carries that 60 s tolerance: mdcPhaseOctant(when) may still read the PRECEDING
+     * octant within it — probe a few minutes past `when`, or continue enumeration from
+     * `when + 60` (the mdcPhasesInRange idiom). */
     MDC_API int mdcNextOctantAfter(double from, double* when, int* octant);
 
     /* tropical-zodiac ingress: next multiple-of-30-degrees boundary crossing of the Moon */
     MDC_API int mdcNextZodiacIngress(double from, double* when, double* boundaryRad);
-    /* Next instant the Moon's apparent ecliptic longitude of date reaches targetLonRad
-     * (accepted [-pi, 2*pi] like every longitude argument, reduced mod 2*pi). Strictly next:
+    /* Next instant the Moon's ecliptic longitude of date reaches targetLonRad — the same
+     * true-of-date, no-light-time longitude mdcMoonEcliptic publishes (G11), NOT the
+     * light-time-corrected "apparent" one. Target accepted [-pi, 2*pi] like every longitude
+     * argument, reduced mod 2*pi. NaN `when` is returned only if the measured longitude-rate
+     * envelope is violated twice over (never observed; the census class). Strictly next:
      * a target equal to the current longitude answers one revolution (~27.3 d) out; a target
      * within one ulp of it is a sub-representable crossing and may answer `from` itself by
      * rounding (the internal offset is strictly positive) — or one revolution out, both

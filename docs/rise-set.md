@@ -170,8 +170,10 @@ time scale itself — the vendored engine's default ΔT model (Espenak/Meeus) re
 by 2040, +23.78 s by 2050, because the model extrapolates a rotation slowdown that stalled after
 ~2005). That last term is the one that degrades on its own with no code change, and it is the
 reason this page's numbers carry a date. The positional side has been measured against JPL
-Horizons since 2026-09-03 — including topocentric altitude at 0.45′–1.45′ RMS, ≈5.8 s at a
-mid-latitude horizon rate, comfortably inside the 35 s above. The full picture is in
+Horizons since 2026-09-03 — including topocentric altitude at 0.45′–1.45′ RMS, worth ≈8–9 s of
+event time at mid-latitudes (1.45′ against the vertical rate 15′/min·cos φ ≈ 9–11′/min there;
+0.25°/min is the equatorial ceiling, and an earlier revision derived ≈5.8 s from it while
+saying "mid-latitude"), comfortably inside the 35 s above. The full picture is in
 [accuracy.md](accuracy.md).
 
 

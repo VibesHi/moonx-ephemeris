@@ -940,27 +940,35 @@ TEST_CASE("v2_semidiameter_is_asin_on_the_published_distance", "[v2]") {
 }
 
 TEST_CASE("v2_next_moon_longitude_contract", "[v2]") {
-    // The generic crossing solver (_analysis/15 section 4). Bands are measured values with
-    // margin: residual worst 2.4e-8 deg over 2000 whole-domain probes; agreement with the zodiac
-    // solver at 30-degree targets worst 0.0023 s; revolution length 27.224..27.449 d.
+    // The generic crossing solver (_analysis/15 section 4). Probes span the WHOLE domain — the
+    // rate-envelope bracket must hold at the eras where the series and the envelope were never
+    // tuned, not just the modern decade. Bands are measured values with margin (4 000
+    // whole-domain probes, 2026-09-07 review re-measurement): residual worst 4.2e-8 deg,
+    // agreement with the zodiac solver at 30-degree targets worst 4.4 ms, revolution length
+    // 27.223..27.451 d.
+    constexpr double kCross_Century = 86400.0 * 36525.0;
     for (int i = 0; i < 40; ++i) {
-        const double from = Eng(2024, 1, 5) + i * 53.0 * 86400.0;
+        const double from = -40.0 * kCross_Century + (49.9 * kCross_Century) * i / 39.0 + i * 98765.0;
         // (a) at an ingress boundary target it agrees with the ingress solver
         double whenZ = 0, boundary = 0, whenL = 0;
         REQUIRE(mdcNextZodiacIngress(from, &whenZ, &boundary) == 0);
         REQUIRE(mdcNextMoonLongitude(from, boundary, &whenL) == 0);
         INFO(Str("probe %d from %.0f boundary %.1f deg", i, from, boundary / kTestPi * 180));
         CHECK_THAT(whenL, WithinAbs(whenZ, 0.5));
-        // (b) it lands on an arbitrary target: strictly after, residual inside the band
+        // (b) it lands on an arbitrary target: strictly after, residual inside the band. Near
+        // the domain top the returned instant may lie past it (the documented month-scale
+        // overshoot), where the position surface rightly rejects — asserting the crossing
+        // status is still 0 there, the residual leg just cannot be evaluated.
         const double target = std::fmod(i * 2.399963, 2 * kTestPi);
         double when = 0;
         REQUIRE(mdcNextMoonLongitude(from, target, &when) == 0);
         CHECK(when > from);
         double lam = 0, lat = 0, dist = 0;
-        REQUIRE(mdcMoonEcliptic(when, &lam, &lat, &dist) == 0);
-        double res = std::fabs(lam - target);
-        if (res > kTestPi) res = std::fabs(res - 2 * kTestPi);
-        CHECK(res / kTestPi * 180 < 1e-5);
+        if (mdcMoonEcliptic(when, &lam, &lat, &dist) == 0) {
+            double res = std::fabs(lam - target);
+            if (res > kTestPi) res = std::fabs(res - 2 * kTestPi);
+            CHECK(res / kTestPi * 180 < 1e-5);
+        }
     }
     // (c) a target equal to the current longitude answers one revolution out ("next" is strict)
     const double t0 = Eng(2026, 4, 10);

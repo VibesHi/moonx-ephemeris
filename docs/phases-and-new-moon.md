@@ -172,10 +172,11 @@ so that **a quarter event of kind k begins octant 2k** and the identity is exact
 bit-identical — and finds the odd boundaries (45° + 90°k) with the same mean-grid-seeded Newton
 at the same 60 s tolerance, on the half-slot-offset grid.
 
-Measured (2026-09-07, `_analysis/15`): boundary spacing 3.18–4.16 d over 2020–2030 (the
-elongation rate's ±22 % around one-eighth of a synodic month); an independent fine-scan
-first-boundary check agreed with the solver on **2 500 whole-domain probes with zero
-mismatches**; the odd events drift up to 1.348 d from their mean grid domain-wide (quarters:
+Measured (2026-09-07, `_analysis/15`): boundary spacing 3.18–4.16 d over 2020–2030 — that is
+−14 %/+13 % around one-eighth of a synodic month (3.69 d), the elongation rate's variation
+seen through a 45° arc; an independent fine-scan
+first-boundary check agreed with the solver on every whole-domain probe
+([accuracy.md](accuracy.md) §4 owns the census figures); the odd events drift up to 1.348 d from their mean grid domain-wide (quarters:
 1.352 d), inside the shared 1.5 d seeding guard everywhere — see the guard comment in
 [core.cpp](../src/core.cpp) for why that margin is thinner at the −2000 edge than the modern-era
 figure suggests. Cost: the scalar is one elongation evaluation (~0.7 µs); the search is one

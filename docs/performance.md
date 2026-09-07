@@ -13,9 +13,12 @@ cold-cache cost for the whole run, which is exactly the flaw that first made `md
 2.5× *faster* than the `mdcGmst` it calls.
 
 **Machine.** Apple clang 17.0.0, arm64 (M4 Max), re-measured 2026-09-07 in one run when the
-3.1.0 entry points joined the table (same-machine repeatability between runs is a few percent to
-~10 %, which is why the whole table is one run rather than a mix). **Absolute numbers do not
-transfer to mobile or WASM; the ratios roughly do.**
+3.1.0 entry points joined the table. Same-machine repeatability between runs is a few percent to
+~10 % **for the astronomy-scale rows** (hundreds of ns and up) — which is why the whole table is
+one run rather than a mix, and why no conclusion here rests on a smaller difference. The
+single-digit-ns rows (`mdcGmst`, `mdcLmst`) sit at the harness floor and swing far more between
+runs (5.7 → 3.4 ns across the last two); quote them as "a few ns", never as ratios. **Absolute
+numbers do not transfer to mobile or WASM; the astronomy-row ratios roughly do.**
 
 ## Per entry point
 
@@ -55,10 +58,11 @@ one position evaluation plus an `asin`; `mdcPhaseOctant` is one elongation evalu
 
 The search rows above reflect the **2026-09-03 solver-efficiency pass**
 ([_analysis/12](../_analysis/12-solver-efficiency.md)): the new-moon solver is seeded on the
-mean-lunation grid instead of walking backward damped (13.70 → 4.17 µs), the phase walk prunes
-slots that cannot answer (7.94 → 2.98 µs, bit-identical outputs), the zodiac search is a bracketed
-secant (6.28 → 1.43 µs, and ~400× tighter residual), and the lunar-day boundary indexes the grid
-directly (34.70 → 11.39 µs). A second pass the same day — after the "leave the scans alone"
+mean-lunation grid instead of walking backward damped (~3.3× cheaper), the phase walk prunes
+slots that cannot answer (~2.7×, bit-identical outputs), the zodiac search is a bracketed secant
+(~4.4×, and ~400× tighter residual), and the lunar-day boundary indexes the grid directly
+(~3×). The pass's own before/after µs pairs live in that note's tables — quoting them here is
+what went stale last time. A second pass the same day — after the "leave the scans alone"
 ruling was challenged — added the provable-sign probe skip and Illinois refinement to the scans and
 the walk: outputs preserved (rise/set within the old solver's own slop, lunar-day counts
 bit-identical by construction), 3.4× fewer evaluations per rise/set window averaged across a
@@ -79,24 +83,30 @@ Three things worth reading off this table:
   lunation, of which the provable-sign skip now evaluates roughly 55 % (the grid itself is the
   counting convention and is untouched). Bounded and correct, not pathological, but a caller
   polling it per frame will feel it.
-- **`-Os` costs 1.5–1.6× on the Moon chain and almost nothing on the Sun** (303 → 309 ns). The
+- **`-Os` costs 1.6–1.8× on the Moon chain and ~8 % on the Sun** (this table's rows: Moon
+  ecliptic 361 → 661 ns = 1.83×, equatorial 1.76×, horizontal 1.61×; Sun 305 → 328 ns). The
   lunar series is 104 periodic terms whose loop the optimiser vectorises at `-O2`; the truncated
   51-term solar series does not benefit the same way. Consumers building `-Os` for size should
   expect the Moon-side ratio, not the Sun's.
 
 ## Code size
 
-`__text` **21 744 bytes** (`__TEXT` segment 32 768) at `-Os`, dead-stripped, with **every** public
-entry point referenced — `clang++ -Os -ffunction-sections -fdata-sections -Wl,-dead_strip`. The
+`__text` **25 368 bytes** (`__TEXT` segment 49 152) at 3.1.0, re-measured 2026-09-07 as a
+dead-stripped **dylib** — `clang++ -std=c++17 -Os -ffunction-sections -fdata-sections
+-Wl,-dead_strip -shared $MDC_SRCS`, which keeps every public entry point by construction. The
+same method on the 3.0.0 tree gives 23 516 bytes, so the five 3.1.0 entry points cost
+**+1 852 bytes**. (The 21 744 figure earlier revisions carried came from an under-specified
+variant of this measurement and is superseded; state the method with the number.) The
 whole library, no dependencies.
 
 ## Before and after the ephemeris swap — measured, not quoted
 
 **Both columns are measured with the same harness on the same machine.** They are a *separate run*
-from the per-entry-point table above, so the same quantity differs by a few percent between the two
-(e.g. `mdcMoonEcliptic` 361 ns there, 387 ns here). That spread is this harness's repeatability on a
-shared machine, and it is the reason no conclusion on this page rests on a difference smaller than
-about 10 %. The pre-swap tree is
+from the per-entry-point table above, so the same astronomy-scale quantity differs by a few
+percent between the two (e.g. `mdcMoonEcliptic` 361 ns there, 387 ns here; the single-digit-ns
+`mdcGmst` rows disagree by far more between runs and carry no conclusions — the Machine note).
+That spread is this harness's repeatability on a shared machine, and it is the reason no
+conclusion on this page rests on a difference smaller than about 10 %. The pre-swap tree is
 checked out into a git worktree at `60e6137~1` (`7c0b8a8`, the last commit before the position
 funnels were repointed) and built with identical flags. `mdcMoonEcliptic` and `mdcSunEcliptic` have
 byte-identical signatures at both commits, so the comparison is direct. Only entry points whose

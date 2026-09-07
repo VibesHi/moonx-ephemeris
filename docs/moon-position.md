@@ -48,8 +48,10 @@ arithmetic depends on the half-open range); and AU → mean-distance ratio using
 KM_PER_AU`), so the round trip is exact. `mdc.cpp`'s IAU-2012 `kAstronomicalUnitKm` differs by 9 m
 and is used only for the Sun's public distance.
 
-Cost: **406 ns/call** at `-O2`, 648 ns at `-Os` ([performance.md](performance.md); the truncated series was ~0.08 µs). The heaviest scan in the library
-(lunar-day counting, ~700 grid points, ~55 % evaluated) is ~0.12 ms — all current figures live in [performance.md](performance.md).
+Cost: a single ephemeris evaluation, hundreds of nanoseconds — the current figure, like every
+performance number, lives only in [performance.md](performance.md) (an earlier revision copied
+it here and it went stale within a re-run). The heaviest scan in the library (lunar-day
+counting, ~700 grid points, ~55 % evaluated) is on the same page.
 
 ## 2. Units and measured ranges
 
@@ -66,11 +68,12 @@ Measured here 2026-09-02, evaluating this file's own expressions hourly over 200
 kilometres; the v2 surface (`mdcMoonEcliptic`, `mdcMoonEquatorial`) does that for you and returns
 km directly ([api.md](api.md)).
 
-Since 3.1.0 the surface also publishes the **apparent geocentric semidiameter**,
-`mdcMoonSemidiameter` = asin(1737.4 km / distance) on this same distance — 14.7′–16.8′ over the
-range above, verified against JPL Horizons' angular diameter (identical radius constant) at
-0.141″ diameter RMS, which is the known 29.3 km distance error at exactly its predicted size
-([accuracy.md](accuracy.md), `_analysis/15`).
+Since 3.1.0 the surface also publishes the **geocentric semidiameter**, `mdcMoonSemidiameter` =
+asin(1737.4 km / distance) on this same true-of-date, no-light-time distance (G11; one shared
+expression with the rise/set limb condition) — 14.7′–16.8′ over the range above, verified
+against JPL Horizons' angular diameter with an identical radius constant on both sides; the
+residual is the known distance error at its predicted size, and the figures live in
+[accuracy.md](accuracy.md) §1.
 
 ## 3. The time bridge
 
@@ -125,9 +128,10 @@ Still not modelled, each measured rather than asserted:
 - **ΔT drift.** The engine's Espenak/Meeus ΔT model reads 75.05 s for 2026 where the true
   TT−UTC is 69.184 s (+5.87 s, growing). This is the dominant *long-term* error term of the whole
   library — [time-and-coordinates.md](time-and-coordinates.md) §1.
-- **No direct JPL comparison yet.** Everything above is measured against USNO or against the
-  engine's own rigorous chain. A position-level comparison against JPL Horizons is **outstanding**
-  (network-blocked in the phase's sandbox) — [references.md](references.md).
+- **Measured against JPL Horizons since 2026-09-03** (TT-pinned; an earlier revision of this
+  bullet said "outstanding"): longitude RMS 0.84″ over 2020–2030, a parabola by era — the full
+  per-century table and method are in [accuracy.md](accuracy.md) §1 and
+  [_analysis/11](../_analysis/11-jpl-horizons.md).
 
 ## 5. Where it is used
 

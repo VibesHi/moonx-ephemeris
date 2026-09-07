@@ -17,11 +17,11 @@ instant) — the two are different statistics and are never mixed unlabelled.
 | [time-and-coordinates.md](time-and-coordinates.md) | the J2000 epoch convention and the 64 s engine-time → UT bridge, the ephemeris's Espenak/Meeus ΔT model and its measured drift, the supported time domain, sidereal time, obliquity, rotations, angle utilities |
 | [sun-position.md](sun-position.md) | `SunPos` on the vendored engine's VSOP-derived **apparent** solar longitude (light time, precession, nutation); measured error, what is still not modelled, and the MiniSun series it replaced (kept as history) |
 | [moon-position.md](moon-position.md) | `MoonPos` on the vendored engine's **unabridged** Brown/ILE lunar theory, true ecliptic of date; the UT bridge, what is still not modelled, and the 14-term truncation it replaced (kept as history) |
-| [phases-and-new-moon.md](phases-and-new-moon.md) | elongation-derived scalars, phase-event enumeration (`mdcNextPhaseAfter`/`mdcPhasesInRange`) and the damped most-recent-new-moon solver |
+| [phases-and-new-moon.md](phases-and-new-moon.md) | elongation-derived scalars, phase-event enumeration (`mdcNextPhaseAfter`/`mdcPhasesInRange`), the grid-seeded most-recent-new-moon solver, and the 3.1.0 octant convention |
 | [rise-set.md](rise-set.md) | horizontal positions; the **local civil day** window, taken explicitly; the scan + bisection; USNO's apparent-upper-limb event definition; the flat 30 h next-rise horizon; measured errors |
 | [moon-days-and-zodiac.md](moon-days-and-zodiac.md) | lunar-day numbering and boundaries, zodiac ingresses |
-| [accuracy.md](accuracy.md) | **the honest summary: what to trust, measured against USNO** — phase instants per surface and per method, rise/set, derived quantities, the residual error sources, and what is *not* measured (the JPL Horizons comparison is still outstanding) |
-| [references.md](references.md) | provenance: the vendored ephemeris and the models inside it, the formulas this repo still writes itself, which oracles were actually fetched — and the correction notice for what the previous edition certified wrongly |
+| [accuracy.md](accuracy.md) | **the honest summary: what to trust, measured against USNO and JPL Horizons** — phase instants per method, positions per era (the 2026-09-03 Horizons campaign), rise/set, derived quantities, the residual error sources incl. the ~2055 ΔT boundary, and what is still *not* measured |
+| [references.md](references.md) | provenance: the ported ephemeris and the models inside it, the formulas this repo still writes itself, which oracles were actually fetched — and the correction notice for what the previous edition certified wrongly |
 
 Related, outside `docs/`:
 
@@ -34,15 +34,16 @@ Related, outside `docs/`:
   It, not `references.md`, is the authority on the pin. Note it is no longer a dependency: nothing
   in `src/` links it.
 - [`../tests/README.md`](../tests/README.md) — the suite that pins all of this: layers, the defect
-  flip list, the gate scripts, and the current state (104 test cases, 10 578 assertions).
+  flip list, the gate scripts, and the current suite/coverage state (one home; a count copied
+  here once went stale).
 - [`_analysis/00-current-state.md`](../_analysis/00-current-state.md) — the as-found survey and the
   defect register **D1–D16** (referenced throughout as "D#").
 - [`_analysis/01-handoff-phase-accuracy-fix.md`](../_analysis/01-handoff-phase-accuracy-fix.md) —
   the investigation handoff that started the accuracy work, and the source of the pre-fix
   JPL DE441 baseline numbers.
 - [`_analysis/02-fix-plan.md`](../_analysis/02-fix-plan.md) — the accuracy & correctness fix plan
-  (complete) and its acceptance criteria; criterion 2, the JPL Horizons measurement, is the one
-  still **not met**.
+  (complete) and its acceptance criteria; criterion 2, the JPL Horizons measurement, was
+  **discharged 2026-09-03** ([`_analysis/11`](../_analysis/11-jpl-horizons.md)).
 - [`_analysis/03-architecture-review.md`](../_analysis/03-architecture-review.md) and
   [`_analysis/04-architecture-refactor-plan.md`](../_analysis/04-architecture-refactor-plan.md) —
   the architecture review and the behavior-preserving refactor it drove (decisions A1–A9).

@@ -102,8 +102,11 @@ of date equals `targetLonRad`. The tropical ingress is the special case target =
 (`mdcNextZodiacIngress` remains, untouched). A *sidereal* ingress is target = boundary +
 ayanamsa(t) for the **caller's** ayanamsa model — the model is policy with several published
 variants, and none enters the engine; conventions.md's tropical-no-ayanamsa stance for the
-published zodiac surface is unchanged. Ayanamsa drift across one search span is ≈0.4″ ≈ 3 s of
-event time, so a fixed target serves the sidereal case to seconds.
+published zodiac surface is unchanged. Ayanamsas drift at precession-class rates (~50.3″/yr);
+across even the longest search span this call supports — a full revolution, ~27.3 d — the target
+moves ≤ ~3.8″ ≈ 7 s of event time at the mean lunar rate, so a fixed target serves the sidereal
+case at the solver's seconds scale. (This sentence's first edition said "≈0.4″ ≈ 3 s", failing
+both its own factors — corrected in the §8 review pass.)
 
 **Algorithm** (bracketed secant, the zodiac solver's family; that solver's code is not touched —
 its outputs are characterization-pinned):
@@ -186,7 +189,7 @@ zodiac/phase solver code paths.
 
 ## 7. Verification record (all measured 2026-09-07, Apple clang 17/arm64)
 
-**Gates.** Suite **96 cases / 31 055 assertions** green (was 90 / 25 076); tidy 0; exports
+**Gates.** Suite **96 cases / 31 015 assertions** green (was 90 / 25 076); tidy 0; exports
 `mdc*`-only with exactly the five new symbols; TSan 0 races with the new entry points hammered;
 cmake + demo build. Characterization regenerated **once**; the mechanical review script verified
 all 30 pre-existing tokens of each of the 15 scenario rows byte-identical, the phase/zodiac
@@ -201,21 +204,30 @@ scalar, no shared solver code): **0 mismatches over 2 500 whole-domain probes**,
 is 0.895 d (odd) / 0.74 d (quarters) in the modern era, but **domain-wide reaches 1.348 d (odd)
 and 1.352 d (quarters)**, worst at the −2000 edge — the existing in-code claim that the 1.5 d
 guard is "~2× the measured bound" was a modern-era measurement silently generalized (the
-conventions.md rule-3 pattern, found in our own solver comment). The guard is *proven correct*
-everywhere by the 0/2 500 check, so the constant stands and the comment now carries the
-domain-wide numbers; dense signed drift at the edges: −1.348…+0.249 d (bottom),
-−0.977…+0.608 d (top).
+conventions.md rule-3 pattern, found in our own solver comment). The guard is verified **per
+consumer**, because its two consumers lean on opposite drift signs — the review pass caught the
+first edition of this paragraph claiming "proven everywhere" from the forward-walk check alone:
+the forward walks' pruning by the 0/2 500 scan above, and `MostRecentNewMoon`'s drift-early gate
+by a dedicated independent backward elongation-wrap check, **0 mismatches over 4 000
+whole-domain probes, worst 0.3 s**. The constant stands and the comment carries both; dense
+signed drift at the edges: −1.348…+0.249 d (bottom), −0.977…+0.608 d (top).
 
 **Semidiameters vs JPL Horizons** (`QUANTITIES='13'`, TT-pinned, 2020–2030 daily, n = 3 654 per
 body; Horizons' result headers state radii **identical** to ours — 1737.4 km, 695 700 km — so
 the radius-constant term is mechanically zero): Moon diameter mean +0.051″, **RMS 0.141″**,
-worst +0.253″ — the known 29.3 km distance error at its predicted size (2·SD·Δd/d ≈ 0.148″);
+worst +0.253″ — the known 29.3 km distance error at its predicted size, 2·SD·Δd/d ≈ **0.142″**
+(the first edition printed 0.148″, a mis-evaluation of this formula caught in review; §3's
+pre-registered "≈0.07″ semidiameter class" is the same prediction halved, and reconciles);
 Sun mean +0.0003″, **RMS 0.0078″**, worst +0.021″ — likewise the 607 km prediction exactly. Rig
-committed (`tests/horizons/horizons_angdiam_compare.py`; fetch needs the usual unsandboxed curl).
+committed (`tests/horizons/horizons_angdiam_compare.py`, hardened in review: one evaluator run,
+length-checked pairing, radius-equality asserted, the library's own `kKmPerAu`; fetch needs the
+usual unsandboxed curl).
 
-**Crossing solver.** Residual worst **2.4e-8°** over 2 000 whole-domain probes with spread
-targets (suite band 1e-5°); agreement with `mdcNextZodiacIngress` at its boundaries worst
-**2.3 ms** (suite band 0.5 s); revolution length 27.224–27.449 d. The −O0 coverage build then
+**Crossing solver.** Residual worst **4.2e-8°**, agreement with `mdcNextZodiacIngress` at its
+boundaries worst **4.4 ms**, revolution length 27.223–27.451 d — 4 000 whole-domain probes
+(review re-measurement; the first edition quoted 2.4e-8°/2.3 ms from a sweep that was actually
+2020–2030, mislabeled whole-domain — the committed test now probes the whole domain too). Suite
+bands 1e-5° / 0.5 s. The −O0 coverage build then
 exposed the **ulp-plateau contract**: a target one ulp above the current longitude answers
 either essentially-now — where `from + t` can round to `from` itself, t > 0 notwithstanding —
 or one revolution out, depending on whether the radian ulp survives the internal degree
@@ -224,14 +236,52 @@ its test, api.md and the header now admit both readings.
 
 **Guard census** (the _analysis/13 discipline extended to the new code; verbatim copies with
 counters, 1 345 242 calls incl. slot-boundary, syzygy-adjacent, domain-edge and
-adversarial-target probes): **12 new sides never fire** — the octant clamp, the odd solver's two
-caps, the composition's two NaN branches, and the crossing's extension pair, bracket-escape
-pair, zero-step, cap and final-polish guards — same armor classes as _analysis/13, recorded in
-its §7 addendum. **Two sides are reachable semantics, not armor**, and are now suite-covered:
+adversarial-target probes): **14 new untaken sides**, matching coverage — 13 of them carried
+census counters and fired zero times (the octant clamp, the odd solver's two caps, the
+composition's `isnan` pair, and the crossing's extension pair with its give-up NaN,
+bracket-escape pair, zero-step, cap and final-polish guards), and the 14th (the odd solver's
+correction wrap) is the uncounted sampling shadow of its heavily-exercised quarter twin. The
+first edition of this paragraph said "12", counting counters that fired zero while the coverage
+gate counts sides — the reconciliation lives in _analysis/13 §7, which owns the list.
+**Two further guarded branches are reachable semantics, not armor**, and are suite-covered:
 `r0 == 0 → 360` (the exactly-current-longitude reading; fired 2 866× in census, test case (c))
 and the mean-rate fallback (fires **only** for ulp-ahead targets, always at iteration 0, result
 correct to 1.1e-13° — measured by dedicated attribution; test case (d)).
 
 **Cost** ([performance.md](../docs/performance.md), whole table re-measured as one run):
 semidiameters 301/367 ns, `mdcPhaseOctant` 689 ns, `mdcNextMoonLongitude` 2.39 µs,
-`mdcNextOctantAfter` 6.48 µs at `-O2` — each where its construction predicts.
+`mdcNextOctantAfter` 6.48 µs at `-O2` — each where its construction predicts. Code size, dylib
+method: `__text` 23 516 → **25 368 bytes** (+1 852 for the five entry points).
+
+## 8. Review-pass record (2026-09-07) and the follow-ups it put on file
+
+The change set was reviewed the house way: nine independent finder angles over all of
+it (line-by-line, removed-behavior, cross-file, reuse, simplification, efficiency,
+altitude, conventions, claims-vs-evidence), candidates deduplicated and each surviving one
+verified — by direct mechanical check or a dedicated measurement — before anything was fixed or
+recorded. Ten findings survived; all fixes landed in the review commit (stale-quote sweeps
+across seven docs pages plus the index and architecture pages this range had never opened; the
+arithmetic corrections marked "first edition" through this note; the `NextOctantAfter` loud-fail
+rework; the crossing's fold hardening onto `norm()` and the whole-domain re-measurements above;
+contract documentation for the NaN/overshoot/tolerance semantics; the rig hardening).
+
+**On file, deliberately not taken now** (solver changes gated on the A/B-before-swap rule, and
+owner-visible because outputs would move within tolerance):
+
+1. **Seed-ordering skip for `NextOctantAfter`.** The two families' seed grids interleave exactly
+   q/2 = 3.6913 d apart while every true event sits within the 1.5 d guard of its slot, so the
+   earlier seed's family wins with ≥ 16 h of margin — refining only that family would cut the
+   call from ~9.4 to ~5 elongation evaluations (6.48 → ~3.4 µs). Needs the full A/B discipline:
+   the ambiguous band (a slot within ±1.5 d of `from`) still requires refining one extra
+   candidate, and the even-boundary bit-identity claim must be re-proven under the new control
+   flow.
+2. **`NextZodiacIngress` delegating to `NextMoonLongitudeAfter`.** The review established that
+   the characterization pin is 1e-9 *relative* (~0.83 s at zodiac timestamps) — the "pinned"
+   rationale in §4 was really this phase's stricter byte-identity rule — and the measured
+   disagreement is milliseconds, so delegation would pass every existing test without a golden
+   regeneration. It would leave ONE crossing solver, giving the zodiac path the crossing's
+   rate-envelope bracket and never-answer-wrongly NaN posture in place of its fixed 3.5 d
+   bracket and silent-midpoint worst case; the G26 episode ("both surfaces carried their own
+   copy of this loop and both were changed") is the precedent for why two copies eventually
+   bite. A/B: old-vs-new over the ingress sweeps, byte-diff of the goldens documented as
+   an intended sub-tolerance move if taken.

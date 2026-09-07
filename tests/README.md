@@ -20,7 +20,7 @@ tests/check_exports.sh             # symbol hygiene: only mdc* exported (-fvisib
 tests/run_tsan.sh                  # ThreadSanitizer: the thread-safety contract (must be 0 races)
 ```
 
-State (2026-09-07, after the 3.1.0 additions): **96 test cases, 31 055 assertions, 0 failures**;
+State (2026-09-07, after the 3.1.0 additions): **96 test cases, 31 015 assertions, 0 failures**;
 tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. History of the count: it fell from
 110 to 90 when the deprecated `mc*` surface went and took its scaffolding with it —
 `api_tests.cpp` (16 cases pinning v1's object model), six `v2_tests` cases that existed only to

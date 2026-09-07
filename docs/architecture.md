@@ -77,9 +77,12 @@ Search algorithms (`NextPhase`, `GetNewMoon`, rise/set scans, `GetMoonNextRise`,
 time. They copy `Data` (or default-construct one), then repeatedly `SetTime` + query the copy.
 Costs: each probe recomputes positions from scratch (no memoization across probes); since A9
 the scan loops reuse a single hoisted `Data` copy. Fine at current scales (a rise/set day
-scan ≈ a dozen probes; the lunar-day counter ≈ 700 grid points, ~55 % evaluated, ≈ 0.12 ms, [performance.md](performance.md)), though a probe costs the full
-ephemeris: 406 ns for a Moon position and 303 ns for the Sun ([performance.md](performance.md)), against 0.08/0.05 µs for the
-truncated series they replaced.
+scan ≈ a dozen probes; the lunar-day counter ≈ 700 grid points, ~55 % evaluated —
+[performance.md](performance.md)), though a probe costs the full ephemeris: hundreds of
+nanoseconds per position, a measured ~2.8×/~24× (Moon/Sun) over the truncated series it
+replaced — the current figures and the same-harness swap table live only in
+[performance.md](performance.md). (An earlier revision quoted 0.08/0.05 µs pre-swap costs here;
+those came from the deleted first harness and did not reproduce.)
 
 Every one of these loops is bounded **now** (audit G53): iteration caps on the solvers, a flat 30 h
 horizon on next-rise (G23), and a public surface that rejects times outside the supported domain.
@@ -162,12 +165,12 @@ The invariants above are machine-checked; each script is standalone and runs fro
 
 | gate | what it holds | current |
 |---|---|---|
-| `tests/run_tests.sh` | the full Catch2 suite: characterization goldens (regenerated once at the accuracy swap and reviewed field by field — they pin the fixed engine now, not the as-found one), USNO comparisons, the API contract, the v1↔v2 equivalences, the flipped defect tests, and the `[oracle]` port comparison | 109 cases / 11 763 assertions, all green |
+| `tests/run_tests.sh` | the full Catch2 suite: characterization goldens (regenerated only for intended output changes, reviewed mechanically), USNO comparisons, the API contract, the flipped defect tests, and the `[oracle]` port comparison | all green — current counts live in [tests/README.md](../tests/README.md), one home |
 | `tests/run_tests.sh "[oracle]"` | **the port is a faithful transcription, rechecked not trusted**: this repo's ephemeris against the reference engine over 80 000 samples spanning years −2000…+3000, compared at matched Terrestrial Time so the check survives a future ΔT decision | Moon chain and ΔT bit-identical; Sun ≤ 2.0e−10 arcsec / 9.2e−05 m, against gates of 1e−6 arcsec / 1 m |
 | `tests/run_tsan.sh` | **v2's thread-safety contract, proved not asserted**: the v2 surface on four concurrent threads under ThreadSanitizer, with every source in the binary instrumented (there is no third-party TU left to hide a race) | 0 race reports |
-| `tests/check_exports.sh` | with `-fvisibility=hidden`, a shared build exports only `mc*`/`mdc*` (internals in namespace `mdc` stay out of consumers' symbol tables), **and contains no `Astronomy_*` symbol at all** — checked over the whole symbol table, so a statically-linked-but-hidden engine cannot pass | clean |
+| `tests/check_exports.sh` | with `-fvisibility=hidden`, a shared build exports only `mdc*` (the `mc*` half of this rule left with v1 at 3.0.0; internals in namespace `mdc` stay out of consumers' symbol tables), **and contains no `Astronomy_*` symbol at all** — checked over the whole symbol table, so a statically-linked-but-hidden engine cannot pass | clean |
 | `tests/run_tidy.sh` | clang-tidy over every shipping TU with the committed config, the ported ephemeris included (`tests/third_party/` excluded — not ours to fix) | 0 findings |
-| `tests/coverage.sh` | line coverage over `src/`, vendored Catch2 and the oracle linked uninstrumented | 98.81 % lines / 98.22 % functions / 95.95 % regions over all thirteen shipping TUs |
+| `tests/coverage.sh` | line coverage over `src/` (eleven shipping TUs), vendored Catch2 and the oracle linked uninstrumented | the current triple lives in [tests/README.md](../tests/README.md), with the untaken-defensive-branch accounting |
 | `tests/regen_characterization.sh` | the golden regenerates **bit-identical** from a build containing only shipping sources — the proof that porting the engine out changed no output | sha256 unchanged |
 
 `run_tsan.sh` originally existed because vendoring introduced exactly one real data race
