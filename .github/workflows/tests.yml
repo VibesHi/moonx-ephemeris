@@ -74,3 +74,85 @@ jobs:
       - uses: actions/checkout@v4
       - name: Symbol hygiene (only mc* exported under -fvisibility=hidden)
         run: tests/check_exports.sh
+
+  # ---- the two toolchains this library actually SHIPS through -------------------------------
+  # Until 2026-09-07 no gate ever built either one: every figure in these docs came from Apple
+  # clang on arm64, while consumers compile the same float-sensitive code with emscripten (web)
+  # and the NDK (Android). The first manual run of both, that day, found exactly what the gap
+  # was for — a test asserting that a bare std::asin(1 + ulp) returns NaN, true on Apple's libm
+  # and false on musl (tests/README.md; the shipping clamp behaved identically on both). These
+  # two jobs exist so the next such assumption fails here instead of in a consumer's build.
+  # Every command below was run locally before being written into this file.
+
+  emscripten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+      - name: Library under the shipping config (-fno-exceptions)
+        run: |
+          . tests/sources.sh
+          # A consumer compiles the library INTO their app, so the contract config is what
+          # has to build — not just the test binary, which needs exceptions for Catch2.
+          for f in $MDC_SRCS; do
+            em++ -std=c++17 -O2 -fno-exceptions -I. -c "$f" -o "$(basename "$f").o"
+          done
+          emar rcs libmdc.a ./*.o
+      - name: Full suite on a SECOND libm (musl, under node)
+        run: |
+          . tests/sources.sh
+          # Default exception mode deliberately: -fwasm-exceptions needs a compiler-rt variant
+          # that some emsdk installs have no prebuilt for, and rebuilding it needs a writable
+          # cache. The point of this job is the libm, not the EH ABI.
+          emcc -std=c99 -O2 -w -c tests/third_party/astronomy/astronomy.c -o astronomy_wasm.o
+          em++ -std=c++17 -O2 -I. \
+            $MDC_SRCS \
+            $MDC_TESTS \
+            tests/third_party/catch2/catch_amalgamated.cpp astronomy_wasm.o \
+            -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4MB \
+            -o mc_tests_wasm.js
+          # This is the run that exercises the characterization goldens' CharClose 1e-9 RELATIVE
+          # tolerance against a libm that is not the one they were generated on. The assertion
+          # COUNT legitimately differs from the native suite (some sweeps assert per
+          # data-dependent hit); the case count and the verdict do not.
+          node mc_tests_wasm.js
+
+  android-ndk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Library for both shipping ABIs, under the contract config
+        run: |
+          . tests/sources.sh
+          # The NDK preinstalled on the runner — no third-party action, no version to keep in
+          # step by hand. `--target=` rather than the api-level-suffixed driver names, so this
+          # does not break when the runner's NDK changes which wrappers it ships.
+          NDKBIN=$(echo "$ANDROID_NDK_LATEST_HOME"/toolchains/llvm/prebuilt/*/bin)
+          echo "using $NDKBIN"
+          for target in aarch64-linux-android21 x86_64-linux-android21; do
+            echo "--- $target"
+            for f in $MDC_SRCS; do
+              "$NDKBIN/clang++" --target=$target -std=c++17 -O2 -fno-exceptions -I. \
+                -c "$f" -o "$(basename "$f").$target.o"
+            done
+            "$NDKBIN/clang++" --target=$target -shared ./*."$target".o -o "libmdc.$target.so"
+          done
+      - name: Test binary links for Android (arm64)
+        run: |
+          . tests/sources.sh
+          NDKBIN=$(echo "$ANDROID_NDK_LATEST_HOME"/toolchains/llvm/prebuilt/*/bin)
+          "$NDKBIN/clang" --target=aarch64-linux-android21 -std=c99 -O2 -w \
+            -c tests/third_party/astronomy/astronomy.c -o astronomy_ndk.o
+          # -llog: Catch2's debug-console path calls __android_log_write.
+          "$NDKBIN/clang++" --target=aarch64-linux-android21 -std=c++17 -O2 -I. \
+            $MDC_SRCS \
+            $MDC_TESTS \
+            tests/third_party/catch2/catch_amalgamated.cpp astronomy_ndk.o \
+            -llog -o mc_tests_android
+          file mc_tests_android
+          # HONEST LIMIT OF THIS JOB: it compiles and links, it does not RUN. Executing this
+          # binary needs an Android device or emulator, so bionic's libm is still unexercised —
+          # the emscripten job above is what actually proves a second libm. Whoever wants the
+          # third can add an emulator step (reactivecircus/android-emulator-runner and
+          # `adb push` this binary); it was left out deliberately rather than committed
+          # unverified, since a slow flaky gate teaches people to ignore red CI.

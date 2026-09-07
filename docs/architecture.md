@@ -172,6 +172,8 @@ The invariants above are machine-checked; each script is standalone and runs fro
 | `tests/run_tidy.sh` | clang-tidy over every shipping TU with the committed config, the ported ephemeris included (`tests/third_party/` excluded — not ours to fix) | 0 findings |
 | `tests/coverage.sh` | line coverage over `src/` (eleven shipping TUs), vendored Catch2 and the oracle linked uninstrumented | the current triple lives in [tests/README.md](../tests/README.md), with the untaken-defensive-branch accounting |
 | `tests/regen_characterization.sh` | the golden regenerates **bit-identical** from a build containing only shipping sources — the proof that porting the engine out changed no output | sha256 unchanged |
+| CI job `emscripten` (no local script — the toolchain is the point) | the library builds under the shipping `-fno-exceptions` config for WASM, and **the whole suite runs on a second libm** (musl, under node): the only gate that exercises the characterization goldens' 1e-9 cross-libm tolerance | 96 cases green |
+| CI job `android-ndk` | the library compiles for **both shipping ABIs** (arm64-v8a, x86_64) under the contract config, and the test binary links | builds clean; not executed — bionic's libm needs a device ([tests/README.md](../tests/README.md)) |
 
 `run_tsan.sh` originally existed because vendoring introduced exactly one real data race
 (upstream's non-atomic `_CalcMoonCount`), removed by a recorded patch. That engine no longer

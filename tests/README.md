@@ -49,8 +49,12 @@ value for the same out-of-domain input. The shipping `SafeAsin` clamp produced i
 on both libms; only the test's self-justification was non-portable, and it is gone (the
 `if (cosZenith > 1.0)` guard and the `clamped >= 1` count already carry that argument).
 
-Reproduce (bash, from the repo root — neither is in the gate scripts yet, which is what roadmap
-item 7 still owes):
+**Both are CI jobs since 2026-09-07** (`emscripten`, `android-ndk` in
+[`.github/workflows/tests.yml`](../.github/workflows/tests.yml)) — the emscripten job builds the
+library under `-fno-exceptions` and **runs the whole suite under node**, the android-ndk job
+builds the library for both shipping ABIs and links the suite binary. Reproduce locally with the
+same commands (bash, from the repo root; the CI blocks were executed verbatim in a clean
+worktree before they were committed):
 
 ```bash
 . tests/sources.sh
@@ -73,8 +77,9 @@ $NDKBIN/aarch64-linux-android35-clang++ -std=c++17 -O2 -I. $MDC_SRCS $MDC_TESTS 
 Two toolchain gotchas worth keeping: emscripten's **default** exception mode is required unless
 its cache is writable (`-fwasm-exceptions` needs a compiler-rt variant Homebrew ships no sources
 for, so it tries to rebuild and fails); and the NDK link needs **`-llog`**, because Catch2's
-debug-console path calls `__android_log_write`. Running the NDK binary needs a device or
-emulator and was not part of this verification.
+debug-console path calls `__android_log_write`. **Bionic's libm is still unexercised**: running
+that binary needs a device or emulator, so the android-ndk job compiles and links but does not
+run — musl, via the emscripten job, is the second libm this suite actually executes on.
 
 Coverage of `src/`, measured 2026-09-07 at the 3.1.0 state: **97.51 % lines / 96.17 % regions /
 91.86 % branches** across the 11 shipping translation units. The story of these percentages is

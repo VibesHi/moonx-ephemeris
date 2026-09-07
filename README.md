@@ -237,7 +237,8 @@ _analysis/      surveys, defect register, calculation audit, fix planning
 5. ✅ **v3.0.0 and the external-truth campaign**, 2026-09-03: the deprecated `mc*` surface
    removed outright (owner's decision — no deprecation window), the version macros raised to
    3.0.0, the repository tagged `v3.0.0`, and the CI workflow live since the first push (it runs
-   on every push; six job definitions, the test job on a macOS + Linux matrix). Acceptance
+   on every push; six job definitions *then* — eight since item 7, the test job on a macOS +
+   Linux matrix). Acceptance
    criterion 2 was discharged the same day: positions measured against **JPL Horizons**
    ([_analysis/11-jpl-horizons.md](_analysis/11-jpl-horizons.md)) — geocentric per era, across
    the whole declared domain, and topocentric — and phase instants against USNO's whole
@@ -257,20 +258,22 @@ _analysis/      surveys, defect register, calculation audit, fix planning
    mechanically verified. The campaign also validated the shared solver seeding guard
    domain-wide for the first time (drift reaches 1.35 d at the −2000 edge against the 1.5 d
    guard; an independent whole-domain check found 0/2 500 mismatches).
-7. ⏭ **The ship toolchains: verified by hand 2026-09-07, still not gated.** Both were run
-   locally for the first time. **emscripten** (6.0.3): the whole suite compiles to WebAssembly
-   and **passes under node — 96 cases, 0 failures on musl's libm**, which is the first time the
-   characterization goldens' 1e-9 cross-libm tolerance has ever met a second libm. It held.
-   **Android NDK** (28, aarch64): the library compiles clean under the shipping contract flags
-   (`-fno-exceptions`) and the full test binary links; executing it needs a device or emulator
-   and was not done here. That run also produced the finding it existed to find — one *test*
-   (`transform_safe_asin_clamps_at_exact_zenith_and_nadir_G55`) asserted that a bare
-   `std::asin(1 + ulp)` returns NaN, which is true on Apple's libm and false on musl. The
-   shipping clamp behaved identically on both; the non-portable assertion was the defect, and is
-   fixed. **What remains is the gate, not the knowledge**: CI still builds neither toolchain, so
-   nothing stops the next such assumption. The post-2055 ΔT divergence is documented and
-   machine-checked rather than chased ([docs/conventions.md](docs/conventions.md) §3). Nothing
-   else is on file: new work starts with its own `_analysis/` note.
+7. ✅ **The ship toolchains, gated**, 2026-09-07: CI now builds both toolchains consumers
+   actually ship through (`emscripten` and `android-ndk` jobs, eight in all). The emscripten job
+   compiles the library under the shipping `-fno-exceptions` config and **runs the whole suite
+   under node — 96 cases, 0 failures on musl's libm**, which is the first time the
+   characterization goldens' 1e-9 cross-libm tolerance has ever met a second libm; it held. The
+   android-ndk job compiles the library for **both shipping ABIs** (arm64-v8a, x86_64) and links
+   the test binary. The first manual run produced exactly the finding the gap existed to find,
+   and it was in a *test*: `transform_safe_asin_clamps_at_exact_zenith_and_nadir_G55` asserted
+   that a bare `std::asin(1 + ulp)` returns NaN — true on Apple's libm, false on musl. The
+   shipping clamp behaved identically on both, so the non-portable assertion was the whole
+   defect; it is gone ([tests/README.md](tests/README.md)). **The one honest hole left:**
+   bionic's libm is compiled against but never executed — running that binary needs a device or
+   emulator, deliberately not wired into CI rather than committed as a slow, unverifiable gate.
+   The post-2055 ΔT divergence is documented and machine-checked rather than chased
+   ([docs/conventions.md](docs/conventions.md) §3). Nothing else is on file: new work starts
+   with its own `_analysis/` note.
 
 Licensed under the [MIT License](LICENSE) (owner's decision, 2026-09-02, closing defect D15);
 third-party notices for astronomy-engine and Catch2 are in the same file.
