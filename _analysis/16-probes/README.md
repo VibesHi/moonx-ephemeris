@@ -61,3 +61,26 @@ exports produced a WASM module of 39 620 bytes.
   light-time or aberration of a real implementation.
 - The size proxy compiles astronomy-engine's code, not ours; it over-counts what a transcription
   would add wherever the engine duplicates machinery this library already has.
+
+## Revision 2 additions (2026-10-20) — measured against authorities only
+
+| probe | measures | § of note 16 |
+|---|---|---|
+| `authority_frames.cpp` | mdcGmst + a library-native GAST vs USNO's sidereal-time API (8 dates 1800–2050, values embedded); nutation, EqE, obliquity, GMST vs IAU SOFA validation values (from ERFA's `t_erfa_c.c`) | §0.4 |
+| `earth_probe.cpp` + `compare_earth.py` | the library's heliocentric Earth vs DE441 (399 from 500@10, ICRF), whole domain | §0.5 |
+| `sun_latitude_check.cpp` | the same error split into direction / latitude / longitude at four epochs | §0.5 |
+| `precession_frames.cpp` | IAU 2006 vs IAU 1976 mean ecliptic of date (why whole-domain comparisons use ICRF) | §0.6 |
+| `fetch_inner.sh` + `cheb_spike3.py` | DE441 barycentric vectors 1750–2250 (1 d) and the Chebyshev sizes for Mercury, Venus, EMB, Mars, Sun | §2.1 |
+
+```bash
+$W/probe/fetch_inner.sh $W/hzvec                       # unsandboxed (Horizons)
+clang++ -std=c++17 -O2 -I. _analysis/16-probes/earth_probe.cpp src/sun/solar_series.cpp \
+    src/math/frames.cpp src/math/nutation.cpp src/math/deltat.cpp src/math/utils.cpp -o $W/probe/earth_probe
+python3 _analysis/16-probes/compare_earth.py $W
+python3 _analysis/16-probes/cheb_spike3.py $W inner 1,2,3,4,10 2>/dev/null | grep -E '^[A-Z]|<='
+```
+
+The revision-1 probes that compare against astronomy-engine (`planets_ae.cpp`, `frame_probe.cpp`,
+`charts_probe.cpp`, `bench_*.cpp`, `size_proxy.cpp`, `compare_planets.py`, `stations.py`) remain
+as a record of the original comparisons and benchmarks. Under the owner's 2026-10-20 rule
+they are not evidence for any design decision.
