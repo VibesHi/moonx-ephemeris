@@ -3,8 +3,8 @@
 Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
 the astro module's nutation and sidereal time (§13), chart angles and houses (§14), ayanamsa and
 lunar nodes (§15), Sun / sidereal longitude crossings (§16), aspects (§17) and eclipses (§18) have landed: the astro
-module is complete. The core's DE441 corrections have landed too (§19 Sun latitude, §20 Sun longitude, §21 Moon).
-Next: the planets module. Branch
+module is complete. The core's DE441 corrections have landed too (§19 Sun latitude, §20 Sun longitude, §21 Moon),
+and so has the planets module (§22). Next: Chiron. Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -1553,3 +1553,201 @@ and "Pb" 1512-04-16. The two threshold flips §19.4 recorded are gone.
 | tidy / TSan / exports | 0 / 0 / OK |
 | NDK | both ABIs link `-shared`; the Android test binary links |
 | coverage | 97.74 % lines, 96.80 % regions, 93.85 % branches; the lunar series 100 % |
+
+## 22. Phase 2, step 10 — the planets module
+
+Mercury–Pluto from JPL DE441 (§10, §11): apparent positions, longitude rates, stations and retrograde
+cycles with their shadows, over the whole domain.
+
+### 22.1 What landed
+
+- `src/mdc_planets.h`: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`,
+  `mdcNextRetrogradeCycle` (`MdcRetrogradeCycle`). Bodies are NAIF codes 1, 2, 4–9.
+- `src/planets/`:
+  - `planet_data.{h,cpp}`: the generated data, 2 059 880 bytes of packed coefficients (5.5 MB of source;
+    0.6 s to compile at `-O2`);
+  - `ephemeris.{h,cpp}`: bit reader, Chebyshev value and derivative, Standish's Keplerian orbit for the
+    inner four, and the segment anchoring below;
+  - `apparent.{h,cpp}`: the apparent place (§22.3);
+  - `stations.{h,cpp}`: the longitude rate, stations, shadow crossings and cycles;
+  - `mdc_planets.cpp`: validation and engine time ↔ TT.
+- `tools/planets/`:
+  - `de441.py`: reader for JPL's binary file, checked against JPL's `testpo.441`;
+  - `kepler.py`: Standish Table 2a, the same computation as `KeplerIcrf`;
+  - `gen_planets.py`: `study` (segment and degree per body), `emit` (the data file), `golden`;
+  - `ephemeris_raw.cpp` + `gen_stations.cpp`: the module's own solvers on exact DE441, the truth the
+    packed data is measured against.
+- `tests/planets_tests.cpp`, 7 cases; goldens `de441_planets.h`, `de441_stations.h`,
+  `horizons_planets.h` (`tests/gen_horizons_planets.py`).
+- Wiring: CMake `mcApiPlanets`, `MDC_PLANETS_SRCS`, `check_exports.sh` (C11 header),
+  `check_wasm_split.sh`, the TSan check, the bench.
+
+### 22.2 Data
+
+**Source.** JPL's DE441 binary `linux_m13000p17000.441`, data records 125 225…182 977 (JD 979 984.5 …
+2 828 080.5; 470 340 432 bytes in one HTTP range request; SHA-256 `e2db998d…6f5b`). These are the
+coefficients JPL itself evaluates, with nothing in between. The owner chose the route by quality over
+JPL's ASCII files (same numbers as text, ~1.6 GB) and Horizons tables (evaluated, rounded output);
+§11 had sketched Horizons as the input. The reader reproduces all 52 135 `testpo.441` values in the
+span to 2.8e−14 au (rounding).
+
+**Coverage.** TDB JD 988 545.5 … 2 818 795.5: the domain (JD 990 545 … 2 816 795) ± 2 000 days. Light
+time, the rate's ±1 h and a shadow search at either end then stay inside the data; the API rejects
+times outside the domain as everywhere else.
+
+**Representation** (§10). Barycentric ICRF, au. Chebyshev series per fixed segment; for Mercury, Venus,
+the Earth–Moon barycentre and Mars the series carry DE441 minus Standish's Table 2a orbit. Each
+coefficient is rounded to a per-body quantum, 0.25·tol/(N+1), and bit-packed at a per-order width, so
+a segment is a fixed-stride run of bits. The generator measures every segment between its fit nodes
+after rounding and fails if any exceeds the tolerance.
+
+**Budget.** 1″ geocentric, half to the body and half to the Earth: tol = 0.5″ × the body's minimum
+geocentric distance. Then tightened for three slow bodies, because a station is timed by the longitude
+rate and a shadow end by the slowest direct motion. On the first full-domain data the stations
+against exact DE441 were:
+
+| body | worst station before | factor | worst station after | worst shadow end before → after |
+|---|---|---|---|---|
+| Jupiter | 166 s | 0.25 | 52 s | 52 → 15 s |
+| Saturn | 76 s | 0.5 | 24 s | 53 → 25 s |
+| Neptune | 60 s | 0.33 | 18 s | 148 → 11 s |
+
+The three cost 14.6 KB together (`TIMING_SCALE` in `gen_planets.py`; the test mirrors it).
+
+| body | segment | degree | segments | bytes | worst after rounding |
+|---|---|---|---|---|---|
+| Mercury | 128 d | 16 | 14 299 | 954 472 | 0.389″ at 0.55 au |
+| Venus | 320 d | 14 | 5 720 | 435 448 | 0.303″ at 0.26 au |
+| Earth–Moon barycentre | 320 d | 10 | 5 720 | 306 744 | 0.389″ at 0.26 au |
+| Mars | 640 d | 14 | 2 860 | 217 728 | 0.422″ at 0.37 au |
+| Jupiter | 2 560 d | 12 | 715 | 67 848 | 0.099″ at 3.9 au |
+| Saturn | 5 120 d | 15 | 358 | 34 512 | 0.184″ at 7.9 au |
+| Uranus | 5 120 d | 6 | 358 | 15 984 | 0.206″ at 17.2 au |
+| Neptune | 5 120 d | 5 | 358 | 13 976 | 0.035″ at 28.7 au |
+| Pluto | 5 120 d | 5 | 358 | 13 168 | 0.072″ at 28.5 au |
+| **total** | | | | **2 059 880** | |
+
+§10 estimated 1 805 KB. The whole domain needs one or two degrees more for Mercury, Venus and the EMB
+than the 1990–2034 development slice they were first chosen on (+240 KB), and the timing factors add
+15 KB.
+
+### 22.3 Apparent place
+
+IAU order, each step from its authority:
+1. **Light time**: the body at t − τ seen from the Earth at t, three iterations.
+2. **Light deflection by the Sun**: SOFA `iauLd`, bm = 1, limiter 6e−6. It is applied behind the
+   Sun's disk too, as SOFA does.
+3. **Annual aberration**: SOFA `iauAb` with the Earth–Moon barycentre's velocity. The Earth's monthly
+   motion about it would change the result by ≤ 0.009″.
+4. **Precession and nutation**: the core's (IAU 2006 precession, the 5-term IAU 2000B nutation,
+   §12), into the true ecliptic and equinox of date. This is the frame of `mdcSunEcliptic` and
+   `mdcMoonEcliptic`, so aspects between planets and the Sun or Moon share one frame.
+
+- **The Earth** = DE441's EMB minus the core Moon's share, Moon/(1 + EMRAT). The Moon in the ICRF comes
+  from the lunar series' mean ecliptic of date (with §21's correction) through the mean obliquity and
+  transposed precession.
+- **TT is taken for TDB** (< 1.7 ms).
+- **Segment anchoring:** every lookup of one evaluation is made on the segment of an anchor time, so
+  central differences stay on one polynomial and segment joins never enter a rate.
+- **Bodies 4–9 are DE441's system barycentres.** Their offset from the planet's centre is at most
+  ~0.1″ (Pluto: Charon holds the barycentre 2 100 km from Pluto's centre, 0.10″ at 28.5 au) and
+  ≤ 0.08″ for Jupiter, from JPL's satellite masses and orbits. Planet centres would need JPL's
+  satellite ephemerides, which cover only a few centuries.
+
+### 22.4 Verification
+
+**Packed data against raw DE441** (2 700 random epochs, `de441_planets.h`): within the generator's
+tolerance for every body. The generator itself checks every segment.
+
+**Against JPL Horizons, astrometric ICRF (quantity 1), the whole domain** every 97 days, 18 826 rows per
+body (`planets_horizons_check.cpp`; the golden keeps every 29th). Light time only, so no frame model
+enters: this is the data and the light-time chain alone.
+
+| body | RMS | worst | distance RMS |
+|---|---|---|---|
+| Mercury | 0.031″ | 0.213″ | 20 km |
+| Venus | 0.039″ | 0.461″ | 13 km |
+| Mars | 0.024″ | 0.292″ | 18 km |
+| Jupiter | 0.016″ | 0.090″ | 59 km |
+| Saturn | 0.023″ | 0.143″ | 177 km |
+| Uranus | 0.034″ | 0.139″ | 653 km |
+| Neptune | 0.008″ | 0.023″ | 220 km |
+| Pluto | 0.013″ | 0.064″ | 288 km |
+
+Every millennium from −1999 is within 0.01″ RMS of these figures. There is no era dependence.
+
+**Against Horizons, apparent ecliptic of date (quantity 31), 1962–2026** every 5 days, 4 725 rows per
+body (the golden keeps every 7th, plus every row within 1° of the Sun). In that span Horizons' frame is
+corrected to the measured pole. Longitude RMS is 0.09–0.10″ for every body, worst 0.30–0.52″. It
+decomposes (`planets_q31_terms.py`) into:
+
+| part | size | cause |
+|---|---|---|
+| constant in longitude | +0.041″ | Horizons' IAU 1976/1980 equinox against IAU 2006's (Horizons' manual: its RA origin differs from IAU 2006/2000A by about −53 mas) |
+| latitude ∝ sin λ | 0.043″ | the obliquity constants: IAU 1976 84 381.448″, IAU 2006 84 381.406″ |
+| shared by every body at an epoch | 0.077″ RMS | the core's 5-term nutation: IAU 2000B's l term (0.0711″, 27.55 d; measured 0.069″) and l′+2F−2D+2Ω (0.0517″, 121.75 d; measured 0.051″) are among those it leaves out |
+| per body | 0.032″ RMS | the data, as quantity 1 shows |
+
+Only the last part is the planets module's. The core's truncation is the settled choice of §12 and is
+shared with the Sun and Moon.
+
+**Behind the Sun's disk** (elongation < 0.3°, 12 rows): up to 2.06″. Horizons applies no deflection
+there; SOFA's formula keeps it, peaking at 2.3″ near 0.2° where the limiter takes over. The planet is
+hidden then. The IAU formula is kept, with its own band.
+
+**Stations and cycles against exact DE441**: the same solvers, with `ephemeris_raw.cpp` in place of the
+packed data. Eleven windows, 10 years each from −1999, −1500, −1000, −500, 0, 500, 1000, 1500, 2500
+and 2989, and 20 years from 2000 (`planets_station_compare.py`):
+
+| body | stations | RMS | worst | cycles | shadow ends RMS / worst | station longitude worst |
+|---|---|---|---|---|---|---|
+| Mercury | 753 | 3.3 s | 52.0 s | 374 | 0.9 / 3.6 s | 0.19″ |
+| Venus | 154 | 5.2 s | 17.7 s | 75 | 2.4 / 6.8 s | 0.33″ |
+| Mars | 112 | 6.9 s | 22.6 s | 55 | 2.2 / 9.2 s | 0.18″ |
+| Jupiter | 220 | 4.9 s | 52.3 s | 105 | 3.2 / 15.1 s | 0.08″ |
+| Saturn | 230 | 4.1 s | 23.5 s | 109 | 7.4 / 24.6 s | 0.11″ |
+| Uranus | 236 | 4.7 s | 17.7 s | 109 | 11.5 / 30.3 s | 0.10″ |
+| Neptune | 240 | 2.7 s | 17.7 s | 114 | 3.5 / 11.3 s | 0.02″ |
+| Pluto | 239 | 3.7 s | 16.6 s | 114 | 8.6 / 45.4 s | 0.05″ |
+
+Every station is found with the same kind. The bands are 60 s for stations and shadow ends and 0.5″
+for station longitudes.
+
+**NAOJ** (right-ascension stations, the almanac's definition): Mercury 2026, six stations, −6.3 … +19.1 s
+against NAOJ's minute-rounded instants (NAOJ ΔT 69 s).
+
+**Census** (`stations.cpp` instrumented; starts every 3 days in the eleven windows; 81 720 station
+searches and 25 056 cycles, 0 failed):
+
+| | used at most | cap |
+|---|---|---|
+| scan steps | Mercury 26, Venus 69, Mars 75, Jupiter 15, Saturn 13, Uranus 12, Neptune 11, Pluto 11 | 44, 110, 117, 30, 29, 28, 28, 28 |
+| Illinois iterations | 19 | 100 |
+| shadow steps, back / forward | 1 / 1 | 8 / 8 |
+
+### 22.5 Cost, size, gates
+
+| | |
+|---|---|
+| `mdcPlanetEcliptic` | Mercury 1.53 µs, Jupiter 1.00 µs (`-O2`); 1.94 / 1.35 µs (`-Os`); budget 5 µs |
+| `mdcPlanetLongitudeRate` | 3.04 µs |
+| `mdcNextPlanetStation` | Mercury 52 µs, Mars 98 µs (budget 1 ms; the census's worst, 75 scan steps, is ~0.3 ms) |
+| `mdcNextRetrogradeCycle` | Mars 215 µs (budget 3 ms) |
+| native, `-Os`, dead-stripped | core 74 824 B; core + planets 2 158 752 B; all three 2 179 000 B |
+| WASM | core 40 622 B, byte-identical with every module linked; all three 2 128 598 B |
+| suite | 145 cases / 79 291 assertions (79 282 under emscripten) |
+| tidy / TSan / exports | 0 / 0 / OK (`mdc_planets.h` compiles as C11) |
+| NDK | both ABIs link `-shared` (2.18 MB); the Android test binary links |
+
+Coverage, whole library: 98.09 % lines, 95.04 % regions, 89.23 % branches. The planets TUs run every
+line but two (the station scan's exhaustion, untaken in the census); their missed regions and branch
+sides are failure returns, a lookup outside the data, which no in-domain call reaches.
+
+### 22.6 Open, or not done
+
+- **JPL's data terms** (§4.2): its FAQ says "No permissions are needed" and considers the data public
+  domain. JPL is credited in `LICENSE`.
+- **The core's 5-term nutation** costs every true-of-date longitude, Sun and Moon included, ~0.08″
+  RMS against a full model. Changing it would be a core change with a characterization regeneration.
+  It is not proposed here.
+- **Chiron** is next (JPL, 1600–2500, §12).

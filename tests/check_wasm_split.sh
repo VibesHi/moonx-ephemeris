@@ -34,11 +34,11 @@ CORE_ALONE=$(build core_alone "$CORE_EXPORTS" $MDC_CORE_SRCS)
 # shellcheck disable=SC2086
 CORE_OF_ALL=$(build core_of_all "$CORE_EXPORTS" $MDC_SRCS)
 # shellcheck disable=SC2086
-FULL=$(build full "$(exports src/mdc.h src/mdc_astro.h)" $MDC_SRCS)
+FULL=$(build full "$(exports src/mdc.h src/mdc_astro.h src/mdc_planets.h)" $MDC_SRCS)
 
 echo "core exports, core sources:  $CORE_ALONE B"
 echo "core exports, all sources:   $CORE_OF_ALL B"
-echo "core + astro exports:        $FULL B (+$((FULL - CORE_ALONE)) B)"
+echo "core + astro + planets:      $FULL B (+$((FULL - CORE_ALONE)) B)"
 if ! cmp -s "$OUT/core_alone.wasm" "$OUT/core_of_all.wasm"; then
     echo "check_wasm_split: FAILED — linking the other modules' sources changed the core-only build."
     exit 1

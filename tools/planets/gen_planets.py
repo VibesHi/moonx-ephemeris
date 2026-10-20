@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Generate the planets module's data from JPL DE441 (_analysis/16 sections 10, 11, 22).
+
+Per body (Mercury ... Pluto system barycentres, and the Earth-Moon barycentre for the Earth): DE441's
+barycentric ICRF position, au, as Chebyshev series on fixed segments; for the four inner bodies the
+series carry DE441 MINUS JPL's approximate Keplerian orbit (kepler.py), which is far smoother. Every
+coefficient is rounded to a per-body quantum and bit-packed at a per-order width, so a segment is a
+fixed-stride run of bits (random access by segment index).
+
+Budget: a geocentric direction error of EPS arcsec, split half to the body and half to the Earth;
+a body's tolerance is 0.5 * EPS * its minimum geocentric distance (the Earth-Moon barycentre's uses
+0.26 au, Venus at inferior conjunction). The generator measures every segment against DE441 at
+points between its fit nodes AFTER rounding, and fails if any exceeds the tolerance.
+
+usage (repo root):
+  python3 -I tools/planets/gen_planets.py study DE441_FILE                   # segment/degree candidates
+  python3 -I tools/planets/gen_planets.py emit  DE441_FILE OUT.cpp [JD0 JD1]  # write the data TU
+  python3 -I tools/planets/gen_planets.py golden DE441_FILE OUT.h JD0 JD1    # raw DE441 test positions
+DE441_FILE: whole 32-day records of linux_m13000p17000.441 (a range download is fine).
+Needs numpy.
+"""
+import hashlib, math, os, sys
+import numpy as np
+from numpy.polynomial import chebyshev as cheb
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import de441
+import kepler
+
+EPS_ARCSEC = 1.0
+ARCSEC = math.pi / 648000.0
+NAMES = ['Mercury', 'Venus', 'EarthMoonBarycentre', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']
+DMIN_AU = [0.55, 0.26, 0.26, 0.37, 3.9, 7.9, 17.2, 28.7, 28.5]
+# Segment length (days) and Chebyshev degree per body: chosen by `study` (the smallest packed size
+# meeting the tolerance) and recorded in _analysis/16 section 22.
+PLAN = {0: (128, 16), 1: (320, 14), 2: (320, 10), 3: (640, 14), 4: (2560, 12), 5: (5120, 15), 6: (5120, 6),
+        7: (5120, 5), 8: (5120, 5)}
+CHUNK = 4000  # segments evaluated at once (memory)
+
+
+# Slow bodies need more than the position budget. A station is where the longitude RATE changes sign,
+# and a shadow end is crossed at the planet's slowest direct speed, so their instants move by the rate
+# or position error over the body's slowest change: for Jupiter, Saturn and Neptune, minutes for what
+# the position budget allows. These factors tighten those bodies' tolerance until every station and
+# shadow end over the domain is within 60 s of the same solver on exact DE441 (gen_stations.cpp).
+TIMING_SCALE = [1.0, 1.0, 1.0, 1.0, 0.25, 0.5, 1.0, 0.33, 1.0]
+
+
+def tolerance(body):
+    return 0.5 * EPS_ARCSEC * ARCSEC * DMIN_AU[body] * TIMING_SCALE[body]
+
+
+def positions(eph, body, jd):
+    p = eph.position(body, jd) / de441.AU_KM
+    return p - kepler.position_icrf(body, jd) if body in kepler.TABLE_2A else p
+
+
+def fit_body(eph, body, jd0, nseg, length, degree, tol):
+    """-> (integer coefficients (nseg, 3, degree+1), quantum, worst error after rounding, au)."""
+    nodes = np.cos(np.pi * (np.arange(2 * (degree + 1)) + 0.5) / (2 * (degree + 1)))  # Chebyshev-Gauss
+    vfit = cheb.chebvander(nodes, degree)
+    pinv = np.linalg.pinv(vfit)
+    check = np.linspace(-1.0, 1.0, 4 * (degree + 1) + 1)[1:-1] + 0.5 / (4 * (degree + 1))  # between nodes
+    check = check[np.abs(check) < 1.0]
+    vchk = cheb.chebvander(check, degree)
+    quantum = 0.25 * tol / (degree + 1)  # rounding adds at most 0.125 tol per coordinate
+    ints = np.empty((nseg, 3, degree + 1), dtype=np.int64)
+    worst = 0.0
+    for s0 in range(0, nseg, CHUNK):
+        s = np.arange(s0, min(nseg, s0 + CHUNK))
+        mid = jd0 + (s + 0.5) * length
+        jd = (mid[:, None] + 0.5 * length * nodes[None, :]).ravel()
+        val = positions(eph, body, jd).reshape(len(s), len(nodes), 3)
+        coef = np.einsum('kn,snc->sck', pinv, val)
+        q = np.round(coef / quantum).astype(np.int64)
+        ints[s] = q
+        jdc = (mid[:, None] + 0.5 * length * check[None, :]).ravel()
+        truth = positions(eph, body, jdc).reshape(len(s), len(check), 3)
+        approx = np.einsum('tk,sck->stc', vchk, q * quantum)
+        worst = max(worst, float(np.linalg.norm(approx - truth, axis=2).max()))
+    return ints, quantum, worst
+
+
+def widths(ints):
+    """Bits per Chebyshev order (sign included), shared by the three components and all segments."""
+    return [int(math.ceil(math.log2(np.abs(ints[:, :, k]).max() + 1))) + 1 for k in range(ints.shape[2])]
+
+
+def pack(ints, w):
+    """Little-endian bit stream of 64-bit words: segment, then x, y, z, then order 0..N."""
+    stride = 3 * sum(w)
+    nseg = ints.shape[0]
+    total = nseg * stride
+    words = np.zeros((total + 63) // 64 + 1, dtype=np.uint64)
+    bit = 0
+    flat = ints.reshape(nseg, -1)
+    order_w = np.tile(np.array(w), 3)
+    for col in range(flat.shape[1]):
+        width = int(order_w[col])
+        vals = (flat[:, col] & ((1 << width) - 1)).astype(np.uint64)
+        offs = np.arange(nseg, dtype=np.uint64) * np.uint64(stride) + np.uint64(bit)
+        word, shift = offs >> np.uint64(6), offs & np.uint64(63)
+        np.bitwise_or.at(words, word, vals << shift)
+        spill = (shift + np.uint64(width)) > np.uint64(64)
+        np.bitwise_or.at(words, word[spill] + np.uint64(1), vals[spill] >> (np.uint64(64) - shift[spill]))
+        bit += width
+    return words, stride
+
+
+def study(path):
+    eph = de441.De441(path)
+    jd0, span = eph.jd0, eph.jd1 - eph.jd0
+    for body in range(9):
+        tol = tolerance(body)
+        best = None
+        for length in [8, 16, 32, 64, 128, 160, 320, 640, 1280, 2560, 5120]:
+            nseg = int(span // length)
+            if nseg < 4:
+                continue
+            for degree in range(4, 17):
+                ints, quantum, worst = fit_body(eph, body, jd0, nseg, length, degree, tol)
+                if worst > tol:
+                    continue
+                bytes_per_day = 3 * sum(widths(ints)) / 8.0 / length
+                if best is None or bytes_per_day < best[0]:
+                    best = (bytes_per_day, length, degree, worst)
+                break  # the lowest degree that meets the tolerance at this length
+        if best is None:
+            print('%-20s nothing met %.2e au' % (NAMES[body], tol))
+            continue
+        bpd, length, degree, worst = best
+        print('%-20s segment %5d d, degree %2d: %8.1f KB per 5 000 years, worst %.2e au (tol %.2e)'
+              % (NAMES[body], length, degree, bpd * 5000 * 365.25 / 1024, worst, tol))
+
+
+def emit(path, out, jd0=None, jd1=None):
+    eph = de441.De441(path)
+    jd0 = eph.jd0 if jd0 is None else jd0
+    jd1 = eph.jd1 if jd1 is None else jd1
+    digest = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+    lines, table, report = [], [], []
+    total = 0
+    for body in range(9):
+        length, degree = PLAN[body]
+        nseg = int(math.ceil((jd1 - jd0) / length))
+        if jd0 + nseg * length > eph.jd1:
+            raise SystemExit('%s: the records end before the last segment' % NAMES[body])
+        tol = tolerance(body)
+        if degree > 16:
+            raise SystemExit('%s: degree %d exceeds kMaxDegree (planet_data.h)' % (NAMES[body], degree))
+        ints, quantum, worst = fit_body(eph, body, jd0, nseg, length, degree, tol)
+        if worst > tol:
+            raise SystemExit('%s: worst %.3e au exceeds the tolerance %.3e au' % (NAMES[body], worst, tol))
+        w = widths(ints)
+        words, stride = pack(ints, w)
+        total += words.nbytes
+        name = NAMES[body]
+        report.append('//   %-20s segment %4d d, degree %2d, %6d segments, quantum %.3e au, %8d bytes, worst %.3e au'
+                      ' (%.3f" at %.2f au; tolerance %.3e au)'
+                      % (name, length, degree, nseg, quantum, words.nbytes, worst, worst / ARCSEC / DMIN_AU[body],
+                         DMIN_AU[body], tol))
+        lines.append('constexpr std::array<unsigned char, %d> k%sWidths = {{%s}};'
+                     % (len(w), name, ', '.join(str(x) for x in w)))
+        lines.append('constexpr std::array<std::uint64_t, %d> k%sWords = {{' % (len(words), name))
+        for i in range(0, len(words), 6):
+            lines.append('    ' + ', '.join('0x%016xu' % int(x) for x in words[i:i + 6]) + ',')
+        lines.append('}};')
+        table.append('    Series(%.1f, %d.0, %d, %d, %.17e, %d, k%sWidths.data(), k%sWords.data(), %s),'
+                     % (jd0, length, nseg, degree, quantum, stride, name, name,
+                        'true' if body in kepler.TABLE_2A else 'false'))
+    with open(out, 'w') as f:
+        f.write('// GENERATED by tools/planets/gen_planets.py from JPL DE441 — do not edit.\n'
+                '// Source: %s (SHA-256 %s), whole 32-day records JD %.1f .. %.1f of\n'
+                '// https://ssd.jpl.nasa.gov/ftp/eph/planets/Linux/de441/linux_m13000p17000.441\n'
+                '// Coverage: TDB JD %.1f .. %.1f. Budget: %.2f" geocentric, half to the body, half to the Earth.\n'
+                '// Total %d bytes of packed coefficients.\n%s\n'
+                '#include "planet_data.h"\n\n#include <array>\n#include <cstdint>\n\nnamespace mdc::planets\n{\n\nnamespace\n{\n\n'
+                '// clang-format off\n%s\n// clang-format on\n\n} // namespace\n\n'
+                'extern constexpr std::array<Series, kSeriesCount> kSeries = {{\n%s\n}};\n\n} // namespace mdc::planets\n'
+                % (os.path.basename(path), digest, eph.jd0, eph.jd1, jd0, jd1, EPS_ARCSEC, total, '\n'.join(report),
+                   '\n'.join(lines), '\n'.join(table)))
+    print('\n'.join(report))
+    print('wrote %s: %d bytes of coefficients' % (out, total))
+
+
+def golden(path, out, jd0, jd1, per_body=250, modern=50):
+    """Raw DE441 barycentric ICRF positions (au) at seeded random epochs, for the C++ tests: per body
+    `per_body` over [jd0, jd1) and `modern` over 2000-2030 (where it lies inside)."""
+    eph = de441.De441(path)
+    digest = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+    rng = np.random.default_rng(20261020)
+    rows = []
+    for body in range(9):
+        jd = rng.uniform(jd0, jd1, per_body)
+        lo, hi = max(jd0, 2451544.5), min(jd1, 2462502.5)
+        if hi > lo:
+            jd = np.concatenate([jd, rng.uniform(lo, hi, modern)])
+        p = eph.position(body, jd) / de441.AU_KM
+        rows += ['    {%d, %.9f, %.17e, %.17e, %.17e},' % (body, j, *v) for j, v in zip(jd, p)]
+    with open(out, 'w') as f:
+        f.write('// GENERATED by tools/planets/gen_planets.py golden — raw JPL DE441 positions. Do not edit.\n'
+                '// Source: %s (SHA-256 %s). Barycentric ICRF, au, TDB: %d random epochs per body over\n'
+                '// JD %.1f .. %.1f and %d more inside 2000-2030 (seed 20261020). Series index as planet_data.h.\n'
+                '#pragma once\n\nnamespace de441_planets\n{\nstruct Row { int series; double jdTdb, x, y, z; };\n'
+                '// clang-format off\nconstexpr Row kRows[] = {\n%s\n};\n// clang-format on\n} // namespace de441_planets\n'
+                % (os.path.basename(path), digest, per_body, jd0, jd1, modern, '\n'.join(rows)))
+    print('wrote %s (%d rows)' % (out, len(rows)))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) >= 3 and sys.argv[1] == 'study':
+        study(sys.argv[2])
+    elif len(sys.argv) in (4, 6) and sys.argv[1] == 'emit':
+        emit(sys.argv[2], sys.argv[3], *(float(x) for x in sys.argv[4:6]))
+    elif len(sys.argv) == 6 and sys.argv[1] == 'golden':
+        golden(sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5]))
+    else:
+        raise SystemExit(__doc__)

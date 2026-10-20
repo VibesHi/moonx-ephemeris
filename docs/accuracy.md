@@ -8,7 +8,8 @@
 > ROUNDED** — the two methods defined at the top of §2. Both are legitimate; mixing them unlabelled
 > is what the 2026-09-02 audit caught this page doing.
 >
-> §1–§10 cover the core (`mdc.h`). The astro module (`mdc_astro.h`, 3.2.0) is measured in §11.
+> §1–§10 cover the core (`mdc.h`). The astro module (`mdc_astro.h`, 3.2.0) is measured in §11, the
+> planets module (`mdc_planets.h`, 3.2.0) in §12.
 
 Everything here was **measured on this repo's code** against external truth. The numbers marked
 *after* were measured on 2026-09-02 (native clang build, macOS/arm64) on the state committed that
@@ -628,3 +629,76 @@ Cross-checked against **Swiss Ephemeris 2.10.03**, the community standard for ho
 - outside that span Swiss Ephemeris's long-term sidereal time leaves the IAU 2006 definition (up to
   1 049″ at −1499). Ours follows SOFA.
 
+## 12. Planets module (`mdc_planets.h`, 3.2.0)
+
+Measured 2026-10-20 against JPL DE441 (JPL's binary file) and JPL Horizons. Method, data layout and
+every table in full: [_analysis/16](../_analysis/16-astrology-extension.md) §22.
+
+**Against Horizons, astrometric ICRF** (light time only, so no frame model enters), the whole domain
+every 97 days, 18 826 epochs per body:
+
+| body | RMS | worst | distance RMS |
+|---|---|---|---|
+| Mercury | 0.031″ | 0.213″ | 20 km |
+| Venus | 0.039″ | 0.461″ | 13 km |
+| Mars | 0.024″ | 0.292″ | 18 km |
+| Jupiter | 0.016″ | 0.090″ | 59 km |
+| Saturn | 0.023″ | 0.143″ | 177 km |
+| Uranus | 0.034″ | 0.139″ | 653 km |
+| Neptune | 0.008″ | 0.023″ | 220 km |
+| Pluto | 0.013″ | 0.064″ | 288 km |
+
+Each millennium from −1999 to +2999 is within 0.01″ of these RMS figures: the accuracy does not depend
+on the era. The worst cases are Venus and Mars at their closest approach. The data was fitted to
+0.5″ at each body's minimum distance, so the error shrinks with distance.
+
+**Against Horizons, apparent ecliptic of date** (`mdcPlanetEcliptic`'s quantity), 1962–2026 every
+5 days: longitude RMS **0.09–0.10″** for every planet, worst 0.30–0.52″; latitude RMS 0.03–0.04″.
+Most of it is the two frames, not the planets:
+
+| part | size | cause |
+|---|---|---|
+| constant in longitude | +0.041″ | Horizons' IAU 1976/1980 equinox against this library's IAU 2006 |
+| latitude ∝ sin λ | 0.043″ | the two obliquity constants (84 381.448″ against 84 381.406″) |
+| shared by every planet | 0.077″ RMS | the core's 5-term nutation, which the Sun and Moon share by design (_analysis/16 §12): it leaves out IAU 2000B's 0.071″ (27.55 d) and 0.052″ (121.75 d) terms |
+| per planet | 0.032″ RMS | the planet data |
+
+Positions between planets, and between a planet and the Sun or Moon, share the frame, so aspects and
+separations carry only the last row.
+
+**Behind the Sun's disk** (elongation < 0.3°): up to 2.1″ from Horizons. Horizons applies no light
+deflection there; this library applies IAU SOFA's formula (`iauLd`), which peaks at 2.3″ near 0.2°.
+The planet is not visible then.
+
+**Distances** are light-time distances, as Horizons' "delta": RMS 13–653 km (above), the radial share
+of the same fit tolerance.
+
+**Stations and retrograde cycles** against the module's own solvers on exact DE441, so the difference
+is what the data's compression costs. Eleven windows from −1999 to 2999 hold 2 184 stations and 1 055
+cycles:
+
+| | RMS | worst |
+|---|---|---|
+| station instants | 2.7–6.9 s per body | 52 s (Mercury, Jupiter) |
+| shadow start / end | 0.9–11.5 s per body | 45 s (Pluto) |
+| longitude at a station | | 0.33″ (Venus) |
+
+Every station is found, with its kind. The tests' bands are 60 s and 0.5″. A station's instant is very
+sensitive to position: a slow planet that barely turns moves its station by a minute for a tenth of an
+arcsecond. The data for Jupiter, Saturn and Neptune is fitted 2–4× tighter than their position budget
+for that reason (_analysis/16 §22.2).
+
+**NAOJ**, the national almanac, defines a station by right ascension. Mercury's six 2026 stations,
+solved on that definition from this module's apparent place, are within −6.3 … +19.1 s of NAOJ's
+instants, which NAOJ prints to the minute.
+
+What the tests pin (`tests/planets_tests.cpp`, `[planets]`): the packed data against raw DE441
+(2 700 epochs), both Horizons comparisons per body (5 516 apparent and 5 200 astrometric rows), every
+station and cycle of the eleven windows, the NAOJ stations, and the API contract including both
+domain edges. Bands may only tighten.
+
+Not modelled:
+- **Planet centres.** Bodies 4–9 are DE441's system barycentres: at most about 0.1″ from the planet
+  itself (Pluto: Charon holds the barycentre 2 100 km from Pluto's centre; Jupiter ≤ 0.08″).
+- **TDB − TT** (< 1.7 ms).
+- The **core's ΔT** carries into event times in UT, as for every other event (§5.1).

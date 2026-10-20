@@ -18,6 +18,7 @@
 
 #include "src/mdc.h"
 #include "src/mdc_astro.h"
+#include "src/mdc_planets.h"
 
 namespace
 {
@@ -136,6 +137,33 @@ int main()
         int k = 0;
         mdcNextSolarEclipse(t, &a, &k);
         Sink(a);
+    });
+    Time("mdcPlanetEcliptic (Mercury)", [&](double t) {
+        mdcPlanetEcliptic(t, 1, &a, &b, &c);
+        Sink(a);
+    });
+    Time("mdcPlanetEcliptic (Jupiter)", [&](double t) {
+        mdcPlanetEcliptic(t, 5, &a, &b, &c);
+        Sink(a);
+    });
+    Time("mdcPlanetLongitudeRate (Venus)", [&](double t) {
+        mdcPlanetLongitudeRate(t, 2, &a);
+        Sink(a);
+    });
+    Time("mdcNextPlanetStation (Mercury, search)", [&](double t) {
+        int k = 0;
+        mdcNextPlanetStation(t, 1, &a, &k);
+        Sink(a);
+    });
+    Time("mdcNextPlanetStation (Mars, search)", [&](double t) {
+        int k = 0;
+        mdcNextPlanetStation(t, 4, &a, &k);
+        Sink(a);
+    });
+    Time("mdcNextRetrogradeCycle (Mars, search)", [&](double t) {
+        MdcRetrogradeCycle cy{};
+        mdcNextRetrogradeCycle(t, 4, &cy);
+        Sink(cy.shadowEnd);
     });
     Time("mdcAspects (12 points, default set)", [&](double t) {
         double lon[12];

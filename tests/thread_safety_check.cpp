@@ -9,6 +9,7 @@
 // statement: OUR OWN ephemeris, which replaced it, holds no mutable state and needs no locks.
 #include "../src/mdc.h"
 #include "../src/mdc_astro.h"
+#include "../src/mdc_planets.h"
 #include <cstdio>
 #include <thread>
 
@@ -41,12 +42,14 @@ void Hammer(int seed)
         { double p; int k; (void)mdcNextLunarEclipse(t, &p, &k); (void)mdcNextSolarEclipse(t, &p, &k); }
         { double l[3] = {0.1, 2.2, 4.3}; MdcAspect o[3]; int n; (void)mdcAspects(l, 3, nullptr, 0, o, 3, &n); }
         { double w; (void)mdcNextSunLongitude(t, 1.0, &w); (void)mdcNextSunLongitudeSidereal(t, 0, 1.0, &w); (void)mdcNextMoonLongitudeSidereal(t, 0, 1.0, &w); }
+        { double l, la, d, r; (void)mdcPlanetEcliptic(t, 1 + (i % 9 == 2 ? 1 : i % 9), &l, &la, &d); (void)mdcPlanetLongitudeRate(t, 5, &r); }
         (void)mdcMoonHorizontal(t, 0.4810, 0.9408, &a, &b);
         (void)mdcSunHorizontal(t, 0.4810, 0.9408, &a, &b);
         (void)mdcMoonBrightLimbAngle(t, 0.4810, 0.9408, &a);
         if ((i % 200) == 0)
         {
             // the search-heavy paths, sampled (they are far slower than the getters)
+            { double w; int k; MdcRetrogradeCycle c; (void)mdcNextPlanetStation(t, 1, &w, &k); (void)mdcNextRetrogradeCycle(t, 4, &c); }
             (void)mdcMoonRiseSet(t, 0.4810, 0.9408, &a, &b);
             (void)mdcSunRiseSet(t, 0.4810, 0.9408, &a, &b);
             int kind = 0;

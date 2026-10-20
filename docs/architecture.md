@@ -136,9 +136,12 @@ never the reverse.
   `CXX_STANDARD 17`, static lib `mcApi` + `mcApi-demo`. Requires CMake ≥ 3.5 (works with Android
   SDK cmake 3.31.5 and 4.1.2; verified).
 - **Modules (since 3.2.0).** `mcApi` is the core (`mdc.h`) and builds alone; `mcApiAstro` is
-  `src/astro/` (`mdc_astro.h`) and links `mcApi`. `tests/sources.sh` carries the same split
-  (`MDC_CORE_SRCS`, `MDC_ASTRO_SRCS`, and `MDC_SRCS` for both). The rules shared by both surfaces —
-  argument validation, status codes — live in one internal header, `src/api_common.h`.
+  `src/astro/` (`mdc_astro.h`) and `mcApiPlanets` is `src/planets/` (`mdc_planets.h`), each linking
+  only `mcApi`. `tests/sources.sh` carries the same split (`MDC_CORE_SRCS`, `MDC_ASTRO_SRCS`,
+  `MDC_PLANETS_SRCS`, and `MDC_SRCS` for all). The rules shared by the surfaces — argument
+  validation, status codes — live in one internal header, `src/api_common.h`. The planets module's
+  2.1 MB of data is one generated translation unit, `src/planets/planet_data.cpp`, written by
+  `tools/planets/gen_planets.py` from JPL DE441 ([tools/planets/README.md](../tools/planets/README.md)).
   Design: [_analysis/16](../_analysis/16-astrology-extension.md) §11.
 - Or directly — one step, and no dependency to build first:
 

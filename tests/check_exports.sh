@@ -50,6 +50,8 @@ echo 'int main(void){return 0;}' > tests/.build/chdr.c
 echo "check_exports: mdc.h compiles as C11"
 "$CC" -x c -std=c11 -fsyntax-only -include src/mdc_astro.h tests/.build/chdr.c
 echo "check_exports: mdc_astro.h compiles as C11"
+"$CC" -x c -std=c11 -fsyntax-only -include src/mdc_planets.h tests/.build/chdr.c
+echo "check_exports: mdc_planets.h compiles as C11"
 
 # MODULES (since 3.2.0, _analysis/16 section 11): the core must build and link ALONE and export
 # exactly the functions mdc.h declares — no other module may leak into it, and it may not depend on

@@ -1,0 +1,62 @@
+#pragma once
+#ifndef MDC_PLANETS_PLANET_DATA_H
+#define MDC_PLANETS_PLANET_DATA_H
+
+#include <array>
+#include <cstdint>
+
+namespace mdc::planets
+{
+
+// One body's packed Chebyshev series, as tools/planets/gen_planets.py writes them into
+// planet_data.cpp from JPL DE441 (_analysis/16 section 22). Barycentric ICRF position, au, TDB.
+//
+// Segment s covers [jd0 + s * segmentDays, jd0 + (s + 1) * segmentDays). Its 3 x (degree + 1)
+// coefficients are stored as signed integers (multiples of quantumAu), bit-packed little-endian in
+// `words` at a fixed stride: x orders 0..degree, then y, then z, order k taking widths[k] bits.
+// For the inner bodies (kepler) the series is DE441 MINUS JPL's Keplerian orbit (kepler.h), which
+// the evaluator adds back.
+struct Series
+{
+    constexpr Series(double jd0In, double segmentDaysIn, int segmentsIn, int degreeIn, double quantumAuIn,
+                     int strideBitsIn, const unsigned char* widthsIn, const std::uint64_t* wordsIn, bool keplerIn)
+        : jd0(jd0In), segmentDays(segmentDaysIn), segments(segmentsIn), degree(degreeIn), quantumAu(quantumAuIn),
+          strideBits(strideBitsIn), widths(widthsIn), words(wordsIn), kepler(keplerIn)
+    {
+    }
+
+    double jd0;
+    double segmentDays;
+    int segments;
+    int degree;
+    double quantumAu;
+    int strideBits;
+    const unsigned char* widths;
+    const std::uint64_t* words;
+    bool kepler;
+};
+
+// Series index: Mercury, Venus, Earth-Moon barycentre, Mars, then the Jupiter ... Pluto system
+// barycentres (DE441 carries the outer planets as system barycentres).
+enum SeriesIndex : int
+{
+    kMercury = 0,
+    kVenus,
+    kEarthMoonBarycentre,
+    kMars,
+    kJupiter,
+    kSaturn,
+    kUranus,
+    kNeptune,
+    kPluto,
+    kSeriesCount
+};
+
+// The highest degree any series uses; the evaluator's fixed buffers are sized by it.
+constexpr int kMaxDegree = 16;
+
+extern const std::array<Series, kSeriesCount> kSeries;
+
+} // namespace mdc::planets
+
+#endif

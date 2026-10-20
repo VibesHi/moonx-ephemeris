@@ -61,7 +61,23 @@ Conventions the astro module fixes (normative):
   The closest rule wins. The default set is the owner's (_analysis/16 §12), and clients may pass their
   own.
 
-Further rows join this table as the module grows (the plan: [_analysis/16](../_analysis/16-astrology-extension.md) §12).
+**The planets module (`mdc_planets.h`, 3.2.0)** takes its positions from **JPL DE441** only (owner
+decision, _analysis/16 §10). It is checked against JPL Horizons (`tests/goldens/horizons_planets.h`),
+against the same solvers on exact DE441 (`tests/goldens/de441_stations.h`) and against NAOJ's almanac.
+Conventions it fixes (normative):
+- A planet's position is its **apparent** place, in the IAU order: light time, the Sun's light
+  deflection (IAU SOFA `iauLd`, applied behind the solar disk too), annual aberration (`iauAb`), then
+  the core's precession and nutation into the **true ecliptic and equinox of date**. That is the frame
+  of `mdcSunEcliptic` and `mdcMoonEcliptic`, so planets, Sun and Moon compare directly.
+- Bodies are **NAIF codes**, and 4–9 are DE441's **system barycentres** (≤ ~0.1″ from the planet).
+- A **station** is where the apparent **ecliptic longitude** stops and reverses: what astrology means.
+  Almanacs use right ascension, a slightly different instant; the solver is checked on that
+  definition too.
+- A retrograde cycle's **pre-shadow** begins when the planet, still direct, first reaches the
+  longitude of its direct station. The **post-shadow** ends when, direct again, it passes the
+  longitude of its retrograde station.
+
+Further rows join these tables as the modules grow (the plan: [_analysis/16](../_analysis/16-astrology-extension.md) §12).
 
 A second reference is used for verification only: the
 [astronomy-engine](https://github.com/cosinekitty/astronomy) sources, compiled as an oracle in the

@@ -184,3 +184,31 @@ bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/sun_
 | `moon_position_grid.cpp` | the published Moon longitude and latitude on a 1.37-day grid; built before and after the correction and differenced per era (§21.5) |
 | `eclipse_de441_check.cpp` | the greatest eclipse straight from DE441 (1-minute Horizons vectors; queries and checksums in the file) against ours and NASA's, for two −1990s lunar eclipses (§21.4) |
 | `tests/horizons/horizons_compare.py` (Sun and Moon positions) | rerun against re-fetched Horizons tables for §21.3's per-century table |
+
+## §22 additions (2026-10-20) — Phase 2, step 10 (the planets module)
+
+| probe | measures |
+|---|---|
+| `fetch_horizons_planets.sh` | Horizons, eight barycentres: quantity 31 (apparent ecliptic of date) 1962–2026 every 5 d, quantity 1 (astrometric ICRF) −1999…+2999 every 97 d. The input of `tests/gen_horizons_planets.py` too |
+| `planets_horizons_rows.py` + `planets_horizons_check.cpp` | the module against every row of those tables: per body, and per millennium for quantity 1 (§22.4) |
+| `planets_q31_terms.py` | the quantity-31 residual split into equinox, obliquity, the part every body shares (the core's nutation) and the per-body rest (§22.4) |
+| `planets_station_compare.py` | stations and cycles on the packed data against exact DE441: the two outputs of `tools/planets/gen_stations.cpp` |
+
+```bash
+$W/probe/fetch_horizons_planets.sh $HZ                          # unsandboxed (Horizons)
+python3 -I _analysis/16-probes/planets_horizons_rows.py $HZ > rows.txt
+bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/planets_horizons_check.cpp \
+    \$MDC_CORE_SRCS \$MDC_PLANETS_SRCS -o planets_horizons_check"
+./planets_horizons_check rows.txt
+./planets_horizons_check rows.txt --q31-rows > q31.txt && python3 -I _analysis/16-probes/planets_q31_terms.py q31.txt
+# stations: the windows of tests/goldens/de441_stations.h, raw and packed
+bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -DRAW_BACKEND -I. \$MDC_CORE_SRCS src/planets/apparent.cpp \
+    src/planets/stations.cpp tools/planets/ephemeris_raw.cpp tools/planets/gen_stations.cpp -o gen_stations_raw; \
+    clang++ -std=c++17 -O2 -I. \$MDC_CORE_SRCS src/planets/apparent.cpp src/planets/stations.cpp \
+    src/planets/ephemeris.cpp src/planets/planet_data.cpp tools/planets/gen_stations.cpp -o gen_stations_packed"
+./gen_stations_raw $DE441 $WINDOWS > raw.txt; ./gen_stations_packed $WINDOWS > packed.txt
+python3 -I _analysis/16-probes/planets_station_compare.py raw.txt packed.txt
+```
+
+`$DE441` is the range download of `tools/planets/README.md`; `$WINDOWS` the eleven JD pairs in
+`tests/goldens/de441_stations.h`'s header.

@@ -53,7 +53,9 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   `<cmath>` — no I/O, no clocks, no locale, no OS calls. There is no longer any exception to
   this rule.
 - **Dependencies.** **None.** The shipped library is `src/*.cpp` and nothing else: one C++17
-  compiler, `<cmath>`, no link-time dependency, no C translation unit, no vendored code.
+  compiler, `<cmath>`, no link-time dependency, no C translation unit, no vendored code. The
+  planets module's data, `src/planets/planet_data.cpp`, is generated in this repo from JPL DE441 by
+  `tools/planets/`: data, not code, credited in [LICENSE](LICENSE).
 
   This became true again on 2026-09-03. Between 2026-09-02 and that date the ephemeris **was**
   astronomy-engine v2.1.19 (MIT, © 2019–2023 Don Cross), vendored verbatim into `src/astronomy/`,
@@ -159,6 +161,9 @@ clang++ -std=c++17 -O2 -I. demo.cpp src/core.cpp src/mdc.cpp \
 # the astro module (mdc_astro.h), if you call it, adds:
 #   src/astro/mdc_astro.cpp src/astro/nutation2000b.cpp src/astro/sidereal.cpp src/astro/chart.cpp
 #   src/astro/ayanamsa.cpp src/astro/lunar_node.cpp src/astro/aspects.cpp src/astro/eclipses.cpp
+# the planets module (mdc_planets.h; ~2.1 MB of JPL DE441 data), if you call it, adds:
+#   src/planets/mdc_planets.cpp src/planets/ephemeris.cpp src/planets/apparent.cpp
+#   src/planets/stations.cpp src/planets/planet_data.cpp
 ```
 
 ## Tests
@@ -176,13 +181,14 @@ tests/coverage.sh             # instrumented build + line-coverage report (llvm-
 The suite pins behavior against external truth: USNO golden files for phase instants and rise/set
 (tolerance bands are the measured errors, and may only tighten), engine characterization goldens
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
-the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens. State now,
-3.2.0 in progress: **136 test cases, 43 358 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 43 349 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
+the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens, the planets
+module JPL DE441, JPL Horizons and NAOJ ones. State now,
+3.2.0 in progress: **145 test cases, 79 291 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 79 282 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
-excluded), measured 2026-10-20: **97.68 % lines / 96.77 % regions / 93.82 % branches**
-over the nineteen shipping translation units (11 core, 8 astro) — the distance from 100 % is the solvers' censused
+excluded), measured 2026-10-20: **98.09 % lines / 95.04 % regions / 89.23 % branches**
+over the 24 shipping translation units (11 core, 8 astro, 5 planets) — the distance from 100 % is the solvers' censused
 defensive armor, accounted side by side in
 [tests/README.md](tests/README.md). See that page too for the flip list with each fix's outcome.
 
@@ -206,6 +212,9 @@ src/moon/       the lunar series and the Moon position funnel
 src/sun/        the solar (Earth VSOP87) series and the Sun position funnel
 src/astro/      the astro module (mdc_astro.h, 3.2.0): nutation, sidereal time, chart angles, houses,
                 ayanamsa, lunar nodes, Sun and sidereal longitude crossings, aspects, eclipses
+src/planets/    the planets module (mdc_planets.h, 3.2.0): Mercury-Pluto from JPL DE441, apparent
+                places, longitude rates, stations, retrograde cycles and shadows
+tools/planets/  the generator of src/planets/planet_data.cpp from JPL DE441 (tool-only)
 demo.cpp        manual smoke demo of the mdc* surface (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)
 tests/          native test suite + goldens + scripts

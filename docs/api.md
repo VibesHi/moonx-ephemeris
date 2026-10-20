@@ -4,9 +4,10 @@ Stateless, C-valid, thread-safe by construction. Design record: [_analysis/05-v2
 It is the only surface: the deprecated `mc*` object API was removed at 3.0.0 on 2026-09-03.
 
 **Modules (since 3.2.0).** `mdc.h` is the **core**, and builds and links alone. The **astro** module
-(`mdc_astro.h`, [below](#astro-module-srcmdc_astroh-320)) adds chart math on top of it; a client
-links it only if it calls it. Both follow every convention on this page. Design:
-[_analysis/16](../_analysis/16-astrology-extension.md) §11.
+(`mdc_astro.h`, [below](#astro-module-srcmdc_astroh-320)) adds chart math on top of it, and the
+**planets** module (`mdc_planets.h`, [below](#planets-module-srcmdc_planetsh-320)) adds Mercury … Pluto
+from JPL DE441; a client links each only if it calls it. All three follow every convention on this
+page. Design: [_analysis/16](../_analysis/16-astrology-extension.md) §11.
 
 ## Conventions
 
@@ -102,6 +103,26 @@ units, statuses and argument rules as the core; time `t` in engine-seconds, TT f
 `mdcGmst` stays the IAU 1982 **mean** sidereal time it has always been; `mdcGast` is the separate
 apparent one, so no existing number changes.
 
+## Planets module (`src/mdc_planets.h`, 3.2.0)
+
+Sources: `src/planets/` (CMake target `mcApiPlanets`, `MDC_PLANETS_SRCS` in `tests/sources.sh`). It
+carries about 2.1 MB of JPL DE441 data compiled in (the whole domain, −2000…+3000), so link it only
+if you call it. Same units, statuses and argument rules as the core. Bodies are **NAIF codes**:
+1 Mercury, 2 Venus, 4 Mars, 5 Jupiter, 6 Saturn, 7 Uranus, 8 Neptune, 9 Pluto. For 4–9 the position is
+DE441's system barycentre, which differs from the planet's centre by at most about 0.1″ (Pluto, pulled
+by Charon; Jupiter ≤ 0.08″). Any other code is `ArgumentRange` (5).
+
+| function | notes |
+|---|---|
+| `mdcPlanetEcliptic(t, body, &lon, &lat, &distKm)` | **apparent** geocentric position in the true ecliptic and equinox of date, the frame of `mdcSunEcliptic` and `mdcMoonEcliptic`. It includes light time, the Sun's light deflection (IAU SOFA `iauLd`), annual aberration (`iauAb`), and the core's precession and nutation. `lon` in `[0, 2π)`; `distKm` is the light-time distance ([accuracy.md](accuracy.md) §12) |
+| `mdcPlanetLongitudeRate(t, body, &rate)` | the rate of `mdcPlanetEcliptic`'s longitude, rad/day; negative while retrograde |
+| `mdcNextPlanetStation(from, body, &when, &kind)` | the first **station** strictly after `from`: where the apparent ecliptic longitude stops and reverses. `kind` 1 turns retrograde, 2 turns direct. Enumerate from `when + 60` |
+| `mdcNextRetrogradeCycle(from, body, &cycle)` | the cycle whose retrograde station is the first one strictly after `from`. `MdcRetrogradeCycle` holds `shadowStart`, `stationRetrograde`, `stationDirect`, `shadowEnd` (engine seconds) and `lonStationRetrograde`, `lonStationDirect` (radians). The **pre-shadow** begins when the planet, still direct, first reaches `lonStationDirect`. The **post-shadow** ends when, direct again, it passes `lonStationRetrograde`. Enumerate from `cycle.stationRetrograde + 60` |
+
+Stations are defined by **ecliptic longitude**, which is what astrology means. Almanacs (NAOJ, the
+Astronomical Almanac) define them by right ascension, a slightly different instant. The solver is
+checked on NAOJ's own definition too ([accuracy.md](accuracy.md) §12).
+
 ## Accuracy
 
 Measured 2026-09-02 on this surface; the full budget is in [accuracy.md](accuracy.md).
@@ -152,6 +173,10 @@ difference, not series error:
   figures). Event times are a
   different question — they carry the ΔT convention, measured against USNO
   ([accuracy.md](accuracy.md) §5.1).
+- **Planets** (3.2.0, [accuracy.md](accuracy.md) §12): against JPL Horizons, the astrometric (ICRF)
+  direction is within 0.008–0.039″ RMS for every planet in every millennium of the domain, and the
+  apparent ecliptic place 0.09–0.10″ RMS over 1962–2026, of which 0.03″ is the data and the rest the
+  frame of date. Stations and shadow ends are within 60 s of the same solver on exact DE441.
 
 ## Usage (C or C++)
 
