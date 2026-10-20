@@ -181,6 +181,13 @@ double EarthRotationAngle(double ut)
 
 double EquationOfOrigins(double tt)
 {
+    double dpsi, deps;
+    Nutation2000BFull(tt, dpsi, deps);
+    return EquationOfOrigins(tt, dpsi, deps);
+}
+
+double EquationOfOrigins(double tt, double dpsi, double deps)
+{
     const double t = tt / 36525.0;
     // IAU 2006 Fukushima-Williams angles (IERS 2010 eq. 5.40), arcseconds -> radians; the nutation
     // is added to psi-bar and eps_A (IERS 2010 / Wallace & Capitaine 2006 section 2.1).
@@ -192,8 +199,6 @@ double EquationOfOrigins(double tt)
         (84381.412819 +
          t * (-46.811016 + t * (0.0511268 + t * (0.00053289 + t * (-0.000000440 + t * -0.0000000176))))) *
         kArcsecToRad;
-    double dpsi, deps;
-    Nutation2000BFull(tt, dpsi, deps);
     const double psi =
         (-0.041775 +
          t * (5038.481484 + t * (1.5584175 + t * (-0.00018522 + t * (-0.000026452 + t * -0.0000000148)))) +
@@ -217,7 +222,14 @@ double EquationOfOrigins(double tt)
 
 double Gast2006(double ut, double tt)
 {
-    const double r = std::fmod(EarthRotationAngle(ut) - EquationOfOrigins(tt), kTwoPi); // eq. 17
+    double dpsi, deps;
+    Nutation2000BFull(tt, dpsi, deps);
+    return Gast2006(ut, tt, dpsi, deps);
+}
+
+double Gast2006(double ut, double tt, double dpsi, double deps)
+{
+    const double r = std::fmod(EarthRotationAngle(ut) - EquationOfOrigins(tt, dpsi, deps), kTwoPi); // eq. 17
     return r < 0 ? r + kTwoPi : r;
 }
 

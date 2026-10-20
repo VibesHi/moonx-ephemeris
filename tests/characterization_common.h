@@ -18,6 +18,8 @@
 #pragma once
 #include "test_helpers.h"
 #include "../src/mdc.h"
+#include "../src/mdc_astro.h"
+#include <array>
 #include <cmath>
 
 struct CharScenario {
@@ -52,7 +54,28 @@ struct CharOctantEvent {   // added at 3.1.0 (_analysis/15)
     int octant;
 };
 
+// ASTRO module (3.2.0, _analysis/16 sections 13-14), at each scenario's instant and place. A
+// separate table appended to the golden, so every pre-3.2.0 line of it stays byte-identical.
+struct CharAstro {
+    double gast, dpsi, deps, trueObl;
+    double ramc, asc, mc;
+    std::array<double, 12> placidus, porphyry, wholeSign;
+    int placidusUsed;
+};
+
 // CivilDayStart lives in testing.h, shared with the rest of the suite.
+
+inline void ComputeAstro(const CharScenario& s, CharAstro& a) {
+    const double lon = s.lonDeg * kDeg, lat = s.latDeg * kDeg;
+    double meanObl = 0;
+    int used = 0;
+    (void)mdcGast(s.t, &a.gast);
+    (void)mdcNutation(s.t, &a.dpsi, &a.deps, &meanObl, &a.trueObl);
+    (void)mdcChartAngles(s.t, lon, lat, &a.ramc, &a.asc, &a.mc);
+    (void)mdcHouseCusps(s.t, lon, lat, 0, 0.0, a.placidus.data(), &a.placidusUsed);
+    (void)mdcHouseCusps(s.t, lon, lat, 1, 0.0, a.porphyry.data(), &used);
+    (void)mdcHouseCusps(s.t, lon, lat, 2, 0.0, a.wholeSign.data(), &used);
+}
 
 inline void ComputeScenario(CharScenario& s) {
     const double lon = s.lonDeg * kDeg, lat = s.latDeg * kDeg;

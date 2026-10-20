@@ -5,6 +5,8 @@
 #include "characterization_common.h"
 #include "goldens/engine_characterization.h"
 #include <cmath>
+#include <iterator>
+#include <utility>
 
 TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
     for (const CharScenario& want : kCharScenarios) {
@@ -105,5 +107,31 @@ TEST_CASE("characterization_nextrise_daystart_match_snapshot", "[char]") {
         CHECK(mdcNextLunarDayStart(Eng(2026, 1, 1, 12), 18.9560 * kDeg, 69.6496 * kDeg, &ds) == 0);
         CHECK(CharClose(nr, kCharNextRiseTromsoJan));
         CHECK(CharClose(ds, kCharDayStartTromsoJan));
+    }
+}
+
+TEST_CASE("characterization_astro_matches_snapshot", "[char][astro]") {
+    // 3.2.0: the astro module at every scenario (kCharAstro rows follow kCharScenarios' order).
+    static_assert(std::size(kCharAstro) == std::size(kCharScenarios), "one astro row per scenario");
+    for (std::size_t i = 0; i < std::size(kCharScenarios); ++i) {
+        const CharScenario& s = kCharScenarios[i];
+        const CharAstro& want = kCharAstro[i];
+        CharAstro got{};
+        ComputeAstro(s, got);
+        INFO(s.name);
+        for (auto [g, w] :
+             {std::pair{got.gast, want.gast}, std::pair{got.dpsi, want.dpsi}, std::pair{got.deps, want.deps},
+              std::pair{got.trueObl, want.trueObl}, std::pair{got.ramc, want.ramc},
+              std::pair{got.asc, want.asc}, std::pair{got.mc, want.mc}}) {
+            INFO(Str("got %.17g want %.17g", g, w));
+            CHECK(CharClose(g, w));
+        }
+        for (std::size_t k = 0; k < 12; ++k) {
+            INFO(Str("cusp %zu", k + 1));
+            CHECK(CharClose(got.placidus[k], want.placidus[k]));
+            CHECK(CharClose(got.porphyry[k], want.porphyry[k]));
+            CHECK(CharClose(got.wholeSign[k], want.wholeSign[k]));
+        }
+        CHECK(got.placidusUsed == want.placidusUsed);
     }
 }

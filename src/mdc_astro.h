@@ -31,6 +31,29 @@ extern "C"
     /* Local apparent sidereal time at east-positive longitude lonRad, seconds in [0, 86400). */
     MDC_API int mdcLast(double t, double lonRad, double* seconds);
 
+    /* Chart angles for an observer at east longitude lonRad, latitude latRad; radians in [0, 2pi):
+     *   ramcRad  right ascension of the meridian: mdcLast's local apparent sidereal time, as an angle;
+     *   ascRad   Ascendant: ecliptic longitude of the point on the EASTERN horizon, the one rising —
+     *            at every latitude, inside the polar circles too (there the usual closed form gives
+     *            the Descendant for part of each day). So (ascRad - mcRad) mod 2pi is in (0, pi);
+     *   mcRad    Midheaven: ecliptic longitude of the point on the upper meridian (hour angle 0).
+     * Ecliptic and equinox of date, true obliquity (mdcNutation's). */
+    MDC_API int mdcChartAngles(double t, double lonRad, double latRad, double* ramcRad, double* ascRad,
+                               double* mcRad);
+
+    /* Twelve house cusps into cusps[0..11] (cusps[0] = 1st house), radians in [0, 2pi), on the
+     * ecliptic of date. system: 0 Placidus, 1 Porphyry, 2 Whole Sign.
+     *   Placidus  each cusp degree's semi-diurnal (11, 12) or semi-nocturnal (2, 3) arc trisected;
+     *   Porphyry  each quadrant between the angles trisected in longitude;
+     *             both: cusp 1 = Ascendant, 10 = Midheaven (mdcChartAngles), opposite cusps pi apart;
+     *   Whole Sign  cusp 1 = start of the sign holding the Ascendant, then every 30 deg. Signs start
+     *             at signOriginRad: 0 for the tropical zodiac, the ayanamsa for a sidereal one. The
+     *             other systems ignore it, but it is validated like every longitude, [-pi, 2pi].
+     * Placidus is undefined where some ecliptic degree never rises or sets, |latRad| >= pi/2 minus
+     * the true obliquity: Porphyry is used there. *systemUsed reports the system actually used. */
+    MDC_API int mdcHouseCusps(double t, double lonRad, double latRad, int system, double signOriginRad,
+                              double* cusps, int* systemUsed);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

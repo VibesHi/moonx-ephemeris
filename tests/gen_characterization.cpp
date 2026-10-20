@@ -125,5 +125,26 @@ int main() {
         P(ds);
         std::printf(";\n");
     }
+
+    // 3.2.0 (_analysis/16): the astro module, one row per scenario above, in the same order.
+    std::printf("\ninline const CharAstro kCharAstro[] = {\n");
+    for (auto& s : scenarios) {
+        CharAstro a{};
+        ComputeAstro(s, a);
+        std::printf("    {");
+        for (double v : {a.gast, a.dpsi, a.deps, a.trueObl, a.ramc, a.asc, a.mc}) {
+            P(v);
+            std::printf(", ");
+        }
+        for (const auto* cusps : {&a.placidus, &a.porphyry, &a.wholeSign}) {
+            std::printf("{");
+            for (std::size_t i = 0; i < cusps->size(); ++i) {
+                P((*cusps)[i]);
+                std::printf(i + 1 < cusps->size() ? ", " : "}, ");
+            }
+        }
+        std::printf("%d},  // %s\n", a.placidusUsed, s.name);
+    }
+    std::printf("};\n");
     return 0;
 }

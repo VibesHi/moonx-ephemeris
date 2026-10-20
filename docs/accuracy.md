@@ -543,3 +543,19 @@ Not modelled: UT1 − UTC (taken as 0, as `mdcGmst` does: ≤ 0.9 s of sidereal 
 (< 2 ms). The core's ΔT reaches GAST only through TT in precession and nutation, at most 1.7 µas per
 second of ΔT error.
 
+**Chart angles and houses** (`mdcChartAngles`, `mdcHouseCusps`) have no ephemeris of their own: they are
+spherical geometry on the frame above (RAMC = LAST, true obliquity). They are verified against their
+**definitions** over every latitude, three obliquities spanning the domain, and RAMC every 7.3°
+(`tests/astro_chart_tests.cpp`; method in [_analysis/16](../_analysis/16-astrology-extension.md) §14):
+
+| property | measured |
+|---|---|
+| Ascendant on the horizon | sin(altitude) ≤ 1.5e−15, 38 700 frames |
+| Ascendant on the eastern (rising) half | every frame, polar circles included |
+| Midheaven on the meridian | hour angle < 1e−14 rad |
+| Placidus semi-arc fractions 1/3, 2/3 | worst 1.1e−13, 39 950 frames |
+| Porphyry equal thirds | < 1e−14 rad |
+
+An angle's error is therefore that of its inputs: 0.0154″ of RAMC (GAST vs SOFA, 1500–2500) moves the
+MC by about as much. Not yet compared: Swiss Ephemeris house numbers (pending, §14.6 of the plan).
+

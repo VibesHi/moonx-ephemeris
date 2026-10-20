@@ -1,0 +1,312 @@
+// ASTRO module chart math (mdcChartAngles, mdcHouseCusps; src/astro/chart.h): every quantity is
+// checked against its DEFINITION — the spherical astronomy that defines the Ascendant, the
+// Midheaven and each house system — over a grid of frames that spans every latitude, both polar
+// regimes and the obliquity range of the supported domain. Design: _analysis/16 section 14.
+#include "testing.h"
+#include "../src/mdc_astro.h"
+#include "../src/astro/chart.h"
+#include "../src/astro/sidereal.h"
+#include "../src/math/deltat.h"
+#include "../src/math/nutation.h"
+#include <array>
+#include <cmath>
+#include <limits>
+#include <string>
+
+namespace {
+constexpr double kTwoPi = 2 * kPi; // kPi, kDeg: test_helpers.h
+using mdc::astro::HouseSystem;
+
+double Wrap(double r) {
+    double w = std::fmod(r, kTwoPi);
+    return w < 0 ? w + kTwoPi : w;
+}
+double Diff(double a, double b) { // a - b in (-pi, pi]
+    return std::remainder(a - b, kTwoPi);
+}
+
+struct Equatorial {
+    double ra, dec;
+};
+Equatorial OfEcliptic(double lam, double eps) {
+    return {std::atan2(std::sin(lam) * std::cos(eps), std::cos(lam)),
+            std::asin(std::sin(lam) * std::sin(eps))};
+}
+// Altitude sine and hour angle of the ecliptic point lam for the frame.
+double SinAltitude(double lam, double ramc, double eps, double lat) {
+    const Equatorial q = OfEcliptic(lam, eps);
+    return std::sin(lat) * std::sin(q.dec) + std::cos(lat) * std::cos(q.dec) * std::cos(ramc - q.ra);
+}
+double HourAngle(double lam, double ramc, double eps) {
+    return Diff(ramc, OfEcliptic(lam, eps).ra);
+}
+double SemiDiurnalArc(double dec, double lat) {
+    return std::acos(std::fmax(-1.0, std::fmin(1.0, -std::tan(lat) * std::tan(dec))));
+}
+
+// The frames swept: obliquity at the domain's two ends and today (IAU 2006 mean, -2000 / 2000 /
+// +3000 are 23.99 / 23.44 / 23.30 deg; true obliquity adds < 10"), every latitude including both
+// poles, every sidereal angle.
+const double kEps[] = {23.99 * kDeg, 23.4393 * kDeg, 23.30 * kDeg};
+template <typename F> void ForFrames(double latStepDeg, F f) {
+    for (double eps : kEps)
+        for (double latDeg = -90.0; latDeg <= 90.0 + 1e-9; latDeg += latStepDeg)
+            for (double ramcDeg = 0.0; ramcDeg < 360.0; ramcDeg += 7.3)
+                f(ramcDeg * kDeg, eps, latDeg * kDeg);
+}
+
+// A sweep asserts once, on its worst frame, so a failure names the frame and the suite's assertion
+// count stays meaningful.
+struct Sweep {
+    double worst = 0;
+    std::string where;
+    int frames = 0, violations = 0;
+    void Measure(double v, double ramc, double eps, double lat) {
+        ++frames;
+        if (v > worst || where.empty()) {
+            worst = std::fmax(worst, v);
+            where = Str("ramc %.2f deg, eps %.4f deg, lat %.2f deg", ramc / kDeg, eps / kDeg, lat / kDeg);
+        }
+    }
+    void Require(bool ok, double ramc, double eps, double lat) {
+        if (ok) return;
+        if (violations++ == 0)
+            where = Str("first violation at ramc %.2f deg, eps %.4f deg, lat %.2f deg", ramc / kDeg,
+                        eps / kDeg, lat / kDeg);
+    }
+};
+} // namespace
+
+TEST_CASE("astro_midheaven_is_the_ecliptic_point_on_the_upper_meridian", "[astro]") {
+    // TRUTH: hour angle 0.
+    Sweep hour, range;
+    ForFrames(15.0, [&](double ramc, double eps, double lat) {
+        const double mc = mdc::astro::MidheavenLongitude(ramc, eps);
+        hour.Measure(std::fabs(HourAngle(mc, ramc, eps)), ramc, eps, lat);
+        range.Require(mc >= 0.0 && mc < kTwoPi, ramc, eps, lat);
+    });
+    INFO(hour.where);
+    CHECK(hour.worst < 1e-14);
+    INFO(range.where);
+    CHECK(range.violations == 0);
+}
+
+TEST_CASE("astro_ascendant_is_the_ecliptic_point_rising_on_the_eastern_horizon", "[astro]") {
+    // TRUTH, at every latitude: on the horizon (altitude 0), on its eastern half (hour angle in
+    // (-pi, 0), which is also where every point is rising), hence (Asc - MC) mod 2pi in (0, pi).
+    Sweep alt, east, closedForm;
+    int polarFlips = 0;
+    ForFrames(0.7, [&](double ramc, double eps, double lat) {
+        const double asc = mdc::astro::AscendantLongitude(ramc, eps, lat);
+        const double mc = mdc::astro::MidheavenLongitude(ramc, eps);
+        alt.Measure(std::fabs(SinAltitude(asc, ramc, eps, lat)), ramc, eps, lat);
+        east.Require(HourAngle(asc, ramc, eps) < 1e-12 && Wrap(asc - mc) > 0.0 && Wrap(asc - mc) < kPi, ramc,
+                     eps, lat);
+        // Outside the polar circles this is the textbook closed form
+        // tan(Asc) = -cos(RAMC) / (sin(RAMC) cos(eps) + tan(lat) sin(eps)); inside them the closed
+        // form's root is the Descendant for part of each day, and the definition picks the other.
+        const double closed = Wrap(
+            std::atan2(std::cos(ramc), -(std::sin(ramc) * std::cos(eps) + std::tan(lat) * std::sin(eps))));
+        if (std::fabs(lat) < kPi / 2 - eps - 1e-9)
+            closedForm.Measure(std::fabs(Diff(asc, closed)), ramc, eps, lat);
+        else if (std::fabs(Diff(asc, closed)) > 1.0)
+            ++polarFlips;
+    });
+    WARN(Str(
+        "Ascendant: sin(altitude) <= %.2e over %d frames; agrees with the closed form to %.2e outside the "
+        "polar circles; %d polar frames where the closed form gives the Descendant",
+        alt.worst, alt.frames, closedForm.worst, polarFlips));
+    INFO(alt.where);
+    CHECK(alt.worst < 1e-12);
+    INFO(east.where);
+    CHECK(east.violations == 0);
+    INFO(closedForm.where);
+    CHECK(closedForm.worst < 1e-12);
+    CHECK(polarFlips > 0); // the grid does reach the regime the definition exists for
+}
+
+TEST_CASE("astro_placidus_cusps_trisect_their_semi_arcs", "[astro]") {
+    // TRUTH (the Placidus definition): cusps 11 and 12 have covered 1/3 and 2/3 of their
+    // semi-diurnal arc east of the meridian; cusps 2 and 3 have 2/3 and 1/3 of their semi-nocturnal
+    // arc left before the lower meridian. Plus the structure: 1 = Asc, 10 = MC, opposite cusps pi
+    // apart, the twelve in order around the circle.
+    Sweep fraction, structure;
+    ForFrames(0.5, [&](double ramc, double eps, double lat) {
+        if (std::fabs(lat) >= kPi / 2 - eps) return; // Placidus is undefined there (fallback test)
+        std::array<double, 12> c{};
+        const HouseSystem used = mdc::astro::HouseCusps(HouseSystem::Placidus, ramc, eps, lat, 0.0, c);
+        const auto above = [&](double lam) {
+            const Equatorial q = OfEcliptic(lam, eps);
+            return -HourAngle(lam, ramc, eps) / SemiDiurnalArc(q.dec, lat);
+        };
+        const auto below = [&](double lam) {
+            const Equatorial q = OfEcliptic(lam, eps);
+            return Diff(ramc + kPi, q.ra) / (kPi - SemiDiurnalArc(q.dec, lat));
+        };
+        fraction.Measure(
+            std::fmax(std::fmax(std::fabs(above(c[10]) - 1.0 / 3.0), std::fabs(above(c[11]) - 2.0 / 3.0)),
+                      std::fmax(std::fabs(below(c[1]) - 2.0 / 3.0), std::fabs(below(c[2]) - 1.0 / 3.0))),
+            ramc, eps, lat);
+        bool ok = used == HouseSystem::Placidus && c[0] == mdc::astro::AscendantLongitude(ramc, eps, lat) &&
+                  c[9] == mdc::astro::MidheavenLongitude(ramc, eps);
+        double total = 0;
+        for (int i = 0; i < 12; ++i) {
+            if (i < 6) ok = ok && std::fabs(Diff(c[i + 6], c[i] + kPi)) < 1e-15;
+            const double span = Wrap(c[(i + 1) % 12] - c[i]);
+            ok = ok && span > 0.0;
+            total += span;
+        }
+        structure.Require(ok && std::fabs(total - kTwoPi) < 1e-12, ramc, eps, lat);
+    });
+    WARN(Str("Placidus semi-arc fractions: worst %.2e over %d frames", fraction.worst, fraction.frames));
+    INFO(fraction.where);
+    CHECK(fraction.worst < 1e-11);
+    INFO(structure.where);
+    CHECK(structure.violations == 0);
+}
+
+TEST_CASE("astro_placidus_at_the_equator_is_equal_division_of_right_ascension", "[astro]") {
+    // TRUTH: at latitude 0 every semi-arc is pi/2, so the cusps sit at RA = RAMC + 30, 60, 120 and
+    // 150 deg: the Midheaven formula at those right ascensions.
+    Sweep err;
+    for (double eps : kEps)
+        for (double ramcDeg = 0.0; ramcDeg < 360.0; ramcDeg += 11.0) {
+            const double ramc = ramcDeg * kDeg;
+            std::array<double, 12> c{};
+            mdc::astro::HouseCusps(HouseSystem::Placidus, ramc, eps, 0.0, 0.0, c);
+            const double ra[] = {30.0, 60.0, 120.0, 150.0};
+            const int cusp[] = {10, 11, 1, 2};
+            for (int k = 0; k < 4; ++k)
+                err.Measure(
+                    std::fabs(Diff(c[cusp[k]], mdc::astro::MidheavenLongitude(ramc + ra[k] * kDeg, eps))),
+                    ramc, eps, 0.0);
+        }
+    INFO(err.where);
+    CHECK(err.worst < 1e-12);
+}
+
+TEST_CASE("astro_porphyry_trisects_the_quadrants", "[astro]") {
+    // TRUTH: equal thirds of each quadrant in longitude, at every latitude (it is defined at all).
+    Sweep thirds, structure;
+    ForFrames(1.5, [&](double ramc, double eps, double lat) {
+        std::array<double, 12> c{};
+        const HouseSystem used = mdc::astro::HouseCusps(HouseSystem::Porphyry, ramc, eps, lat, 0.0, c);
+        structure.Require(used == HouseSystem::Porphyry &&
+                              c[0] == mdc::astro::AscendantLongitude(ramc, eps, lat) &&
+                              c[9] == mdc::astro::MidheavenLongitude(ramc, eps),
+                          ramc, eps, lat);
+        const double lower = Wrap(c[3] - c[0]) / 3, upper = Wrap(c[0] - c[9]) / 3;
+        double e = 0;
+        for (int k = 0; k < 3; ++k)
+            e = std::fmax(e, std::fmax(std::fabs(Wrap(c[k + 1] - c[k]) - lower),
+                                       std::fabs(Wrap(c[(k + 10) % 12] - c[k + 9]) - upper)));
+        thirds.Measure(e, ramc, eps, lat);
+    });
+    INFO(thirds.where);
+    CHECK(thirds.worst < 1e-14);
+    INFO(structure.where);
+    CHECK(structure.violations == 0);
+}
+
+TEST_CASE("astro_whole_sign_houses_are_the_signs_from_the_rising_one", "[astro]") {
+    // TRUTH: cusp 1 is the start of the sign (counted from signOrigin) holding the Ascendant.
+    Sweep rule;
+    for (double origin : {0.0, 24.1 * kDeg, -0.4, 6.0})
+        ForFrames(5.0, [&](double ramc, double eps, double lat) {
+            std::array<double, 12> c{};
+            const HouseSystem used =
+                mdc::astro::HouseCusps(HouseSystem::WholeSign, ramc, eps, lat, origin, c);
+            const double asc = mdc::astro::AscendantLongitude(ramc, eps, lat);
+            const double k = Wrap(c[0] - origin) / (kPi / 6);
+            bool ok = used == HouseSystem::WholeSign && Wrap(asc - c[0]) < kPi / 6 + 1e-15 &&
+                      std::fabs(k - std::round(k)) < 1e-12;
+            for (int i = 1; i < 12; ++i)
+                ok = ok && std::fabs(Diff(c[i], c[0] + i * kPi / 6)) < 1e-14;
+            rule.Require(ok, ramc, eps, lat);
+        });
+    INFO(rule.where);
+    CHECK(rule.violations == 0);
+}
+
+TEST_CASE("astro_placidus_falls_back_to_porphyry_where_it_is_undefined", "[astro]") {
+    // TRUTH: inside |lat| >= pi/2 - eps some ecliptic degree is circumpolar and has no semi-arc.
+    const double eps = 23.4393 * kDeg, edge = kPi / 2 - eps;
+    std::array<double, 12> c{}, p{};
+    for (double sgn : {1.0, -1.0}) {
+        CHECK(mdc::astro::HouseCusps(HouseSystem::Placidus, 1.0, eps, sgn * std::nextafter(edge, 0.0), 0.0,
+                                     c) == HouseSystem::Placidus);
+        for (double lat : {edge, edge + 1e-9, 1.3, kPi / 2}) {
+            CHECK(mdc::astro::HouseCusps(HouseSystem::Placidus, 1.0, eps, sgn * lat, 0.0, c) ==
+                  HouseSystem::Porphyry);
+            mdc::astro::HouseCusps(HouseSystem::Porphyry, 1.0, eps, sgn * lat, 0.0, p);
+            CHECK(c == p);
+        }
+    }
+}
+
+TEST_CASE("astro_chart_api_contract", "[astro]") {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double t = 26.8 * 365.25 * 86400.0, lon = 27.559 * kDeg, lat = 53.9006 * kDeg;
+    double ramc, asc, mc, sec, dpsi, deps, mobl, tobl;
+    REQUIRE(mdcChartAngles(t, lon, lat, &ramc, &asc, &mc) == 0);
+    // The frame is the module's own: RAMC is mdcLast's angle, the obliquity mdcNutation's true one.
+    REQUIRE(mdcLast(t, lon, &sec) == 0);
+    CHECK(std::fabs(Diff(ramc, sec / 86400.0 * kTwoPi)) < 1e-11);
+    REQUIRE(mdcNutation(t, &dpsi, &deps, &mobl, &tobl) == 0);
+    CHECK(asc == mdc::astro::AscendantLongitude(ramc, tobl, lat));
+    CHECK(mc == mdc::astro::MidheavenLongitude(ramc, tobl));
+    for (double v : {ramc, asc, mc})
+        CHECK_THAT(v, InRange(0.0, kTwoPi));
+    // RAMC wraps like LAST: west longitudes, and a sum one ulp below 0 comes back as 0, never 2pi.
+    {
+        double r, a, m;
+        for (double lonDeg : {-179.9, -73.5, 359.0}) {
+            REQUIRE(mdcChartAngles(t, lonDeg * kDeg, lat, &r, &a, &m) == 0);
+            REQUIRE(mdcLast(t, lonDeg * kDeg, &sec) == 0);
+            CHECK(std::fabs(Diff(r, sec / 86400.0 * kTwoPi)) < 1e-11);
+            CHECK_THAT(r, InRange(0.0, kTwoPi));
+        }
+        const double ut = (t - 64.0) / 86400.0;
+        const double g = mdc::astro::Gast2006(ut, mdc::TerrestrialTimeDays(ut));
+        REQUIRE(g < kPi);
+        REQUIRE(mdcChartAngles(t, -std::nextafter(g, 4.0), lat, &r, &a, &m) == 0);
+        CHECK(r == 0.0);
+    }
+
+    std::array<double, 12> c{};
+    int used = -1;
+    for (int system : {0, 1}) {
+        REQUIRE(mdcHouseCusps(t, lon, lat, system, 0.0, c.data(), &used) == 0);
+        CHECK(used == system);
+        CHECK(c[0] == asc);
+        CHECK(c[9] == mc);
+    }
+    REQUIRE(mdcHouseCusps(t, lon, lat, 2, 24.0 * kDeg, c.data(), &used) == 0);
+    CHECK(used == 2);
+    // Tromso: Placidus falls back, and says so.
+    REQUIRE(mdcHouseCusps(t, 18.9560 * kDeg, 69.6496 * kDeg, 0, 0.0, c.data(), &used) == 0);
+    CHECK(used == 1);
+    // Both poles are valid locations, as everywhere in the library.
+    for (double plat : {kPi / 2, -kPi / 2}) {
+        CHECK(mdcChartAngles(t, lon, plat, &ramc, &asc, &mc) == 0);
+        CHECK(mdcHouseCusps(t, lon, plat, 0, 0.0, c.data(), &used) == 0);
+        CHECK(used == 1);
+    }
+
+    // validation: the surface rules of docs/api.md
+    CHECK(mdcChartAngles(nan, lon, lat, &ramc, &asc, &mc) == 5);
+    CHECK(mdcChartAngles(t, 7.0, lat, &ramc, &asc, &mc) == 5);
+    CHECK(mdcChartAngles(t, lon, 1.6, &ramc, &asc, &mc) == 5);
+    CHECK(mdcChartAngles(t, lon, lat, nullptr, &asc, &mc) == 5);
+    CHECK(mdcChartAngles(t, lon, lat, &ramc, nullptr, &mc) == 5);
+    CHECK(mdcChartAngles(t, lon, lat, &ramc, &asc, nullptr) == 5);
+    CHECK(mdcHouseCusps(1e30, lon, lat, 0, 0.0, c.data(), &used) == 5);
+    CHECK(mdcHouseCusps(t, nan, lat, 0, 0.0, c.data(), &used) == 5);
+    CHECK(mdcHouseCusps(t, lon, -1.6, 0, 0.0, c.data(), &used) == 5);
+    CHECK(mdcHouseCusps(t, lon, lat, -1, 0.0, c.data(), &used) == 5);
+    CHECK(mdcHouseCusps(t, lon, lat, 3, 0.0, c.data(), &used) == 5);
+    CHECK(mdcHouseCusps(t, lon, lat, 2, nan, c.data(), &used) == 5);
+    CHECK(mdcHouseCusps(t, lon, lat, 0, 7.0, c.data(), &used) == 5);
+    CHECK(mdcHouseCusps(t, lon, lat, 0, 0.0, nullptr, &used) == 5);
+    CHECK(mdcHouseCusps(t, lon, lat, 0, 0.0, c.data(), nullptr) == 5);
+}

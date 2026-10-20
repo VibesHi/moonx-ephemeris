@@ -61,6 +61,10 @@ of the table above.
 | `mdcNutation` | 323 ns | 397 ns | ≤ 1 µs |
 | `mdcGast` | 692 ns | 792 ns | ≤ 1 µs |
 | `mdcLast` | 688 ns | 826 ns | ≤ 1 µs |
+| `mdcChartAngles` | 811 ns | 938 ns | ≤ 1 µs |
+| `mdcHouseCusps` (Placidus, 53.9° N) | 3.43 µs | 3.50 µs | ≤ 10 µs |
+| `mdcHouseCusps` (Placidus, 66° N) | 3.71 µs | 3.79 µs | ≤ 10 µs |
+| `mdcHouseCusps` (Porphyry) | 826 ns | 970 ns | — |
 
 `mdcGast` is one 77-term nutation plus the 66-term CIO-locator series. As first written it measured
 1.26 µs; three changes brought it here without moving a result beyond rounding:
@@ -70,6 +74,9 @@ of the table above.
 - no `fmod` of each term's summed argument.
 
 Details: _analysis/16 §13.4.
+
+`mdcChartAngles` is one GAST plus the angles' closed geometry. Placidus solves four cusps by bracketed
+root search, 8.6 iterations on average; the census is in _analysis/16 §14.4.
 
 The five 3.1.0 rows (_analysis/15) land where their construction predicts: the semidiameters are
 one position evaluation plus an `asin`; `mdcPhaseOctant` is one elongation evaluation;
@@ -113,10 +120,10 @@ Three things worth reading off this table:
 ## Code size
 
 **Modules (3.2.0).** The core alone is unchanged: `__text` 25 368 bytes by the method below
-(`$MDC_CORE_SRCS`). Adding the astro module (`$MDC_SRCS`) gives `__text` 28 720 (+3 352) and
-`__const` 12 120 (+5 608, the two coefficient tables). WebAssembly, emscripten `-Oz -fno-exceptions
+(`$MDC_CORE_SRCS`). Adding the astro module (`$MDC_SRCS`) gives `__text` 32 952 (+7 584) and
+`__const` 12 176 (+5 664, mostly the two coefficient tables). WebAssembly, emscripten `-Oz -fno-exceptions
 -fno-rtti`, every `mdc.h` function exported: core 39 830 bytes, core + astro
-48 208 (+8 378). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
+52 594 (+12 764). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
 byte-identical with every module's sources linked in. It does not gate an absolute size, which
 moves with every emscripten release.
 

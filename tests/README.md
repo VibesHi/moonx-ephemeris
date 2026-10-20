@@ -23,9 +23,9 @@ tests/gen_sofa_goldens.sh <tarball>  # regenerate goldens/sofa_astro.h from the 
 python3 -I tests/gen_usno_sidereal.py  # regenerate goldens/usno_sidereal.h from USNO's service
 ```
 
-State (2026-10-20, 3.2.0 in progress): **103 test cases, 32 550 assertions, 0 failures**
+State (2026-10-20, 3.2.0 in progress): **112 test cases, 33 297 assertions, 0 failures**
 natively; tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The **assertion count is
-libm-dependent** — 32 541 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
+libm-dependent** — 33 288 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
 hit (the G55 clamp sweep fires on 10 latitudes under Apple libm, 8 under musl); the case count
 and the pass/fail verdict are not. History of the count: it fell from
 110 to 90 when the deprecated `mc*` surface went and took its scaffolding with it —
@@ -41,7 +41,11 @@ strict-next and plateau semantics), one more characterization case — plus the 
 arms in the validation tests. The astro module's first step (3.2.0, _analysis/16 §13) added seven
 `[astro]` cases in `astro_tests.cpp`: IAU 2000B against SOFA (its own validation value, and 731
 epochs over the domain), GAST and EO against SOFA in era bands, SOFA's `iauGst06a` case, USNO's
-sidereal-time service, the ERA definition, and the astro API contract.
+sidereal-time service, the ERA definition, and the astro API contract. The second step (§14) added
+eight cases in `astro_chart_tests.cpp` — the Ascendant, Midheaven and each house system checked
+against its definition over pole-to-pole frame grids, the polar fallback, the chart API contract —
+and one characterization case, `characterization_astro_matches_snapshot` (the `kCharAstro` table,
+appended to the golden with every earlier line byte-identical).
 
 **Run on a second libm, 2026-09-07 — the first time.** The whole suite was compiled to
 WebAssembly (emscripten 6.0.3) and run under node: **96 cases, 0 failures on musl's libm**,
@@ -87,9 +91,10 @@ debug-console path calls `__android_log_write`. **Bionic's libm is still unexerc
 that binary needs a device or emulator, so the android-ndk job compiles and links but does not
 run — musl, via the emscripten job, is the second libm this suite actually executes on.
 
-Coverage of `src/`, measured 2026-10-20 at the 3.2.0 state so far: **97.17 % lines / 96.03 % regions
-/ 92.34 % branches** across the 14 shipping translation units (11 core, 3 astro). The core's missed
-set is unchanged from 3.1.0; the astro TUs miss only their `constexpr` table constructors (below).
+Coverage of `src/`, measured 2026-10-20 at the 3.2.0 state so far: **97.35 % lines / 96.18 % regions
+/ 92.70 % branches** across the 15 shipping translation units (11 core, 4 astro). The core's missed
+set is unchanged from 3.1.0. The astro TUs miss only their `constexpr` table constructors (below) and
+four defensive branch sides in `astro/chart.cpp`, censused in _analysis/16 §14.4.
 At 3.1.0 it read 97.51 / 96.17 / 91.86 over the 11 core TUs. The story of these percentages is
 `core.cpp`'s defensive branches, and it is fully accounted in
 [_analysis/13](../_analysis/13-untested-defensive-branches.md): every untaken branch side there
@@ -120,6 +125,7 @@ helpers and `CivilDayStart` via [test_helpers.h](test_helpers.h), a `PhasesInRan
 | Unit | `utils_tests`, `transform_tests` | math identities, published constants | pin the math layer incl. its traps (HMS ×15, azimuth conventions) and the published GMST value the +64 s bias used to miss |
 | External truth | `position_tests`, `phase_tests`, `newmoon_tests`, `riseset_tests` | **USNO** golden headers in [goldens/](goldens/) | measure accuracy against almanac truth; tolerance bands = today's measured error + margin |
 | Contract | `moonday_zodiac_tests`, parts of `phase_tests` and `v2_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, input rejection, the behaviors that were quirks D3/D4/D7/D8 until the accuracy phase, and **termination**: `v2_next_lunar_day_start_terminates_at_the_domain_edge` pins it. v1's equivalent once hung on valid input near the top of the domain; that surface is gone, but the same exposure existed in this core (it returned a time 2 114 s PAST the domain top) and was fixed 2026-09-03 |
+| Definitions (astro) | `astro_chart_tests` (tag `[astro]`) | the spherical definitions of the Ascendant, the Midheaven and each house system | each output checked as the property that defines it, over frame grids from pole to pole; sweeps assert once on their worst frame |
 | External truth (astro) | `astro_tests` (tag `[astro]`) | **IAU SOFA** 2023-10-11 ([goldens/sofa_astro.h](goldens/sofa_astro.h)) and **USNO** ([goldens/usno_sidereal.h](goldens/usno_sidereal.h)) | the astro module's nutation and sidereal time against the authorities; bands are measured values, by era |
 | Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | exact regression lock: ANY output change fails until deliberately regenerated |
 | Surface | `v2_tests` | USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |

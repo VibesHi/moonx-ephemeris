@@ -146,6 +146,9 @@ named, never retyped. Design and measurements: [_analysis/16](../_analysis/16-as
 | `astro/sidereal.cpp: EarthRotationAngle` | ERA = 2π(0.7790572732640 + 1.00273781191135448 Tu) | IERS Conventions 2010 (Technical Note 36), eq. 5.15; SOFA's `t_sofa_c` `iauEra00` case reproduced within 1e−12 rad |
 | `astro/sidereal.cpp: EquationOfOrigins`, `Gast2006` | GAST = ERA − EO; EO from the classical NPB matrix | Wallace, P. T. & Capitaine, N. (2006), *Precession-nutation procedures consistent with IAU 2006 resolutions*, A&A 459, 981, eqs. 13–17; IERS 2010 eq. 5.30. Fukushima-Williams angles: IERS 2010 eq. 5.40. Mean obliquity: the core's existing IAU 2006 polynomial |
 | `astro/sidereal.cpp: kSTerms`, `SPlusXYHalf` | the CIO locator s, via s + XY/2 | IERS Conventions 2010, Table 5.2d (66 terms + polynomial), extracted mechanically; fundamental arguments IERS 2010 eqs. 5.43–5.44 |
+| `astro/chart.cpp: MidheavenLongitude` | tan λ = tan RAMC / cos ε, same quadrant as RAMC | spherical astronomy (the ecliptic point at the meridian's right ascension); verified as hour angle 0 |
+| `astro/chart.cpp: AscendantLongitude` | the east-pointing end of the horizon-plane ∩ ecliptic-plane line | the definition (the ecliptic point rising on the eastern horizon). Equals the textbook tan λ = −cos θ / (sin ε tan φ + cos ε sin θ) outside the polar circles (Meeus, *Astronomical Algorithms*, ch. 14; not re-fetched); verified as altitude 0, eastern half, at every latitude |
+| `astro/chart.cpp: HouseCusps` | Placidus (semi-arc trisection), Porphyry (quadrant trisection), Whole Sign | the systems' definitions, stated in `chart.h` and verified as properties; the polar rule (Placidus → Porphyry for \|φ\| ≥ 90° − ε) and the eastern Ascendant are the community standard settled in _analysis/16 §12 |
 
 Oracles — fetched, checksummed, values stored as goldens:
 - **IAU SOFA 2023-10-11** (`sofa_c-20231011.tar.gz`, SHA-256 in `tests/gen_sofa_goldens.sh`): built

@@ -155,7 +155,7 @@ clang++ -std=c++17 -O2 -I. demo.cpp src/core.cpp src/mdc.cpp \
     src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
     src/moon/lunar_series.cpp src/sun/solar_series.cpp -o demo
 # the astro module (mdc_astro.h), if you call it, adds:
-#   src/astro/mdc_astro.cpp src/astro/nutation2000b.cpp src/astro/sidereal.cpp
+#   src/astro/mdc_astro.cpp src/astro/nutation2000b.cpp src/astro/sidereal.cpp src/astro/chart.cpp
 ```
 
 ## Tests
@@ -174,12 +174,12 @@ The suite pins behavior against external truth: USNO golden files for phase inst
 (tolerance bands are the measured errors, and may only tighten), engine characterization goldens
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
 the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens. State now,
-3.2.0 in progress: **103 test cases, 32 550 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 32 541 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
+3.2.0 in progress: **112 test cases, 33 297 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 33 288 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
-excluded), measured 2026-10-20: **97.17 % lines / 96.03 % regions / 92.34 % branches**
-over the fourteen shipping translation units (11 core, 3 astro) — the distance from 100 % is the solvers' censused
+excluded), measured 2026-10-20: **97.35 % lines / 96.18 % regions / 92.70 % branches**
+over the fifteen shipping translation units (11 core, 4 astro) — the distance from 100 % is the solvers' censused
 defensive armor, accounted side by side in
 [tests/README.md](tests/README.md). See that page too for the flip list with each fix's outcome.
 
@@ -201,7 +201,7 @@ src/            the engine (the only code consumers embed, and now all of it); t
 src/math/       time scale (ΔT), nutation/obliquity, and the frame rotations
 src/moon/       the lunar series and the Moon position funnel
 src/sun/        the solar (Earth VSOP87) series and the Sun position funnel
-src/astro/      the astro module (mdc_astro.h, 3.2.0): nutation, sidereal time; chart math next
+src/astro/      the astro module (mdc_astro.h, 3.2.0): nutation, sidereal time, chart angles, houses
 demo.cpp        manual smoke demo of the mdc* surface (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)
 tests/          native test suite + goldens + scripts

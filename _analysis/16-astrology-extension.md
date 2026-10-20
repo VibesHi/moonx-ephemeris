@@ -1,7 +1,7 @@
 # Astrology extension: planets, stations, eclipses, chart math (plan, revision 2)
 
 Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
-the astro module's first step — nutation and sidereal time — has landed (§13). Branch
+the astro module's nutation and sidereal time (§13) and chart angles and houses (§14) have landed. Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -837,4 +837,93 @@ bytes: half the bytes of NOVAS's doubles, same values.
   from the 18.6-year nutation term). That is ≤ 10 µas for the model's +5.9 s in 2026, and ~1 mas for an
   error of 600 s in antiquity.
 - Bionic's libm (Android) is compiled for (both ABIs, clean), not executed.
+
+---
+
+## 14. Phase 2, step 2 — chart angles and houses (astro module)
+
+### 14.1 What landed
+
+| item | where |
+|---|---|
+| `mdcChartAngles(t, lon, lat, &ramc, &asc, &mc)` | `src/mdc_astro.h` |
+| `mdcHouseCusps(t, lon, lat, system, signOrigin, cusps[12], &systemUsed)`: 0 Placidus, 1 Porphyry, 2 Whole Sign | `src/mdc_astro.h` |
+| the definitions, on any frame (RAMC, ε, φ) | `src/astro/chart.{h,cpp}` |
+| GAST and true obliquity from one nutation evaluation (EO/GAST overloads; the old forms call them, bit-identical) | `src/astro/sidereal.{h,cpp}` |
+| tests | `tests/astro_chart_tests.cpp` (8 cases); astro rows in the characterization golden |
+
+The frame is the module's own: RAMC is `mdcLast`'s angle, the obliquity is `mdcNutation`'s true one
+(both bit-identical to those calls). Ecliptic and equinox of date throughout.
+
+### 14.2 Definitions (settled, §12)
+
+- **MC:** the ecliptic point on the upper meridian (hour angle 0).
+- **Ascendant:** the ecliptic point on the eastern horizon, the rising one, at every latitude. Computed as
+  the east-pointing end of the line where the horizon and ecliptic planes meet. Outside the polar
+  circles this is the textbook closed form tan λ = −cos θ / (sin ε tan φ + cos ε sin θ) (Meeus,
+  *Astronomical Algorithms*, ch. 14; not re-fetched). Inside them the closed form's root is the
+  Descendant for part of each day, and the definition picks the other point. Consequence: (Asc − MC)
+  mod 2π ∈ (0, π) always, so Porphyry can trisect the quadrants directly.
+- **Placidus:** cusps 11/12 have covered 1/3 and 2/3 of their semi-diurnal arc east of the meridian;
+  cusps 2/3 have 2/3 and 1/3 of their semi-nocturnal arc left before the lower meridian. Solved as a
+  bracketed root on [MC, Asc] and [Asc, IC] (Illinois), not the classical open fixed-point iteration.
+  Undefined for |φ| ≥ 90° − ε (true obliquity): Porphyry is used there and `systemUsed` says so.
+- **Porphyry:** quadrants trisected in longitude. **Whole Sign:** cusp 1 = start of the sign holding the
+  Ascendant, counted from `signOrigin` (0 tropical, the ayanamsa for sidereal).
+- Cusp 1 is the Ascendant and cusp 10 the Midheaven, bit for bit.
+
+### 14.3 Verification — against the definitions (`tests/astro_chart_tests.cpp`)
+
+Grid: ε at the domain's ends and today (23.99°, 23.44°, 23.30°), every latitude from pole to pole,
+RAMC every 7.3°.
+
+| property | measured |
+|---|---|
+| Ascendant on the horizon | sin(alt) ≤ 1.5e−15 over 38 700 frames |
+| Ascendant east / rising, (Asc − MC) mod 2π ∈ (0, π) | every frame |
+| = closed form outside the polar circles | ≤ 1.8e−15 rad |
+| polar frames where the closed form gives the Descendant | 3 300 (the definition picks the Ascendant) |
+| MC hour angle | < 1e−14 rad |
+| Placidus semi-arc fractions | worst 1.1e−13 over 39 950 frames; cusps ordered, opposites π apart |
+| Placidus at the equator = RAMC + 30°, 60°, 120°, 150° in RA | < 1e−12 rad |
+| Porphyry equal thirds | < 1e−14 rad |
+| Whole Sign | exact sign starts, any origin |
+| fallback | at exactly 90° − ε and beyond, both hemispheres; Placidus one ulp inside |
+
+Not yet done: the Swiss Ephemeris cross-check from §12. It needs Swiss Ephemeris built locally, and
+there is no copy on this machine.
+That is the owner's call (§14.6).
+
+### 14.4 Solver census
+
+Placidus over 207 377 280 root solves (3 obliquities × 12 003 latitudes, dense toward the polar edge,
+incl. one ulp inside it × 720 RAMC):
+- mean 8.60 iterations, maximum **35**, the cap of 100 never reached;
+- the midpoint fallback (secant outside the bracket, near convergence) was taken in 12.3 M steps.
+
+Untaken branch sides in `chart.cpp`, all defensive:
+- the two sides of the semi-arc clamp (|tan φ tan δ| < 1 inside the domain, by construction);
+- the iteration cap (above);
+- the coincident-planes Ascendant (zenith exactly on the ecliptic pole, measure zero).
+
+### 14.5 Cost and size
+
+| | `-O2` | `-Os` | budget (§5) |
+|---|---|---|---|
+| `mdcChartAngles` | 811 ns | 938 ns | ≤ 1 µs |
+| `mdcHouseCusps` Placidus, 53.9° N | 3.43 µs | 3.50 µs | ≤ 10 µs |
+| `mdcHouseCusps` Placidus, 66° N | 3.71 µs | 3.79 µs | ≤ 10 µs |
+| `mdcHouseCusps` Porphyry | 826 ns | 970 ns | — |
+
+Size, core + astro: WASM 52 594 B (+4 386 over §13; the core-only build still byte-identical);
+native `__text` 32 952 B (+4 232), `__const` 12 176 B (+56).
+
+### 14.6 Open
+
+- **Swiss Ephemeris cross-check** (§12), two routes, both the owner's call:
+  - (a) install pyswisseph 2.10.3.2 (AGPL, from PyPI) in a scratch
+    venv and generate the numbers locally;
+  - (b) use the 11 astro.com swetest vectors
+    (scripted from swetest.cgi).
+- A published tables-of-houses reference: research still open.
 

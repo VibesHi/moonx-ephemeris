@@ -102,6 +102,28 @@ int main()
     });
     Time("mdcGast", [&](double t) { mdcGast(t, &a); Sink(a); });
     Time("mdcLast", [&](double t) { mdcLast(t, kLon, &a); Sink(a); });
+    Time("mdcChartAngles", [&](double t) {
+        mdcChartAngles(t, kLon, kLat, &a, &b, &c);
+        Sink(b);
+    });
+    Time("mdcHouseCusps (Placidus)", [&](double t) {
+        double cusps[12];
+        int used = 0;
+        mdcHouseCusps(t, kLon, kLat, 0, 0.0, cusps, &used);
+        Sink(cusps[10]);
+    });
+    Time("mdcHouseCusps (Placidus, 66 N)", [&](double t) {
+        double cusps[12];
+        int used = 0;
+        mdcHouseCusps(t, kLon, 66.0 * kPi / 180.0, 0, 0.0, cusps, &used);
+        Sink(cusps[10]);
+    });
+    Time("mdcHouseCusps (Porphyry)", [&](double t) {
+        double cusps[12];
+        int used = 0;
+        mdcHouseCusps(t, kLon, kLat, 1, 0.0, cusps, &used);
+        Sink(cusps[10]);
+    });
 
     // --- the searches and scans, an order of magnitude dearer ---
     Time("mdcMoonAge (search)", [&](double t) { mdcMoonAge(t, &a); Sink(a); });
