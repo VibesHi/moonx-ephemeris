@@ -11,18 +11,21 @@ fixed behavior, and the flip list below records the outcome of every single row.
 ```bash
 tests/run_tests.sh                 # build + run everything
 tests/run_tests.sh "[phase]"       # one area by tag: [utils] [transform] [position] [phase]
-                                   #   [newmoon] [riseset] [moonday] [zodiac] [v2] [char] [oracle]
+                                   #   [newmoon] [riseset] [moonday] [zodiac] [v2] [char] [oracle] [astro]
 tests/run_tests.sh "phase_*"       # or by test-name glob
 tests/run_tests.sh --reporter junit  # JUnit XML for CI (any Catch2 CLI flag works)
 tests/coverage.sh                  # instrumented build + llvm-cov line report for src/
 tests/run_tidy.sh                  # clang-tidy under the committed config (must be 0 findings)
 tests/check_exports.sh             # symbol hygiene: only mdc* exported (-fvisibility=hidden)
 tests/run_tsan.sh                  # ThreadSanitizer: the thread-safety contract (must be 0 races)
+tests/check_wasm_split.sh          # modules: core-only WASM unchanged by the other modules (em++)
+tests/gen_sofa_goldens.sh <tarball>  # regenerate goldens/sofa_astro.h from the pinned IAU SOFA release
+python3 -I tests/gen_usno_sidereal.py  # regenerate goldens/usno_sidereal.h from USNO's service
 ```
 
-State (2026-09-07, after the 3.1.0 additions): **96 test cases, 30 995 assertions, 0 failures**
+State (2026-10-20, 3.2.0 in progress): **103 test cases, 32 550 assertions, 0 failures**
 natively; tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The **assertion count is
-libm-dependent** — 30 986 under emscripten/musl — because a few sweeps assert per data-dependent
+libm-dependent** — 32 541 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
 hit (the G55 clamp sweep fires on 10 latitudes under Apple libm, 8 under musl); the case count
 and the pass/fail verdict are not. History of the count: it fell from
 110 to 90 when the deprecated `mc*` surface went and took its scaffolding with it —
@@ -35,7 +38,10 @@ octant convention truths, the even-boundaries-are-the-phase-events bit-identity,
 fine-scan first-boundary verifier spanning the whole domain, semidiameter asin-self-consistency
 with measured range bands, the `mdcNextMoonLongitude` contract (residual, zodiac agreement,
 strict-next and plateau semantics), one more characterization case — plus the five entry points'
-arms in the validation tests.
+arms in the validation tests. The astro module's first step (3.2.0, _analysis/16 §13) added seven
+`[astro]` cases in `astro_tests.cpp`: IAU 2000B against SOFA (its own validation value, and 731
+epochs over the domain), GAST and EO against SOFA in era bands, SOFA's `iauGst06a` case, USNO's
+sidereal-time service, the ERA definition, and the astro API contract.
 
 **Run on a second libm, 2026-09-07 — the first time.** The whole suite was compiled to
 WebAssembly (emscripten 6.0.3) and run under node: **96 cases, 0 failures on musl's libm**,
@@ -81,8 +87,10 @@ debug-console path calls `__android_log_write`. **Bionic's libm is still unexerc
 that binary needs a device or emulator, so the android-ndk job compiles and links but does not
 run — musl, via the emscripten job, is the second libm this suite actually executes on.
 
-Coverage of `src/`, measured 2026-09-07 at the 3.1.0 state: **97.51 % lines / 96.17 % regions /
-91.86 % branches** across the 11 shipping translation units. The story of these percentages is
+Coverage of `src/`, measured 2026-10-20 at the 3.2.0 state so far: **97.17 % lines / 96.03 % regions
+/ 92.34 % branches** across the 14 shipping translation units (11 core, 3 astro). The core's missed
+set is unchanged from 3.1.0; the astro TUs miss only their `constexpr` table constructors (below).
+At 3.1.0 it read 97.51 / 96.17 / 91.86 over the 11 core TUs. The story of these percentages is
 `core.cpp`'s defensive branches, and it is fully accounted in
 [_analysis/13](../_analysis/13-untested-defensive-branches.md): every untaken branch side there
 (33 at 3.1.0 — the 19 the 2026-09-03 solver pass left, censused unreachable over a 2.9 M-call
@@ -95,7 +103,9 @@ measured before the solver pass; 98.20 / 97.22 / 94.05 after it, when the pass's
 the 3.1.0 dip is the new solvers' armor plus their odd-twin sampling shadows, with `mdc.cpp`
 back at 100 % on all four measures.) Three functions report 0 %: the `constexpr` constructors of
 the VSOP tables in `sun/solar_series.cpp`, which build compile-time tables and cannot execute at
-runtime. That is a coverage artifact, not a gap; do not "fix" it.
+runtime. That is a coverage artifact, not a gap; do not "fix" it. The astro tables add three more
+of the same kind: the `Term` constructors in `astro/nutation2000b.cpp` and `astro/sidereal.cpp`,
+and the latter's `constexpr` `Width`.
 
 Vendored TUs — Catch2 and the astronomy-engine oracle — are compiled uninstrumented and are not in
 the report. Runtime ≈ 8 s (plus a one-time cached compile of the Catch2 and astronomy-engine TUs),
@@ -110,6 +120,7 @@ helpers and `CivilDayStart` via [test_helpers.h](test_helpers.h), a `PhasesInRan
 | Unit | `utils_tests`, `transform_tests` | math identities, published constants | pin the math layer incl. its traps (HMS ×15, azimuth conventions) and the published GMST value the +64 s bias used to miss |
 | External truth | `position_tests`, `phase_tests`, `newmoon_tests`, `riseset_tests` | **USNO** golden headers in [goldens/](goldens/) | measure accuracy against almanac truth; tolerance bands = today's measured error + margin |
 | Contract | `moonday_zodiac_tests`, parts of `phase_tests` and `v2_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, input rejection, the behaviors that were quirks D3/D4/D7/D8 until the accuracy phase, and **termination**: `v2_next_lunar_day_start_terminates_at_the_domain_edge` pins it. v1's equivalent once hung on valid input near the top of the domain; that surface is gone, but the same exposure existed in this core (it returned a time 2 114 s PAST the domain top) and was fixed 2026-09-03 |
+| External truth (astro) | `astro_tests` (tag `[astro]`) | **IAU SOFA** 2023-10-11 ([goldens/sofa_astro.h](goldens/sofa_astro.h)) and **USNO** ([goldens/usno_sidereal.h](goldens/usno_sidereal.h)) | the astro module's nutation and sidereal time against the authorities; bands are measured values, by era |
 | Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | exact regression lock: ANY output change fails until deliberately regenerated |
 | Surface | `v2_tests` | USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |
 | Port fidelity | `oracle_tests` (tag `[oracle]`) | the **reference engine** ([third_party/astronomy/](third_party/astronomy/README.md)), linked into the test binary and nowhere else | prove the ephemeris in `src/` is a faithful transcription of the engine it replaced: 80 000 samples over years −2000…+3000 at matched Terrestrial Time, Moon chain and ΔT bit-identical, Sun within 2.0e−10 arcsec / 9.2e−05 m |

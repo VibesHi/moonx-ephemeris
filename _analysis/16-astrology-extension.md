@@ -1,7 +1,8 @@
 # Astrology extension: planets, stations, eclipses, chart math (plan, revision 2)
 
-Status: **PLAN, revision 2.1 (2026-10-20). The §4.1 downloads were approved and their measurements are
-in §9, which updates D1–D8. Awaiting the owner's decisions. Nothing in `src/` has changed.** Branch `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
+Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
+the astro module's first step — nutation and sidereal time — has landed (§13). Branch
+`feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
 default algorithm. On 2026-10-20 the owner ruled that another program's output is **never
@@ -749,3 +750,91 @@ Gates:
 2. the core Sun latitude fix;
 3. planets module — data generator, evaluator, stations, cycles;
 4. Chiron.
+
+---
+
+## 13. Phase 2, step 1 — nutation and sidereal time (astro module), as built and measured
+
+### 13.1 What landed
+
+| item | where |
+|---|---|
+| `mdcNutation`, `mdcGast`, `mdcLast` (3.2.0) | `src/mdc_astro.h`, `src/astro/mdc_astro.cpp` |
+| full IAU 2000B nutation, 77 terms | `src/astro/nutation2000b.{h,cpp}` |
+| ERA, equation of the origins, GAST | `src/astro/sidereal.{h,cpp}` |
+| cos/sin of Delaunay multiples (the lunar series' technique) | `src/astro/delaunay_multiples.h` |
+| argument validation shared by both modules, moved unchanged out of `mdc.cpp` | `src/api_common.h` |
+| module build | CMake targets `mcApi` (core) + `mcApiAstro`; `MDC_CORE_SRCS` / `MDC_ASTRO_SRCS` in `tests/sources.sh` |
+| goldens | `tests/goldens/sofa_astro.h` (731 epochs, `tests/gen_sofa_goldens.sh`), `tests/goldens/usno_sidereal.h` (41 instants, `tests/gen_usno_sidereal.py`) |
+| tests | `tests/astro_tests.cpp`, 7 cases `[astro]` |
+| new gate | `tests/check_wasm_split.sh` (CI job `emscripten`) |
+
+The core's numbers did not move: the characterization golden and every pre-existing test pass
+unchanged, and the core-only WASM build differs from 3.1.0's in one byte, `mdcVersion`'s minor number.
+
+### 13.2 Algorithms
+
+- **Nutation:** the full IAU 2000B (McCarthy & Luzum 2003), coefficients extracted mechanically from
+  USNO NOVAS C 3.1 `iau2000b`. The core's 5-term series is the first five rows; it is untouched.
+- **GAST = ERA − EO** (IERS 2010 eq. 5.30). EO from the classical NPB matrix built on the IAU 2006
+  Fukushima-Williams angles plus the nutation (Wallace & Capitaine 2006, eqs. 13–17), with s from IERS
+  Table 5.2d. This is SOFA's `iauGst06a` procedure with 2000B in place of 2000A.
+- **Rejected: the series form** (ERA + polynomial + Δψ cos ε + complementary terms, IERS Table 5.2e).
+  Measured against SOFA it is ≤ 0.015″ in 1500–2500 but up to **143″** off at −2000, where its
+  polynomial stops representing the precession. The matrix form tracks SOFA over the whole domain.
+
+### 13.3 Accuracy (arcsec unless stated; RMS / worst)
+
+Against IAU SOFA 2023-10-11, every 30 days over the domain (`16-probes/astro_sidereal_vs_sofa.cpp`):
+
+| era | 2000B vs `Nut00b` | 2000B vs `Nut06a` | EO vs `Eo06a` | GAST vs `Gst06a` |
+|---|---|---|---|---|
+| −2000…−1500 | 1.4e−15 / 6.1e−15 | 0.605 / 0.949 | 0.502 / 0.842 | 0.502 / 0.842 |
+| −1000…−500 | 1.4e−15 / 7.2e−15 | 0.335 / 0.550 | 0.281 / 0.491 | 0.281 / 0.491 |
+| 0…500 | 1.4e−15 / 6.7e−15 | 0.140 / 0.249 | 0.120 / 0.224 | 0.120 / 0.224 |
+| 1000…1500 | 1.4e−15 / 6.4e−15 | 0.0286 / 0.0645 | 0.0247 / 0.0589 | 0.0247 / 0.0589 |
+| 1500…2000 | 1.4e−15 / 6.9e−15 | 0.0052 / 0.0156 | 0.0045 / 0.0143 | 0.0045 / 0.0143 |
+| 2000…2500 | 1.4e−15 / 6.6e−15 | 0.0053 / 0.0168 | 0.0046 / 0.0154 | 0.0046 / 0.0154 |
+| 2500…3000 | 1.4e−15 / 6.5e−15 | 0.0294 / 0.0662 | 0.0254 / 0.0605 | 0.0254 / 0.0605 |
+
+- The 2000B column is an exact transcription (rounding only). The GAST error is the 2000B-vs-2000A
+  nutation difference, by design: 2000B is the IAU's model for 1-mas users.
+- SOFA's own `t_sofa_c` cases: `Nut00b` reproduced within SOFA's 1e−13 rad; `Era00` within 1e−12 rad;
+  `Gst06a` differs by −0.31 mas (the 2000B choice).
+- **USNO** sidereal-time service, 41 instants 1800–2050: GAST worst **0.00017 s** (USNO prints 0.0001 s).
+- **Second platform:** under emscripten (no FMA contraction) 2000B vs SOFA is 1.6e−10″ at −2000
+  instead of 5.5e−15″. Reproduced natively with `-ffp-contract=off`. The cause is the rounding of
+  `c0 + t·c1` (~7e10″, ulp ~1e−5″) before the reduction, not the libm. The test bound is 1e−9″.
+
+### 13.4 Cost and size
+
+| | before tuning | landed | budget (§5) |
+|---|---|---|---|
+| `mdcNutation` (`-O2` / `-Os`) | 664 / 640 ns | **323 / 397 ns** | ≤ 1 µs |
+| `mdcGast` (`-O2` / `-Os`) | 1 257 / 1 487 ns | **692 / 792 ns** | ≤ 1 µs |
+
+Three changes, none of which moves a result beyond rounding (§13.3 is measured on the landed code):
+- each term's cos/sin is a product of precomputed cos/sin of the Delaunay multiples −4…+4, the
+  technique `moon/lunar_series.cpp` already uses;
+- the 2 of 66 s-series rows that use planetary arguments are the only ones summed over 14 columns;
+- no `fmod` of each term's summed argument (it is < 80 rad, which sin/cos take exactly).
+
+Size (emscripten `-Oz -fno-exceptions -fno-rtti`):
+- core-only build: unchanged; byte-identical with the astro sources linked in (the new gate);
+- core + astro exports: **+8 378 B** (39 830 → 48 208 B with every `mdc.h` function exported).
+
+Native, dead-stripped `-Os` dylib: `__text` +3 352 B (25 368 → 28 720), `__const` +5 608 B (6 512 → 12 120).
+The tables store 2000B's amplitudes as int32 (they are whole numbers of 0.1 µas) and the multipliers as
+bytes: half the bytes of NOVAS's doubles, same values.
+
+### 13.5 Not measured, or limits
+
+- UTC is taken for UT1, as in `mdcGmst`: up to 0.9 s of sidereal time (13.5″ of angle). A client with
+  DUT1 adds it to `t`.
+- TDB is taken for TT (< 2 ms): negligible here.
+- The library's ΔT model reaches GAST only through TT in precession and nutation: at most 1.7 µas per
+  second of ΔT error (1.46 from the precession rate in right ascension, 4612″ per century, plus ≤ 0.17
+  from the 18.6-year nutation term). That is ≤ 10 µas for the model's +5.9 s in 2026, and ~1 mas for an
+  error of 600 s in antiquity.
+- Bionic's libm (Android) is compiled for (both ABIs, clean), not executed.
+

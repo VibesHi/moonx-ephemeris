@@ -3,6 +3,11 @@
 Stateless, C-valid, thread-safe by construction. Design record: [_analysis/05-v2-api-design.md](../_analysis/05-v2-api-design.md);
 It is the only surface: the deprecated `mc*` object API was removed at 3.0.0 on 2026-09-03.
 
+**Modules (since 3.2.0).** `mdc.h` is the **core**, and builds and links alone. The **astro** module
+(`mdc_astro.h`, [below](#astro-module-srcmdc_astroh-320)) adds chart math on top of it; a client
+links it only if it calls it. Both follow every convention on this page. Design:
+[_analysis/16](../_analysis/16-astrology-extension.md) §11.
+
 ## Conventions
 
 - **Pure functions**: no objects, no lifecycle, no hidden state, no caching. Any thread, any time.
@@ -74,6 +79,20 @@ It is the only surface: the deprecated `mc*` object API was removed at 3.0.0 on 
 | `mdcLunarDayNumber(t, lon, lat, &day)` | traditional lunar day: 1 at the new moon, +1 per moonrise, counted on the same upper-limb definition as rise/set. The heaviest call in the library — ~700 hourly grid points, ~55 % evaluated, ≈0.12 ms ([performance.md](performance.md)) |
 | `mdcNextLunarDayStart(from, lon, lat, &when)` | earlier of next new moon / next moonrise; NaN propagates in polar night |
 | `mdcGmst(t, &seconds)` | GMST seconds in [0, 86400). The +64.18 s bias (D5) is gone: verified GMST(2000-01-01 12:00:00 UTC) = 67310.548 s, the published value exactly. It stays **mean** sidereal time by owner decision — the equation of the equinoxes, measured at 0.65 s against the vendored engine's apparent sidereal time (1068 samples), is not applied |
+
+## Astro module (`src/mdc_astro.h`, 3.2.0)
+
+Sources: `src/astro/` (CMake target `mcApiAstro`, `MDC_ASTRO_SRCS` in `tests/sources.sh`). Same
+units, statuses and argument rules as the core; time `t` in engine-seconds, TT from the core's ΔT.
+
+| function | notes |
+|---|---|
+| `mdcNutation(t, &dpsi, &deps, &meanObl, &trueObl)` | nutation in longitude and obliquity by the **full IAU 2000B** (77 terms, McCarthy & Luzum 2003), mean obliquity IAU 2006, true = mean + Δε; all radians. The core keeps its own 5-term truncation for its positions, so no core number moves. Matches SOFA's `iauNut00b` to rounding ([accuracy.md](accuracy.md) §11) |
+| `mdcGast(t, &seconds)` | **apparent** Greenwich sidereal time, seconds in `[0, 86400)`: GAST = ERA − EO, the IAU 2006 definition (IERS 2010 eq. 5.30), computed as SOFA's `iauGst06a` does with 2000B in place of 2000A. Within 0.016″ (0.001 s) of SOFA over 1500–2500, 0.84″ at −2000; USNO's service within 0.00017 s ([accuracy.md](accuracy.md) §11). UTC is taken for UT1, as `mdcGmst` does |
+| `mdcLast(t, lonRad, &seconds)` | local apparent sidereal time = GAST + east longitude, `[0, 86400)`; longitude accepted on `[−π, 2π]` like every other |
+
+`mdcGmst` stays the IAU 1982 **mean** sidereal time it has always been; `mdcGast` is the separate
+apparent one, so no existing number changes.
 
 ## Accuracy
 

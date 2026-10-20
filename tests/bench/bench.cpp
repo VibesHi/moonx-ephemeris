@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "src/mdc.h"
+#include "src/mdc_astro.h"
 
 namespace
 {
@@ -92,6 +93,15 @@ int main()
     Time("mdcMoonHorizontal", [&](double t) { mdcMoonHorizontal(t, kLon, kLat, &a, &b); Sink(a); });
     Time("mdcMoonBrightLimbAngle",
          [&](double t) { mdcMoonBrightLimbAngle(t, kLon, kLat, &a); Sink(a); });
+
+    // --- ASTRO module (mdc_astro.h) ---
+    Time("mdcNutation", [&](double t) {
+        double d = 0;
+        mdcNutation(t, &a, &b, &c, &d);
+        Sink(a);
+    });
+    Time("mdcGast", [&](double t) { mdcGast(t, &a); Sink(a); });
+    Time("mdcLast", [&](double t) { mdcLast(t, kLon, &a); Sink(a); });
 
     // --- the searches and scans, an order of magnitude dearer ---
     Time("mdcMoonAge (search)", [&](double t) { mdcMoonAge(t, &a); Sink(a); });

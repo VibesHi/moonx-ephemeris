@@ -17,14 +17,20 @@
 # The shipped library: every translation unit under src/, and nothing else. No third-party code —
 # the ephemeris (math/deltat, math/nutation, math/frames, moon/lunar_series, sun/solar_series) is
 # this repo's own transcription, and astronomy-engine survives only as a test-only oracle.
-MDC_SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
+#
+# Since 3.2.0 the library has modules (_analysis/16 section 11). Each list below is one module; a
+# client links the modules it needs, and the CORE never depends on another module (check_exports.sh
+# builds it alone to prove it). MDC_SRCS is EVERY shipping source, so every gate covers every module.
+MDC_CORE_SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
       src/math/utils.cpp src/math/transform.cpp \
       src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
       src/moon/lunar_series.cpp src/sun/solar_series.cpp"
+MDC_ASTRO_SRCS="src/astro/mdc_astro.cpp src/astro/nutation2000b.cpp src/astro/sidereal.cpp"
+MDC_SRCS="$MDC_CORE_SRCS $MDC_ASTRO_SRCS"
 
 # The Catch2 suite. tests/gen_characterization.cpp is deliberately absent: it is a standalone
 # generator with its own main(), built only by regen_characterization.sh.
 MDC_TESTS="tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.cpp \
        tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
        tests/moonday_zodiac_tests.cpp tests/characterization_tests.cpp \
-       tests/v2_tests.cpp tests/oracle_tests.cpp"
+       tests/v2_tests.cpp tests/oracle_tests.cpp tests/astro_tests.cpp"

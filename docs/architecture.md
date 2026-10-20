@@ -135,6 +135,11 @@ never the reverse.
   library; both existed solely for that one TU and were removed with it on 2026-09-03.
   `CXX_STANDARD 17`, static lib `mcApi` + `mcApi-demo`. Requires CMake ≥ 3.5 (works with Android
   SDK cmake 3.31.5 and 4.1.2; verified).
+- **Modules (since 3.2.0).** `mcApi` is the core (`mdc.h`) and builds alone; `mcApiAstro` is
+  `src/astro/` (`mdc_astro.h`) and links `mcApi`. `tests/sources.sh` carries the same split
+  (`MDC_CORE_SRCS`, `MDC_ASTRO_SRCS`, and `MDC_SRCS` for both). The rules shared by both surfaces —
+  argument validation, status codes — live in one internal header, `src/api_common.h`.
+  Design: [_analysis/16](../_analysis/16-astrology-extension.md) §11.
 - Or directly — one step, and no dependency to build first:
 
   ```
@@ -168,11 +173,12 @@ The invariants above are machine-checked; each script is standalone and runs fro
 | `tests/run_tests.sh` | the full Catch2 suite: characterization goldens (regenerated only for intended output changes, reviewed mechanically), USNO comparisons, the API contract, the flipped defect tests, and the `[oracle]` port comparison | all green — current counts live in [tests/README.md](../tests/README.md), one home |
 | `tests/run_tests.sh "[oracle]"` | **the port is a faithful transcription, rechecked not trusted**: this repo's ephemeris against the reference engine over 80 000 samples spanning years −2000…+3000, compared at matched Terrestrial Time so the check survives a future ΔT decision | Moon chain and ΔT bit-identical; Sun ≤ 2.0e−10 arcsec / 9.2e−05 m, against gates of 1e−6 arcsec / 1 m |
 | `tests/run_tsan.sh` | **v2's thread-safety contract, proved not asserted**: the v2 surface on four concurrent threads under ThreadSanitizer, with every source in the binary instrumented (there is no third-party TU left to hide a race) | 0 race reports |
-| `tests/check_exports.sh` | with `-fvisibility=hidden`, a shared build exports only `mdc*` (the `mc*` half of this rule left with v1 at 3.0.0; internals in namespace `mdc` stay out of consumers' symbol tables), **and contains no `Astronomy_*` symbol at all** — checked over the whole symbol table, so a statically-linked-but-hidden engine cannot pass | clean |
+| `tests/check_exports.sh` | with `-fvisibility=hidden`, a shared build exports only `mdc*` (the `mc*` half of this rule left with v1 at 3.0.0; internals in namespace `mdc` stay out of consumers' symbol tables), **and contains no `Astronomy_*` symbol at all** — checked over the whole symbol table, so a statically-linked-but-hidden engine cannot pass. Since 3.2.0 also: every module header compiles as C11, and the core builds alone and exports exactly the functions `mdc.h` declares | clean |
+| `tests/check_wasm_split.sh` (also CI job `emscripten`) | **the modules cost a core-only client nothing**: a WASM build exporting only `mdc.h` is byte-identical whether given the core sources or every module's. Version-independent, unlike an absolute byte count | identical; sizes in [performance.md](performance.md) |
 | `tests/run_tidy.sh` | clang-tidy over every shipping TU with the committed config, the ported ephemeris included (`tests/third_party/` excluded — not ours to fix) | 0 findings |
-| `tests/coverage.sh` | line coverage over `src/` (eleven shipping TUs), vendored Catch2 and the oracle linked uninstrumented | the current triple lives in [tests/README.md](../tests/README.md), with the untaken-defensive-branch accounting |
+| `tests/coverage.sh` | line coverage over `src/` (every shipping TU, both modules), vendored Catch2 and the oracle linked uninstrumented | the current triple lives in [tests/README.md](../tests/README.md), with the untaken-defensive-branch accounting |
 | `tests/regen_characterization.sh` | the golden regenerates **bit-identical** from a build containing only shipping sources — the proof that porting the engine out changed no output | sha256 unchanged |
-| CI job `emscripten` (no local script — the toolchain is the point) | the library builds under the shipping `-fno-exceptions` config for WASM, and **the whole suite runs on a second libm** (musl, under node): the only gate that exercises the characterization goldens' 1e-9 cross-libm tolerance | 96 cases green |
+| CI job `emscripten` (no local script — the toolchain is the point) | the library builds under the shipping `-fno-exceptions` config for WASM, and **the whole suite runs on a second libm** (musl, under node): the only gate that exercises the characterization goldens' 1e-9 cross-libm tolerance | 103 cases green (2026-10-20, run locally) |
 | CI job `android-ndk` | the library compiles for **both shipping ABIs** (arm64-v8a, x86_64) under the contract config, and the test binary links | builds clean; not executed — bionic's libm needs a device ([tests/README.md](../tests/README.md)) |
 
 `run_tsan.sh` originally existed because vendoring introduced exactly one real data race

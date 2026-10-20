@@ -154,6 +154,8 @@ clang++ -std=c++17 -O2 -I. demo.cpp src/core.cpp src/mdc.cpp \
     src/sun/sunpos.cpp src/moon/moonpos.cpp src/math/utils.cpp src/math/transform.cpp \
     src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
     src/moon/lunar_series.cpp src/sun/solar_series.cpp -o demo
+# the astro module (mdc_astro.h), if you call it, adds:
+#   src/astro/mdc_astro.cpp src/astro/nutation2000b.cpp src/astro/sidereal.cpp
 ```
 
 ## Tests
@@ -163,6 +165,7 @@ tests/run_tests.sh            # builds and runs the whole suite natively
 tests/run_tests.sh "[oracle]" # just the port-vs-reference-engine comparison
 tests/run_tidy.sh             # clang-tidy under the committed config (must be 0 findings)
 tests/check_exports.sh        # symbol hygiene: only mdc* exported, no Astronomy_* at all
+tests/check_wasm_split.sh     # core-only WASM build unchanged by the other modules (needs em++)
 tests/run_tsan.sh             # ThreadSanitizer on the thread-safety contract
 tests/coverage.sh             # instrumented build + line-coverage report (llvm-cov)
 ```
@@ -170,13 +173,13 @@ tests/coverage.sh             # instrumented build + line-coverage report (llvm-
 The suite pins behavior against external truth: USNO golden files for phase instants and rise/set
 (tolerance bands are the measured errors, and may only tighten), engine characterization goldens
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
-the math layer, and API-contract tests. State now, after the 3.1.0 additions: **96 test cases,
-30 995 assertions, 0 failures** natively (2026-09-07; the count is libm-dependent — 30 986 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
+the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens. State now,
+3.2.0 in progress: **103 test cases, 32 550 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 32 541 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
-excluded), measured 2026-09-07 at 3.1.0: **97.51 % lines / 96.17 % regions / 91.86 % branches**
-over the eleven shipping translation units — the distance from 100 % is the solvers' censused
+excluded), measured 2026-10-20: **97.17 % lines / 96.03 % regions / 92.34 % branches**
+over the fourteen shipping translation units (11 core, 3 astro) — the distance from 100 % is the solvers' censused
 defensive armor, accounted side by side in
 [tests/README.md](tests/README.md). See that page too for the flip list with each fix's outcome.
 
@@ -198,6 +201,7 @@ src/            the engine (the only code consumers embed, and now all of it); t
 src/math/       time scale (ΔT), nutation/obliquity, and the frame rotations
 src/moon/       the lunar series and the Moon position funnel
 src/sun/        the solar (Earth VSOP87) series and the Sun position funnel
+src/astro/      the astro module (mdc_astro.h, 3.2.0): nutation, sidereal time; chart math next
 demo.cpp        manual smoke demo of the mdc* surface (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)
 tests/          native test suite + goldens + scripts

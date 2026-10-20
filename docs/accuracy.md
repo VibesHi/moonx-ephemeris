@@ -7,6 +7,8 @@
 > **Every mean, RMS and range of a time comparison against USNO on this page is labelled RAW or
 > ROUNDED** — the two methods defined at the top of §2. Both are legitimate; mixing them unlabelled
 > is what the 2026-09-02 audit caught this page doing.
+>
+> §1–§10 cover the core (`mdc.h`). The astro module (`mdc_astro.h`, 3.2.0) is measured in §11.
 
 Everything here was **measured on this repo's code** against external truth. The numbers marked
 *after* were measured on 2026-09-02 (native clang build, macOS/arm64) on the state committed that
@@ -518,3 +520,26 @@ one compares a percentage to an almanac.
   ([_analysis/11](../_analysis/11-jpl-horizons.md)). Horizons is TLS-blocked from the development
   sandbox, so it needs an unsandboxed shell; query with `TIME_TYPE='TT'` to keep ΔT out of the
   residuals.
+
+## 11. Astro module (`mdc_astro.h`, 3.2.0)
+
+Measured 2026-10-20 against IAU SOFA 2023-10-11 (built test-side; values only reach the repo, as
+`tests/goldens/sofa_astro.h`) and USNO's sidereal-time service (`tests/goldens/usno_sidereal.h`).
+Full era table and method: [_analysis/16](../_analysis/16-astrology-extension.md) §13.
+
+| quantity | reference | measured |
+|---|---|---|
+| nutation Δψ, Δε (`mdcNutation`) | SOFA `iauNut00b`, the same IAU 2000B model | ≤ 7.4e−15″ whole domain (rounding); 1.6e−10″ on builds without FMA contraction (WASM) |
+| nutation vs the full IAU 2000A | SOFA `iauNut06a` | RMS 0.005″ / worst 0.017″ over 1500–2500; worst 0.95″ at −2000 — 2000B's documented truncation, by design |
+| GAST (`mdcGast`) | SOFA `iauGst06a` | RMS 0.0046″ / worst **0.0154″** over 1500–2500; 0.0605″ over 1000–3000; **0.842″** at −2000 (the same 2000B-vs-2000A difference) |
+| GAST | USNO, 41 instants 1800–2050 | worst **0.00017 s** (USNO prints 0.0001 s) |
+| ERA | IERS 2010 eq. 5.15; SOFA `t_sofa_c` `iauEra00` case | within SOFA's own 1e−12 rad |
+
+What the tests pin (`tests/astro_tests.cpp`, `[astro]`): the 731-epoch SOFA comparison in three era
+bands (≤ 0.02″, ≤ 0.08″, ≤ 0.9″), the USNO instants at 0.001 s, SOFA's `t_sofa_c` values at SOFA's
+own tolerances, and the nutation at 1e−9″. Bands may only tighten.
+
+Not modelled: UT1 − UTC (taken as 0, as `mdcGmst` does: ≤ 0.9 s of sidereal time) and TDB − TT
+(< 2 ms). The core's ΔT reaches GAST only through TT in precession and nutation, at most 1.7 µas per
+second of ΔT error.
+

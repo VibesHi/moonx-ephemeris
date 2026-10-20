@@ -31,6 +31,16 @@ pages, the API documentation and the ASA page we cite do not say, and this docum
 it. What matters here is that USNO's published values are the reference and our agreement with them
 is measured, never assumed ([accuracy.md](accuracy.md)).
 
+**The astro module (`mdc_astro.h`, 3.2.0)** reproduces the authorities that define its quantities.
+Since 2026-10-20 the owner's rule is that another library's output is never evidence:
+
+| quantity | authority (definition) | golden file |
+|---|---|---|
+| nutation | IAU 2000B (McCarthy & Luzum 2003), checked against IAU SOFA `iauNut00b` | `tests/goldens/sofa_astro.h` |
+| apparent sidereal time | IAU 2006 / IERS Conventions 2010 (GAST = ERA − EO), checked against IAU SOFA `iauGst06a` and USNO's sidereal-time service | `tests/goldens/sofa_astro.h`, `tests/goldens/usno_sidereal.h` |
+
+Further rows join this table as the module grows (the plan: [_analysis/16](../_analysis/16-astrology-extension.md) §12).
+
 A second reference is used for verification only: the
 [astronomy-engine](https://github.com/cosinekitty/astronomy) sources, compiled as an oracle in the
 test suite. It bounds *our own transforms and approximations against the ephemeris we implement* —

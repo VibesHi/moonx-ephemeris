@@ -98,6 +98,8 @@ jobs:
             em++ -std=c++17 -O2 -fno-exceptions -I. -c "$f" -o "$(basename "$f").o"
           done
           emar rcs libmdc.a ./*.o
+      - name: Module split (core-only WASM unchanged by the other modules' sources)
+        run: tests/check_wasm_split.sh
       - name: Full suite on a SECOND libm (musl, under node)
         run: |
           . tests/sources.sh

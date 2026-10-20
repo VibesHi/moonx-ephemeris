@@ -1,50 +1,23 @@
 // v2 public surface: validation + unit conversion over the stateless core (design: _analysis/05).
 #include "mdc.h"
 #include <cmath>
+#include "api_common.h"
 #include "core.h"
 #include "status.h"
-#include "math/utils.h"
 
 namespace
 {
 
 using mdc::mcStatus;
+// The argument rules are shared with the astro module (api_common.h), unchanged.
+using mdc::api::Bad;
+using mdc::api::kPi;
+using mdc::api::Ok;
+using mdc::api::ValidLocation;
+using mdc::api::ValidTime;
 
 constexpr double kMoonMeanDistanceKm = 384400.0;     // the engine's native Moon distance unit
 constexpr double kAstronomicalUnitKm = 149597870.7;  // IAU 2012 exact definition
-constexpr double kPi = 3.14159265358979323846;
-
-// Every public entry point validates its TIME argument with this: finite AND inside the supported
-// domain (audit G47). NaN and +-inf fail the range comparison, so one predicate covers both, and
-// no search loop can be reached with an input it cannot terminate on (audit G53).
-//
-// This was called `Finite` until 2026-09-03, and ValidLocation below borrowed it for longitude and
-// latitude. That was correct only by accident: the time domain spans ~-1.26e11..3.16e10 seconds,
-// so every physical coordinate passed it. Narrowing the time domain — under active discussion,
-// _analysis/11-jpl-horizons.md section 8 — would have silently begun rejecting valid coordinates
-// with no test to catch it.
-bool ValidTime(double v)
-{
-    return mdc::TimeSupported(v);
-}
-
-bool ValidLocation(double lonRad, double latRad)
-{
-    // v2 range: physical values only (unlike v1's degree-wrapping quirk). Finiteness here is
-    // exactly finiteness — coordinates have nothing to do with the supported time domain.
-    return std::isfinite(lonRad) && std::isfinite(latRad) && lonRad >= -kPi && lonRad <= 2 * kPi &&
-           latRad >= -kPi / 2 && latRad <= kPi / 2;
-}
-
-int Ok()
-{
-    return (int)mcStatus::Success;
-}
-
-int Bad()
-{
-    return (int)mcStatus::ArgumentRange;
-}
 
 } // namespace
 

@@ -8,6 +8,7 @@
 // under tests/third_party/astronomy/ — so what this gate proves now is the stronger and simpler
 // statement: OUR OWN ephemeris, which replaced it, holds no mutable state and needs no locks.
 #include "../src/mdc.h"
+#include "../src/mdc_astro.h"
 #include <cstdio>
 #include <thread>
 
@@ -31,6 +32,9 @@ void Hammer(int seed)
         (void)mdcMoonAge(t, &c);
         (void)mdcEarthshine(t, &a);
         (void)mdcGmst(t, &a);
+        (void)mdcGast(t, &a);
+        (void)mdcLast(t, 0.4810, &a);
+        { double n1, n2, n3, n4; (void)mdcNutation(t, &n1, &n2, &n3, &n4); }
         (void)mdcMoonHorizontal(t, 0.4810, 0.9408, &a, &b);
         (void)mdcSunHorizontal(t, 0.4810, 0.9408, &a, &b);
         (void)mdcMoonBrightLimbAngle(t, 0.4810, 0.9408, &a);

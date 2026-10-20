@@ -123,3 +123,16 @@ $W/probe/fetch_windows.sh $W/hzwin; $W/probe/fetch_windows_6h.sh $W/hzwin       
 python3 -I _analysis/16-probes/jpl_compress.py $W/hzwin $W/hzvec 0.1,1,3,6 --kepler
 python3 -I _analysis/16-probes/jpl_compress_endtoend.py $W/hzwin $W/hzvec _analysis/16-probes/jpl_compress.py
 ```
+
+## §13 additions (2026-10-20) — Phase 2, step 1 (astro nutation and sidereal time)
+
+| probe | measures |
+|---|---|
+| `astro_sidereal_vs_sofa.cpp` | the astro module's IAU 2000B, EO and GAST vs SOFA's `Nut00b`, `Nut06a`, `Eo06a`, `Gst06a`, every 30 days over the domain, per 500-year era; plus SOFA's own `Gst06a` validation case |
+
+```bash
+# $B/libsofa_c.a as built above
+clang++ -std=c++17 -O2 -I. -I$SOFA/src _analysis/16-probes/astro_sidereal_vs_sofa.cpp \
+  src/astro/nutation2000b.cpp src/astro/sidereal.cpp src/math/nutation.cpp src/math/utils.cpp \
+  src/math/transform.cpp src/math/deltat.cpp $B/libsofa_c.a -o astro_sidereal_vs_sofa
+```

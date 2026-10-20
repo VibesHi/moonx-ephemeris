@@ -43,8 +43,26 @@ if [ "$ENGINE" -ne 0 ]; then
 fi
 echo "check_exports: OK (no Astronomy_* symbols in the shipped library)"
 
-# v2 header must be valid C (design V1)
+# v2 header must be valid C (design V1) — every module's public header.
 CC=$(command -v clang || command -v cc)
 echo 'int main(void){return 0;}' > tests/.build/chdr.c
 "$CC" -x c -std=c11 -fsyntax-only -include src/mdc.h tests/.build/chdr.c
 echo "check_exports: mdc.h compiles as C11"
+"$CC" -x c -std=c11 -fsyntax-only -include src/mdc_astro.h tests/.build/chdr.c
+echo "check_exports: mdc_astro.h compiles as C11"
+
+# MODULES (since 3.2.0, _analysis/16 section 11): the core must build and link ALONE and export
+# exactly the functions mdc.h declares — no other module may leak into it, and it may not depend on
+# one. The declared list is read from the header itself, so adding a core function cannot be missed.
+CORE_OUT=tests/.build/libmdc_core_check.so
+clang++ -std=c++17 -O1 -shared -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -I. \
+    $MDC_CORE_SRCS -o "$CORE_OUT"
+DECLARED=$(grep -oE 'MDC_API int (mdc[A-Za-z]+)' src/mdc.h | awk '{print $3}' | sort)
+EXPORTED=$( (nm -gU "$CORE_OUT" 2>/dev/null || nm -g --defined-only "$CORE_OUT") | awk '{print $NF}' | sed 's/^_//' \
+            | grep -E '^mdc[A-Z]' | sort)
+if [ "$DECLARED" != "$EXPORTED" ]; then
+    echo "check_exports: FAILED — the core-only build does not export exactly mdc.h's functions:"
+    diff <(echo "$DECLARED") <(echo "$EXPORTED") || true
+    exit 1
+fi
+echo "check_exports: OK (core builds alone and exports exactly mdc.h's $(echo "$DECLARED" | wc -l | tr -d ' ') functions)"

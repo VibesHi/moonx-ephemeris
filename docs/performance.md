@@ -50,6 +50,27 @@ numbers do not transfer to mobile or WASM; the astronomy-row ratios roughly do.*
 | `mdcNextLunarDayStart` (scan) | 10.31 µs | 15.53 µs |
 | `mdcLunarDayNumber` (hourly walk) | 122.91 µs | 195.24 µs |
 
+### Astro module (`mdc_astro.h`, 3.2.0)
+
+A separate run, 2026-10-20, same machine and harness (the astro rows are in `tests/bench/bench.cpp`).
+In that run the core's `mdcSunEcliptic` measured 302 / 315 ns, within the few-percent repeatability
+of the table above.
+
+| entry point | `-O2` | `-Os` | budget ([_analysis/16](../_analysis/16-astrology-extension.md) §5) |
+|---|---|---|---|
+| `mdcNutation` | 323 ns | 397 ns | ≤ 1 µs |
+| `mdcGast` | 692 ns | 792 ns | ≤ 1 µs |
+| `mdcLast` | 688 ns | 826 ns | ≤ 1 µs |
+
+`mdcGast` is one 77-term nutation plus the 66-term CIO-locator series. As first written it measured
+1.26 µs; three changes brought it here without moving a result beyond rounding:
+- each term's cos/sin is a product of precomputed cos/sin of the Delaunay multiples, the technique
+  the lunar series uses;
+- only the two rows with planetary arguments sum all 14 columns;
+- no `fmod` of each term's summed argument.
+
+Details: _analysis/16 §13.4.
+
 The five 3.1.0 rows (_analysis/15) land where their construction predicts: the semidiameters are
 one position evaluation plus an `asin`; `mdcPhaseOctant` is one elongation evaluation;
 `mdcNextMoonLongitude` is the zodiac solver's family over a wider bracket (~5 evaluations); and
@@ -90,6 +111,14 @@ Three things worth reading off this table:
   expect the Moon-side ratio, not the Sun's.
 
 ## Code size
+
+**Modules (3.2.0).** The core alone is unchanged: `__text` 25 368 bytes by the method below
+(`$MDC_CORE_SRCS`). Adding the astro module (`$MDC_SRCS`) gives `__text` 28 720 (+3 352) and
+`__const` 12 120 (+5 608, the two coefficient tables). WebAssembly, emscripten `-Oz -fno-exceptions
+-fno-rtti`, every `mdc.h` function exported: core 39 830 bytes, core + astro
+48 208 (+8 378). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
+byte-identical with every module's sources linked in. It does not gate an absolute size, which
+moves with every emscripten release.
 
 `__text` **25 368 bytes** (`__TEXT` segment 49 152) at 3.1.0, re-measured 2026-09-07 as a
 dead-stripped **dylib** — `clang++ -std=c++17 -Os -ffunction-sections -fdata-sections
