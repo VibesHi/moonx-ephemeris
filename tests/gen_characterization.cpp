@@ -172,5 +172,16 @@ int main() {
         }
         std::printf("};\n");
     }
+    {
+        std::array<double, 16> e{};
+        ComputeAstroEclipses(Eng(2026, 1, 1), e);
+        std::printf("\ninline const double kCharAstroEclipsesFrom2026[] = {\n");
+        for (double v : e) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
     return 0;
 }

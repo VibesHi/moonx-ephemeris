@@ -82,6 +82,16 @@ extern "C"
     MDC_API int mdcNextSunLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
     MDC_API int mdcNextMoonLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
 
+    /* Eclipses: the first whose greatest eclipse lies strictly after `from`. kind: 1 penumbral (lunar),
+     * 2 partial, 3 annular (solar), 4 total, 5 hybrid (solar). `peak` is greatest eclipse in engine
+     * time, by NASA's definitions (Five Millennium Canons): lunar — the Moon's centre closest to the
+     * axis of the Earth's shadow; solar — the Moon's shadow axis closest to the Earth's centre.
+     * Computed on this library's Sun and Moon: seconds from NASA near the present, hours at the
+     * domain's ends (docs/accuracy.md section 11). Enumerate by continuing from peak + 60. Near the
+     * domain top the answer may lie past it. On the never-observed search exhaustion: peak NaN, kind -1. */
+    MDC_API int mdcNextLunarEclipse(double from, double* peak, int* kind);
+    MDC_API int mdcNextSolarEclipse(double from, double* peak, int* kind);
+
     /* An aspect rule: the exact angle, [0, pi], and its orb, [0, pi], radians. */
     typedef struct MdcAspectRule /* NOLINT(modernize-use-using) -- must stay valid C */
     {

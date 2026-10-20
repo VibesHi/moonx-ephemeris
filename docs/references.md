@@ -150,6 +150,7 @@ named, never retyped. Design and measurements: [_analysis/16](../_analysis/16-as
 | `astro/lunar_node.cpp: MeanNodeLongitude` | Ω, mean longitude of the Moon's ascending node | IERS Conventions 2010 eq. 5.43 (Simon et al. 1994); bit-identical to SOFA `iauFaom03` |
 | `astro/lunar_node.cpp: OsculatingNode` | node of h = r × v; rate from ḣ = r × a | the definition of the osculating node; verified against JPL DE441 state vectors |
 | `astro/crossings.h` | next crossing of a non-retrograde longitude | the core's `NextMoonLongitudeAfter` (3.1.0, _analysis/15), generalised; the Sun's rate envelope measured over the domain |
+| `astro/eclipses.cpp` | greatest eclipse; Danjon's lunar shadow; solar umbra/penumbra cones, central / non-central, hybrid along the path | NASA's definitions and constants (Five Millennium Canons: k = 0.2725076 lunar, 0.2724880 / 0.272281 solar, Sun 959.63″ at 1 au, Danjon 1.01); mean lunations Meeus eq. 49.1 as the search seed |
 | `astro/aspects.cpp` | \|separation − angle\| ≤ orb, separation the shorter arc of ecliptic longitude | the definition of an orb (owner 2026-10-20: the published definition over a whole-degree variant); default rule set: the owner's (_analysis/16 §12) |
 | `astro/chart.cpp: MidheavenLongitude` | tan λ = tan RAMC / cos ε, same quadrant as RAMC | spherical astronomy (the ecliptic point at the meridian's right ascension); verified as hour angle 0 |
 | `astro/chart.cpp: AscendantLongitude` | the east-pointing end of the horizon-plane ∩ ecliptic-plane line | the definition (the ecliptic point rising on the eastern horizon). Equals the textbook tan λ = −cos θ / (sin ε tan φ + cos ε sin θ) outside the polar circles (Meeus, *Astronomical Algorithms*, ch. 14; not re-fetched); verified as altitude 0, eastern half, at every latitude |
@@ -167,6 +168,11 @@ Oracles — fetched, checksummed, values stored as goldens:
 - **JPL Horizons, DE441**: geocentric Moon state vectors at TT over 2020–2030, 1700–2300 and the whole
   domain (queries and checksums in `tests/gen_de441_node.sh`), reduced with SOFA to the osculating node
   in the ecliptic of date: [`tests/goldens/de441_moon_node.h`](../tests/goldens/de441_moon_node.h).
+- **NASA Five Millennium Canons** of solar and lunar eclipses (Espenak & Meeus; `5MCSEcatalog.txt`,
+  `5MKLEcatalog.txt` from eclipse.gsfc.nasa.gov, checksums in `tests/gen_nasa_eclipses.py`): complete
+  lists in 1900–2100 and seven 20-year windows, in
+  [`tests/goldens/nasa_eclipses.h`](../tests/goldens/nasa_eclipses.h); the whole canons through
+  `_analysis/16-probes/compare_eclipse_search.py`.
 - **Swiss Ephemeris 2.10.03** (Astrodienst AG; pyswisseph 2.10.3.2, installed in a scratch environment,
   never in the repo): house cusps and chart angles for 576 charts as a cross-check of the house math,
   [`tests/goldens/swe_houses.h`](../tests/goldens/swe_houses.h) by `tests/gen_swe_houses.py`. Values only.

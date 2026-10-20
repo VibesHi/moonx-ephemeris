@@ -127,6 +127,16 @@ int main()
          [&](double t) { mdcNextSunLongitudeSidereal(t, 0, 2.1, &a); Sink(a); });
     Time("mdcNextMoonLongitudeSidereal (search)",
          [&](double t) { mdcNextMoonLongitudeSidereal(t, 0, 2.1, &a); Sink(a); });
+    Time("mdcNextLunarEclipse (search)", [&](double t) {
+        int k = 0;
+        mdcNextLunarEclipse(t, &a, &k);
+        Sink(a);
+    });
+    Time("mdcNextSolarEclipse (search)", [&](double t) {
+        int k = 0;
+        mdcNextSolarEclipse(t, &a, &k);
+        Sink(a);
+    });
     Time("mdcAspects (12 points, default set)", [&](double t) {
         double lon[12];
         for (int i = 0; i < 12; ++i)

@@ -2,7 +2,8 @@
 
 Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
 the astro module's nutation and sidereal time (§13), chart angles and houses (§14), ayanamsa and
-lunar nodes (§15), Sun / sidereal longitude crossings (§16) and aspects (§17) have landed. Branch
+lunar nodes (§15), Sun / sidereal longitude crossings (§16), aspects (§17) and eclipses (§18) have landed: the astro
+module is complete. Next: the core Sun-latitude fix, then the planets module. Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -1119,4 +1120,88 @@ On 2026-10-20 the owner chose the definition of an orb (§17) for matching aspec
 - 12 points (66 pairs), default set: **469 ns** at -O2, 548 ns at -Os.
 - Size, core + astro: WASM 57 102 B (+684 over §16; core-only byte-identical); native `__text` 37 552 B
   (+672), `__const` 12 464 B (+112).
+
+---
+
+## 18. Phase 2, step 6 — eclipses (astro module)
+
+### 18.1 What landed
+
+| item | where |
+|---|---|
+| `mdcNextLunarEclipse`, `mdcNextSolarEclipse(from, &peak, &kind)`; kind 1 penumbral, 2 partial, 3 annular, 4 total, 5 hybrid | `src/mdc_astro.h`, `src/astro/eclipses.{h,cpp}` |
+| golden: NASA's Five Millennium Canons, complete lists in 1900–2100 and seven 20-year windows (1 570 eclipses) | `tests/goldens/nasa_eclipses.h`, `tests/gen_nasa_eclipses.py` |
+| tests | `tests/astro_eclipses_tests.cpp` (2 cases); a fifth astro table in the characterization golden |
+| probes | `16-probes/eclipses_enumerate.cpp`, `compare_eclipse_search.py`: every eclipse over the domain against both canons |
+
+### 18.2 Definitions (settled, §12: NASA's)
+
+- **Greatest eclipse:**
+  - lunar: the Moon's centre closest to the axis of the Earth's shadow;
+  - solar: the Moon's shadow axis closest to the Earth's centre.
+- **Lunar kinds:** Danjon's shadow, umbra 1.01 π☾ − s☉ + π☉ and penumbra 1.01 π☾ + s☉ + π☉, with the
+  Moon's k = 0.2725076. Penumbral if only the penumbral magnitude > 0, partial if the umbral magnitude
+  > 0, total if it is ≥ 1.
+- **Solar kinds:** Moon k = 0.2724880 for the penumbra and 0.272281 for the umbra; the Sun 959.63″ at
+  1 au; the ellipsoid (WGS-84 flattening) made a sphere by stretching along the pole.
+  - Central (the axis meets the Earth): total or annular by the umbral cone where the axis meets the
+    surface. Hybrid when that differs between greatest eclipse and either end of the path, where the
+    axis grazes the limb (found by bisection).
+  - Non-central: total or annular when part of the umbral cone touches, partial when only the penumbra
+    does.
+- **Ephemeris:** the core's geometric true-of-date Moon and apparent Sun (its full vector, latitude
+  included, so the coming core Sun-latitude fix flows through).
+- **Search:**
+  - candidates from the mean lunations (Meeus eq. 49.1), less the library's ΔT;
+  - a candidate is examined only if the Moon is within 2.6° of the ecliptic at the mean syzygy;
+  - greatest eclipse by golden section within ±1 day, to 0.5 s.
+
+### 18.3 Verification — against NASA's canons, in TD
+
+Every eclipse over −1999…+3000 through the API (`eclipses_enumerate`), against all 23 962 canon
+eclipses:
+
+| era | lunar Δt RMS / worst (s) | solar Δt RMS / worst (s) |
+|---|---|---|
+| −2000…−1500 | 5 699 / −7 037 | 5 698 / −7 093 |
+| −1000…−500 | 2 911 / −3 739 | 2 913 / −3 741 |
+| 0…500 | 1 159 / −1 558 | 1 160 / −1 548 |
+| 1000…1500 | 228 / −370 | 227 / −368 |
+| 1500…2000 | 42 / −96 | 42 / −95 |
+| 2000…2500 | 31 / −80 | 31 / −74 |
+| 2500…3000 | 187 / −307 | 187 / −305 |
+
+- **Type agreement over the whole domain:** solar 98.77 %, lunar 98.13 %. Missing or extra eclipses are
+  marginal ones near a threshold, almost all before 1000 AD.
+- **1900–2100, complete:**
+  - lunar 457 / 457, timing RMS 4.3 s (worst 13.7 s), every type equal;
+  - solar 451 / 452, timing RMS 2.7 s (worst 8.9 s), every type equal;
+  - the one missing solar eclipse is 1935-01-05, a grazing partial (NASA "Pe", magnitude 0.0013).
+- NASA's documented Danjon cases come out as NASA has them: 1988-03-03 and 2042-09-29 are penumbral.
+- The hybrid test along the path cut hybrid→total errors from 22 to 4 over the domain.
+- The far-era error is the core Moon's, the same as for every lunar quantity (§9.2). A better Moon
+  (the open JPL-Moon research) is what would close it. The test pins every window's worst Δt and its
+  missing / extra / type-mismatch counts as bands that may only tighten.
+
+### 18.4 Census and cost
+
+- 269 510 searches over the domain:
+  - at most 9 lunations visited (cap 30);
+  - 27 golden-section iterations;
+  - at most 16 path-end bisections (cap 40);
+  - no cap reached, no path-end bracket failure, no exhausted search.
+
+| | `-O2` | `-Os` | budget (§5) |
+|---|---|---|---|
+| `mdcNextLunarEclipse` | 34.8 µs | 50.2 µs | ≤ 100 µs |
+| `mdcNextSolarEclipse` | 50.3 µs | 74.0 µs | ≤ 100 µs |
+
+Size, core + astro: WASM 59 874 B (+2 772 over §17; core-only byte-identical); native `__text` 40 140 B
+(+2 588), `__const` 12 616 B (+152).
+
+### 18.5 Not measured, or limits
+
+- Magnitudes, gamma, contacts and paths are not part of the API (the brief asked for kind and greatest
+  eclipse).
+- Eclipses of magnitude below ~0.002 sit inside the ephemeris's precision and may be missed or added.
 

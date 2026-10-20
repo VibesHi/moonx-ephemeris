@@ -12,6 +12,7 @@
 #include "ayanamsa.h"
 #include "chart.h"
 #include "crossings.h"
+#include "eclipses.h"
 #include "lunar_node.h"
 #include "nutation2000b.h"
 #include "sidereal.h"
@@ -243,6 +244,24 @@ extern "C"
         *when =
             mdc::astro::NextLongitudeCrossing(from, siderealLonRad, kMoonRateMin, kMoonRateMax,
                                               [](double t) { return MoonLongitude(t) - LahiriTrueRad(t); });
+        return Ok();
+    }
+
+    int mdcNextLunarEclipse(double from, double* peak, int* kind)
+    {
+        if (!ValidTime(from) || !peak || !kind) return Bad();
+        const mdc::astro::Eclipse e = mdc::astro::NextLunarEclipse(from);
+        *peak = e.peakSec;
+        *kind = e.kind == mdc::astro::EclipseKind::None ? -1 : static_cast<int>(e.kind);
+        return Ok();
+    }
+
+    int mdcNextSolarEclipse(double from, double* peak, int* kind)
+    {
+        if (!ValidTime(from) || !peak || !kind) return Bad();
+        const mdc::astro::Eclipse e = mdc::astro::NextSolarEclipse(from);
+        *peak = e.peakSec;
+        *kind = e.kind == mdc::astro::EclipseKind::None ? -1 : static_cast<int>(e.kind);
         return Ok();
     }
 

@@ -81,6 +81,22 @@ inline void ComputeAstroCrossings(double from, std::array<double, 16>& out) {
     (void)mdcNextMoonLongitudeSidereal(from, 0, 120.0 * kDegRad, &out[15]);
 }
 
+// The astro module's eclipses (_analysis/16 section 18), from 2026-01-01: the next four lunar, then the
+// next four solar, as (peak, kind). A fifth table.
+inline void ComputeAstroEclipses(double from, std::array<double, 16>& out) {
+    for (int solar = 0; solar < 2; ++solar) {
+        double t = from;
+        for (int k = 0; k < 4; ++k) {
+            double peak = 0;
+            int kind = 0;
+            (void)(solar ? mdcNextSolarEclipse(t, &peak, &kind) : mdcNextLunarEclipse(t, &peak, &kind));
+            out[solar * 8 + 2 * k] = peak;
+            out[solar * 8 + 2 * k + 1] = kind;
+            t = peak + 60.0;
+        }
+    }
+}
+
 // CivilDayStart lives in testing.h, shared with the rest of the suite.
 
 inline void ComputeAstro(const CharScenario& s, CharAstro& a) {

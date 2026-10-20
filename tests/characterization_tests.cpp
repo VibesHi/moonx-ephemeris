@@ -160,3 +160,13 @@ TEST_CASE("characterization_astro_crossings_match_snapshot", "[char][astro]") {
         CHECK(CharClose(got[k], kCharAstroCrossingsFrom2026[k]));
     }
 }
+
+TEST_CASE("characterization_astro_eclipses_match_snapshot", "[char][astro]") {
+    std::array<double, 16> got{};
+    ComputeAstroEclipses(Eng(2026, 1, 1), got);
+    static_assert(std::size(kCharAstroEclipsesFrom2026) == 16, "four lunar and four solar (peak, kind)");
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        INFO(Str("value %zu: got %.17g want %.17g", k, got[k], kCharAstroEclipsesFrom2026[k]));
+        CHECK(CharClose(got[k], kCharAstroEclipsesFrom2026[k]));
+    }
+}

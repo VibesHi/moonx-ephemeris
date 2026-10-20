@@ -580,6 +580,16 @@ derivatives of the returned longitudes, not against DE441.
 A solar crossing is slower to pin than a lunar one: 1″ of the Sun's longitude is 24 s of time. Hence a
 lower minute-exact share than the phase instants (§2).
 
+**Eclipses** (`mdcNextLunarEclipse`, `mdcNextSolarEclipse`; [_analysis/16](../_analysis/16-astrology-extension.md) §18), against NASA's Five Millennium Canons in TD (ΔT drops out):
+
+| span | greatest eclipse, RMS / worst | eclipses and types |
+|---|---|---|
+| 1900–2100 (complete) | lunar 4.3 / 13.7 s, solar 2.7 / 8.9 s | lunar 457/457, solar 451/452 (missing: a grazing partial, magnitude 0.0013); every type equal |
+| 1500–2000 / 2000–2500 | 42 / 96 s, 31 / 80 s | |
+| −2000…−1500 | 5 700 / 7 090 s | type agreement over the whole domain: solar 98.77 %, lunar 98.13 % |
+
+The far-era error is the core Moon's (§1), the same as for the true node.
+
 An angle's error is therefore that of its inputs: 0.0154″ of RAMC (GAST vs SOFA, 1500–2500) moves the
 MC by about as much.
 

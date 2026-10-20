@@ -42,6 +42,7 @@ Since 2026-10-20 the owner's rule is that another library's output is never evid
 | Lahiri ayanamsa | the Indian Astronomical Ephemeris's definition (p_A with SOFA's coefficients) | `tests/goldens/iae_ayanamsa.h` |
 | lunar node | mean: IERS 2010 (SOFA `iauFaom03`); true: JPL DE441's osculating node | `tests/goldens/sofa_astro.h`, `tests/goldens/de441_moon_node.h` |
 | equinoxes, solstices (Sun crossings) | USNO, like the phases | `tests/goldens/usno_seasons.h` |
+| eclipses | NASA's Five Millennium Canons: their definitions of greatest eclipse and of each type | `tests/goldens/nasa_eclipses.h` |
 
 Conventions the astro module fixes (normative):
 - The **Ascendant** is the ecliptic point on the **eastern** horizon at every latitude, so

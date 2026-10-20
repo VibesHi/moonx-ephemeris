@@ -26,7 +26,8 @@ MDC_CORE_SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp 
       src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
       src/moon/lunar_series.cpp src/sun/solar_series.cpp"
 MDC_ASTRO_SRCS="src/astro/mdc_astro.cpp src/astro/nutation2000b.cpp src/astro/sidereal.cpp src/astro/chart.cpp \
-      src/astro/ayanamsa.cpp src/astro/lunar_node.cpp src/astro/aspects.cpp"
+      src/astro/ayanamsa.cpp src/astro/lunar_node.cpp src/astro/aspects.cpp \
+      src/astro/eclipses.cpp"
 MDC_SRCS="$MDC_CORE_SRCS $MDC_ASTRO_SRCS"
 
 # The Catch2 suite. tests/gen_characterization.cpp is deliberately absent: it is a standalone
@@ -36,4 +37,4 @@ MDC_TESTS="tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.
        tests/moonday_zodiac_tests.cpp tests/characterization_tests.cpp \
        tests/v2_tests.cpp tests/oracle_tests.cpp tests/astro_tests.cpp tests/astro_chart_tests.cpp \
        tests/astro_points_tests.cpp tests/astro_crossings_tests.cpp \
-       tests/astro_aspects_tests.cpp"
+       tests/astro_aspects_tests.cpp tests/astro_eclipses_tests.cpp"

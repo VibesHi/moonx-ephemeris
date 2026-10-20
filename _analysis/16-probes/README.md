@@ -148,3 +148,14 @@ bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/node
 for s in modern wide domain; do ./node_vs_de441 < $HZ/$s.node; done
 ```
 
+## §18 additions (2026-10-20) — Phase 2, step 6 (eclipses)
+
+| probe | measures |
+|---|---|
+| `eclipses_enumerate.cpp` + `compare_eclipse_search.py` | every lunar and solar eclipse the API finds over the domain, against both of NASA's Five Millennium Canons: Δt of greatest eclipse (TD) per era, the type confusion matrix, missing and extra eclipses per era |
+
+```bash
+bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/eclipses_enumerate.cpp \$MDC_SRCS -o eclipses_enumerate"
+./eclipses_enumerate | python3 -I _analysis/16-probes/compare_eclipse_search.py $DL/nasa
+```
+
