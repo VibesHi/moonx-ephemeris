@@ -119,6 +119,16 @@ only the collapse from 12.8 % to 92.8 % minute-exact is.
 Per kind after (2020–2030, ROUNDED): new +0.044, first quarter +0.117, full +0.059, last quarter
 +0.037 min.
 
+Re-measured 2026-10-20 with 3.2.0's DE441 corrections of the Sun and Moon (v2, same method):
+
+| set | minute-exact | RAW mean / RMS | ROUNDED mean / RMS |
+|---|---|---|---|
+| 2020–2030 | 93.0 % (507/545) | +0.0749 / 0.2975 min, range −0.58…+0.63 | +0.0624 / 0.2641 |
+| 1997 | 90.0 % | −0.0800 / 0.3201 min | |
+| full goldens | 92.8 % (552/595) | +0.0619 / 0.2995 min | |
+
+Per kind (ROUNDED, 2020–2030): +0.044, +0.117, +0.059, +0.029 min.
+
 **Historical: the removed v1 enumerator scored higher.** On the same 2020–2030 goldens it was **94.5 %**
 minute-exact against v2's 92.8 % (v1 RAW mean +0.0580, RMS 0.2925, range −0.56…+0.61; v1 ROUNDED
 mean +0.0440, RMS 0.2346). Same core, same positions — the two differ only in solver seeding, and

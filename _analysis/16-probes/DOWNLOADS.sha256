@@ -1,6 +1,8 @@
 # SHA-256 of every file downloaded 2026-10-20 with the owner's approval (_analysis/16 §4.1, §9.0).
 # Sources: eclipse.gsfc.nasa.gov (nasa/), www.iausofa.org (sofa/), github.com/liberfa/erfa (erfa/),
-# packolkata.imd.gov.in (iae/), ftp.imcce.fr (vsop87/, vsop2013/). Data are not committed; re-fetch and verify.
+# packolkata.imd.gov.in (iae/), ftp.imcce.fr (vsop87/, vsop2013/), ssd.jpl.nasa.gov Horizons
+# (horizons_eclipse_check/, queries in eclipse_de441_check.cpp; horizons_observer/, queries in
+# tests/horizons/README.md). Data are not committed; re-fetch and verify.
 9967c3ae0e8bd761659c14bf18dce044927f114a71b96e722cea31bfcd97a344  nasa/5MCSEcatalog.txt
 d47586fc9c1c59338f234b3c6634c31744739887169f58d411ac766f3861fcf2  nasa/5MKLEcatalog.txt
 44460be3ed5a5c69a7627af6ffa875c82c70872f067e2907d20b49068e792b44  nasa/eclipse_besselian_from_mysqldump2.csv
@@ -39,3 +41,11 @@ ac3a375a7da0b53863bcf2e0824d6291e932e7b76ae79aede11a6a4327cda223  vsop2013/VSOP2
 3a7eb832d1ea5d8f5d259c169f771ed2d9d6c990a158948e84e0365cb8c8d3bd  vsop2013/VSOP2013p7.dat
 ddc364af8a6a837e6bdd09db5088a8756827ee14a0ce93a0adfede22a850e61e  vsop2013/VSOP2013p8.dat
 783ff628f52c6b94138c06ccc4e213cb03df0e5ad3d53514969babf5ad507b71  vsop2013/VSOP2013p9.dat
+3ba9b6b91069bcb04f5f64a2278af05f3a53e692bdf8dfa675c166aa879cd63d  horizons_eclipse_check/moon_a.txt
+27780424039fd218a347db0f1bd41c399e18cc000302dfd3bb5a631218563a04  horizons_eclipse_check/sunapp_a.txt
+e85915511e5fd4f61f389bdee79de2787c5d9e25bdee95a15c1efe3835d3d4bf  horizons_eclipse_check/moon_b.txt
+b5147d5c24dce494692868be35dced96e10116072cd062666a7118c7f25c1a90  horizons_eclipse_check/sunapp_b.txt
+a0a3b2ca6d6053339a429cbeeddb4d837af402e642f7061131d8961943b9c98b  horizons_observer/jd_301.txt
+d0c0a632ff94d890c2e5598076746225c4180eae07468b3e66a872c5a89d6143  horizons_observer/jd_10.txt
+2a3d5170ff73f4d50bd65c8c9248672704fe01a39a489c77d72820a77ee6f224  horizons_observer/wide_301.txt
+e04cba9b23518804a67ccdb8fa103dff68af108a9faf8d711a3f740e2d3afa27  horizons_observer/wide_10.txt

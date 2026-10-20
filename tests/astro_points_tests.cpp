@@ -33,15 +33,11 @@ double EngineOfJdTt(double jdTt) {
         ut = tt - (mdc::TerrestrialTimeDays(ut) - ut);
     return EngineOfJdUt(ut + 2451545.0);
 }
-// Current-state band for |true node - DE441|, by era (measured 2026-10-20 over 42 478 epochs by
-// _analysis/16-probes/node_vs_de441.cpp: worst 41" in 1500-2500, 71" over 1000-3000, 882" at -2000 —
-// the core Moon's own error, enlarged ~11x (1/sin i) in the node). Bands may only tighten.
-double NodeBandArcsec(double jdTt) {
-    const double year = 2000.0 + (jdTt - 2451545.0) / 365.25;
-    if (year >= 1500 && year <= 2500) return 45.0;
-    if (year >= 1000 && year <= 3000) return 80.0;
-    return 950.0;
-}
+// Current-state band for |true node - DE441|, the whole domain (measured 2026-10-20 over 42 478 epochs by
+// _analysis/16-probes/node_vs_de441.cpp: RMS 3.6-6.1" in every era, worst 20.3"). Before the core Moon's
+// DE441 correction (_analysis/16 section 21) the bands were 45" (1500-2500), 80" (1000-3000) and 950"
+// (-2000): the old series' drift, enlarged ~11x (1/sin i) in the node. The band may only tighten.
+constexpr double kNodeBandArcsec = 22.0;
 } // namespace
 
 TEST_CASE("astro_general_precession_is_sofa_p06e_over_the_whole_domain", "[astro]") {
@@ -131,7 +127,7 @@ TEST_CASE("astro_node_rates_are_the_derivatives_of_the_returned_longitudes", "[a
 }
 
 TEST_CASE("astro_true_node_tracks_de441", "[astro]") {
-    // Current state, per era band (NodeBandArcsec), at matched TT.
+    // Current state (kNodeBandArcsec), at matched TT.
     double sum2 = 0, worstModern = 0, worstAll = 0;
     std::size_t n = 0;
     const auto check = [&](const auto& span, bool modern) {
@@ -140,7 +136,7 @@ TEST_CASE("astro_true_node_tracks_de441", "[astro]") {
             REQUIRE(mdcMoonNode(EngineOfJdTt(r.jdTt), 1, &lon, &rate) == 0);
             const double d = WrapPi(lon - r.node) * kAs;
             INFO(Str("JD %.3f TT: diff %+.2f\"", r.jdTt, d));
-            CHECK(std::fabs(d) <= NodeBandArcsec(r.jdTt));
+            CHECK(std::fabs(d) <= kNodeBandArcsec);
             if (modern) {
                 sum2 += d * d;
                 ++n;

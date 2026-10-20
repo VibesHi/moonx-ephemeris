@@ -12,14 +12,14 @@ the 2026-09-03 port, which moved no number; JPL figures measured 2026-09-03).** 
 from the series in `src/math/`, `src/moon/` and
 `src/sun/` — transcribed from astronomy-engine and verified bit-for-bit against it — and the
 derived times moved with them when they replaced the old truncated series. Against this repo's USNO
-goldens: phase instants **92.8 % minute-exact** over 2020–2030 (n = 545) where
+goldens: phase instants **93.0 % minute-exact** over 2020–2030 (n = 545; 92.8 % before 3.2.0) where
 they were 12.8 % exact and −5…+7 min. Two comparison methods run through these docs and each is
 labelled wherever it appears: **RAW** = engine instant − USNO's published instant (USNO publishes
 rounded minutes, so ±0.5 min of any RAW spread is the oracle's own quantisation); **ROUNDED** =
 engine instant rounded to the nearest minute in absolute UT − the same published instant, which is
 the "does a reader see the same printed minute?" statistic every minute-exact percentage counts.
-Over those rows: RAW mean +0.0793, RMS 0.2987, range −0.58…+0.64 min; ROUNDED mean +0.0642,
-RMS 0.2675, every event within ±1 min.
+Over those rows: RAW mean +0.0749, RMS 0.2975, range −0.58…+0.63 min; ROUNDED mean +0.0624,
+RMS 0.2641, every event within ±1 min.
 Also: **rise/set worst 35 s** across 5 locations × 8 dates including 70 °N, with zero presence
 disagreements, where they were ±5–23 min with three; Sun longitude at the 2026 cardinal instants worst
 **1.57″** (was −15…+75″). Illuminated fraction and earthshine are now computed from the true
@@ -28,7 +28,9 @@ the actual new moon. **Measured against JPL Horizons on 2026-09-03** (TT-pinned,
 of the residual; method and full tables in
 [_analysis/11-jpl-horizons.md](_analysis/11-jpl-horizons.md)): Moon ecliptic longitude RMS
 **0.84″** over 2020–2030 — a parabola by era (14.1″ at 1700, 7.3″ at 2200), so no arcsecond claim
-stands without its century — Moon distance RMS 29.3 km flat across every century sampled, and
+stands without its century. Since 3.2.0 the Sun and Moon carry DE441-fitted corrections that remove
+that drift: 0.81″ over 2020–2030, ≤ 1.3″ in every century 1700–2300 and ≤ 2.3″ in every 500 years
+of the domain ([docs/moon-position.md](docs/moon-position.md) §7) — Moon distance RMS 29.3 km flat across every century sampled, and
 topocentric altitude RMS 0.45′–1.45′ airless, the Sun's +0.10′…+0.14′ bias being exactly the 8.8″
 solar parallax we do not apply. **Known growing limitation:** the ephemeris's ΔT model reads
 +5.87 s high for 2026 and drifts further (+23.78 s by 2050); measured across USNO's whole

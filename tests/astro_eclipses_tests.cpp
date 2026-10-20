@@ -79,15 +79,14 @@ WindowResult Compare(const nasa_eclipses::Window& w, const Rows& rows, Next next
 } // namespace
 
 TEST_CASE("astro_eclipses_match_the_nasa_canons", "[astro]") {
-    // Current state per window, measured 2026-10-20 (_analysis/16 section 18): the worst |dt| (TD) of
-    // greatest eclipse, and the counts of missing, extra and differently-typed eclipses. Near the
-    // present the instants agree to seconds and every eclipse and type agrees, except one grazing
-    // partial (NASA "Pe", magnitude 0.0013). Away from it the core Moon's own error dominates (hours at
-    // -2000, as for every lunar quantity) and threshold cases flip. Bands may only tighten.
-    // Re-measured with the core Sun-latitude fix (section 19): the counts tightened in six windows;
-    // two lunar windows gained one threshold flip each, NASA penumbral eclipses that come out partial
-    // here — 0012-05-24 (NASA umbral magnitude -0.0025) and 1513-09-15 (-0.0003). Over the whole
-    // domain the fix raised type agreement from 98.8 to 99.4 % (solar) and 98.1 to 99.1 % (lunar).
+    // Current state per window, measured 2026-10-20 (_analysis/16 sections 18, 19, 21): the worst |dt| (TD)
+    // of greatest eclipse, and the counts of missing, extra and differently-typed eclipses. With the core
+    // Moon's and Sun's DE441 corrections every window agrees with NASA in count and type, except two
+    // grazing partials missed (NASA "Pe" 1935-01-05, magnitude 0.0013; "Pb" 1512-04-16). Timing is seconds
+    // from 500 AD on. Before that NASA's instants run steadily early, to ~330 s at -1990: that is NASA's
+    // ephemeris (the canons' VSOP87 / ELP-2000/82) against DE441, not ours. Checked directly on two -1990s
+    // lunar eclipses, against DE441's own greatest eclipse: ours +5.6 s and +9.1 s, NASA -351 s and
+    // -338 s (_analysis/16-probes/eclipse_de441_check.cpp). Bands may only tighten.
     struct Band {
         int firstYear;
         bool solar;
@@ -95,12 +94,12 @@ TEST_CASE("astro_eclipses_match_the_nasa_canons", "[astro]") {
         int missing, extra, kinds;
     };
     const Band bands[] = {
-        {-1990, false, 7500, 0, 1, 3}, {-1990, true, 7500, 1, 1, 1}, {-1000, false, 4000, 0, 0, 1},
-        {-1000, true, 4000, 0, 0, 1},  {0, false, 1700, 0, 0, 1},    {0, true, 1700, 0, 0, 0},
-        {1000, false, 400, 0, 0, 0},   {1000, true, 400, 0, 0, 0},   {1500, false, 110, 0, 0, 1},
-        {1500, true, 110, 1, 0, 0},    {1900, false, 20, 0, 0, 0},   {1900, true, 15, 1, 0, 0},
-        {2500, false, 95, 0, 0, 0},    {2500, true, 95, 0, 0, 0},    {2970, false, 330, 0, 0, 0},
-        {2970, true, 330, 0, 0, 0},
+        {-1990, false, 400, 0, 0, 0}, {-1990, true, 400, 0, 0, 0}, {-1000, false, 160, 0, 0, 0},
+        {-1000, true, 160, 0, 0, 0},  {0, false, 45, 0, 0, 0},     {0, true, 40, 0, 0, 0},
+        {1000, false, 13, 0, 0, 0},   {1000, true, 6, 0, 0, 0},    {1500, false, 12, 0, 0, 0},
+        {1500, true, 5.5, 1, 0, 0},   {1900, false, 18, 0, 0, 0},  {1900, true, 7.5, 1, 0, 0},
+        {2500, false, 15, 0, 0, 0},   {2500, true, 7.5, 0, 0, 0},  {2970, false, 33, 0, 0, 0},
+        {2970, true, 23, 0, 0, 0},
     };
     for (const auto& w : nasa_eclipses::kWindows)
         for (int solar : {0, 1}) {

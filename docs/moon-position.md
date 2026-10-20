@@ -16,7 +16,9 @@ v2.1.19 (MIT, Don Cross) and verified **bit-identical** to it by
 [`tests/oracle_tests.cpp`](../tests/oracle_tests.cpp) on every test run. The model is the Nautical
 Almanac Office's *Improved Lunar Ephemeris* of 1954 (E. W. Brown's theory), adapted from
 Montenbruck & Pfleger — the **unabridged** form of the very series this file used to carry
-truncated. See [references.md](references.md).
+truncated. Since 3.2.0 its mean arguments carry offsets fitted to **JPL DE441** for the drift its
+1954 polynomials have far from J2000 (§7); with zero offsets it is still the bit-identical
+transcription. See [references.md](references.md).
 
 ## 1. What computes it
 
@@ -131,7 +133,8 @@ Still not modelled, each measured rather than asserted:
 - **Measured against JPL Horizons since 2026-09-03** (TT-pinned; an earlier revision of this
   bullet said "outstanding"): longitude RMS 0.84″ over 2020–2030, a parabola by era — the full
   per-century table and method are in [accuracy.md](accuracy.md) §1 and
-  [_analysis/11](../_analysis/11-jpl-horizons.md).
+  [_analysis/11](../_analysis/11-jpl-horizons.md). Since 3.2.0 the parabola is gone (§7): 0.81″
+  over 2020–2030 and ≤ 1.3″ in every century 1700–2300.
 
 ## 5. Where it is used
 
@@ -192,3 +195,84 @@ truncation. It matters here for two reasons: it is why the v1-era documentation'
 "every coefficient was compared" was false (see [references.md](references.md)), and it is a
 worked example of why a coefficient table transcribed by hand is a liability that vendoring
 removes.
+
+## 7. The DE441 correction (since 3.2.0)
+
+The series' mean arguments are 1950s polynomials. Away from J2000 they drift, and the error grows as
+a parabola: 14.1″ RMS in longitude at 1700 against JPL Horizons, **3 089″ at −2000…−1500** against
+DE441, which put eclipses hours off there. Since 3.2.0, `EclipticGeoMoon` passes
+`LunarArgumentCorrection(T)` to the series ([`lunar_series.h`](../src/moon/lunar_series.h)):
+
+| what | form | carries |
+|---|---|---|
+| offsets to l0, l, F and D | c₁T + c₂T² + c₃T³ + c₄T⁴ arcseconds (T in Julian centuries of TT) | the mean motions and secular accelerations the 1954 polynomials miss. The T² terms are −1.66″ to −1.80″, the tidal-acceleration difference |
+| a T² term on the eccentricity factor of the Sun's anomaly | −7.545·10⁻⁶ T² | the series carries the factor as linear only; the Earth's own eccentricity polynomial implies −7.6·10⁻⁶ |
+
+- **Fit:** 17 numbers by Gauss–Newton, from zero, to DE441's geocentric Moon at 19 987 epochs over
+  years −2000…+2997. DE441 positions are carried into the library's own frame of date, so the fit
+  matches what the library publishes. Nothing else in the series changes.
+- **Generator:** [`tests/gen_de441_moon.sh`](../tests/gen_de441_moon.sh), which pins the JPL files.
+- **Test:** [`tests/moon_jpl_tests.cpp`](../tests/moon_jpl_tests.cpp), per era, bands that may only
+  tighten.
+- **The transcription gate is untouched:** with zero offsets the series is still bit-identical to the
+  engine ([`tests/oracle_tests.cpp`](../tests/oracle_tests.cpp)).
+
+Against DE441 (geometric, TT; longitude × cos β, arcsec RMS / worst):
+
+| years | longitude before | longitude now | latitude before | latitude now |
+|---|---|---|---|---|
+| −2000…−1500 | 3 089 / 4 289 | **2.27 / 6.30** | 152.9 / 298.7 | **3.98 / 7.31** |
+| −1000…−500 | 1 561 / 2 203 | **1.39 / 4.15** | 77.9 / 141.4 | **0.98 / 2.01** |
+| 0…500 | 603 / 889 | **1.14 / 4.47** | 29.4 / 59.7 | **0.50 / 1.08** |
+| 1000…1500 | 115 / 213 | **1.60 / 3.89** | 4.65 / 14.3 | **0.34 / 0.78** |
+| 1500…2000 | 21.2 / 53.1 | **1.14 / 2.75** | 0.61 / 2.25 | **0.34 / 1.16** |
+| 2000…2500 | 14.7 / 38.8 | **1.24 / 3.21** | 2.18 / 6.00 | **0.34 / 0.94** |
+| 2500…3000 | 89.7 / 157.9 | **0.99 / 3.21** | 8.72 / 20.0 | **0.22 / 0.63** |
+| 2020…2030 | 1.29 / 3.82 | **1.19 / 3.71** | 0.35 / 1.08 | **0.29 / 0.96** |
+
+Against JPL Horizons' apparent positions (the rig of [_analysis/11](../_analysis/11-jpl-horizons.md),
+re-run 2026-10-20), longitude RMS by century:
+
+| century | 1700 | 1800 | 1900 | 2000 | 2100 | 2200 |
+|---|---|---|---|---|---|---|
+| before | 14.116″ | 5.997″ | 1.474″ | 0.823″ | 2.095″ | 7.328″ |
+| now | **1.063″** | **0.854″** | **0.778″** | **0.812″** | **1.099″** | **1.252″** |
+
+- **About 0.85″ of the modern geometric residual is a near-constant offset** of the series. It
+  stands in for the light time this library does not apply (audit G11), which is why the apparent
+  comparison reads 0.81″.
+- **The latitude left at −2000 is the frame's.** 78 % of it is a single 5.5″ tilt of the ecliptic of
+  date, as the Sun shows ([sun-position.md](sun-position.md) §7).
+- **Distance is unchanged:** 29.2 km RMS against Horizons, 10.6 km against DE441 geometric.
+
+**What it changes in published numbers** (`MoonPos` on a 1.37-day grid, worst change):
+
+| years | longitude | latitude |
+|---|---|---|
+| 2020–2030 | 0.16″ (0.3 s of the Moon's motion) | 0.14″ |
+| 1500–2000 | 55″ | 2.6″ |
+| 0–500 | 948″ | 71″ |
+| −2000…−1500 | 4 432″ (1.23°) | 335″ |
+
+In the characterization golden (1970–2126):
+- the Moon's longitude moves by at most 1.09″ (at 2126);
+- phase, octant and zodiac instants by at most 0.33 s;
+- one new moon in 2126 by 2.6 s;
+- eclipse peaks by at most 0.39 s.
+
+Against USNO's 2020–2030 phases, minute-exact goes from 506 to 507 of 545 (93.0 %).
+
+**What it does for eclipses** (NASA's canons, whole domain;
+[_analysis/16](../_analysis/16-astrology-extension.md) §21):
+
+| | before | now |
+|---|---|---|
+| type agreement, solar / lunar | 99.43 % / 99.09 % | **99.94 % / 99.96 %** |
+| greatest-eclipse timing at −2000…−1500, RMS | 5 700 s | **279 s** |
+
+NASA's canon is not the reference at −2000. On two −1990s lunar eclipses, DE441's own greatest
+eclipse is 5.6 s and 9.1 s from ours, and 351 s and 338 s from NASA's. The true node now agrees with
+DE441 to about 5″ RMS in every era (882″ worst at −2000 before).
+
+**Cost:** four Horner polynomials and one multiply per position, below the harness's noise
+([performance.md](performance.md)).

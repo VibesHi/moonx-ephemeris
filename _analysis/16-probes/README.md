@@ -176,3 +176,11 @@ python3 -I _analysis/16-probes/earth_longitude_study.py $HZVEC
 bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/sun_longitude_grid.cpp \$MDC_CORE_SRCS -o sun_longitude_grid"
 bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/sun_latitude_of_date_frame.cpp \$MDC_CORE_SRCS -o sun_lat_frame"
 ```
+
+## §21 additions (2026-10-20) — Phase 2, step 9 (the core Moon's drift)
+
+| probe | measures |
+|---|---|
+| `moon_position_grid.cpp` | the published Moon longitude and latitude on a 1.37-day grid; built before and after the correction and differenced per era (§21.5) |
+| `eclipse_de441_check.cpp` | the greatest eclipse straight from DE441 (1-minute Horizons vectors; queries and checksums in the file) against ours and NASA's, for two −1990s lunar eclipses (§21.4) |
+| `tests/horizons/horizons_compare.py` (Sun and Moon positions) | rerun against re-fetched Horizons tables for §21.3's per-century table |

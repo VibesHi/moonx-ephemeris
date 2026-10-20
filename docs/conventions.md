@@ -182,9 +182,10 @@ offered.
   ran on 2026-09-03 against the current code, at pinned Terrestrial Time, over 1700–2300
   ([_analysis/11-jpl-horizons.md](../_analysis/11-jpl-horizons.md)); acceptance criterion 2 of
   [_analysis/02-fix-plan.md](../_analysis/02-fix-plan.md) is discharged. Geocentric positional
-  claims are now authorised **with their era attached**, because the Moon's longitude error is a
-  parabola centred near J2000 — 0.82″ RMS in the 2000s, 14.1″ at 1700, 7.3″ at 2200. A bare
-  arcsecond claim with no epoch is still a defect. Nothing is authorised for **topocentric**
+  claims are now authorised **with their era attached**. Before 3.2.0 the Moon's longitude error
+  was a parabola centred near J2000 — 0.82″ RMS in the 2000s, 14.1″ at 1700, 7.3″ at 2200. Since
+  3.2.0's DE441 correction it is 0.8–1.3″ in every century 1700–2300 ([accuracy.md](accuracy.md) §1).
+  A bare arcsecond claim with no epoch is still a defect. Nothing is authorised for **topocentric**
   positions (still oracle-bounded only) or for **event times** (the run pins TT and so says nothing
   about ΔT — §3). (The *pre-swap* series was measured against DE441; that number describes the old
   series and must not be read forward.)
@@ -195,8 +196,10 @@ offered.
   property of the ephemeris, and until 2026-09-03 nobody had checked whether the ephemeris could
   hold it. Accuracy is only within an arcsecond near J2000 and degrades quadratically away from it
   (era table: [accuracy.md](accuracy.md) §1, full table:
-  [_analysis/11](../_analysis/11-jpl-horizons.md) §7). **Resolving this — narrowing the domain, or
-  upgrading the lunar theory to serve it — is an open owner decision.**
+  [_analysis/11](../_analysis/11-jpl-horizons.md) §7). **Resolved in 3.2.0** (owner decision
+  2026-10-20). The lunar theory's drift is corrected from JPL DE441: Moon longitude now ≤ 2.3″ RMS in
+  every 500 years of the domain ([moon-position.md](moon-position.md) §7), and the Sun's likewise
+  ([sun-position.md](sun-position.md) §7).
 - **Not sub-second on event times.** The oracle is minute-rounded; our agreement is measured in
   seconds, and single-era figures carry uncertainty of that order.
 - **Not valid outside the declared domain**, by construction — see §3.

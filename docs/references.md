@@ -58,6 +58,7 @@ domain — [time-and-coordinates.md](time-and-coordinates.md) §1.
 | `core.cpp: MoonSemidiameterAt / SunSemidiameterAt` (3.1.0) | geocentric semidiameter = asin(R/d) on the published distances | R_moon = 1737.4 km, the IAU mean lunar radius already fixed by the rise/set row above; R_sun = **695 700 km**, the IAU 2015 Resolution B3 *nominal* solar radius (6.957×10⁸ m; Mamajek et al., arXiv:1510.07674 — read via Wikipedia "Solar radius" 2026-09-07). JPL Horizons' result headers state the **identical** radii, so the Horizons verification of these outputs carries no radius-constant term ([accuracy.md](accuracy.md)) |
 | `sun/solar_series.cpp: EarthLatitudeCorrection` (3.2.0) | seven rows A·tˢ·cos(B + C·t) added to the truncated series' latitude: C = 0, the Earth's mean motion n and 2n (the series' own values), and the Moon's argument of latitude F | **JPL DE441** (Horizons heliocentric Earth, 399 from 500@10, ICRF, every 10 days over −2000…+3002; checksums and fit in `tests/gen_de441_earth.py`): A and B by linear least squares, C fixed in advance. F's rate, 1739527262.8478″/century: IERS Conventions 2010 eq. 5.43 (Simon et al. 1994). Verified against 2 191 DE441 epochs by `tests/sun_jpl_tests.cpp` ([sun-position.md](sun-position.md) §7) |
 | `sun/solar_series.cpp: EarthLongitudeCorrection` (3.2.0) | four rows of the same form added to the series' longitude: C = 0, n and 2n | **JPL DE441**, the same data, fit and test as the row above |
+| `moon/lunar_series.cpp: LunarArgumentCorrection` (3.2.0) | offsets to the series' mean arguments l0, l, F, D (c₁T … c₄T⁴ arcseconds) and a T² term on its eccentricity factor | **JPL DE441** (Horizons geocentric Moon, ICRF, TT; the three files of `tests/gen_de441_node.sh`, checksums pinned in `tests/gen_de441_moon.sh`): Gauss–Newton in the library's own frame of date, by `tests/gen_de441_moon.cpp`. Verified against 2 442 DE441 epochs by `tests/moon_jpl_tests.cpp` and against Horizons' apparent positions 1700–2300 ([moon-position.md](moon-position.md) §7) |
 
 Removed and not replaced: `TimeEquationRad`, intended as the standard two-term equation of time
 but 15× under-scaled by the `HMS` trap, dead code, deleted in the 2026-09 refactor (A9). If an
@@ -170,6 +171,9 @@ Oracles — fetched, checksummed, values stored as goldens:
 - **JPL Horizons, DE441**: geocentric Moon state vectors at TT over 2020–2030, 1700–2300 and the whole
   domain (queries and checksums in `tests/gen_de441_node.sh`), reduced with SOFA to the osculating node
   in the ecliptic of date: [`tests/goldens/de441_moon_node.h`](../tests/goldens/de441_moon_node.h).
+- **JPL Horizons, DE441**, for the core's Moon: the same geocentric vectors, which fit the Moon's
+  correction and, 2 442 of them, test it: [`tests/goldens/de441_moon.h`](../tests/goldens/de441_moon.h)
+  by `tests/gen_de441_moon.sh`.
 - **JPL Horizons, DE441**, for the core: the heliocentric Earth every 10 days over the whole domain
   (query and checksums in `tests/gen_de441_earth.py`), which fits the core Sun's corrections and,
   2 191 of its epochs, tests it: [`tests/goldens/de441_earth.h`](../tests/goldens/de441_earth.h).

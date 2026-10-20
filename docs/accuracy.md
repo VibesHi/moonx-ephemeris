@@ -42,11 +42,11 @@ epoch, the UT bridge and the transform chain in
 
 | headline | before | after |
 |---|---|---|
-| phase instants minute-exact vs USNO, 2020–2030 | 12.8 % (70/545) | **92.8 %** (506/545), 100 % within ±1 min (§2) |
+| phase instants minute-exact vs USNO, 2020–2030 | 12.8 % (70/545) | **93.0 %** (507/545), 100 % within ±1 min (§2; 92.8 % before 3.2.0's DE441 corrections) |
 | worst rise/set error vs USNO grid | 23 min (70°N) | **35 s** |
 | GMST at J2000 | +64.18 s constant bias | published value **exactly** |
 | illuminated fraction vs an independent oracle | max 0.228 pp | **0.00513 pp** |
-| **Moon ecliptic λ vs JPL Horizons** | mean −15″, RMS 74″, extremes ±4.5′ | **RMS 0.84″** (2020–2030); era-dependent (§1) |
+| **Moon ecliptic λ vs JPL Horizons** | mean −15″, RMS 74″, extremes ±4.5′ | **RMS 0.81″** (2020–2030); ≤ 1.3″ in every century 1700–2300 since 3.2.0 (§1) |
 | **Moon distance vs JPL Horizons** | ~540 km RMS | **RMS 29.3 km** |
 | **topocentric alt/az vs JPL Horizons** | never measured | **RMS 0.45′–1.45′** (§7) |
 | **agreement with USNO holds until** | never established | **~2055**, then ΔT diverges (§5.1) |
@@ -69,8 +69,9 @@ non-reproducing.)
 |---|---|---|---|
 | Sun ecliptic λ | −15…+75″ (missing aberration + truncated centre) | worst **1.57″** | USNO 2026 equinox/solstice instants |
 | Moon−Sun elongation | ±0.07° | worst **0.00495°** — *oracle-limited* | USNO new-moon instants |
-| Moon ecliptic λ | mean −15″, RMS 74″, extremes ±270″ (±4.5′) | **RMS 0.84″** (2020–2030); era-dependent, see below | **JPL Horizons**, TT-pinned, 3 654 + 19 923 epochs |
-| Moon ecliptic β | not measured | **RMS 0.38″** (2020–2030) | JPL Horizons, same run |
+| Moon ecliptic λ | mean −15″, RMS 74″, extremes ±270″ (±4.5′) | **RMS 0.81″** (2020–2030); ≤ 1.3″ every century 1700–2300 (3.2.0; before it, 0.84″ and a parabola by era, see below) | **JPL Horizons**, TT-pinned, 3 654 + 19 923 epochs |
+| Moon ecliptic β | not measured | **RMS 0.32″** (2020–2030; 0.38″ before 3.2.0) | JPL Horizons, same run |
+| Moon, whole domain, 3.2.0 | λ RMS 3 089″ at −2000…−1500 (the published series) | λ RMS **≤ 2.3″** and β **≤ 4.0″** in every 500 years ([moon-position.md](moon-position.md) §7) | **JPL DE441** geocentric Moon, TT, 2 442 epochs |
 | Moon distance | ~540 km RMS | **RMS 29.3 km**, mean −10.5 km | JPL Horizons, same run |
 | Sun distance | not measured | **RMS 607.6 km**, mean −25.8 km | JPL Horizons, same run |
 | Sun (Earth) latitude, 3.2.0 | +288″ at −2000; RMS 0.48″ (2020–2030) | **RMS 0.19″** (2020–2030); worst **1.17″** over the whole domain | **JPL DE441** heliocentric Earth, TT, 2 191 epochs ([sun-position.md](sun-position.md) §7) |
@@ -88,14 +89,24 @@ Two things to read carefully:
   (method and full tables: [_analysis/11-jpl-horizons.md](../_analysis/11-jpl-horizons.md)). Two
   conditions travel with every figure above. **METHOD:** both sides are evaluated at the same
   pinned **Terrestrial Time**, so ΔT is deliberately absent from these residuals — they describe
-  the *ephemeris*, not any event time (§5.1 owns ΔT). **ERA:** the Moon's longitude error is a
-  parabola centred near J2000, so a single number is meaningless without its century:
+  the *ephemeris*, not any event time (§5.1 owns ΔT). **ERA:** before 3.2.0 the Moon's longitude
+  error was a parabola centred near J2000, so a single number was meaningless without its century.
+  Since 3.2.0's DE441 corrections ([moon-position.md](moon-position.md) §7,
+  [sun-position.md](sun-position.md) §7) it is flat (the same rig, re-run 2026-10-20):
 
   | century | 1700 | 1800 | 1900 | 2000 | 2100 | 2200 |
   |---|---|---|---|---|---|---|
-  | Moon λ RMS | 14.116″ | 5.997″ | 1.474″ | **0.823″** | 2.096″ | 7.330″ |
-  | Moon β RMS | 0.353″ | 0.268″ | 0.312″ | 0.531″ | 0.975″ | 1.687″ |
-  | Sun λ RMS | 1.075″ | 0.755″ | 0.577″ | 0.655″ | 0.822″ | 1.036″ |
+  | Moon λ RMS, before 3.2.0 | 14.116″ | 5.997″ | 1.474″ | 0.823″ | 2.096″ | 7.330″ |
+  | **Moon λ RMS, 3.2.0** | **1.063″** | **0.854″** | **0.778″** | **0.812″** | **1.099″** | **1.252″** |
+  | Moon β RMS, before 3.2.0 | 0.353″ | 0.268″ | 0.312″ | 0.531″ | 0.975″ | 1.687″ |
+  | **Moon β RMS, 3.2.0** | **0.373″** | **0.361″** | **0.368″** | **0.366″** | **0.344″** | **0.349″** |
+  | Sun λ RMS, before 3.2.0 | 1.075″ | 0.755″ | 0.577″ | 0.655″ | 0.822″ | 1.036″ |
+  | **Sun λ RMS, 3.2.0** | **0.968″** | **0.723″** | **0.577″** | **0.659″** | **0.857″** | **1.140″** |
+
+  - The Moon's latitude, flat now, is 0.05–0.09″ worse than before in 1700–1900.
+  - The Sun's 2100–2200 rise is this table's oracle, not the Sun. Horizons' quantity 31 is the IAU
+    1976/1980 ecliptic of date, which drifts from the library's IAU 2006 frame. Against DE441's own
+    vectors the Sun improved there ([sun-position.md](sun-position.md) §7).
 
   Moon **distance** is the exception: 29.2 km RMS at every century sampled, a flat systematic
   rather than a drift. The Sun's longitude is likewise era-stable and stays ~55× inside the
@@ -135,6 +146,13 @@ Vs **USNO, 545 phases 2020–2030**, re-measured 2026-09-02 on both surfaces:
 
 (The *before* column is carried over from the previous revision of this page, which did not record
 which method it used; at ±3 min the RAW/ROUNDED difference is smaller than the numbers themselves.)
+
+**Re-measured 2026-10-20 with 3.2.0's DE441 corrections** of the Sun and Moon (v2, same method):
+- minute-exact **93.0 %** (507/545), 100 % within ±1 min;
+- RAW mean +0.0749 min, RMS 0.2975, range −0.58 … +0.63;
+- ROUNDED mean +0.0624, RMS 0.2641, range −1.00 … +1.00.
+
+The tables on this page keep the 3.1.0 run; every figure moved by less than USNO's own rounding.
 
 **Say it plainly: v1 currently scores *higher* than v2 on minute-exactness — 94.5 % against
 92.8 %.** Same core, same positions, same expressions; the two differ only in how they seed the
@@ -566,10 +584,10 @@ spherical geometry on the frame above (RAMC = LAST, true obliquity). They are ve
 | Lahiri mean | IAE printed values (J2000.0, 2026.0, 2027.0) | ≤ 0.007″ (0.01″ printed) |
 | general precession p_A | SOFA `iauP06e`, whole domain | ≤ 1.5e−11″ |
 | mean node Ω | SOFA `iauFaom03`, whole domain | bit-identical |
-| true node | JPL DE441 (Horizons state vectors, SOFA frame of date), 42 478 epochs | RMS **6.5″** / worst 19.5″ over 2020–2030; worst 41″ over 1500–2500, 71″ over 1000–3000, **882″** at −2000 |
+| true node | JPL DE441 (Horizons state vectors, SOFA frame of date), 42 478 epochs | RMS **5.3″** / worst 12.6″ over 2020–2030; RMS 3.6–6.1″ in every era, worst **20.3″** over the whole domain (3.2.0; 882″ at −2000 before the core Moon's DE441 correction) |
 
-The true node inherits the core Moon's error, enlarged about 11× (1/sin of the 5.1° inclination); the
-era dependence is the Moon's ([§1](#1-positions)). Its rate, and the mean node's, are checked as the
+The true node inherits the core Moon's error, enlarged about 11× (1/sin of the 5.1° inclination). Since
+3.2.0's DE441 correction ([moon-position.md](moon-position.md) §7) it no longer depends on the era. Its rate, and the mean node's, are checked as the
 derivatives of the returned longitudes, not against DE441.
 
 **Longitude crossings** (`mdcNextSunLongitude` and the sidereal searches; [_analysis/16](../_analysis/16-astrology-extension.md) §16):
@@ -586,13 +604,19 @@ lower minute-exact share than the phase instants (§2).
 
 | span | greatest eclipse, RMS / worst | eclipses and types |
 |---|---|---|
-| 1900–2100 (complete) | lunar 4.4 / 13.9 s, solar 2.7 / 8.8 s | lunar 457/457, solar 451/452 (missing: a grazing partial, magnitude 0.0013); every type equal |
-| 1500–2000 / 2000–2500 | 42 / 95 s, 31 / 79 s | |
-| −2000…−1500 | 5 700 / 7 060 s | type agreement over the whole domain: solar 99.43 %, lunar 99.09 % |
+| 1900–2100 (complete) | lunar 4.0 / 15.9 s, solar 2.1 / 6.4 s | lunar 457/457, solar 451/452 (missing: a grazing partial, magnitude 0.0013); every type equal |
+| 500–2500 | lunar ≤ 5.1 / 17.7 s, solar ≤ 3.4 / 11.9 s per 500 years | |
+| −2000…−1500 | 278 / 365 s | type agreement over the whole domain: solar 99.94 %, lunar 99.96 % |
 
-The far-era error is the core Moon's (§1), the same as for the true node. The core Sun-latitude fix
-(3.2.0, [sun-position.md](sun-position.md) §7) raised the whole-domain type agreement from 98.77 % and
-98.13 % and roughly halved the missing and extra eclipses; it left the timing unchanged.
+- **The far-era difference is NASA's, not ours.** Before 500 AD NASA's instants run steadily early
+  against ours, by ~276 s at −2000. On two −1990s lunar eclipses, DE441's own greatest eclipse (the
+  same definition) is 5.6 s and 9.1 s from ours and 351 s and 338 s from NASA's. The canons were
+  computed on VSOP87 / ELP-2000/82, not DE441 ([_analysis/16](../_analysis/16-astrology-extension.md)
+  §21).
+- **How 3.2.0's corrections got here.** The core Sun-latitude fix raised the whole-domain type
+  agreement from 98.77 % / 98.13 % to 99.43 % / 99.09 % ([sun-position.md](sun-position.md) §7).
+  The Moon's DE441 correction took timing at −2000 from 5 700 s to 279 s RMS and type agreement to
+  99.94 % / 99.96 % ([moon-position.md](moon-position.md) §7).
 
 An angle's error is therefore that of its inputs: 0.0154″ of RAMC (GAST vs SOFA, 1500–2500) moves the
 MC by about as much.

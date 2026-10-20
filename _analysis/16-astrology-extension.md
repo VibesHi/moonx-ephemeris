@@ -3,8 +3,8 @@
 Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
 the astro module's nutation and sidereal time (§13), chart angles and houses (§14), ayanamsa and
 lunar nodes (§15), Sun / sidereal longitude crossings (§16), aspects (§17) and eclipses (§18) have landed: the astro
-module is complete. The core Sun's DE441 corrections have landed too (§19 latitude, §20 longitude). Next: the core
-Moon's far-era refit (owner-approved 2026-10-20), then the planets module. Branch
+module is complete. The core's DE441 corrections have landed too (§19 Sun latitude, §20 Sun longitude, §21 Moon).
+Next: the planets module. Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -1411,3 +1411,145 @@ Whole direction at −2000…−1000: 33.5″ → 2.43″ RMS.
 | WASM core + astro | 60 326 B |
 
 The core-only WASM build is still byte-identical with every module's sources linked in.
+
+---
+
+## 21. Phase 2, step 9 — the core Moon's drift (core)
+
+Owner decision 2026-10-20: refit the 1954 lunar series' slowly drifting terms to DE441. This reverses
+the 2026-09-03 choice to leave the lunar theory alone and document it per era.
+Eclipses were the first feature that needed ancient dates.
+
+### 21.1 What landed
+
+- `src/moon/lunar_series.{h,cpp}`:
+  - `CalcLunarSeries(T, offsets)` takes offsets to the mean arguments l0, l, F, D and to the
+    eccentricity factor of l′, added after the published expressions.
+  - `LunarArgumentCorrection(T)` is the DE441 fit: `kArgumentFix` (4 × 4 coefficients of T…T⁴,
+    arcseconds) and `kEccentricityFixT2`.
+  - `EclipticGeoMoon(tt)` applies it; `EclipticGeoMoon(tt, offsets)` is the explicit form.
+  - The one-argument `CalcLunarSeries` had no caller left and is gone.
+- `tests/gen_de441_moon.{cpp,sh}`: Gauss–Newton from zero; pins the three DE441 files of
+  `gen_de441_node.sh`; writes `tests/goldens/de441_moon.h` (2 442 epochs).
+- `tests/moon_jpl_tests.cpp`: λ and β per era against DE441, in the library's own frame of date.
+- `tests/oracle_tests.cpp`:
+  - the Moon rows run with zero offsets and stay bit-identical to the engine;
+  - the MoonPos funnel is checked against the engine's Moon plus what the offsets change.
+- Bands re-measured and tightened: the true node (one 22″ band for the whole domain, was
+  45/80/950″) and every eclipse window.
+- `tests/horizons/horizons_compare.py`: it unpacked six columns of an evaluator that prints nine
+  (since the G11 work). One-line fix so the rig runs again.
+
+### 21.2 Fit
+
+- **Data and frame:** DE441 geocentric Moon at 19 987 epochs, −2000…+2997, carried into the
+  library's frame of date (IAU 2006 precession, nutation, true obliquity). Residuals are λ·cos β and β.
+- **Model and solver:** the offsets cᵢT + … + c₄T⁴ for each of l0, l, F, D, plus c·T² on the
+  eccentricity factor: 17 parameters. Gauss–Newton with finite-difference Jacobians converges in
+  three iterations (the last step 3·10⁻⁵″ at T = −40).
+- **Validation:** the 1700–2300 and 2020–2030 sets are not fitted.
+
+| set | −2000…−1500 λ RMS | 1700–1800 | 2200–2300 | 2020–2030 λ / β |
+|---|---|---|---|---|
+| published series | 3 083″ | 12.8″ | 7.31″ | 1.30″ / 0.353″ |
+| T² + T³ only | 6.8″ | 1.72″ | 3.64″ | 1.39″ / 0.349″ |
+| T¹…T⁴ | 6.0″ | 0.97″ | 1.27″ | 1.20″ / 0.294″ |
+| **T¹…T⁴ + eccentricity T²** (chosen) | **2.19″** | **0.97″** | **1.27″** | **1.20″ / 0.294″** |
+
+- The eccentricity term: the series has the factor as 0.997504612 − 0.002495388 T only.
+  - The fit's −7.545·10⁻⁶ T² matches the −7.6·10⁻⁶ that the Earth's eccentricity polynomial
+    implies.
+  - It takes −2000 from 6.0″ to 2.2″: the annual equation's amplitude had been 1 % off there.
+- The T² coefficients of all four arguments are −1.66″ to −1.80″ per century². That is the
+  common tidal-acceleration difference between the 1954 theory and DE441.
+- The β left at −2000 (3.97″ RMS) is 78 % one sin/cos of λ: a 5.5″ tilt of the reference plane. It is
+  the frame's ecliptic of date against DE441's orbit, as for the Sun (§19.7). Removing it leaves
+  0.89″.
+
+### 21.3 Verification
+
+Against DE441 (`moon_jpl_tests.cpp`, 2 442 epochs; RMS / worst):
+
+| years | λ before | λ now | β before | β now |
+|---|---|---|---|---|
+| −2000…−1500 | 3 089 / 4 289″ | 2.27 / 6.30″ | 152.9 / 298.7″ | 3.98 / 7.31″ |
+| 0…500 | 603 / 889″ | 1.14 / 4.47″ | 29.4 / 59.7″ | 0.50 / 1.08″ |
+| 1500…2000 | 21.2 / 53.1″ | 1.14 / 2.75″ | 0.61 / 2.25″ | 0.34 / 1.16″ |
+| 2500…3000 | 89.7 / 157.9″ | 0.99 / 3.21″ | 8.72 / 20.0″ | 0.22 / 0.63″ |
+| 2020…2030 | 1.29 / 3.82″ | 1.19 / 3.71″ | 0.35 / 1.08″ | 0.29 / 0.96″ |
+
+Against Horizons' apparent positions (`tests/horizons/horizons_compare.py`, tables re-fetched
+2026-10-20, checksums in `16-probes/DOWNLOADS.sha256`):
+
+| | before | now |
+|---|---|---|
+| λ RMS by century, 1700…2200 | 14.1, 6.0, 1.47, 0.82, 2.10, 7.33″ | 1.06, 0.85, 0.78, 0.81, 1.10, 1.25″ |
+| β RMS by century | 0.27–1.69″ | 0.34–0.37″ |
+| β in 1700–1900 | | 0.05–0.09″ worse than before |
+| 2020–2030 λ / β | 0.843″ / 0.382″ | 0.805″ / 0.318″ |
+
+**Dependent results:**
+- **true node:** RMS 3.6–6.1″ in every era, worst 20.3″ (was 882″ at −2000);
+- **USNO phases 2020–2030:** 506 → 507 of 545 minute-exact; RAW mean +0.0793 → +0.0749 min;
+- **the G57 far-year phase eras:** unchanged, because ΔT dominates them.
+
+### 21.4 Eclipses, and what NASA's canon is at −2000
+
+The whole canons (`eclipses_enumerate`):
+
+| | solar | lunar |
+|---|---|---|
+| type agreement | 99.43 → **99.94 %** | 99.09 → **99.96 %** |
+| missing / extra | 35 / 21 → **9 / 3** | 35 / 39 → **3 / 5** |
+
+Timing (RMS) per era:
+
+| era | before | now |
+|---|---|---|
+| −2000…−1500 | 5 700 s | 279 s |
+| 0…500 | 1 160 s | 17 s |
+| 500…2500 | | ≤ 5 s |
+
+Every test window agrees in count and type, except two grazing solar partials, NASA "Pe" 1935-01-05
+and "Pb" 1512-04-16. The two threshold flips §19.4 recorded are gone.
+
+**The far-era residual is NASA's.**
+- What's left at −2000 is a steady +276 s mean: NASA's instants are earlier than ours.
+- `eclipse_de441_check.cpp` computes the greatest eclipse straight from DE441 (1-minute Horizons
+  vectors, geometric Moon, LT+S Sun: the same definition) for two −1990s lunar eclipses:
+  - ours − DE441: +5.6 s and +9.1 s;
+  - NASA − DE441: −351 s and −338 s.
+- The canons were computed on VSOP87 / ELP-2000/82, not DE441. At ancient dates the reference for this
+  library is DE441, so the eclipse bands now pin today's numbers rather than describe an error.
+- A first attempt used the light-time-only Sun (`LT`). It showed −18″ of the Sun's longitude, which is
+  the annual aberration that `LT` leaves out, not an error.
+
+### 21.5 Published numbers
+
+`moon_position_grid.cpp`, a 1.37-day grid, worst change:
+
+| years | λ | β |
+|---|---|---|
+| 2020–2030 | 0.16″ | 0.14″ |
+| 1500–2000 | 55″ | 2.6″ |
+| −2000…−1500 | 4 432″ | 335″ |
+
+**Characterization golden (1970–2126)**, regenerated, the largest moves:
+- Moon λ 1.09″ (at 2126);
+- phase / octant / zodiac instants 0.33 s;
+- a 2126 new moon 2.6 s;
+- eclipse peaks 0.39 s;
+- the true node 7.1″.
+
+### 21.6 Cost, size, gates
+
+| | |
+|---|---|
+| `mdcMoonEcliptic` | 370 ns `-O2` (noise-level change) |
+| core `__text` / `__const` | 25 964 / 6 912 B |
+| WASM core | 40 622 B; byte-identical with all modules |
+| WASM core + astro | 60 668 B |
+| suite | 138 cases / 43 432 assertions (43 423 under emscripten) |
+| tidy / TSan / exports | 0 / 0 / OK |
+| NDK | both ABIs link `-shared`; the Android test binary links |
+| coverage | 97.74 % lines, 96.80 % regions, 93.85 % branches; the lunar series 100 % |

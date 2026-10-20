@@ -72,7 +72,8 @@ def evaluate(jds):
 def residuals(moon, sun, ours):
     """-> dict of label -> list of (residual, jd)."""
     r = {k: [] for k in ("mlon", "mlat", "mdist", "slon", "slat", "sdist")}
-    for jd, (mlon, mlat, mdist, slon, slat, sdist) in ours.items():
+    # The first six columns; horizons_eval also prints the light-time-retarded Moon (G11) after them.
+    for jd, (mlon, mlat, mdist, slon, slat, sdist, *_) in ours.items():
         if jd not in moon or jd not in sun:
             continue
         hm, hs = moon[jd], sun[jd]

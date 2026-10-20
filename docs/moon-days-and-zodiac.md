@@ -117,9 +117,9 @@ case ~16×. Both surfaces carried their own copy of this loop and **both** were 
 resolve an ingress identically.
 
 On top of that tolerance the ingress *time* inherits the lunar-longitude error of the position
-series, measured against JPL Horizons on 2026-09-03 ([accuracy.md](accuracy.md) §1): 0.84″ RMS
-over 2020–2030 ≈ **1.5 s of ingress time** at the mean longitude rate, era-dependent like the
-longitude itself (the 1700s' 14.1″ is ≈26 s). The phase instants remain the USNO-checked proxy:
+series, measured against JPL Horizons ([accuracy.md](accuracy.md) §1): 0.81″ RMS over 2020–2030
+≈ **1.5 s of ingress time** at the mean longitude rate. Since 3.2.0's DE441 correction it no longer
+grows with the era (1.06″ in the 1700s, which was 14.1″ ≈ 26 s before). The phase instants remain the USNO-checked proxy:
 within ±1 min across all 545 events of 2020–2030 — **ROUNDED** range −1.00…+1.00 min, **RAW**
 −0.58…+0.64 min on the v2 surface. The *longitude* returned is exact by construction.
 

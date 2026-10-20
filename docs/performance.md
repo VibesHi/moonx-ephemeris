@@ -86,6 +86,13 @@ and harness), not merged into the tables above:
 | `mdcNextLunarEclipse` (search) | 34.0 → 35.3 → 35.4 µs | 51.4 → 52.2 → 53.1 µs |
 | `mdcNextSolarEclipse` (search) | 50.7 → 51.7 → 52.4 µs | 74.7 → 76.8 → 77.1 µs |
 
+**The core Moon's DE441 correction** ([moon-position.md](moon-position.md) §7) adds four Horner
+polynomials and a multiply per Moon position. Measured the same way, it is within the harness's
+noise:
+- `mdcMoonEcliptic`: 368 → 370 ns (`-O2`), 674 → 671 ns (`-Os`);
+- `mdcNextLunarEclipse`: 35.8 → 36.1 µs;
+- `mdcLunarDayNumber`: 123.1 → 124.1 µs.
+
 Every row stays inside its budget.
 
 `mdcGast` is one 77-term nutation plus the 66-term CIO-locator series. As first written it measured
@@ -145,13 +152,13 @@ Three things worth reading off this table:
 
 ## Code size
 
-**Modules (3.2.0).** The core alone: `__text` 25 592 bytes by the method below
-(`$MDC_CORE_SRCS`), `__const` 6 776 — 25 368 and 6 512 before the core Sun's DE441 corrections, whose
-eleven rows and their evaluator are the difference ([sun-position.md](sun-position.md) §7). Adding the
-astro module (`$MDC_SRCS`) gives `__text` 40 364 (+14 772) and `__const` 12 872 (+6 096, mostly the
-two coefficient tables). WebAssembly, emscripten `-Oz -fno-exceptions -fno-rtti`,
-every `mdc.h` function exported: core 40 273 bytes (39 830 before the corrections), core + astro
-60 326 (+20 053). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
+**Modules (3.2.0).** The core alone: `__text` 25 964 bytes by the method below
+(`$MDC_CORE_SRCS`), `__const` 6 912 — 25 368 and 6 512 before the core's DE441 corrections of the Sun
+and Moon, whose rows and evaluators are the difference ([sun-position.md](sun-position.md) §7,
+[moon-position.md](moon-position.md) §7). Adding the astro module (`$MDC_SRCS`) gives `__text` 40 736
+(+14 772) and `__const` 13 016 (+6 104, mostly the two coefficient tables). WebAssembly, emscripten
+`-Oz -fno-exceptions -fno-rtti`, every `mdc.h` function exported: core 40 622 bytes
+(39 830 before the corrections), core + astro 60 668 (+20 046). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
 byte-identical with every module's sources linked in. It does not gate an absolute size, which
 moves with every emscripten release.
 
@@ -229,8 +236,9 @@ reproduce.)
 ### What was bought
 
 The old lunar series measured mean −15″, RMS 74″ against JPL DE441 with extremes of ±4.5′; the
-current one measures **0.84″ RMS** over 2020–2030 ([accuracy.md](accuracy.md) §1). Phase instants
-went from **12.8 % to 92.8 %** minute-exact against USNO, and worst rise/set error from 23 min to
+current one measures **0.84″ RMS** over 2020–2030 ([accuracy.md](accuracy.md) §1; 0.81″ since 3.2.0's
+DE441 correction). Phase instants went from **12.8 % to 92.8 %** minute-exact against USNO (93.0 % at
+3.2.0), and worst rise/set error from 23 min to
 35 s. Roughly 2.5–4.7× the cost per Moon position and ~24× per Sun position (the table above; an
 earlier revision closed with "3–7× and 14–22×" — the deleted first measurement run's ratios, the
 same ghost chased out of the README the day the table was re-measured), for about 90× the angular

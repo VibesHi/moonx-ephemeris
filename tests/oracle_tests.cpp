@@ -40,6 +40,10 @@
 //   - the Sun's light time and frames against the engine's own frame chain run on the library's
 //     Earth (EngineSunOnOurEarth below), which this file measures BIT-IDENTICAL: the 2e-10" above
 //     came from the engine's vectorized series, which these rows no longer contain.
+// The MOON likewise adds DE441 offsets to the series' mean arguments (src/moon/lunar_series.h,
+// LunarArgumentCorrection; _analysis/16 section 21). The Moon rows run the series with zero offsets,
+// which is the published series the engine carries, and stay bit-identical; the funnel test checks
+// MoonPos against the engine's Moon plus what the offsets change.
 //
 // WHY THE SUN IS NOT BIT-IDENTICAL, AND WHY THAT IS NOT A PORT DEFECT. astronomy.c's VsopCoords is
 // auto-vectorized by the compiler: its inner sum is unfused for the first 8*floor(n/8) terms
@@ -208,10 +212,12 @@ struct Suite {
 // day number for the two rows that are necessarily UT-driven (see the header).
 void Sample(Suite& s, double t) {
     // --- the Moon: the whole chain, at pinned Terrestrial Time -------------------------------
+    // With ZERO argument offsets: the published series, which is what the engine carries. The
+    // library's own Moon adds the DE441 offsets on top (see the header).
     {
         const astro_spherical_t theirs = Astronomy_EclipticGeoMoon(PinnedTt(t));
         if (theirs.status != ASTRO_SUCCESS) ++s.engineErrors;
-        const mdc::MoonEcliptic ours = mdc::EclipticGeoMoon(t);
+        const mdc::MoonEcliptic ours = mdc::EclipticGeoMoon(t, mdc::LunarArgumentOffsets{});
         s.moonLon.AddDiff(LonDiffArcsec(ours.lonDeg, theirs.lon), t);
         s.moonLat.Add(ours.latDeg * 3600.0, theirs.lat * 3600.0, t);
         s.moonDist.Add(ours.distAu * kMetresPerAu, theirs.dist * kMetresPerAu, t);
@@ -365,10 +371,15 @@ TEST_CASE("oracle_position_funnels_match_the_reference_engine", "[oracle]") {
         mdc::MoonPos(tCenturies, lambda, beta, distance);
         const astro_spherical_t moon = Astronomy_EclipticGeoMoon(their);
         if (moon.status != ASTRO_SUCCESS) ++engineErrors;
+        // The engine's Moon plus what the library's DE441 offsets change (the first test pins the
+        // zero-offset chain to the engine), so the funnel is checked against the engine's conventions.
+        const mdc::MoonEcliptic fixed = mdc::EclipticGeoMoon(their.tt);
+        const mdc::MoonEcliptic plain = mdc::EclipticGeoMoon(their.tt, mdc::LunarArgumentOffsets{});
+        const double moonLon = moon.lon + std::remainder(fixed.lonDeg - plain.lonDeg, 360.0);
         // norm() maps the engine's inclusive 360.0 onto 0, so compare with the same wrap.
-        lam.AddDiff(LonDiffArcsec(lambda / kDeg, moon.lon), ut);
-        bet.Add(beta / kDeg * 3600.0, moon.lat * 3600.0, ut);
-        dis.Add(distance * 384400.0 * 1000.0, moon.dist * kMetresPerAu, ut);
+        lam.AddDiff(LonDiffArcsec(lambda / kDeg, moonLon), ut);
+        bet.Add(beta / kDeg * 3600.0, (moon.lat + fixed.latDeg - plain.latDeg) * 3600.0, ut);
+        dis.Add(distance * 384400.0 * 1000.0, (moon.dist + fixed.distAu - plain.distAu) * kMetresPerAu, ut);
 
         double longitude = 0, sunDistance = 0;
         mdc::SunPos(tCenturies, longitude, sunDistance);

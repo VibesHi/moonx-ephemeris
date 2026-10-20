@@ -95,7 +95,7 @@ units, statuses and argument rules as the core; time `t` in engine-seconds, TT f
 | `mdcMoonNode(t, kind, &lon, &rate)` | the Moon's ascending node, longitude from the true equinox of date, `[0, 2π)`, and its rate in rad/day (negative = backward). `kind` 0 **mean** (IERS 2010 eq. 5.43 + Δψ), 1 **true** (osculating: the plane of the Moon's instantaneous geocentric orbit, from the core's Moon). The rate is the derivative of the returned longitude. True node vs JPL DE441: RMS 6.5″ over 2020–2030, era-dependent ([accuracy.md](accuracy.md) §11) |
 | `mdcNextSunLongitude(from, target, &when)` | next instant strictly after `from` at which the Sun's apparent longitude (`mdcSunEcliptic`'s) reaches `target` (`[−π, 2π]`, mod 2π): sign ingresses at k·30°, equinoxes and solstices at k·90°. A target equal to the current longitude answers one year out; enumerate by continuing from `when + 60`. vs USNO's equinoxes and solstices 1700–2100: RAW RMS 0.47 min ([accuracy.md](accuracy.md) §11) |
 | `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal(from, model, target, &when)` | the same for a **sidereal** target: longitude − `mdcAyanamsa(model)` = target, the ayanamsa's motion inside the solve, so a caller's own subtraction agrees with the answer |
-| `mdcNextLunarEclipse`, `mdcNextSolarEclipse(from, &peak, &kind)` | the first eclipse whose greatest eclipse is strictly after `from`; `kind` 1 penumbral (lunar), 2 partial, 3 annular, 4 total, 5 hybrid (solar). NASA's definitions on this library's Sun and Moon. Against NASA's Five Millennium Canons, 1900–2100: every lunar eclipse and all but one grazing solar partial, types equal, greatest eclipse within seconds (TD); hours at the domain's ends ([accuracy.md](accuracy.md) §11). Enumerate from `peak + 60` |
+| `mdcNextLunarEclipse`, `mdcNextSolarEclipse(from, &peak, &kind)` | the first eclipse whose greatest eclipse is strictly after `from`; `kind` 1 penumbral (lunar), 2 partial, 3 annular, 4 total, 5 hybrid (solar). NASA's definitions on this library's Sun and Moon. Against NASA's Five Millennium Canons, 1900–2100: every lunar eclipse and all but one grazing solar partial, types equal, greatest eclipse within seconds (TD) from 500 AD on; at −2000 NASA's instants run ~280 s early, which is NASA's ephemeris against DE441, not ours ([accuracy.md](accuracy.md) §11). Enumerate from `peak + 60` |
 | `mdcAspects(lon[], count, rules, ruleCount, out[], capacity, &found)` | aspects among `count` ecliptic longitudes: in aspect when the shorter arc between two of them is within a rule's orb of its angle, \|separation − angle\| ≤ orb; the closest rule wins (the first on a tie); `out` gets pairs in index order with the rule index and the signed orb, `found` the total (may exceed `capacity`). `rules = NULL`, `ruleCount = 0`: the default set — 0 conjunction 0°/10, 1 opposition 180°/10, 2 trine 120°/8, 3 square 90°/5, 4 sextile 60°/6, 5 quintile 72°/1. Pure geometry; no ephemeris |
 | `mdcHouseCusps(t, lon, lat, system, signOrigin, cusps, &used)` | 12 cusps into `cusps[0..11]`, radians `[0, 2π)`; `system` 0 Placidus, 1 Porphyry, 2 Whole Sign. Cusp 1 = Ascendant and cusp 10 = MC exactly (Placidus, Porphyry). Whole Sign starts its signs at `signOrigin` (0 tropical, the ayanamsa for sidereal); the others ignore it, but it is validated like any longitude. **Placidus is undefined for \|lat\| ≥ π/2 − ε** (some ecliptic degrees never rise or set): Porphyry is used there and `used` reports 1 |
 
@@ -108,8 +108,8 @@ Measured 2026-09-02 on this surface; the full budget is in [accuracy.md](accurac
 
 | quantity | measured |
 |---|---|
-| phase instants vs USNO 2020–2030 (n=545) | **92.8 % (506/545) exact to USNO's published minute**, 100 % within ±1 min. **RAW** mean +0.0793 min, RMS 0.2987, range −0.58…+0.64; **ROUNDED** mean +0.0642, RMS 0.2675, range −1.00…+1.00. Per kind (ROUNDED): new +0.044, first quarter +0.117, full +0.059, last quarter +0.037 |
-| phase instants, 1997 (n=50) / all goldens (n=595) | 90.0 % exact, RAW mean −0.0808 min, RMS 0.3204 / 92.6 % exact, RAW mean +0.0658, RMS 0.3006 |
+| phase instants vs USNO 2020–2030 (n=545) | **93.0 % (507/545) exact to USNO's published minute**, 100 % within ±1 min. **RAW** mean +0.0749 min, RMS 0.2975, range −0.58…+0.63; **ROUNDED** mean +0.0624, RMS 0.2641, range −1.00…+1.00. Per kind (ROUNDED): new +0.044, first quarter +0.117, full +0.059, last quarter +0.029 (3.2.0, with the DE441 corrections; 92.8 % before) |
+| phase instants, 1997 (n=50) / all goldens (n=595) | 90.0 % exact, RAW mean −0.0800 min, RMS 0.3201 / 92.8 % exact, RAW mean +0.0619, RMS 0.2995 |
 | Sun longitude at USNO 2026 equinox/solstice instants | worst 1.57″ — about 1″ of that is USNO's own minute rounding (the Sun moves ≈2.5″/min) |
 | Moon–Sun elongation at USNO new moons | worst 0.00495°, which is **oracle-limited**: ±0.5 min of USNO rounding is ±0.0042° at 12.19°/day |
 | rise/set vs the USNO grid (5 locations × 8 dates 2024–2027, incl. 70°N) | sun rise mean +0.04 (worst +0.58) min, sun set +0.08 (+0.52), moon rise −0.05 (−0.50), moon set +0.11 (+0.48); worst case anywhere 35 s; **presence disagreements with USNO: 0** |
@@ -145,8 +145,9 @@ difference, not series error:
   model extrapolates a rotation slowdown that stalled after ~2005. Inside today's accuracy, but it
   degrades every year.
 - **Measured against JPL Horizons since 2026-09-03** (TT-pinned; [accuracy.md](accuracy.md) §1
-  and [_analysis/11](../_analysis/11-jpl-horizons.md)): Moon longitude RMS 0.84″ over 2020–2030,
-  era-dependent (a parabola — 14.1″ at 1700); distance RMS 29.3 km; topocentric altitude RMS
+  and [_analysis/11](../_analysis/11-jpl-horizons.md)): Moon longitude RMS 0.81″ over 2020–2030 and
+  ≤ 1.3″ in every century 1700–2300 since 3.2.0's DE441 correction (before it, a parabola — 14.1″ at
+  1700); distance RMS 29.3 km; topocentric altitude RMS
   0.45′–1.45′; and since 3.1.0 the angular diameters ([accuracy.md](accuracy.md) §1 owns those
   figures). Event times are a
   different question — they carry the ΔT convention, measured against USNO

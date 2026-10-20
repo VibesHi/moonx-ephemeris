@@ -4,6 +4,7 @@
 #include "../math/utils.h"
 #include <array>
 #include <cmath>
+#include <cstddef>
 
 namespace mdc
 {
@@ -27,6 +28,32 @@ constexpr double kTwoPi = 2.0 * kPi;
 // Arcseconds per radian, 3600 × 180 / π. The series tabulates its perturbations in arcseconds and
 // its parallax in arcseconds, so this constant appears wherever the two unit systems meet.
 constexpr double kArcsecPerRad = 3600.0 * 180.0 / kPi;
+
+// ---------------------------------------------------------------------------------------------
+// The DE441 correction (since 3.2.0; _analysis/16 section 21).
+//
+// The series' mean arguments are 1950s polynomials, so its error grows as a parabola away from
+// J2000: 3 083" RMS in longitude at -2000...-1500 against JPL DE441, 12.8" at 1700. These rows are
+// what the polynomials miss: offsets to l0, l, F and D, c1 T + c2 T^2 + c3 T^3 + c4 T^4 arcseconds
+// (T in Julian centuries of TT), and a T^2 term for the eccentricity factor of the Sun's anomaly,
+// which the series carries only as linear (Init, case 2). Fitted by Gauss-Newton to DE441's
+// geocentric Moon over years -2000 ... +2997 in this library's own frame of date
+// (tests/gen_de441_moon.sh, which pins the JPL files); nothing else in the series is changed.
+// Measured residual per era: docs/moon-position.md section 7.
+// ---------------------------------------------------------------------------------------------
+
+// Rows l0, l, F, D; columns the coefficients of T, T^2, T^3, T^4, arcseconds.
+// clang-format off
+constexpr std::array<std::array<double, 4>, 4> kArgumentFix = {{
+    {{ 9.445858672170e-01, -1.656604895237e+00, 1.128210453151e-02, -3.901251857090e-05}}, // l0
+    {{-2.068925108647e-01, -1.799511324239e+00, 5.490278073170e-02, -2.283718796558e-04}}, // l
+    {{-4.554925836670e+00, -1.662984131208e+00, 2.602130061260e-03, -1.826522047711e-05}}, // F
+    {{ 1.280673772192e-01, -1.660978536482e+00, 1.108912608677e-02, -1.439900471665e-05}}, // D
+}};
+// clang-format on
+// The eccentricity factor's T^2 coefficient. The Earth's own eccentricity polynomial implies about
+// -7.6e-6 relative per century^2; the fit lands there independently.
+constexpr double kEccentricityFixT2 = -7.545012912785e-06;
 
 // Earth's equatorial radius, IERS Conventions (2010) / IAU: a = 6378.1366 km.
 constexpr double kEarthEquatorialRadiusKm = 6378.1366;
@@ -154,7 +181,7 @@ void LongPeriodic(MoonContext& ctx)
 //
 // The per-argument FAC values are the empirical scale factors the theory applies to the amplitudes
 // of each argument's harmonics; MAX is how far the term tables reach in that argument.
-void Init(MoonContext& ctx)
+void Init(MoonContext& ctx, const LunarArgumentOffsets& offsets)
 {
     const double t = ctx.t;
     const double t2 = t * t;
@@ -170,6 +197,11 @@ void Init(MoonContext& ctx)
     ctx.ls = kTwoPi * Frac(0.99312619 + 99.99735956 * t - 0.00000044 * t2) + ctx.dls / kArcsecPerRad;
     ctx.f = kTwoPi * Frac(0.25909118 + 1342.22782980 * t - 0.00000892 * t2) + ctx.df / kArcsecPerRad;
     ctx.d = kTwoPi * Frac(0.82736186 + 1236.85308708 * t - 0.00000397 * t2) + ctx.dd / kArcsecPerRad;
+    // The offsets, after the published expressions so that zero offsets leave them exactly as they were.
+    ctx.l0 += offsets.l0;
+    ctx.l += offsets.l;
+    ctx.f += offsets.f;
+    ctx.d += offsets.d;
 
     for (int arg = 1; arg <= kArgCount; ++arg)
     {
@@ -187,7 +219,7 @@ void Init(MoonContext& ctx)
         case 2:
             angle = ctx.ls;
             maxMultiple = 3;
-            fac = 0.997504612 - 0.002495388 * t;
+            fac = 0.997504612 - 0.002495388 * t + offsets.e;
             break;
         case 3:
             angle = ctx.f;
@@ -300,12 +332,29 @@ void Planetary(MoonContext& ctx)
 
 } // namespace
 
-LunarSeries CalcLunarSeries(double centuriesTt)
+LunarArgumentOffsets LunarArgumentCorrection(double centuriesTt)
+{
+    const double t = centuriesTt;
+    const auto offset = [t](std::size_t arg)
+    {
+        const std::array<double, 4>& c = kArgumentFix[arg];
+        return t * (c[0] + t * (c[1] + t * (c[2] + t * c[3]))) / kArcsecPerRad;
+    };
+    LunarArgumentOffsets out{};
+    out.l0 = offset(0);
+    out.l = offset(1);
+    out.f = offset(2);
+    out.d = offset(3);
+    out.e = kEccentricityFixT2 * t * t;
+    return out;
+}
+
+LunarSeries CalcLunarSeries(double centuriesTt, const LunarArgumentOffsets& offsets)
 {
     MoonContext ctx = {};
 
     ctx.t = centuriesTt;
-    Init(ctx);
+    Init(ctx, offsets);
 
     // The 104 solar (main problem) terms. Columns, in order: the coefficient in longitude, in the
     // latitude's S component, in the latitude amplitude Γ and in the sine parallax — all in
@@ -450,8 +499,13 @@ LunarSeries CalcLunarSeries(double centuriesTt)
 
 MoonEcliptic EclipticGeoMoon(double tt)
 {
+    return EclipticGeoMoon(tt, LunarArgumentCorrection(tt / 36525.0));
+}
+
+MoonEcliptic EclipticGeoMoon(double tt, const LunarArgumentOffsets& offsets)
+{
     // The series produces ecliptic coordinates of the MEAN equinox of date (ECM).
-    const LunarSeries series = CalcLunarSeries(tt / 36525.0);
+    const LunarSeries series = CalcLunarSeries(tt / 36525.0, offsets);
 
     // ECM spherical -> ECM Cartesian.
     const double distCosLat = series.distAu * cos(series.latRad);
