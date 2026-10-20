@@ -1,7 +1,8 @@
 # Astrology extension: planets, stations, eclipses, chart math (plan, revision 2)
 
 Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
-the astro module's nutation and sidereal time (§13) and chart angles and houses (§14) have landed. Branch
+the astro module's nutation and sidereal time (§13), chart angles and houses (§14), and ayanamsa and
+lunar nodes (§15) have landed. Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -926,4 +927,78 @@ native `__text` 32 952 B (+4 232), `__const` 12 176 B (+56).
   - (b) use the 11 astro.com swetest vectors
     (scripted from swetest.cgi).
 - A published tables-of-houses reference: research still open.
+
+---
+
+## 15. Phase 2, step 3 — Lahiri ayanamsa and the lunar nodes (astro module)
+
+### 15.1 What landed
+
+| item | where |
+|---|---|
+| `mdcAyanamsa(t, model, &rad)`: model 0 = Lahiri, true | `src/mdc_astro.h`, `src/astro/ayanamsa.{h,cpp}` |
+| `mdcMoonNode(t, kind, &lon, &rate)`: kind 0 mean, 1 true (osculating) | `src/mdc_astro.h`, `src/astro/lunar_node.{h,cpp}` |
+| goldens | `tests/goldens/iae_ayanamsa.h` (139 entries, `tests/gen_iae_ayanamsa.sh`); `tests/goldens/de441_moon_node.h` (1 244 epochs, `tests/gen_de441_node.sh`); SOFA goldens gain `iauP06e` p_A and `iauFaom03` Ω |
+| tests | `tests/astro_points_tests.cpp` (8 cases); a third astro table in the characterization golden |
+
+### 15.2 Definitions
+
+- **Lahiri** (settled, §12): the IAE's own. Mean = 23°51′25.53″ at J2000.0 + p_A (Capitaine et al. 2003,
+  SOFA's coefficients); true = mean + Δψ (the module's IAU 2000B). Signed, not wrapped.
+  - The IAE 2026 prints p_A's t⁴ coefficient as −0″.00023857, ten times SOFA's −0.000023857. The library
+    takes SOFA's; the printed one would add 550″ at −2000.
+- **Mean node:** IERS 2010 eq. 5.43 Ω (Simon et al. 1994) + Δψ, the true equinox of date. Rate = the
+  polynomial's + the nutation's (central difference, ±1 h).
+- **True node:** the osculating node of the core's Moon (true ecliptic of date). r, v, a by central
+  differences at ±1 h; node = atan2(h_x, −h_y), h = r × v; rate = (h_x ḣ_y − h_y ḣ_x)/(h_x² + h_y²),
+  ḣ = r × a — the exact derivative of the returned longitude.
+
+### 15.3 Verification
+
+| check | reference | measured |
+|---|---|---|
+| p_A | SOFA `iauP06e`, 731 epochs | ≤ 1.5e−11″ |
+| Lahiri mean | IAE printed values (J2000.0, 2026.0, 2027.0) | 0.000″, −0.006″, −0.007″ (IAE prints 0.01″) |
+| Lahiri true | IAE 2026 table, 139 entries (0.1″) | RMS **0.029″**, worst **0.052″** — print precision; the same as IAU 2000A gave (§9.6) |
+| true = mean + Δψ | definition | < 1e−9″ |
+| Ω | SOFA `iauFaom03` | bit-identical (0 rad) |
+| mean-node rate | derivative of the returned longitude | 7.6e−10 rad/day |
+| true node | JPL DE441, 42 478 epochs (Horizons state vectors → SOFA ecliptic of date) | see below |
+| true-node rate | derivative of the returned longitude | 2.9e−7 rad/day |
+
+True node minus DE441, arcsec, RMS / worst (`16-probes/node_vs_de441.cpp`, ±1 h step):
+
+| era | RMS | worst |
+|---|---|---|
+| 2020–2030 (1.37 d) | 6.5 | 19.5 |
+| 1500–2000 (11 d) | 7.6 | 23.1 |
+| 2000–2300 (11 d) | 14.0 | 32.7 |
+| −2000…−1500 | 701 | 882 |
+| 0…500 | 146 | 204 |
+| 1000…1500 | 44 | 71 |
+| 2500…3000 | 47 | 69 |
+
+- The error is the core Moon's own (arcsecond-class near 2000, a parabola away from it), enlarged about
+  11× (1/sin i, i = 5.1°) in the node. A better Moon (the open JPL-Moon research) shrinks it directly.
+- Half-steps of 600 s to 7 200 s give the same longitude against DE441. 1 h was chosen for the rate:
+  3e−7 rad/day consistent, with only 0.03″ of longitude truncation.
+- The rate is checked against the derivative of the returned longitude, not against DE441.
+- The mean and osculating nodes differ by up to 2.0° (the osculating node's oscillation).
+
+### 15.4 Cost and size
+
+| | `-O2` | `-Os` | budget |
+|---|---|---|---|
+| `mdcAyanamsa` | 331 ns | 401 ns | ≤ 1 µs |
+| `mdcMoonNode` mean (three nutations) | 954 ns | 1.15 µs | — |
+| `mdcMoonNode` true (three Moon positions) | 1.14 µs | 2.03 µs | ≤ 3 µs |
+
+The -Os rows of `mdcGast`/`mdcChartAngles` read about 8 % slower in this run than in §14 (-O2 unchanged).
+
+Size, core + astro: WASM 53 876 B (+1 282 over §14; core-only still byte-identical); native `__text`
+34 312 B (+1 360), `__const` 12 288 B (+112).
+
+### 15.5 Open
+
+- The IAE table's tail (2027-02-13 on, 25 entries) stays excluded until IAE 2027 settles it (§9.6).
 

@@ -136,3 +136,15 @@ clang++ -std=c++17 -O2 -I. -I$SOFA/src _analysis/16-probes/astro_sidereal_vs_sof
   src/astro/nutation2000b.cpp src/astro/sidereal.cpp src/math/nutation.cpp src/math/utils.cpp \
   src/math/transform.cpp src/math/deltat.cpp $B/libsofa_c.a -o astro_sidereal_vs_sofa
 ```
+
+## §15 additions (2026-10-20) — Phase 2, step 3 (ayanamsa, lunar nodes)
+
+| probe | measures |
+|---|---|
+| `node_vs_de441.cpp` | the true (osculating) node from the core's Moon vs JPL DE441's, per 500-year era, for half-steps 600–7 200 s; and the mean node's distance from the osculating one. Input: the `*.node` lists `tests/gen_de441_node.sh` leaves in the Horizons directory |
+
+```bash
+bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/node_vs_de441.cpp \$MDC_SRCS -o node_vs_de441"
+for s in modern wide domain; do ./node_vs_de441 < $HZ/$s.node; done
+```
+

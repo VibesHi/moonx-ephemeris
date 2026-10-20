@@ -37,6 +37,7 @@ void Hammer(int seed)
         { double n1, n2, n3, n4; (void)mdcNutation(t, &n1, &n2, &n3, &n4); }
         { double r, as, m; (void)mdcChartAngles(t, 0.4810, 0.9408, &r, &as, &m); }
         { double cu[12]; int used; (void)mdcHouseCusps(t, 0.4810, 0.9408, 0, 0.0, cu, &used); }
+        { double ay, nl, nr; (void)mdcAyanamsa(t, 0, &ay); (void)mdcMoonNode(t, 0, &nl, &nr); (void)mdcMoonNode(t, 1, &nl, &nr); }
         (void)mdcMoonHorizontal(t, 0.4810, 0.9408, &a, &b);
         (void)mdcSunHorizontal(t, 0.4810, 0.9408, &a, &b);
         (void)mdcMoonBrightLimbAngle(t, 0.4810, 0.9408, &a);

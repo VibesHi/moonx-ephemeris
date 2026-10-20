@@ -65,6 +65,9 @@ of the table above.
 | `mdcHouseCusps` (Placidus, 53.9° N) | 3.43 µs | 3.50 µs | ≤ 10 µs |
 | `mdcHouseCusps` (Placidus, 66° N) | 3.71 µs | 3.79 µs | ≤ 10 µs |
 | `mdcHouseCusps` (Porphyry) | 826 ns | 970 ns | — |
+| `mdcAyanamsa` | 331 ns | 401 ns | ≤ 1 µs |
+| `mdcMoonNode` (mean) | 954 ns | 1.15 µs | — |
+| `mdcMoonNode` (true) | 1.14 µs | 2.03 µs | ≤ 3 µs |
 
 `mdcGast` is one 77-term nutation plus the 66-term CIO-locator series. As first written it measured
 1.26 µs; three changes brought it here without moving a result beyond rounding:
@@ -74,6 +77,10 @@ of the table above.
 - no `fmod` of each term's summed argument.
 
 Details: _analysis/16 §13.4.
+
+The last three rows are from a later run (2026-10-20, step 3), in which the -Os `mdcGast` and
+`mdcChartAngles` read about 8 % slower than above (-O2 unchanged). The mean node is three nutation
+evaluations (its rate includes the nutation's); the true node is three Moon positions.
 
 `mdcChartAngles` is one GAST plus the angles' closed geometry. Placidus solves four cusps by bracketed
 root search, 8.6 iterations on average; the census is in _analysis/16 §14.4.
@@ -120,10 +127,10 @@ Three things worth reading off this table:
 ## Code size
 
 **Modules (3.2.0).** The core alone is unchanged: `__text` 25 368 bytes by the method below
-(`$MDC_CORE_SRCS`). Adding the astro module (`$MDC_SRCS`) gives `__text` 32 952 (+7 584) and
-`__const` 12 176 (+5 664, mostly the two coefficient tables). WebAssembly, emscripten `-Oz -fno-exceptions
+(`$MDC_CORE_SRCS`). Adding the astro module (`$MDC_SRCS`) gives `__text` 34 312 (+8 944) and
+`__const` 12 288 (+5 776, mostly the two coefficient tables). WebAssembly, emscripten `-Oz -fno-exceptions
 -fno-rtti`, every `mdc.h` function exported: core 39 830 bytes, core + astro
-52 594 (+12 764). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
+53 876 (+14 046). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
 byte-identical with every module's sources linked in. It does not gate an absolute size, which
 moves with every emscripten release.
 

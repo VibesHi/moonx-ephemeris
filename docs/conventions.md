@@ -39,6 +39,8 @@ Since 2026-10-20 the owner's rule is that another library's output is never evid
 | nutation | IAU 2000B (McCarthy & Luzum 2003), checked against IAU SOFA `iauNut00b` | `tests/goldens/sofa_astro.h` |
 | apparent sidereal time | IAU 2006 / IERS Conventions 2010 (GAST = ERA − EO), checked against IAU SOFA `iauGst06a` and USNO's sidereal-time service | `tests/goldens/sofa_astro.h`, `tests/goldens/usno_sidereal.h` |
 | chart angles, houses | the spherical definitions (no authority publishes cusp tables); checked as defining properties | — (`tests/astro_chart_tests.cpp`) |
+| Lahiri ayanamsa | the Indian Astronomical Ephemeris's definition (p_A with SOFA's coefficients) | `tests/goldens/iae_ayanamsa.h` |
+| lunar node | mean: IERS 2010 (SOFA `iauFaom03`); true: JPL DE441's osculating node | `tests/goldens/sofa_astro.h`, `tests/goldens/de441_moon_node.h` |
 
 Conventions the astro module fixes (normative):
 - The **Ascendant** is the ecliptic point on the **eastern** horizon at every latitude, so
@@ -47,6 +49,9 @@ Conventions the astro module fixes (normative):
 - **Placidus is undefined for |latitude| ≥ 90° − true obliquity.** There `mdcHouseCusps` uses
   Porphyry and reports it in `systemUsed`. It never returns approximate Placidus cusps.
 - Chart quantities are on the **true ecliptic and equinox of date**, with apparent sidereal time.
+- The **ayanamsa is the true one** (nutation included). A sidereal longitude is a true-of-date longitude
+  minus it, which equals the mean longitude minus the mean ayanamsa.
+- Node and ayanamsa **rates are the derivatives of the returned longitudes**.
 
 Further rows join this table as the module grows (the plan: [_analysis/16](../_analysis/16-astrology-extension.md) §12).
 

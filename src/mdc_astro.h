@@ -54,6 +54,21 @@ extern "C"
     MDC_API int mdcHouseCusps(double t, double lonRad, double latRad, int system, double signOriginRad,
                               double* cusps, int* systemUsed);
 
+    /* Ayanamsa, radians (signed: negative before about 285 AD). model 0 = Lahiri, as the Indian
+     * Astronomical Ephemeris defines it: 23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general
+     * precession in longitude. TRUE ayanamsa, the nutation in longitude (mdcNutation's) included, so a
+     * sidereal longitude is this library's true-of-date longitude (mdcSunEcliptic, mdcMoonEcliptic,
+     * mdcChartAngles) minus this value. Any other model: ArgumentRange. */
+    MDC_API int mdcAyanamsa(double t, int model, double* rad);
+
+    /* The Moon's ascending node: ecliptic longitude of date from the true equinox, radians in [0, 2pi),
+     * and the rate of that longitude, radians per day (negative = moving backward).
+     *   kind 0 MEAN  the mean node, IERS Conventions 2010 eq. 5.43 (Simon et al. 1994), plus the
+     *                nutation in longitude;
+     *   kind 1 TRUE  the osculating node: where the plane of the Moon's instantaneous geocentric orbit
+     *                (the core's Moon, position and velocity) crosses the ecliptic. */
+    MDC_API int mdcMoonNode(double t, int kind, double* lonRad, double* rateRadPerDay);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

@@ -7,7 +7,10 @@
 #include "../math/deltat.h"
 #include "../math/nutation.h"
 #include "../math/utils.h"
+#include "../core.h"
+#include "ayanamsa.h"
 #include "chart.h"
+#include "lunar_node.h"
 #include "nutation2000b.h"
 #include "sidereal.h"
 
@@ -61,6 +64,24 @@ ChartFrame FrameAt(double t, double lonRad)
     f.eps = mdc::MeanObliquityDeg(tt) * (kPi / 180.0) + deps * kArcsecToRad;
     return f;
 }
+
+// The Moon's true-of-date ecliptic position (the core's, as mdcMoonEcliptic publishes it) as a
+// vector, in units of its mean distance.
+std::array<double, 3> MoonVector(double t)
+{
+    double lon, lat, ratio;
+    mdc::core::MoonEclipticAt(t, lon, lat, ratio);
+    return {ratio * std::cos(lat) * std::cos(lon), ratio * std::cos(lat) * std::sin(lon),
+            ratio * std::sin(lat)};
+}
+
+// Half-step of the true node's central differences, engine seconds. Measured 2026-10-20
+// (_analysis/16 section 15): 600 s to 7200 s give the same longitude against JPL DE441 (the core Moon's
+// own error dominates), while the rate's consistency with d(lon)/dt improves to 3e-7 rad/day at 1 h,
+// where the longitude's truncation is still only 0.03".
+constexpr double kNodeStepSeconds = 3600.0;
+// Half-step for the nutation's rate in the mean node's, TT days.
+constexpr double kNutationStepDays = 1.0 / 24.0;
 
 double RadToSeconds(double rad)
 {
@@ -126,6 +147,48 @@ extern "C"
         for (std::size_t i = 0; i < c.size(); ++i)
             cusps[i] = c[i];
         *systemUsed = static_cast<int>(used);
+        return Ok();
+    }
+
+    int mdcAyanamsa(double t, int model, double* rad)
+    {
+        if (!ValidTime(t) || model != 0 || !rad) return Bad();
+        const double tt = mdc::TerrestrialTimeDays(UtDays(t));
+        double dpsi, deps;
+        mdc::astro::Nutation2000BFull(tt, dpsi, deps);
+        *rad = (mdc::astro::LahiriMeanArcsec(tt) + dpsi) * kArcsecToRad;
+        return Ok();
+    }
+
+    int mdcMoonNode(double t, int kind, double* lonRad, double* rateRadPerDay)
+    {
+        if (!ValidTime(t) || kind < 0 || kind > 1 || !lonRad || !rateRadPerDay) return Bad();
+        if (kind == 0)
+        {
+            // The rate is that of the returned longitude: the polynomial's, plus the nutation's.
+            const double tt = mdc::TerrestrialTimeDays(UtDays(t));
+            double dpsi, deps, dpsiBefore, dpsiAfter;
+            mdc::astro::Nutation2000BFull(tt, dpsi, deps);
+            mdc::astro::Nutation2000BFull(tt - kNutationStepDays, dpsiBefore, deps);
+            mdc::astro::Nutation2000BFull(tt + kNutationStepDays, dpsiAfter, deps);
+            *lonRad = WrapRad(mdc::astro::MeanNodeLongitude(tt) + dpsi * kArcsecToRad);
+            *rateRadPerDay = mdc::astro::MeanNodeRate(tt) +
+                             (dpsiAfter - dpsiBefore) * kArcsecToRad / (2 * kNutationStepDays);
+            return Ok();
+        }
+        // Position, velocity and acceleration of the core's Moon by central differences.
+        const std::array<double, 3> before = MoonVector(t - kNodeStepSeconds);
+        const std::array<double, 3> r = MoonVector(t);
+        const std::array<double, 3> after = MoonVector(t + kNodeStepSeconds);
+        std::array<double, 3> v{}, a{};
+        for (std::size_t k = 0; k < 3; ++k)
+        {
+            v[k] = (after[k] - before[k]) / (2 * kNodeStepSeconds);
+            a[k] = (after[k] - 2 * r[k] + before[k]) / (kNodeStepSeconds * kNodeStepSeconds);
+        }
+        double ratePerSecond;
+        mdc::astro::OsculatingNode(r, v, a, *lonRad, ratePerSecond);
+        *rateRadPerDay = ratePerSecond * 86400.0;
         return Ok();
     }
 

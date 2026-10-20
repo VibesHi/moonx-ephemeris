@@ -146,5 +146,19 @@ int main() {
         std::printf("%d},  // %s\n", a.placidusUsed, s.name);
     }
     std::printf("};\n");
+
+    std::printf("\ninline const CharAstroPoints kCharAstroPoints[] = {\n");
+    for (auto& s : scenarios) {
+        CharAstroPoints p{};
+        ComputeAstroPoints(s, p);
+        std::printf("    {");
+        P(p.ayanamsa);
+        for (double v : {p.meanNode, p.meanNodeRate, p.trueNode, p.trueNodeRate}) {
+            std::printf(", ");
+            P(v);
+        }
+        std::printf("},  // %s\n", s.name);
+    }
+    std::printf("};\n");
     return 0;
 }

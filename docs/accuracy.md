@@ -556,6 +556,20 @@ spherical geometry on the frame above (RAMC = LAST, true obliquity). They are ve
 | Placidus semi-arc fractions 1/3, 2/3 | worst 1.1e−13, 39 950 frames |
 | Porphyry equal thirds | < 1e−14 rad |
 
+**Ayanamsa and nodes** (`mdcAyanamsa`, `mdcMoonNode`; [_analysis/16](../_analysis/16-astrology-extension.md) §15):
+
+| quantity | reference | measured |
+|---|---|---|
+| Lahiri true ayanamsa | IAE 2026 table, 139 entries, 0.1″ printed | RMS **0.029″**, worst 0.052″ — the print precision |
+| Lahiri mean | IAE printed values (J2000.0, 2026.0, 2027.0) | ≤ 0.007″ (0.01″ printed) |
+| general precession p_A | SOFA `iauP06e`, whole domain | ≤ 1.5e−11″ |
+| mean node Ω | SOFA `iauFaom03`, whole domain | bit-identical |
+| true node | JPL DE441 (Horizons state vectors, SOFA frame of date), 42 478 epochs | RMS **6.5″** / worst 19.5″ over 2020–2030; worst 41″ over 1500–2500, 71″ over 1000–3000, **882″** at −2000 |
+
+The true node inherits the core Moon's error, enlarged about 11× (1/sin of the 5.1° inclination); the
+era dependence is the Moon's ([§1](#1-positions)). Its rate, and the mean node's, are checked as the
+derivatives of the returned longitudes, not against DE441.
+
 An angle's error is therefore that of its inputs: 0.0154″ of RAMC (GAST vs SOFA, 1500–2500) moves the
 MC by about as much. Not yet compared: Swiss Ephemeris house numbers (pending, §14.6 of the plan).
 

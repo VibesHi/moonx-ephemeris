@@ -135,3 +135,18 @@ TEST_CASE("characterization_astro_matches_snapshot", "[char][astro]") {
         CHECK(got.placidusUsed == want.placidusUsed);
     }
 }
+
+TEST_CASE("characterization_astro_points_match_snapshot", "[char][astro]") {
+    static_assert(std::size(kCharAstroPoints) == std::size(kCharScenarios), "one row per scenario");
+    for (std::size_t i = 0; i < std::size(kCharScenarios); ++i) {
+        const CharAstroPoints& want = kCharAstroPoints[i];
+        CharAstroPoints got{};
+        ComputeAstroPoints(kCharScenarios[i], got);
+        INFO(kCharScenarios[i].name);
+        CHECK(CharClose(got.ayanamsa, want.ayanamsa));
+        CHECK(CharClose(got.meanNode, want.meanNode));
+        CHECK(CharClose(got.meanNodeRate, want.meanNodeRate));
+        CHECK(CharClose(got.trueNode, want.trueNode));
+        CHECK(CharClose(got.trueNodeRate, want.trueNodeRate));
+    }
+}

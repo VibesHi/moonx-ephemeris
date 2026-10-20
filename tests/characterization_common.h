@@ -63,6 +63,12 @@ struct CharAstro {
     int placidusUsed;
 };
 
+// The astro module's points (_analysis/16 section 15): a third table, so the two before it stay
+// byte-identical.
+struct CharAstroPoints {
+    double ayanamsa, meanNode, meanNodeRate, trueNode, trueNodeRate;
+};
+
 // CivilDayStart lives in testing.h, shared with the rest of the suite.
 
 inline void ComputeAstro(const CharScenario& s, CharAstro& a) {
@@ -75,6 +81,12 @@ inline void ComputeAstro(const CharScenario& s, CharAstro& a) {
     (void)mdcHouseCusps(s.t, lon, lat, 0, 0.0, a.placidus.data(), &a.placidusUsed);
     (void)mdcHouseCusps(s.t, lon, lat, 1, 0.0, a.porphyry.data(), &used);
     (void)mdcHouseCusps(s.t, lon, lat, 2, 0.0, a.wholeSign.data(), &used);
+}
+
+inline void ComputeAstroPoints(const CharScenario& s, CharAstroPoints& p) {
+    (void)mdcAyanamsa(s.t, 0, &p.ayanamsa);
+    (void)mdcMoonNode(s.t, 0, &p.meanNode, &p.meanNodeRate);
+    (void)mdcMoonNode(s.t, 1, &p.trueNode, &p.trueNodeRate);
 }
 
 inline void ComputeScenario(CharScenario& s) {

@@ -118,6 +118,9 @@ int main()
         mdcHouseCusps(t, kLon, 66.0 * kPi / 180.0, 0, 0.0, cusps, &used);
         Sink(cusps[10]);
     });
+    Time("mdcAyanamsa", [&](double t) { mdcAyanamsa(t, 0, &a); Sink(a); });
+    Time("mdcMoonNode (mean)", [&](double t) { mdcMoonNode(t, 0, &a, &b); Sink(a); });
+    Time("mdcMoonNode (true)", [&](double t) { mdcMoonNode(t, 1, &a, &b); Sink(a); });
     Time("mdcHouseCusps (Porphyry)", [&](double t) {
         double cusps[12];
         int used = 0;
