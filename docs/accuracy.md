@@ -73,6 +73,7 @@ non-reproducing.)
 | Moon ecliptic β | not measured | **RMS 0.38″** (2020–2030) | JPL Horizons, same run |
 | Moon distance | ~540 km RMS | **RMS 29.3 km**, mean −10.5 km | JPL Horizons, same run |
 | Sun distance | not measured | **RMS 607.6 km**, mean −25.8 km | JPL Horizons, same run |
+| Sun (Earth) latitude, 3.2.0 | +288″ at −2000; RMS 0.48″ (2020–2030) | **RMS 0.19″** (2020–2030); worst **1.17″** over the whole domain | **JPL DE441** heliocentric Earth, TT, 2 191 epochs ([sun-position.md](sun-position.md) §7) |
 | GMST | +64.18 s constant (= +0.267° of hour angle on every horizontal position and rise/set scan) | GMST(2000-01-01 12:00:00 UTC) = **67310.548 s**, the published value to the millisecond | published GMST at J2000 |
 | Moon angular diameter (3.1.0, `mdcMoonSemidiameter`×2) | not published | mean +0.051″, **RMS 0.141″**, worst +0.253″ (2020–2030 daily, n=3654) — the 29.3 km distance error at its predicted size (2·SD·Δd/d ≈ 0.142″; an earlier revision printed 0.148″, a mis-evaluation of this very formula); Horizons embeds the identical 1737.4 km radius, so no constant term | **JPL Horizons** `QUANTITIES='13'`, TT-pinned |
 | Sun angular diameter (3.1.0, `mdcSunSemidiameter`×2) | not published | mean +0.0003″, **RMS 0.0078″**, worst +0.021″ — the 607 km distance error at predicted size; identical 695 700 km radius both sides | JPL Horizons, same run |
@@ -584,11 +585,13 @@ lower minute-exact share than the phase instants (§2).
 
 | span | greatest eclipse, RMS / worst | eclipses and types |
 |---|---|---|
-| 1900–2100 (complete) | lunar 4.3 / 13.7 s, solar 2.7 / 8.9 s | lunar 457/457, solar 451/452 (missing: a grazing partial, magnitude 0.0013); every type equal |
-| 1500–2000 / 2000–2500 | 42 / 96 s, 31 / 80 s | |
-| −2000…−1500 | 5 700 / 7 090 s | type agreement over the whole domain: solar 98.77 %, lunar 98.13 % |
+| 1900–2100 (complete) | lunar 4.4 / 13.9 s, solar 2.7 / 8.8 s | lunar 457/457, solar 451/452 (missing: a grazing partial, magnitude 0.0013); every type equal |
+| 1500–2000 / 2000–2500 | 42 / 95 s, 31 / 79 s | |
+| −2000…−1500 | 5 700 / 7 060 s | type agreement over the whole domain: solar 99.43 %, lunar 99.09 % |
 
-The far-era error is the core Moon's (§1), the same as for the true node.
+The far-era error is the core Moon's (§1), the same as for the true node. The core Sun-latitude fix
+(3.2.0, [sun-position.md](sun-position.md) §7) raised the whole-domain type agreement from 98.77 % and
+98.13 % and roughly halved the missing and extra eclipses; it left the timing unchanged.
 
 An angle's error is therefore that of its inputs: 0.0154″ of RAMC (GAST vs SOFA, 1500–2500) moves the
 MC by about as much.

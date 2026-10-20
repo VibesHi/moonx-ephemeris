@@ -84,6 +84,10 @@ TEST_CASE("astro_eclipses_match_the_nasa_canons", "[astro]") {
     // present the instants agree to seconds and every eclipse and type agrees, except one grazing
     // partial (NASA "Pe", magnitude 0.0013). Away from it the core Moon's own error dominates (hours at
     // -2000, as for every lunar quantity) and threshold cases flip. Bands may only tighten.
+    // Re-measured with the core Sun-latitude fix (section 19): the counts tightened in six windows;
+    // two lunar windows gained one threshold flip each, NASA penumbral eclipses that come out partial
+    // here — 0012-05-24 (NASA umbral magnitude -0.0025) and 1513-09-15 (-0.0003). Over the whole
+    // domain the fix raised type agreement from 98.8 to 99.4 % (solar) and 98.1 to 99.1 % (lunar).
     struct Band {
         int firstYear;
         bool solar;
@@ -91,11 +95,11 @@ TEST_CASE("astro_eclipses_match_the_nasa_canons", "[astro]") {
         int missing, extra, kinds;
     };
     const Band bands[] = {
-        {-1990, false, 7500, 0, 2, 6}, {-1990, true, 7500, 2, 1, 4}, {-1000, false, 4000, 0, 0, 3},
-        {-1000, true, 4000, 0, 0, 2},  {0, false, 1700, 0, 0, 0},    {0, true, 1700, 0, 1, 0},
-        {1000, false, 400, 0, 0, 0},   {1000, true, 400, 0, 0, 0},   {1500, false, 110, 0, 0, 0},
+        {-1990, false, 7500, 0, 1, 3}, {-1990, true, 7500, 1, 1, 1}, {-1000, false, 4000, 0, 0, 1},
+        {-1000, true, 4000, 0, 0, 1},  {0, false, 1700, 0, 0, 1},    {0, true, 1700, 0, 0, 0},
+        {1000, false, 400, 0, 0, 0},   {1000, true, 400, 0, 0, 0},   {1500, false, 110, 0, 0, 1},
         {1500, true, 110, 1, 0, 0},    {1900, false, 20, 0, 0, 0},   {1900, true, 15, 1, 0, 0},
-        {2500, false, 95, 0, 0, 0},    {2500, true, 95, 0, 0, 0},    {2970, false, 330, 0, 1, 0},
+        {2500, false, 95, 0, 0, 0},    {2500, true, 95, 0, 0, 0},    {2970, false, 330, 0, 0, 0},
         {2970, true, 330, 0, 0, 0},
     };
     for (const auto& w : nasa_eclipses::kWindows)

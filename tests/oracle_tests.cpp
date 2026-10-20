@@ -31,6 +31,16 @@
 // i.e. the worst angle is ~4900x inside the gate and the worst distance ~11 000x inside it. The
 // whole Moon chain is BIT-IDENTICAL; so is the Earth's VSOP87 longitude and latitude.
 //
+// SINCE 3.2.0 THE LIBRARY'S EARTH IS NOT THE ENGINE'S. It adds a latitude correction fitted to JPL
+// DE441 that the engine does not have (src/sun/solar_series.h, EarthLatitudeCorrection; _analysis/16
+// section 19). The table above describes the transcription before that change, and the transcription
+// is still checked exactly where it is one:
+//   - the Earth SERIES and its rotation against the engine's Earth (row "Earth series EQJ");
+//   - the library's Earth against that series plus the correction (row "... latitude corrected");
+//   - the Sun's light time and frames against the engine's own frame chain run on the library's
+//     Earth (EngineSunOnOurEarth below), which this file measures BIT-IDENTICAL: the 2e-10" above
+//     came from the engine's vectorized series, which these rows no longer contain.
+//
 // WHY THE SUN IS NOT BIT-IDENTICAL, AND WHY THAT IS NOT A PORT DEFECT. astronomy.c's VsopCoords is
 // auto-vectorized by the compiler: its inner sum is unfused for the first 8*floor(n/8) terms
 // (fmul.2d + fadd) and fused for the scalar remainder (fmadd), so the engine's BINARY does not
@@ -146,12 +156,42 @@ double LengthAu(const astro_vector_t& v) {
     return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
 }
 
+// The Earth series' (L, B, R) to EQJ: VsopSphereToRect then VsopRotate (src/sun/solar_series.cpp),
+// written out with the same expressions and literals, so the series can be compared with the engine
+// on its own and the library's corrected Earth with the series plus the correction.
+mdc::Vector3 SeriesToEqj(double lon, double lat, double radius) {
+    const double rCosLat = radius * std::cos(lat);
+    const double x = rCosLat * std::cos(lon), y = rCosLat * std::sin(lon), z = radius * std::sin(lat);
+    mdc::Vector3 equ;
+    equ.x = x + 0.000000440360 * y - 0.000000190919 * z;
+    equ.y = -0.000000479966 * x + 0.917482137087 * y - 0.397776982902 * z;
+    equ.z = 0.397776982902 * y + 0.917482137087 * z;
+    return equ;
+}
+
+// The engine's apparent Sun on the LIBRARY's Earth: Astronomy_SunPosition's own steps after its
+// CalcEarth — light time, negate, then the engine's precession, nutation and true-obliquity rotation,
+// which is exactly what Astronomy_Ecliptic does with an EQJ vector — fed the corrected Earth the
+// engine does not have (see the header). What this checks is the library's solar frame chain.
+astro_ecliptic_t EngineSunOnOurEarth(astro_time_t time) {
+    const astro_time_t adjusted = Astronomy_AddDays(time, -1.0 / C_AUDAY);
+    const mdc::Vector3 earth = mdc::EarthHeliocentricEqj(adjusted.tt);
+    astro_vector_t sun;
+    sun.status = ASTRO_SUCCESS;
+    sun.x = -earth.x;
+    sun.y = -earth.y;
+    sun.z = -earth.z;
+    sun.t = adjusted;
+    return Astronomy_Ecliptic(sun);
+}
+
 // Everything the sweep measures, in one place so the loop stays readable.
 struct Suite {
     Stat moonLon{"moon longitude (ECT)", "arcsec"};
     Stat moonLat{"moon latitude (ECT)", "arcsec"};
     Stat moonDist{"moon distance (ECT)", "m"};
-    Stat earthEqj{"heliocentric Earth EQJ x,y,z", "m"};
+    Stat earthEqj{"Earth series EQJ x,y,z", "m"};
+    Stat earthFixed{"Earth EQJ x,y,z, latitude corrected", "m"};
     Stat sunLon{"sun apparent longitude (ECT)", "arcsec"};
     Stat sunLat{"sun apparent latitude (ECT)", "arcsec"};
     Stat sunDist{"sun apparent distance", "m"};
@@ -180,14 +220,25 @@ void Sample(Suite& s, double t) {
     // --- the Earth's heliocentric position in EQJ, at pinned TT -------------------------------
     // Astronomy_HelioVector(BODY_EARTH) is CalcVsop(&vsop[BODY_EARTH]), which is exactly what the
     // engine's internal CalcEarth macro expands to — so this reaches the same code the Sun's own
-    // chain runs on, through the public API and with no DeltaT anywhere in it.
+    // chain runs on, through the public API and with no DeltaT anywhere in it. The engine has no
+    // latitude correction (see the header), so it is compared with the series alone; the library's
+    // Earth is then compared with the same series plus the correction.
     {
         const astro_vector_t theirs = Astronomy_HelioVector(BODY_EARTH, PinnedTt(t));
         if (theirs.status != ASTRO_SUCCESS) ++s.engineErrors;
+        const double millennia = t / 365250.0;
+        const mdc::SolarSeries series = mdc::CalcEarthSeries(millennia);
+        const mdc::Vector3 seriesOnly = SeriesToEqj(series.lonRad, series.latRad, series.radiusAu);
+        s.earthEqj.Add(seriesOnly.x * kMetresPerAu, theirs.x * kMetresPerAu, t);
+        s.earthEqj.Add(seriesOnly.y * kMetresPerAu, theirs.y * kMetresPerAu, t);
+        s.earthEqj.Add(seriesOnly.z * kMetresPerAu, theirs.z * kMetresPerAu, t);
+
         const mdc::Vector3 ours = mdc::EarthHeliocentricEqj(t);
-        s.earthEqj.Add(ours.x * kMetresPerAu, theirs.x * kMetresPerAu, t);
-        s.earthEqj.Add(ours.y * kMetresPerAu, theirs.y * kMetresPerAu, t);
-        s.earthEqj.Add(ours.z * kMetresPerAu, theirs.z * kMetresPerAu, t);
+        const mdc::Vector3 want = SeriesToEqj(
+            series.lonRad, series.latRad + mdc::EarthLatitudeCorrection(millennia), series.radiusAu);
+        s.earthFixed.Add(ours.x * kMetresPerAu, want.x * kMetresPerAu, t);
+        s.earthFixed.Add(ours.y * kMetresPerAu, want.y * kMetresPerAu, t);
+        s.earthFixed.Add(ours.z * kMetresPerAu, want.z * kMetresPerAu, t);
     }
 
     // --- the time scale, on its own input ------------------------------------------------------
@@ -202,7 +253,7 @@ void Sample(Suite& s, double t) {
 
     // --- the Sun: apparent position, necessarily driven by UT ---------------------------------
     {
-        const astro_ecliptic_t theirs = Astronomy_SunPosition(Astronomy_TimeFromDays(t));
+        const astro_ecliptic_t theirs = EngineSunOnOurEarth(Astronomy_TimeFromDays(t));
         if (theirs.status != ASTRO_SUCCESS) ++s.engineErrors;
         const mdc::SolarEcliptic ours = mdc::ApparentSunEcliptic(t);
         s.sunLon.AddDiff(LonDiffArcsec(ours.lonDeg, theirs.elon), t);
@@ -276,6 +327,7 @@ TEST_CASE("oracle_port_reproduces_the_reference_engine", "[oracle]") {
 
     // The Sun carries the engine's auto-vectorized VsopCoords (see the header): tolerance only.
     CheckDistance(s.earthEqj);
+    CheckDistance(s.earthFixed);
     CheckAngle(s.sunLon);
     CheckAngle(s.sunLat);
     CheckDistance(s.sunDist);
@@ -319,7 +371,7 @@ TEST_CASE("oracle_position_funnels_match_the_reference_engine", "[oracle]") {
 
         double longitude = 0, sunDistance = 0;
         mdc::SunPos(tCenturies, longitude, sunDistance);
-        const astro_ecliptic_t sun = Astronomy_SunPosition(their);
+        const astro_ecliptic_t sun = EngineSunOnOurEarth(their);
         if (sun.status != ASTRO_SUCCESS) ++engineErrors;
         slon.AddDiff(LonDiffArcsec(longitude / kDeg, sun.elon), ut);
         sdis.Add(sunDistance * kMetresPerAu, LengthAu(sun.vec) * kMetresPerAu, ut);

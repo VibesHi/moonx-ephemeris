@@ -46,9 +46,16 @@ struct SolarSeries
 // argument and is safe to call concurrently.
 SolarSeries CalcEarthSeries(double millenniaTt);
 
+// The latitude the truncation above is missing, radians, to be ADDED to its B (same argument, same
+// frame). Since 3.2.0. Seven rows fitted to JPL DE441 (tests/gen_de441_earth.py, _analysis/16
+// section 19): without them the Earth's latitude is +288" off at -2000, with them 0.53" RMS over
+// -2000...-1500 and 0.19" RMS in 2020-2030. Kept apart from CalcEarthSeries so that function stays the
+// checkable transcription it is (tests/oracle_tests.cpp).
+double EarthLatitudeCorrection(double millenniaTt);
+
 // The Earth's heliocentric position as a Cartesian vector in EQJ (the J2000 mean equator and
-// equinox), in au: the series above, converted from spherical to rectangular and rotated out of
-// the VSOP87 dynamical frame into FK5/J2000.
+// equinox), in au: the series above with the latitude correction added, converted from spherical to
+// rectangular and rotated out of the VSOP87 dynamical frame into FK5/J2000.
 Vector3 EarthHeliocentricEqj(double tt);
 
 // The Sun's geocentric position in ECT: the TRUE ecliptic and equinox of date.

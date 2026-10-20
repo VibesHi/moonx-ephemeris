@@ -3,7 +3,7 @@
 Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
 the astro module's nutation and sidereal time (§13), chart angles and houses (§14), ayanamsa and
 lunar nodes (§15), Sun / sidereal longitude crossings (§16), aspects (§17) and eclipses (§18) have landed: the astro
-module is complete. Next: the core Sun-latitude fix, then the planets module. Branch
+module is complete. The core Sun-latitude fix has landed too (§19). Next: the planets module. Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -1180,7 +1180,8 @@ eclipses:
 - NASA's documented Danjon cases come out as NASA has them: 1988-03-03 and 2042-09-29 are penumbral.
 - The hybrid test along the path cut hybrid→total errors from 22 to 4 over the domain.
 - The far-era error is the core Moon's, the same as for every lunar quantity (§9.2). A better Moon
-  (the open JPL-Moon research) is what would close it. The test pins every window's worst Δt and its
+  (the open JPL-Moon research) is what would close it.
+- Re-measured after the core Sun-latitude fix: §19.4. The test pins every window's worst Δt and its
   missing / extra / type-mismatch counts as bands that may only tighten.
 
 ### 18.4 Census and cost
@@ -1205,3 +1206,128 @@ Size, core + astro: WASM 59 874 B (+2 772 over §17; core-only byte-identical); 
   eclipse).
 - Eclipses of magnitude below ~0.002 sit inside the ephemeris's precision and may be missed or added.
 
+---
+
+## 19. Phase 2, step 7 — the core Sun-latitude fix (core)
+
+### 19.1 What landed
+
+- `src/sun/solar_series.{h,cpp}`: `EarthLatitudeCorrection(millennia)`, seven rows A·tˢ·cos(B + C·t),
+  added to the truncation's latitude inside `EarthHeliocentricEqj`. `CalcEarthSeries` is unchanged: it
+  stays the checkable transcription.
+- `tests/gen_de441_earth.py`: fits the rows to DE441 (checksums of the three Horizons files pinned) and
+  writes `tests/goldens/de441_earth.h` (2 191 epochs).
+- `tests/sun_jpl_tests.cpp`: the core Earth against DE441, per era, latitude and whole direction.
+- `tests/oracle_tests.cpp`: the series against the engine; the library's Earth against series plus
+  correction; the Sun's light time and frames against the engine's own chain run on the library's
+  Earth — bit-identical.
+- The characterization golden, regenerated (§19.4).
+- Separately, `c346709`: `kDefaultAspectRules` lost `inline`. The Android NDK's `-shared` link had
+  failed on it since `48ca203`; this step's NDK gate found it. Earlier steps had compiled for the NDK
+  without linking.
+
+### 19.2 Diagnosis
+
+The residual against DE441, in the series' frame, is four things:
+
+| part | form | size at −2000 |
+|---|---|---|
+| the ecliptic's motion beyond t¹ | annual, t² and t³ | ≈ 300″ |
+| the eccentricity coupling of that motion | constant, t¹ … t³ | ≈ 33″ |
+| its semi-annual counterpart | 2n, t² | 3.5″ |
+| the Earth's monthly wobble about the Earth–Moon barycentre | F, t⁰ | 0.58″ at every era |
+
+- An annual-only fit left 33″ at −2000.
+- A periodogram of that remainder found it at frequency 0 (and 3.5″ at 2n).
+- The F term is the modern-era part: it alone takes 2020–2030 from 0.45″ to 0.19″ RMS.
+
+### 19.3 Fit
+
+- **Data:** DE441 heliocentric Earth (399 from 500@10, ICRF), every 10 days over −2000…+3002, 182 701
+  epochs.
+- **Frame:** the inverse of `VsopRotate`, so the fit lives where the correction is applied.
+- **Free parameters:** the 11 amplitudes and phases, by linear least squares. The frequencies were
+  fixed in advance:
+  - 0;
+  - n and 2n, the series' own literals;
+  - F, at IERS 2010 eq. 5.43's rate.
+
+Ablation, whole domain, worst |Δβ|. The chosen set reaches RMS 0.340″ / worst 1.401″:
+
+| without | yr t² | yr t³ | const t¹ | const t² | const t³ | 2n t² | F |
+|---|---|---|---|---|---|---|---|
+| worst | 54.5″ | 6.36″ | 13.9″ | 1.83″ | 1.69″ | 5.03″ | 1.92″ (2020–2030 RMS 0.45″) |
+
+Adding yr t⁴ and const t⁴ would gain only 0.03″, so they are left out.
+
+### 19.4 Verification and effects
+
+Against DE441, at 2 191 epochs (`sun_jpl_tests.cpp`). RMS / worst, arcsec:
+
+| years | latitude before | latitude now | whole direction now |
+|---|---|---|---|
+| −2000…−1000 | 182.35 / 362.71 | 0.505 / 1.167 | 33.52 / 77.18 |
+| −1000…0 | 95.43 / 207.45 | 0.381 / 0.930 | 16.64 / 34.30 |
+| 0…1000 | 37.72 / 95.45 | 0.279 / 0.779 | 5.44 / 15.64 |
+| 1000…1500 | 10.82 / 26.81 | 0.235 / 0.630 | 1.74 / 4.77 |
+| 1500…2500 | 1.98 / 8.14 | 0.204 / 0.678 | 0.69 / 2.30 |
+| 2500…3003 | 10.48 / 26.47 | 0.242 / 0.717 | 1.86 / 3.87 |
+| 2020…2030 | 0.48 / 1.12 | 0.186 / 0.527 | 0.66 / 1.86 |
+
+**Published longitude** (`mdcSunEcliptic`) moves only through the rotation to the ecliptic of date.
+On a 7.3-day grid:
+
+| years | worst change | Sun crossings, worst change |
+|---|---|---|
+| 1500–2500 | 0.011″ | 0.3 s |
+| 0–500 | 0.45″ | 11 s |
+| −2000…−1500 | 3.34″ | 81 s |
+
+**Characterization golden** (1970–2126), the largest moves:
+- Sun longitude, 2.3·10⁻¹⁰ rad;
+- phase, octant and crossing instants, 0.9 ms;
+- rise/set, 4 µs;
+- one eclipse peak, 0.15 s;
+- no kind or count changes.
+
+**Eclipses, the whole canons** (`eclipses_enumerate` before and after):
+
+| | type agreement | missing | extra | timing |
+|---|---|---|---|---|
+| solar | 98.77 → **99.43 %** | 71 → 35 | 62 → 21 | unchanged (the Moon's) |
+| lunar | 98.13 → **99.09 %** | 86 → 35 | 77 → 39 | unchanged |
+
+In the test windows the counts tightened in six bands. Two lunar windows gained one threshold flip
+each, NASA penumbral eclipses that come out partial here:
+- 0012-05-24, NASA umbral magnitude −0.0025;
+- 1513-09-15, NASA umbral magnitude −0.0003.
+
+### 19.5 Cost and size
+
+| | before | after |
+|---|---|---|
+| `mdcSunEcliptic`, `-O2` | 307 ns | 317 ns |
+| `mdcSunEcliptic`, `-Os` | 323 ns | 340 ns |
+| eclipse searches | | +1–3 %, inside budget |
+| WASM core | 39 830 B | 40 168 B (+338) |
+| WASM core + astro | | 60 220 B |
+| native core `__text` | 25 368 B | 25 544 B |
+| native core `__const` | 6 512 B | 6 680 B |
+
+The core-only WASM build is still byte-identical with every module's sources linked in.
+
+### 19.6 Gates
+
+- Suite: 137 cases / 43 392 assertions natively; 43 383 under emscripten.
+- clang-tidy 0; TSan 0; exports OK.
+- NDK: both ABIs link `-shared`, and the Android test binary links.
+- Coverage: 97.71 % lines, 96.78 % regions, 93.85 % branches. The new function is fully covered.
+
+### 19.7 Not done
+
+- **The truncation's far-era longitude error is untouched.** It is the whole-direction column of
+  §19.4: 33.5″ RMS / 77″ worst at −2000…−1000. It has been documented per era since 2026-09-03
+  (_analysis/11 §7). The same method would fit it (owner's call).
+- **The frame's ecliptic of date departs from DE441's orbital plane by up to 7.3″ at −2000.** DE441's
+  own Earth, run through the core's IAU 2006 precession, nutation and obliquity, shows that much
+  latitude of date. It is a frame property, not addressed here.

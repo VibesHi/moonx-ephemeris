@@ -159,3 +159,18 @@ bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/ecli
 ./eclipses_enumerate | python3 -I _analysis/16-probes/compare_eclipse_search.py $DL/nasa
 ```
 
+
+## §19 additions (2026-10-20) — Phase 2, step 7 (the core Sun-latitude fix)
+
+| probe | measures |
+|---|---|
+| `earth_latitude_study.py` | the truncated Earth's latitude against DE441 per era; what an annual-only fit leaves and its periodogram; the chosen seven rows with each removed in turn. Input: the Horizons files of `tests/gen_de441_earth.py` |
+| `sun_longitude_grid.cpp` | the published apparent Sun longitude on a 7.3-day grid; built before and after the fix and differenced per era, it gives §19.4's published-number table |
+| `sun_latitude_of_date_frame.cpp` | DE441's own Earth and the core's through the same frames near −2000: the 7.3″ of latitude of date that is the frame's |
+| `eclipses_enumerate.cpp` + `compare_eclipse_search.py` (§18) | rerun before and after the fix for §19.4's whole-canon table |
+
+```bash
+python3 -I _analysis/16-probes/earth_latitude_study.py $HZVEC
+bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/sun_longitude_grid.cpp \$MDC_CORE_SRCS -o sun_longitude_grid"
+bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/sun_latitude_of_date_frame.cpp \$MDC_CORE_SRCS -o sun_lat_frame"
+```
