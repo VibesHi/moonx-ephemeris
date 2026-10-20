@@ -23,11 +23,15 @@ SOFTWARE.
 
 ## Third-party components
 
-- `src/astronomy/` — **Astronomy Engine** by Don Cross, MIT License, Copyright (c) 2019-2023
-  Don Cross <cosinekitty@gmail.com>. Vendored verbatim at tag `v2.1.19`; ships as part of the
-  engine. The full copyright and permission notice is retained in the header comment of both
-  `src/astronomy/astronomy.c` and `src/astronomy/astronomy.h`, and is quoted in
-  [src/astronomy/README.md](src/astronomy/README.md) along with provenance and checksums.
+- `tests/third_party/astronomy/` — **Astronomy Engine** by Don Cross, MIT License, Copyright (c)
+  2019-2023 Don Cross <cosinekitty@gmail.com>. Vendored verbatim at tag `v2.1.19` as a
+  **test-only oracle**: built only by `tests/run_tests.sh` and `tests/coverage.sh`, never part of
+  the shipped library (it lived in `src/astronomy/` until 2026-09-03). The full copyright and
+  permission notice is retained in the header comment of both `astronomy.c` and `astronomy.h`, and
+  is quoted in [tests/third_party/astronomy/README.md](tests/third_party/astronomy/README.md) along
+  with provenance and checksums. The ephemeris in `src/math/`, `src/moon/` and `src/sun/` is a
+  transcription of parts of it ([_analysis/09](_analysis/09-port-vs-vendor.md)), so the same notice
+  covers those files, which do ship.
 
 - `tests/third_party/catch2/` — **Catch2** by the Catch2 Authors, Boost Software License 1.0
   (`SPDX-License-Identifier: BSL-1.0`, per the header of both amalgamated files). Test-only:
