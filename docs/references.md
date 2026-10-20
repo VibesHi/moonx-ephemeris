@@ -31,7 +31,7 @@ What it uses internally, read from `astronomy.c` on 2026-09-02:
 | our call | engine's model | source it names |
 |---|---|---|
 | `Astronomy_EclipticGeoMoon` | `CalcMoon`: 104 `AddSol` rows, 10 `SolarN` rows, a `Planetary()` block, the E eccentricity factor; then ECM → EQM → nutation → ECT | Nautical Almanac Office, *Improved Lunar Ephemeris* (1954), from E. W. Brown's theory, adapted from Montenbruck & Pfleger, *Astronomy on the Personal Computer* |
-| `Astronomy_SunPosition` | VSOP-derived heliocentric Earth series (`CalcVsop(&vsop[BODY_EARTH])`), negated to geocentric, retarded one light time, then precession + nutation + true obliquity. Since 3.2.0 the port adds a DE441-fitted latitude correction to the series (§2) | VSOP87 |
+| `Astronomy_SunPosition` | VSOP-derived heliocentric Earth series (`CalcVsop(&vsop[BODY_EARTH])`), negated to geocentric, retarded one light time, then precession + nutation + true obliquity. Since 3.2.0 the port adds DE441-fitted latitude and longitude corrections to the series (§2) | VSOP87 |
 | ΔT (applied inside `Astronomy_TimeFromDays`) | `Astronomy_DeltaT_EspenakMeeus`, piecewise polynomials | Espenak & Meeus, *Five Millennium Canon of Solar Eclipses*; the source cites <https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html> |
 | precession (inside both) | four-angle ψ_A/ω_A/χ_A rotation with ε₀ = 84 381.406″ | the IAU 2006 obliquity constant, as carried in the engine's `mean_obliq` |
 | nutation (inside both) | `iau2000b`, described in its own comment as a truncated, hand-optimized model | IAU 2000B |
@@ -57,6 +57,7 @@ domain — [time-and-coordinates.md](time-and-coordinates.md) §1.
 | `core.cpp: NextMoonLongitudeAfter` (3.1.0) | rate-envelope constants 11.76–15.39 °/day bounding the crossing bracket and first step | measured in-repo: 2026-09-02 hourly over 2020–2040 (the ingress solver's provenance), re-measured across the whole domain 2026-09-07 at 1 h differences — 11.758–15.402 °/day, extremes near the −2000 edge; the coded modern-era values stand because the bracket's +0.5 d slack covers the domain-wide excess ~100× over (`_analysis/15` §7) |
 | `core.cpp: MoonSemidiameterAt / SunSemidiameterAt` (3.1.0) | geocentric semidiameter = asin(R/d) on the published distances | R_moon = 1737.4 km, the IAU mean lunar radius already fixed by the rise/set row above; R_sun = **695 700 km**, the IAU 2015 Resolution B3 *nominal* solar radius (6.957×10⁸ m; Mamajek et al., arXiv:1510.07674 — read via Wikipedia "Solar radius" 2026-09-07). JPL Horizons' result headers state the **identical** radii, so the Horizons verification of these outputs carries no radius-constant term ([accuracy.md](accuracy.md)) |
 | `sun/solar_series.cpp: EarthLatitudeCorrection` (3.2.0) | seven rows A·tˢ·cos(B + C·t) added to the truncated series' latitude: C = 0, the Earth's mean motion n and 2n (the series' own values), and the Moon's argument of latitude F | **JPL DE441** (Horizons heliocentric Earth, 399 from 500@10, ICRF, every 10 days over −2000…+3002; checksums and fit in `tests/gen_de441_earth.py`): A and B by linear least squares, C fixed in advance. F's rate, 1739527262.8478″/century: IERS Conventions 2010 eq. 5.43 (Simon et al. 1994). Verified against 2 191 DE441 epochs by `tests/sun_jpl_tests.cpp` ([sun-position.md](sun-position.md) §7) |
+| `sun/solar_series.cpp: EarthLongitudeCorrection` (3.2.0) | four rows of the same form added to the series' longitude: C = 0, n and 2n | **JPL DE441**, the same data, fit and test as the row above |
 
 Removed and not replaced: `TimeEquationRad`, intended as the standard two-term equation of time
 but 15× under-scaled by the `HMS` trap, dead code, deleted in the 2026-09 refactor (A9). If an
@@ -170,7 +171,7 @@ Oracles — fetched, checksummed, values stored as goldens:
   domain (queries and checksums in `tests/gen_de441_node.sh`), reduced with SOFA to the osculating node
   in the ecliptic of date: [`tests/goldens/de441_moon_node.h`](../tests/goldens/de441_moon_node.h).
 - **JPL Horizons, DE441**, for the core: the heliocentric Earth every 10 days over the whole domain
-  (query and checksums in `tests/gen_de441_earth.py`), which fits the core Sun's latitude correction and,
+  (query and checksums in `tests/gen_de441_earth.py`), which fits the core Sun's corrections and,
   2 191 of its epochs, tests it: [`tests/goldens/de441_earth.h`](../tests/goldens/de441_earth.h).
 - **NASA Five Millennium Canons** of solar and lunar eclipses (Espenak & Meeus; `5MCSEcatalog.txt`,
   `5MKLEcatalog.txt` from eclipse.gsfc.nasa.gov, checksums in `tests/gen_nasa_eclipses.py`): complete

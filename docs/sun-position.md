@@ -14,8 +14,8 @@ Provenance: [`src/sun/solar_series.cpp`](../src/sun/solar_series.cpp) — this r
 **VSOP87-derived** heliocentric Earth series, truncated to 51 terms, which upstream states is
 calibrated against JPL DE405 — a claim this repo has not re-derived. The transcription itself *is*
 re-checked, on every test run, by [`tests/oracle_tests.cpp`](../tests/oracle_tests.cpp).
-Since 3.2.0 the Earth also carries **seven latitude rows fitted to JPL DE441** that the truncation
-lacks (§7). See [references.md](references.md).
+Since 3.2.0 the Earth also carries **latitude and longitude rows fitted to JPL DE441** for the drift
+the truncation lacks (§7). See [references.md](references.md).
 
 ## 1. What computes it
 
@@ -30,7 +30,7 @@ const astro_ecliptic_t sun = Astronomy_SunPosition(Astronomy_TimeFromDays(ut));
    Earth's position, which is how the *apparent* direction is obtained (the engine's own comment
    notes that without it season instants come out ~8 minutes early);
 2. evaluates the VSOP-derived Earth series and negates it to get the geocentric Sun (this repo's
-   port adds the DE441 latitude correction to the series first, §7 — the engine has none);
+   port adds the DE441 corrections to the series first, §7 — the engine has none);
 3. applies **precession** and **nutation** to reach the true equator of date;
 4. rotates to ecliptic coordinates with the **true** obliquity.
 
@@ -124,67 +124,72 @@ systematically **late** (+1.64 min mean over 545 USNO phases), while the Moon's 
 supplied the scatter. Fixing both bodies together took the same 545-phase comparison from 12.8 %
 to 92.8 % minute-exact.
 
-## 7. The latitude correction (since 3.2.0)
+## 7. The DE441 corrections (since 3.2.0)
 
 The truncation keeps only two latitude terms, both t¹, so far from J2000 its Earth leaves the
 ecliptic: **+288″ at −2000** against JPL DE441 ([_analysis/16](../_analysis/16-astrology-extension.md)
-§0.5). Since 3.2.0 `EarthHeliocentricEqj` adds `EarthLatitudeCorrection`
-([`solar_series.h`](../src/sun/solar_series.h)): seven rows of the series' own form
-A·tˢ·cos(B + C·t), in its own frame.
+§0.5). Its longitude drifts too: **−31.7″ mean at −2000…−1500**. Since 3.2.0 `EarthHeliocentricEqj` adds
+`EarthLatitudeCorrection` and `EarthLongitudeCorrection` ([`solar_series.h`](../src/sun/solar_series.h)):
+rows of the series' own form A·tˢ·cos(B + C·t), in its own frame.
 
-| power of t | frequency C | what it carries |
-|---|---|---|
-| 0 | F, the Moon's argument of latitude (IERS Conventions 2010, eq. 5.43) | the Earth's monthly wobble about the Earth–Moon barycentre, 0.58″ |
-| 1, 2, 3 | 0 | slow terms |
-| 2, 3 | n, the Earth's mean motion (the series' own value) | the ecliptic's motion beyond t¹ |
-| 2 | 2n | its coupling with the eccentricity |
+| coordinate | power of t | frequency C | what it carries |
+|---|---|---|---|
+| latitude | 0 | F, the Moon's argument of latitude (IERS Conventions 2010, eq. 5.43) | the Earth's monthly wobble about the Earth–Moon barycentre, 0.58″ |
+| latitude | 1, 2, 3 | 0 | slow terms |
+| latitude | 2, 3 | n, the Earth's mean motion (the series' own value) | the ecliptic's motion beyond t¹ |
+| latitude | 2 | 2n | its coupling with the eccentricity |
+| longitude | 2, 3 | 0 | the slow drift |
+| longitude | 3 | n | |
+| longitude | 2 | 2n | |
 
 - **Fit:** amplitudes and phases by linear least squares to DE441's heliocentric Earth every 10 days
-  over years −2000…+3002 (182 701 epochs); the frequencies were fixed in advance, nothing else is
-  tuned.
-- **Generator:** [`tests/gen_de441_earth.py`](../tests/gen_de441_earth.py), which pins the JPL
-  files' checksums and prints the rows.
+  over years −2000…+3002 (182 701 epochs). The frequencies were fixed in advance, and nothing else is
+  tuned. Rows that measurably changed nothing were dropped ([_analysis/16](../_analysis/16-astrology-extension.md)
+  §19.3, §20).
+- **Generator:** [`tests/gen_de441_earth.py`](../tests/gen_de441_earth.py). It reads the truncation from
+  the source, pins the JPL files' checksums and prints the rows.
 - **Test:** [`tests/sun_jpl_tests.cpp`](../tests/sun_jpl_tests.cpp), 2 191 of those epochs, with
   per-era bands that may only tighten.
 
-Against DE441, in Terrestrial Time (RMS / worst, arcsec). Latitude is in the series' ecliptic of
-J2000; direction is the whole angle between the two vectors:
+Against DE441, in Terrestrial Time (RMS / worst, arcsec). Latitude and longitude are in the series'
+ecliptic of J2000; direction is the whole angle between the two vectors:
 
-| years | latitude before | latitude now | direction now |
-|---|---|---|---|
-| −2000…−1000 | 182.35 / 362.71 | **0.505 / 1.167** | 33.52 / 77.18 |
-| −1000…0 | 95.43 / 207.45 | **0.381 / 0.930** | 16.64 / 34.30 |
-| 0…1000 | 37.72 / 95.45 | **0.279 / 0.779** | 5.44 / 15.64 |
-| 1000…1500 | 10.82 / 26.81 | **0.235 / 0.630** | 1.74 / 4.77 |
-| 1500…2500 | 1.98 / 8.14 | **0.204 / 0.678** | 0.69 / 2.30 |
-| 2500…3003 | 10.48 / 26.47 | **0.242 / 0.717** | 1.86 / 3.87 |
-| 2020…2030 | 0.48 / 1.12 | **0.186 / 0.527** | 0.66 / 1.86 |
+| years | latitude before | latitude now | longitude before | longitude now | direction now |
+|---|---|---|---|---|---|
+| −2000…−1000 | 182.35 / 362.71 | **0.505 / 1.167** | 33.52 / 77.18 | **2.38 / 5.98** | 2.43 / 5.98 |
+| −1000…0 | 95.43 / 207.45 | **0.381 / 0.930** | 16.63 / 34.30 | **1.90 / 4.90** | 1.94 / 4.92 |
+| 0…1000 | 37.72 / 95.45 | **0.279 / 0.779** | 5.43 / 15.64 | **1.18 / 3.61** | 1.21 / 3.61 |
+| 1000…1500 | 10.82 / 26.81 | **0.235 / 0.630** | 1.72 / 4.76 | **0.73 / 2.16** | 0.77 / 2.16 |
+| 1500…2500 | 1.98 / 8.14 | **0.204 / 0.678** | 0.66 / 2.30 | **0.62 / 2.00** | 0.66 / 2.00 |
+| 2500…3003 | 10.48 / 26.47 | **0.242 / 0.717** | 1.85 / 3.86 | **0.88 / 2.39** | 0.91 / 2.42 |
+| 2020…2030 | 0.48 / 1.12 | **0.186 / 0.527** | 0.63 / 1.86 | **0.64 / 1.86** | 0.66 / 1.86 |
 
-- **The direction column far from J2000 is the truncation's longitude**, which this change does not
-  touch. It is documented per era since 2026-09-03
-  ([_analysis/11](../_analysis/11-jpl-horizons.md) §7).
+- **What remains in longitude is planetary.** It is periodic terms of a few tenths of an arcsecond
+  that the truncation lacks (Mars' 780-day synodic period, Venus' 8-year cycle). No drift remains,
+  and the modern era is where it was.
 - **Latitude of date at −2000 reaches 8.1″** (368″ before). That is the frame, not this Earth:
   DE441's own Earth, run through the same precession, nutation and obliquity, shows 7.3″ there.
 
-**What it changes in published numbers.** `mdcSunEcliptic` publishes longitude only, which the
-correction reaches only through the rotation to the ecliptic of date:
+**What it changes in published numbers.** `mdcSunEcliptic` publishes longitude. The latitude
+correction reaches it only through the rotation to the ecliptic of date (at most 0.011″ over
+1500–2500 and 3.3″ at −2000, [_analysis/16](../_analysis/16-astrology-extension.md) §19.4). The
+longitude correction moves it directly; its effect on a 7.3-day grid:
 
 | years | published longitude, worst change | Sun-crossing instants, worst change |
 |---|---|---|
-| 1500…2500 | 0.011″ | 0.3 s |
-| 1000…1500 | 0.065″ | 1.6 s |
-| 0…500 | 0.45″ | 11 s |
-| −2000…−1500 | 3.34″ | 81 s |
+| 2020…2030 | 0.002″ | 0.05 s |
+| 1500…2500 | 0.68″ | 17 s |
+| 1000…1500 | 3.0″ | 72 s |
+| 0…500 | 14.0″ | 5.7 min |
+| −2000…−1500 | 75″ | 31 min |
 
-In the characterization golden (1970–2126), the largest moves are:
-- the Sun's longitude, by 2.3·10⁻¹⁰ rad;
-- phase, octant and crossing instants, by 0.9 ms;
-- one eclipse peak, by 0.15 s.
+Each of those changes moves the published longitude toward DE441: the residuals are in the table
+above.
 
-The astro module's eclipses take the whole solar vector, and the correction improves them over
-NASA's canons ([_analysis/16](../_analysis/16-astrology-extension.md) §19):
-- type agreement rises from 98.8 to 99.4 % (solar) and from 98.1 to 99.1 % (lunar);
-- missing plus extra eclipses fall from 133 to 56 (solar) and from 163 to 74 (lunar);
-- timing does not change, because it is set by the Moon.
+The astro module's eclipses take the whole solar vector. The latitude correction alone improved them
+over NASA's canons ([_analysis/16](../_analysis/16-astrology-extension.md) §19):
+- type agreement rose from 98.8 to 99.4 % (solar) and from 98.1 to 99.1 % (lunar);
+- missing plus extra eclipses fell from 133 to 56 (solar) and from 163 to 74 (lunar);
+- timing did not change, because it is set by the Moon.
 
-**Cost:** seven more cosines per Sun position (figures in [performance.md](performance.md)).
+**Cost:** eleven more cosines per Sun position (figures in [performance.md](performance.md)).

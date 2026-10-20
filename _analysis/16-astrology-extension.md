@@ -3,7 +3,8 @@
 Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
 the astro module's nutation and sidereal time (§13), chart angles and houses (§14), ayanamsa and
 lunar nodes (§15), Sun / sidereal longitude crossings (§16), aspects (§17) and eclipses (§18) have landed: the astro
-module is complete. The core Sun-latitude fix has landed too (§19). Next: the planets module. Branch
+module is complete. The core Sun's DE441 corrections have landed too (§19 latitude, §20 longitude). Next: the core
+Moon's far-era refit (owner-approved 2026-10-20), then the planets module. Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -1326,8 +1327,87 @@ The core-only WASM build is still byte-identical with every module's sources lin
 ### 19.7 Not done
 
 - **The truncation's far-era longitude error is untouched.** It is the whole-direction column of
-  §19.4: 33.5″ RMS / 77″ worst at −2000…−1000. It has been documented per era since 2026-09-03
-  (_analysis/11 §7). The same method would fit it (owner's call).
+  §19.4: 33.5″ RMS / 77″ worst at −2000…−1000. It has been documented per era since 2026-09-03.
+  The same method would fit it (owner's call). Done in §20.
 - **The frame's ecliptic of date departs from DE441's orbital plane by up to 7.3″ at −2000.** DE441's
   own Earth, run through the core's IAU 2006 precession, nutation and obliquity, shows that much
   latitude of date. It is a frame property, not addressed here.
+
+---
+
+## 20. Phase 2, step 8 — the core Sun's longitude drift (core)
+
+Owner decision 2026-10-20: fit the far-era longitude the way §19 fitted the latitude. This reverses the
+2026-09-03 choice to leave it documented per era.
+
+### 20.1 Residual and fit
+
+The truncation's longitude against DE441, in its own J2000 frame, 182 701 epochs. Mean / RMS / worst,
+arcsec:
+
+| years | mean | RMS | worst |
+|---|---|---|---|
+| −2000…−1500 | −31.70 | 39.61 | 80.60 |
+| −1000…−500 | −16.42 | 18.97 | 37.02 |
+| 0…500 | −6.20 | 7.12 | 17.88 |
+| 1500…2000 | −0.28 | 0.72 | 2.99 |
+| 2020…2030 | +0.21 | 0.63 | 1.86 |
+
+Candidate sets after the fit (probe `earth_longitude_study.py`):
+
+| set | −2000…−1500 RMS / worst | 2020–2030 RMS |
+|---|---|---|
+| slow t¹…t³ only | 23.5 / 45.5 | 0.64 |
+| + annual t¹…t³ | 5.15 / 13.3 | 0.64 |
+| + semi-annual t¹, t² (8 rows) | 2.15 / 7.30 | 0.64 |
+| **chosen: slow t², t³; annual t³; semi-annual t²** (4 rows) | **2.16 / 7.18** | **0.63** |
+| 15 rows (with t⁴, t⁰, 3n and the D term) | 1.58 / 5.52 | 0.61 |
+
+- Removing any one of the four costs 0.1–21″ RMS at −2000…−1500.
+- What the four rows leave is periodic. A periodogram of the remainder at −2000…−1500 finds 0.84″ at
+  1 456 d, 0.83″ at 121.7 d (3n) and 0.51″ at 417 d; at 1900–2100 it finds 0.28″ at 780 d (Mars'
+  synodic period).
+- A 3n row would gain only 0.08″ RMS at −2000, so it is left out.
+- Modelling those would need planetary frequencies. That is out of this step's scope ("slowly
+  drifting"); the modern era is unchanged.
+
+### 20.2 Verification and effects
+
+Against the same 2 191 DE441 epochs (`sun_jpl_tests.cpp`, bands that may only tighten). Longitude
+RMS / worst, arcsec:
+
+| years | before | after |
+|---|---|---|
+| −2000…−1000 | 33.52 / 77.18 | 2.38 / 5.98 |
+| 0…1000 | 5.43 / 15.64 | 1.18 / 3.61 |
+| 1500…2500 | 0.66 / 2.30 | 0.62 / 2.00 |
+| 2020…2030 | 0.63 / 1.86 | 0.64 / 1.86 |
+
+Whole direction at −2000…−1000: 33.5″ → 2.43″ RMS.
+
+**Published longitude moves toward DE441** (7.3-day grid, worst):
+
+| years | longitude | Sun-crossing instants |
+|---|---|---|
+| 2020–2030 | 0.002″ | 0.05 s |
+| 1500–2500 | 0.68″ | 17 s |
+| 0–500 | 14.0″ | 5.7 min |
+| −2000…−1500 | 75″ | 31 min |
+
+- **Characterization golden** (1970–2126), regenerated:
+  - Sun longitude ≤ 1.2·10⁻⁷ rad (0.025″, at 2126);
+  - phases ≤ 3.7 ms, Sun crossings ≤ 43 ms, rise/set ≤ 2 ms;
+  - eclipse peaks unchanged.
+- **USNO seasons (1700–2100) and every other band:** pass unchanged.
+
+### 20.3 Cost and size
+
+| | value |
+|---|---|
+| `mdcSunEcliptic` | 334 ns `-O2` / 354 ns `-Os` (both corrections; 307 / 323 ns with none) |
+| core `__text` | 25 592 B |
+| core `__const` | 6 776 B |
+| WASM core | 40 273 B |
+| WASM core + astro | 60 326 B |
+
+The core-only WASM build is still byte-identical with every module's sources linked in.

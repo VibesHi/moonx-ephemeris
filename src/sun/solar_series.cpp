@@ -247,6 +247,49 @@ constexpr std::array<VsopSeries, 4> kEarthLatFix = {{
     {static_cast<int>(kEarthLatFix3.size()), kEarthLatFix3.data()},
 }};
 
+// The LONGITUDE correction, the same method (since 3.2.0; _analysis/16 section 20). The truncation's
+// longitude drifts too, -31.7" mean at -2000...-1500 against DE441. Four rows of the same form and
+// frame, fitted the same way at frequencies 0, n and 2n, carry that drift; what remains is planetary
+// periodic terms of a few tenths of an arcsecond, which this does not try to model.
+// clang-format off
+constexpr std::array<VsopTerm, 2> kEarthLonFix2 = {{
+    {-0.00000969766282, 0.00000000000,     0.00000000000},
+    { 0.00000235372161, 0.63313704056, 12566.15169998280},
+}};
+
+constexpr std::array<VsopTerm, 2> kEarthLonFix3 = {{
+    { 0.00000293845039, 5.92158879541,  6283.07584999140},
+    { 0.00000024071487, 0.00000000000,     0.00000000000},
+}};
+// clang-format on
+
+// Correction: t^0 and t^1 are empty and must stay, as in kEarthLat above.
+constexpr std::array<VsopSeries, 4> kEarthLonFix = {{
+    {0, nullptr},
+    {0, nullptr},
+    {static_cast<int>(kEarthLonFix2.size()), kEarthLonFix2.data()},
+    {static_cast<int>(kEarthLonFix3.size()), kEarthLonFix3.data()},
+}};
+
+// Σ_s t^s · Σ_i A cos(B + C·t) over one correction table.
+double EvalCorrection(const std::array<VsopSeries, 4>& table, double millenniaTt)
+{
+    double total = 0.0;
+    double tpower = 1.0;
+    for (const VsopSeries& series : table)
+    {
+        double sum = 0.0;
+        for (int i = 0; i < series.termCount; ++i)
+        {
+            const VsopTerm& term = series.terms[i];
+            sum += term.amplitude * cos(term.phase + (millenniaTt * term.frequency));
+        }
+        total += tpower * sum;
+        tpower *= millenniaTt;
+    }
+    return total;
+}
+
 // (L, B, R) as the series produces them: radians, radians, au.
 using VsopSphere = std::array<double, kCoordCount>;
 
@@ -333,28 +376,21 @@ SolarSeries CalcEarthSeries(double millenniaTt)
 
 double EarthLatitudeCorrection(double millenniaTt)
 {
-    double total = 0.0;
-    double tpower = 1.0;
-    for (const VsopSeries& series : kEarthLatFix)
-    {
-        double sum = 0.0;
-        for (int i = 0; i < series.termCount; ++i)
-        {
-            const VsopTerm& term = series.terms[i];
-            sum += term.amplitude * cos(term.phase + (millenniaTt * term.frequency));
-        }
-        total += tpower * sum;
-        tpower *= millenniaTt;
-    }
-    return total;
+    return EvalCorrection(kEarthLatFix, millenniaTt);
+}
+
+double EarthLongitudeCorrection(double millenniaTt)
+{
+    return EvalCorrection(kEarthLonFix, millenniaTt);
 }
 
 Vector3 EarthHeliocentricEqj(double tt)
 {
     const double t = tt / kDaysPerMillennium;
     const SolarSeries series = CalcEarthSeries(t);
+    const double lon = series.lonRad + EarthLongitudeCorrection(t);
     const double lat = series.latRad + EarthLatitudeCorrection(t);
-    const Vector3 ecl = VsopSphereToRect(series.lonRad, lat, series.radiusAu);
+    const Vector3 ecl = VsopSphereToRect(lon, lat, series.radiusAu);
     return VsopRotate(ecl);
 }
 

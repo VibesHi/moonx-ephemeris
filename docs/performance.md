@@ -75,16 +75,16 @@ of the table above.
 | `mdcNextLunarEclipse` (search) | 34.8 µs | 50.2 µs | ≤ 100 µs |
 | `mdcNextSolarEclipse` (search) | 50.3 µs | 74.0 µs | ≤ 100 µs |
 
-**The core Sun-latitude fix** ([sun-position.md](sun-position.md) §7) adds seven cosines to every Sun
-position. Measured as a before/after pair in one session (2026-10-20, same machine and harness), not
-merged into the tables above:
+**The core Sun's DE441 corrections** ([sun-position.md](sun-position.md) §7) add eleven cosines to every
+Sun position: seven for latitude, four for longitude. Measured in one session (2026-10-20, same machine
+and harness), not merged into the tables above:
 
-| entry point | `-O2` before → after | `-Os` before → after |
+| entry point | `-O2`: none → latitude → both | `-Os`: none → latitude → both |
 |---|---|---|
-| `mdcSunEcliptic` | 307 → 317 ns (+3 %) | 323 → 340 ns (+5 %) |
-| `mdcNextSunLongitude` (search) | 2.01 → 2.07 µs | 2.07 → 2.17 µs |
-| `mdcNextLunarEclipse` (search) | 34.0 → 35.3 µs | 51.4 → 52.2 µs |
-| `mdcNextSolarEclipse` (search) | 50.7 → 51.7 µs | 74.7 → 76.8 µs |
+| `mdcSunEcliptic` | 307 → 317 → 334 ns (+9 %) | 323 → 340 → 354 ns (+10 %) |
+| `mdcNextSunLongitude` (search) | 2.01 → 2.07 → 2.15 µs | 2.07 → 2.17 → 2.24 µs |
+| `mdcNextLunarEclipse` (search) | 34.0 → 35.3 → 35.4 µs | 51.4 → 52.2 → 53.1 µs |
+| `mdcNextSolarEclipse` (search) | 50.7 → 51.7 → 52.4 µs | 74.7 → 76.8 → 77.1 µs |
 
 Every row stays inside its budget.
 
@@ -145,13 +145,13 @@ Three things worth reading off this table:
 
 ## Code size
 
-**Modules (3.2.0).** The core alone: `__text` 25 544 bytes by the method below
-(`$MDC_CORE_SRCS`), `__const` 6 680 — 25 368 and 6 512 before the core Sun-latitude fix, whose seven
-DE441 rows and their evaluator are the difference ([sun-position.md](sun-position.md) §7). Adding the
-astro module (`$MDC_SRCS`) gives `__text` 40 316 (+14 772) and `__const` 12 776 (+6 096, mostly the
+**Modules (3.2.0).** The core alone: `__text` 25 592 bytes by the method below
+(`$MDC_CORE_SRCS`), `__const` 6 776 — 25 368 and 6 512 before the core Sun's DE441 corrections, whose
+eleven rows and their evaluator are the difference ([sun-position.md](sun-position.md) §7). Adding the
+astro module (`$MDC_SRCS`) gives `__text` 40 364 (+14 772) and `__const` 12 872 (+6 096, mostly the
 two coefficient tables). WebAssembly, emscripten `-Oz -fno-exceptions -fno-rtti`,
-every `mdc.h` function exported: core 40 168 bytes (39 830 before the fix), core + astro 60 220
-(+20 052). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
+every `mdc.h` function exported: core 40 273 bytes (39 830 before the corrections), core + astro
+60 326 (+20 053). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
 byte-identical with every module's sources linked in. It does not gate an absolute size, which
 moves with every emscripten release.
 

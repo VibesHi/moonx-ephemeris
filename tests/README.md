@@ -26,12 +26,12 @@ tests/gen_iae_ayanamsa.sh <IAE2026.zip>  # goldens/iae_ayanamsa.h from the offic
 tests/gen_de441_node.sh <sofa tarball> <horizons dir>  # goldens/de441_moon_node.h (queries in the script)
 VENV/bin/python -I tests/gen_swe_houses.py   # goldens/swe_houses.h (needs pyswisseph in VENV)
 python3 -I tests/gen_nasa_eclipses.py <dir>  # goldens/nasa_eclipses.h from NASA's two canon catalogues
-python3 -I tests/gen_de441_earth.py <dir>    # goldens/de441_earth.h + the core Sun's DE441 latitude rows
+python3 -I tests/gen_de441_earth.py <dir>    # goldens/de441_earth.h + the core Sun's DE441 correction rows
 ```
 
-State (2026-10-20, 3.2.0 in progress): **137 test cases, 43 392 assertions, 0 failures**
+State (2026-10-20, 3.2.0 in progress): **137 test cases, 43 406 assertions, 0 failures**
 natively; tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The **assertion count is
-libm-dependent** — 43 383 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
+libm-dependent** — 43 397 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
 hit (the G55 clamp sweep fires on 10 latitudes under Apple libm, 8 under musl); the case count
 and the pass/fail verdict are not. History of the count: it fell from
 110 to 90 when the deprecated `mc*` surface went and took its scaffolding with it —
@@ -65,7 +65,8 @@ added four cases in `astro_crossings_tests.cpp` (the Sun against USNO's equinoxe
 `sun_earth_matches_de441_by_era` in `sun_jpl_tests.cpp` (the core Earth against JPL DE441, latitude and
 whole direction per era) and regenerated the characterization golden, a reviewed change of existing
 numbers; `oracle_tests.cpp` now checks the transcribed series against the engine and the correction
-separately.
+separately. The Sun's longitude fix (§20) added longitude bands to that case and regenerated the
+golden again.
 
 **Run on a second libm, 2026-09-07 — the first time.** The whole suite was compiled to
 WebAssembly (emscripten 6.0.3) and run under node: **96 cases, 0 failures on musl's libm**,

@@ -53,8 +53,13 @@ SolarSeries CalcEarthSeries(double millenniaTt);
 // checkable transcription it is (tests/oracle_tests.cpp).
 double EarthLatitudeCorrection(double millenniaTt);
 
+// The same for the series' longitude L, radians, to be ADDED to it. Since 3.2.0; four rows fitted to
+// DE441 the same way (_analysis/16 section 20): the longitude drift, -31.7" mean at -2000...-1500,
+// goes to 2.2" RMS there; 2020-2030 stays 0.63" RMS (planetary terms the truncation lacks).
+double EarthLongitudeCorrection(double millenniaTt);
+
 // The Earth's heliocentric position as a Cartesian vector in EQJ (the J2000 mean equator and
-// equinox), in au: the series above with the latitude correction added, converted from spherical to
+// equinox), in au: the series above with both corrections added, converted from spherical to
 // rectangular and rotated out of the VSOP87 dynamical frame into FK5/J2000.
 Vector3 EarthHeliocentricEqj(double tt);
 

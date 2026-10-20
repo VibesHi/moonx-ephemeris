@@ -165,12 +165,14 @@ bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/ecli
 | probe | measures |
 |---|---|
 | `earth_latitude_study.py` | the truncated Earth's latitude against DE441 per era; what an annual-only fit leaves and its periodogram; the chosen seven rows with each removed in turn. Input: the Horizons files of `tests/gen_de441_earth.py` |
+| `earth_longitude_study.py` (§20) | the same for the longitude: residual per era, candidate sets, the chosen four rows with each removed, the periodogram of the remainder. Run from the repo root (reads the truncation from the source) |
 | `sun_longitude_grid.cpp` | the published apparent Sun longitude on a 7.3-day grid; built before and after the fix and differenced per era, it gives §19.4's published-number table |
 | `sun_latitude_of_date_frame.cpp` | DE441's own Earth and the core's through the same frames near −2000: the 7.3″ of latitude of date that is the frame's |
 | `eclipses_enumerate.cpp` + `compare_eclipse_search.py` (§18) | rerun before and after the fix for §19.4's whole-canon table |
 
 ```bash
 python3 -I _analysis/16-probes/earth_latitude_study.py $HZVEC
+python3 -I _analysis/16-probes/earth_longitude_study.py $HZVEC
 bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/sun_longitude_grid.cpp \$MDC_CORE_SRCS -o sun_longitude_grid"
 bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/sun_latitude_of_date_frame.cpp \$MDC_CORE_SRCS -o sun_lat_frame"
 ```

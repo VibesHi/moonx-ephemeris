@@ -31,12 +31,12 @@
 // i.e. the worst angle is ~4900x inside the gate and the worst distance ~11 000x inside it. The
 // whole Moon chain is BIT-IDENTICAL; so is the Earth's VSOP87 longitude and latitude.
 //
-// SINCE 3.2.0 THE LIBRARY'S EARTH IS NOT THE ENGINE'S. It adds a latitude correction fitted to JPL
-// DE441 that the engine does not have (src/sun/solar_series.h, EarthLatitudeCorrection; _analysis/16
-// section 19). The table above describes the transcription before that change, and the transcription
-// is still checked exactly where it is one:
+// SINCE 3.2.0 THE LIBRARY'S EARTH IS NOT THE ENGINE'S. It adds latitude and longitude corrections
+// fitted to JPL DE441 that the engine does not have (src/sun/solar_series.h; _analysis/16 sections
+// 19-20). The table above describes the transcription before that change, and the transcription is
+// still checked exactly where it is one:
 //   - the Earth SERIES and its rotation against the engine's Earth (row "Earth series EQJ");
-//   - the library's Earth against that series plus the correction (row "... latitude corrected");
+//   - the library's Earth against that series plus the corrections (row "... corrected");
 //   - the Sun's light time and frames against the engine's own frame chain run on the library's
 //     Earth (EngineSunOnOurEarth below), which this file measures BIT-IDENTICAL: the 2e-10" above
 //     came from the engine's vectorized series, which these rows no longer contain.
@@ -158,7 +158,7 @@ double LengthAu(const astro_vector_t& v) {
 
 // The Earth series' (L, B, R) to EQJ: VsopSphereToRect then VsopRotate (src/sun/solar_series.cpp),
 // written out with the same expressions and literals, so the series can be compared with the engine
-// on its own and the library's corrected Earth with the series plus the correction.
+// on its own and the library's corrected Earth with the series plus the corrections.
 mdc::Vector3 SeriesToEqj(double lon, double lat, double radius) {
     const double rCosLat = radius * std::cos(lat);
     const double x = rCosLat * std::cos(lon), y = rCosLat * std::sin(lon), z = radius * std::sin(lat);
@@ -191,7 +191,7 @@ struct Suite {
     Stat moonLat{"moon latitude (ECT)", "arcsec"};
     Stat moonDist{"moon distance (ECT)", "m"};
     Stat earthEqj{"Earth series EQJ x,y,z", "m"};
-    Stat earthFixed{"Earth EQJ x,y,z, latitude corrected", "m"};
+    Stat earthFixed{"Earth EQJ x,y,z, corrected", "m"};
     Stat sunLon{"sun apparent longitude (ECT)", "arcsec"};
     Stat sunLat{"sun apparent latitude (ECT)", "arcsec"};
     Stat sunDist{"sun apparent distance", "m"};
@@ -221,8 +221,8 @@ void Sample(Suite& s, double t) {
     // Astronomy_HelioVector(BODY_EARTH) is CalcVsop(&vsop[BODY_EARTH]), which is exactly what the
     // engine's internal CalcEarth macro expands to — so this reaches the same code the Sun's own
     // chain runs on, through the public API and with no DeltaT anywhere in it. The engine has no
-    // latitude correction (see the header), so it is compared with the series alone; the library's
-    // Earth is then compared with the same series plus the correction.
+    // DE441 corrections (see the header), so it is compared with the series alone; the library's
+    // Earth is then compared with the same series plus the corrections.
     {
         const astro_vector_t theirs = Astronomy_HelioVector(BODY_EARTH, PinnedTt(t));
         if (theirs.status != ASTRO_SUCCESS) ++s.engineErrors;
@@ -234,8 +234,9 @@ void Sample(Suite& s, double t) {
         s.earthEqj.Add(seriesOnly.z * kMetresPerAu, theirs.z * kMetresPerAu, t);
 
         const mdc::Vector3 ours = mdc::EarthHeliocentricEqj(t);
-        const mdc::Vector3 want = SeriesToEqj(
-            series.lonRad, series.latRad + mdc::EarthLatitudeCorrection(millennia), series.radiusAu);
+        const mdc::Vector3 want = SeriesToEqj(series.lonRad + mdc::EarthLongitudeCorrection(millennia),
+                                              series.latRad + mdc::EarthLatitudeCorrection(millennia),
+                                              series.radiusAu);
         s.earthFixed.Add(ours.x * kMetresPerAu, want.x * kMetresPerAu, t);
         s.earthFixed.Add(ours.y * kMetresPerAu, want.y * kMetresPerAu, t);
         s.earthFixed.Add(ours.z * kMetresPerAu, want.z * kMetresPerAu, t);

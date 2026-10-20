@@ -74,6 +74,7 @@ non-reproducing.)
 | Moon distance | ~540 km RMS | **RMS 29.3 km**, mean −10.5 km | JPL Horizons, same run |
 | Sun distance | not measured | **RMS 607.6 km**, mean −25.8 km | JPL Horizons, same run |
 | Sun (Earth) latitude, 3.2.0 | +288″ at −2000; RMS 0.48″ (2020–2030) | **RMS 0.19″** (2020–2030); worst **1.17″** over the whole domain | **JPL DE441** heliocentric Earth, TT, 2 191 epochs ([sun-position.md](sun-position.md) §7) |
+| Sun (Earth) longitude, J2000 frame, 3.2.0 | RMS 33.5″ / worst 77″ at −2000…−1000; RMS 0.63″ (2020–2030) | **RMS 2.4″ / worst 6.0″** at −2000…−1000; RMS 0.64″ (2020–2030), unchanged | JPL DE441, same run |
 | GMST | +64.18 s constant (= +0.267° of hour angle on every horizontal position and rise/set scan) | GMST(2000-01-01 12:00:00 UTC) = **67310.548 s**, the published value to the millisecond | published GMST at J2000 |
 | Moon angular diameter (3.1.0, `mdcMoonSemidiameter`×2) | not published | mean +0.051″, **RMS 0.141″**, worst +0.253″ (2020–2030 daily, n=3654) — the 29.3 km distance error at its predicted size (2·SD·Δd/d ≈ 0.142″; an earlier revision printed 0.148″, a mis-evaluation of this very formula); Horizons embeds the identical 1737.4 km radius, so no constant term | **JPL Horizons** `QUANTITIES='13'`, TT-pinned |
 | Sun angular diameter (3.1.0, `mdcSunSemidiameter`×2) | not published | mean +0.0003″, **RMS 0.0078″**, worst +0.021″ — the 607 km distance error at predicted size; identical 695 700 km radius both sides | JPL Horizons, same run |
