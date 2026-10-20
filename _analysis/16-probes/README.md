@@ -109,3 +109,17 @@ python3 -I _analysis/16-probes/compare_eclipses.py $DL/nasa ./eclipse_probe
 swiftc -O tests/gen_iae_pdfpages.swift -o pdfpages && ./pdfpages "IAE 2026.pdf" 0 481 > iae.txt
 python3 -I tests/gen_iae_parse_table.py iae.txt | ./iae_ayanamsa
 ```
+
+## §10 additions (2026-10-20) — JPL-only representation
+
+| probe | measures |
+|---|---|
+| `fetch_windows.sh`, `fetch_windows_6h.sh` | DE441 heliocentric ICRF vectors in ten 50-year windows across the domain: Mercury/Venus at 6 h, EMB/Mars at 1 d |
+| `jpl_compress.py` (`--kepler`) | size of a rounded, bit-packed Chebyshev representation per body at given geocentric targets; `--kepler` stores DE441 minus JPL's approximate orbit (Standish Table 2a) for the inner planets |
+| `jpl_compress_endtoend.py` | the 1" configuration end to end: Venus seen from the EMB, reconstructed from rounded coefficients, vs DE441 |
+
+```bash
+$W/probe/fetch_windows.sh $W/hzwin; $W/probe/fetch_windows_6h.sh $W/hzwin          # unsandboxed
+python3 -I _analysis/16-probes/jpl_compress.py $W/hzwin $W/hzvec 0.1,1,3,6 --kepler
+python3 -I _analysis/16-probes/jpl_compress_endtoend.py $W/hzwin $W/hzvec _analysis/16-probes/jpl_compress.py
+```

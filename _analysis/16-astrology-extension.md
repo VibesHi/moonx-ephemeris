@@ -639,3 +639,52 @@ Rigs: `tests/gen_iae_pdfpages.swift` (macOS PDFKit text), `tests/gen_iae_parse_t
 - The true node against DE441 elements.
 - The polar Ascendant census.
 - NAOJ's RA stations (no download needed; Phase 2).
+
+---
+
+## 10. Decision 2026-10-20: planets from JPL data only — and what that costs, measured
+
+**Owner's decision (2026-10-20):** the planets come from **NASA/JPL DE441 only**; IMCCE's formulas are
+dropped. The reasons:
+- the astrology community computes from JPL's data (Swiss Ephemeris compresses DE431/DE441; astro-seek
+  labels its tables "JPL DE431");
+- NASA's NAIF rules say its files "may be downloaded and used by anyone … No fees or licensing are
+  required";
+- VSOP is only a compact approximation of an ephemeris, never more precise than JPL's data, and its
+  only advantage was size.
+
+This supersedes §9.7's planet options (b)/(c)/(a).
+
+**Representation measured** (`jpl_compress.py`):
+- Chebyshev polynomials per time segment, the form JPL's own files use.
+- Coefficients rounded to the precision the target needs, packed in fixed bit widths.
+- For Mercury, Venus, the Earth–Moon barycentre and Mars, only the difference between DE441 and
+  **JPL's own published mean orbits** is stored (Standish, "Keplerian Elements for Approximate
+  Positions", Table 2a, 3000 BC–3000 AD) — about 3.5× smaller than storing positions directly.
+- Data: DE441 via Horizons — inner planets in ten 50-year windows across the domain (Mercury and
+  Venus at 6-hour steps, the others daily), scaled ×10; Jupiter–Pluto over the whole domain.
+
+Size for −2000…+3000, all bodies (KB):
+
+| target (design bound) | Mercury | Venus | Earth–Moon | Mars | Jupiter | Saturn | Uranus | Neptune | Pluto | **total** |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.1″ | 1 701 | 606 | 463 | 345 | 71 | 53 | 21 | 7 | 8 | **3 274** |
+| **1″** | 811 | 406 | 264 | 219 | 56 | 30 | 12 | 3 | 5 | **1 805** |
+| 3″ | 546 | 325 | 206 | 173 | 49 | 24 | 7 | 3 | 4 | 1 337 |
+| 6″ | 390 | 281 | 178 | 151 | 46 | 21 | 6 | 3 | 4 | 1 080 |
+
+- **Actual error at the 1″ design** (`jpl_compress_endtoend.py`): Venus seen from the Earth–Moon
+  barycentre, every second day, in 2000–2050 and −2000…−1950: **RMS 0.020″, worst 0.154″ (modern) /
+  0.138″ (ancient)**. The design bound gives each body half the budget at its closest approach, so
+  the real error is ~6× smaller.
+- **Readings.**
+  - The outer planets cost ≈ 100 KB; **95 % of the size is Mercury, Venus, the Earth and Mars.**
+  - Size falls only slowly with a looser target (6× looser → 40 % smaller), because the segment count
+    is set by how fast the planet moves, not by the target.
+  - Size scales with the time span: about 1/5 of these figures for a 1 000-year span.
+- **Not yet measured**: smarter compression (better mean orbits, perturbation terms), which might
+  shrink the inner planets further; float32 vs the packing used here; brotli on the packed tables.
+
+What this leaves for the owner: accept about 1.8 MB for full-domain JPL accuracy (it would ship only
+in the separate astrology WASM build, D13), narrow the span that carries full accuracy, or spend
+effort on a smarter compression first.
