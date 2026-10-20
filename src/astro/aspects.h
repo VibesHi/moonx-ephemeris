@@ -19,8 +19,10 @@ constexpr MdcAspectRule AspectRuleDeg(double angleDeg, double orbDeg)
 
 // The default aspect rules (_analysis/16 section 12, owner decision 2026-10-20): conjunction, opposition,
 // trine, square, sextile, quintile, with orbs of 10, 10, 8, 5, 6 and 1 deg. The order is the public
-// rule index (mdc_astro.h).
-inline constexpr std::array<MdcAspectRule, 6> kDefaultAspectRules = {
+// rule index (mdc_astro.h). Deliberately not `inline`: an inline variable is a preemptible symbol
+// in a shared library, which the Android NDK's default (non-PIC) code cannot address, so the NDK's
+// -shared link failed on it; as a plain constexpr it has internal linkage.
+constexpr std::array<MdcAspectRule, 6> kDefaultAspectRules = {
     AspectRuleDeg(0, 10), AspectRuleDeg(180, 10), AspectRuleDeg(120, 8),
     AspectRuleDeg(90, 5), AspectRuleDeg(60, 6),   AspectRuleDeg(72, 1),
 };
