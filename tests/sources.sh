@@ -35,4 +35,4 @@ MDC_TESTS="tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.
        tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
        tests/moonday_zodiac_tests.cpp tests/characterization_tests.cpp \
        tests/v2_tests.cpp tests/oracle_tests.cpp tests/astro_tests.cpp tests/astro_chart_tests.cpp \
-       tests/astro_points_tests.cpp"
+       tests/astro_points_tests.cpp tests/astro_crossings_tests.cpp"

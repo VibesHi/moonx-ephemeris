@@ -160,5 +160,17 @@ int main() {
         std::printf("},  // %s\n", s.name);
     }
     std::printf("};\n");
+
+    {
+        std::array<double, 16> c{};
+        ComputeAstroCrossings(Eng(2026, 1, 1), c);
+        std::printf("\ninline const double kCharAstroCrossingsFrom2026[] = {\n");
+        for (double v : c) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
     return 0;
 }

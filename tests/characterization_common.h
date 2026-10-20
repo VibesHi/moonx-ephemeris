@@ -69,6 +69,18 @@ struct CharAstroPoints {
     double ayanamsa, meanNode, meanNodeRate, trueNode, trueNodeRate;
 };
 
+// The astro module's crossings (_analysis/16 section 16), from 2026-01-01: the Sun at every 30 deg,
+// then the sidereal Sun at 0 and 90 deg and the sidereal Moon at 0 and 120 deg. A fourth table.
+inline void ComputeAstroCrossings(double from, std::array<double, 16>& out) {
+    constexpr double kDegRad = 3.14159265358979323846 / 180.0;
+    for (int k = 0; k < 12; ++k)
+        (void)mdcNextSunLongitude(from, k * 30.0 * kDegRad, &out[k]);
+    (void)mdcNextSunLongitudeSidereal(from, 0, 0.0, &out[12]);
+    (void)mdcNextSunLongitudeSidereal(from, 0, 90.0 * kDegRad, &out[13]);
+    (void)mdcNextMoonLongitudeSidereal(from, 0, 0.0, &out[14]);
+    (void)mdcNextMoonLongitudeSidereal(from, 0, 120.0 * kDegRad, &out[15]);
+}
+
 // CivilDayStart lives in testing.h, shared with the rest of the suite.
 
 inline void ComputeAstro(const CharScenario& s, CharAstro& a) {

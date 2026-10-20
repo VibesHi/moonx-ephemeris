@@ -1,8 +1,9 @@
 # Astrology extension: planets, stations, eclipses, chart math (plan, revision 2)
 
 Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
-the astro module's nutation and sidereal time (§13), chart angles and houses (§14), and ayanamsa and
-lunar nodes (§15) have landed. Branch
+the astro module's nutation and sidereal time (§13), chart angles and houses (§14), ayanamsa and
+lunar nodes (§15), and Sun / sidereal longitude crossings (§16) have landed. Aspects wait on one owner
+question (§16.6). Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -1001,4 +1002,83 @@ Size, core + astro: WASM 53 876 B (+1 282 over §14; core-only still byte-identi
 ### 15.5 Open
 
 - The IAE table's tail (2027-02-13 on, 25 entries) stays excluded until IAE 2027 settles it (§9.6).
+
+---
+
+## 16. Phase 2, step 4 — Sun and sidereal longitude crossings (astro module)
+
+### 16.1 What landed
+
+| item | where |
+|---|---|
+| `mdcNextSunLongitude(from, target, &when)` | `src/mdc_astro.h` |
+| `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal(from, model, target, &when)` | `src/mdc_astro.h` |
+| the solver: the core's `NextMoonLongitudeAfter`, generalised to any non-retrograde longitude | `src/astro/crossings.h` |
+| golden: every USNO equinox and solstice 1700–2100 (1 604) | `tests/goldens/usno_seasons.h`, `tests/gen_usno_seasons.py` |
+| tests | `tests/astro_crossings_tests.cpp` (4 cases); a fourth astro table in the characterization golden |
+
+### 16.2 Definitions
+
+- Target = the longitude **mdcSunEcliptic / mdcMoonEcliptic publish** (apparent, true of date).
+- Sidereal target = that longitude **minus mdcAyanamsa**, the ayanamsa's motion inside the solve. So a
+  caller's own `lon − ayanamsa` agrees with the search exactly. It carries the core's 5-term nutation
+  against the module's full 2000B Δψ: RMS 0.076″, worst 0.27″ over the domain (measured 2026-10-20).
+  Documented, not hidden.
+- Strictly next; a target equal to the current longitude answers one revolution out. The answer may sit
+  a fraction of a millisecond before the exact crossing, so enumeration continues from `when + 60`
+  (the library's idiom).
+- Rate envelopes:
+  - Sun: measured over the whole domain at ±1 h, 0.95010–1.02280 °/day (extremes near −2000); the solver
+    uses 0.94–1.03.
+  - Moon: the core's 11.758–15.402, widened to 11.70–15.45.
+
+### 16.3 Verification
+
+| check | reference | measured |
+|---|---|---|
+| Sun crossings | USNO seasons 1700–2100, 1 604 events (UT, minute) | RAW mean −0.065 min, RMS 0.47 min; ROUNDED minute-exact 74.5 % |
+| — per era, to 2050 | | every 25-year era within ±1.35 min RAW, 73–85 % minute-exact |
+| — 2075–2100 | | RAW mean −0.92 min, worst −2.34 min: the library's ΔT model leaving USNO's (the ~2055 boundary, conventions.md §3) |
+| residual at the answer | definition | Sun 3.2e−11 rad; sidereal Sun 1.8e−11; sidereal Moon 1.4e−8 rad (5 ms of motion) — 42 880 searches each |
+| strictly next, no skipped crossing | definition | every start over the domain |
+| sidereal Moon = tropical search at target + ayanamsa(answer) | the core's `mdcNextMoonLongitude` | < 0.5 s |
+
+The Sun's crossing time is more sensitive than the Moon's: 1″ of solar longitude is 24 s of time. The
+minute-exact share (74.5 %) is therefore lower than the phase instants' 92.8 %. It is USNO's ±0.5 min
+rounding plus the core Sun's sub-arcsecond error.
+
+### 16.4 Census and cost
+
+- 2.13 M searches (Sun, sidereal Sun, sidereal Moon, over the domain): at most **5** secant iterations
+  (cap 30). No defensive path was reached: bracket extension, NaN, midpoint safeguard, slope fallback,
+  cap, t ≤ 0 fallback.
+
+| | `-O2` | `-Os` | budget |
+|---|---|---|---|
+| `mdcNextSunLongitude` | 2.00 µs | 2.05 µs | ≤ 10 µs |
+| `mdcNextSunLongitudeSidereal` | 3.77 µs | 4.29 µs | — |
+| `mdcNextMoonLongitudeSidereal` | 4.26 µs | 6.59 µs | — |
+
+Size, core + astro: WASM 56 418 B (+2 542 over §15; core-only byte-identical); native `__text` 36 880 B
+(+2 568), `__const` 12 352 B (+64).
+
+### 16.5 Golden provenance
+
+USNO's seasons service (`aa.usno.navy.mil/api/seasons`), one request per year 1700–2100, cached in
+`tests/.usno_cache/` (gitignored).
+
+### 16.6 Open — aspects: one owner question
+
+Settled (§12): the library computes aspects with the owner's existing set as the default (conjunction
+10°, opposition 10°, trine 8°, sextile 6°, square 5°, quintile 1°), and clients may pass their own.
+
+Not settled: **how a separation matches a rule.** The whole-degree rule:
+- truncates the separation to whole degrees, then tests `angle − orb ≤ trunc(sep) ≤ angle + orb`;
+- takes the first matching rule in list order;
+- keeps an aspect to the Ascendant/MC only within 1°.
+
+So a 10.9° separation is a conjunction under that rule. The geometric rule `|sep − angle| ≤ orb` says it is not.
+
+- (a) **Whole-degree:** the default reproduces that rule exactly, edge cases included.
+- (b) **Geometric:** symmetric, no truncation; differs from (a) only in the last degree of each window.
 

@@ -121,6 +121,11 @@ int main()
     Time("mdcAyanamsa", [&](double t) { mdcAyanamsa(t, 0, &a); Sink(a); });
     Time("mdcMoonNode (mean)", [&](double t) { mdcMoonNode(t, 0, &a, &b); Sink(a); });
     Time("mdcMoonNode (true)", [&](double t) { mdcMoonNode(t, 1, &a, &b); Sink(a); });
+    Time("mdcNextSunLongitude (search)", [&](double t) { mdcNextSunLongitude(t, 2.1, &a); Sink(a); });
+    Time("mdcNextSunLongitudeSidereal (search)",
+         [&](double t) { mdcNextSunLongitudeSidereal(t, 0, 2.1, &a); Sink(a); });
+    Time("mdcNextMoonLongitudeSidereal (search)",
+         [&](double t) { mdcNextMoonLongitudeSidereal(t, 0, 2.1, &a); Sink(a); });
     Time("mdcHouseCusps (Porphyry)", [&](double t) {
         double cusps[12];
         int used = 0;

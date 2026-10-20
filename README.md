@@ -175,11 +175,11 @@ The suite pins behavior against external truth: USNO golden files for phase inst
 (tolerance bands are the measured errors, and may only tighten), engine characterization goldens
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
 the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens. State now,
-3.2.0 in progress: **121 test cases, 36 996 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 36 987 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
+3.2.0 in progress: **126 test cases, 40 249 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 40 240 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
-excluded), measured 2026-10-20: **97.45 % lines / 96.35 % regions / 93.01 % branches**
+excluded), measured 2026-10-20: **97.50 % lines / 96.48 % regions / 93.27 % branches**
 over the seventeen shipping translation units (11 core, 6 astro) — the distance from 100 % is the solvers' censused
 defensive armor, accounted side by side in
 [tests/README.md](tests/README.md). See that page too for the flip list with each fix's outcome.
@@ -203,7 +203,7 @@ src/math/       time scale (ΔT), nutation/obliquity, and the frame rotations
 src/moon/       the lunar series and the Moon position funnel
 src/sun/        the solar (Earth VSOP87) series and the Sun position funnel
 src/astro/      the astro module (mdc_astro.h, 3.2.0): nutation, sidereal time, chart angles, houses,
-                ayanamsa, lunar nodes
+                ayanamsa, lunar nodes, Sun and sidereal longitude crossings
 demo.cpp        manual smoke demo of the mdc* surface (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)
 tests/          native test suite + goldens + scripts

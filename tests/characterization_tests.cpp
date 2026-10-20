@@ -150,3 +150,13 @@ TEST_CASE("characterization_astro_points_match_snapshot", "[char][astro]") {
         CHECK(CharClose(got.trueNodeRate, want.trueNodeRate));
     }
 }
+
+TEST_CASE("characterization_astro_crossings_match_snapshot", "[char][astro]") {
+    std::array<double, 16> got{};
+    ComputeAstroCrossings(Eng(2026, 1, 1), got);
+    static_assert(std::size(kCharAstroCrossingsFrom2026) == 16, "one value per crossing");
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        INFO(Str("crossing %zu: got %.17g want %.17g", k, got[k], kCharAstroCrossingsFrom2026[k]));
+        CHECK(CharClose(got[k], kCharAstroCrossingsFrom2026[k]));
+    }
+}

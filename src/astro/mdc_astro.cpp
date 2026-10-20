@@ -10,6 +10,7 @@
 #include "../core.h"
 #include "ayanamsa.h"
 #include "chart.h"
+#include "crossings.h"
 #include "lunar_node.h"
 #include "nutation2000b.h"
 #include "sidereal.h"
@@ -83,6 +84,37 @@ constexpr double kNodeStepSeconds = 3600.0;
 // Half-step for the nutation's rate in the mean node's, TT days.
 constexpr double kNutationStepDays = 1.0 / 24.0;
 
+// The true Lahiri ayanamsa at t, radians — mdcAyanamsa's value, shared with the sidereal searches so
+// that a sidereal crossing is exactly where (longitude - mdcAyanamsa) reaches its target.
+double LahiriTrueRad(double t)
+{
+    const double tt = mdc::TerrestrialTimeDays(UtDays(t));
+    double dpsi, deps;
+    mdc::astro::Nutation2000BFull(tt, dpsi, deps);
+    return (mdc::astro::LahiriMeanArcsec(tt) + dpsi) * kArcsecToRad;
+}
+
+double SunLongitude(double t)
+{
+    double lon, au;
+    mdc::core::SunEclipticAt(t, lon, au);
+    return lon;
+}
+
+double MoonLongitude(double t)
+{
+    double lon, lat, ratio;
+    mdc::core::MoonEclipticAt(t, lon, lat, ratio);
+    return lon;
+}
+
+// Rate envelopes of the apparent longitudes, degrees per day, for NextLongitudeCrossing. The Sun:
+// measured 2026-10-20 over the whole domain at +-1 h, 0.95010-1.02280 (extremes near -2000; 1900-2100:
+// 0.95293-1.01982), the ayanamsa's 0.00014 deg/day inside the margin. The Moon: the core's measured
+// 11.758-15.402 (core.cpp NextMoonLongitudeAfter), widened for the same reason.
+constexpr double kSunRateMin = 0.94, kSunRateMax = 1.03;
+constexpr double kMoonRateMin = 11.70, kMoonRateMax = 15.45;
+
 double RadToSeconds(double rad)
 {
     double s = std::fmod(rad / (2 * kPi) * 86400.0, 86400.0);
@@ -153,10 +185,7 @@ extern "C"
     int mdcAyanamsa(double t, int model, double* rad)
     {
         if (!ValidTime(t) || model != 0 || !rad) return Bad();
-        const double tt = mdc::TerrestrialTimeDays(UtDays(t));
-        double dpsi, deps;
-        mdc::astro::Nutation2000BFull(tt, dpsi, deps);
-        *rad = (mdc::astro::LahiriMeanArcsec(tt) + dpsi) * kArcsecToRad;
+        *rad = LahiriTrueRad(t);
         return Ok();
     }
 
@@ -189,6 +218,30 @@ extern "C"
         double ratePerSecond;
         mdc::astro::OsculatingNode(r, v, a, *lonRad, ratePerSecond);
         *rateRadPerDay = ratePerSecond * 86400.0;
+        return Ok();
+    }
+
+    int mdcNextSunLongitude(double from, double targetLonRad, double* when)
+    {
+        if (!ValidTime(from) || !ValidLongitude(targetLonRad) || !when) return Bad();
+        *when = mdc::astro::NextLongitudeCrossing(from, targetLonRad, kSunRateMin, kSunRateMax, SunLongitude);
+        return Ok();
+    }
+
+    int mdcNextSunLongitudeSidereal(double from, int model, double siderealLonRad, double* when)
+    {
+        if (!ValidTime(from) || model != 0 || !ValidLongitude(siderealLonRad) || !when) return Bad();
+        *when = mdc::astro::NextLongitudeCrossing(from, siderealLonRad, kSunRateMin, kSunRateMax, [](double t)
+                                                  { return SunLongitude(t) - LahiriTrueRad(t); });
+        return Ok();
+    }
+
+    int mdcNextMoonLongitudeSidereal(double from, int model, double siderealLonRad, double* when)
+    {
+        if (!ValidTime(from) || model != 0 || !ValidLongitude(siderealLonRad) || !when) return Bad();
+        *when =
+            mdc::astro::NextLongitudeCrossing(from, siderealLonRad, kMoonRateMin, kMoonRateMax,
+                                              [](double t) { return MoonLongitude(t) - LahiriTrueRad(t); });
         return Ok();
     }
 

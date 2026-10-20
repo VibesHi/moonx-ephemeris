@@ -68,6 +68,9 @@ of the table above.
 | `mdcAyanamsa` | 331 ns | 401 ns | ≤ 1 µs |
 | `mdcMoonNode` (mean) | 954 ns | 1.15 µs | — |
 | `mdcMoonNode` (true) | 1.14 µs | 2.03 µs | ≤ 3 µs |
+| `mdcNextSunLongitude` (search) | 2.00 µs | 2.05 µs | ≤ 10 µs |
+| `mdcNextSunLongitudeSidereal` (search) | 3.77 µs | 4.29 µs | — |
+| `mdcNextMoonLongitudeSidereal` (search) | 4.26 µs | 6.59 µs | — |
 
 `mdcGast` is one 77-term nutation plus the 66-term CIO-locator series. As first written it measured
 1.26 µs; three changes brought it here without moving a result beyond rounding:
@@ -127,10 +130,10 @@ Three things worth reading off this table:
 ## Code size
 
 **Modules (3.2.0).** The core alone is unchanged: `__text` 25 368 bytes by the method below
-(`$MDC_CORE_SRCS`). Adding the astro module (`$MDC_SRCS`) gives `__text` 34 312 (+8 944) and
-`__const` 12 288 (+5 776, mostly the two coefficient tables). WebAssembly, emscripten `-Oz -fno-exceptions
+(`$MDC_CORE_SRCS`). Adding the astro module (`$MDC_SRCS`) gives `__text` 36 880 (+11 512) and
+`__const` 12 352 (+5 840, mostly the two coefficient tables). WebAssembly, emscripten `-Oz -fno-exceptions
 -fno-rtti`, every `mdc.h` function exported: core 39 830 bytes, core + astro
-53 876 (+14 046). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
+56 418 (+16 588). `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
 byte-identical with every module's sources linked in. It does not gate an absolute size, which
 moves with every emscripten release.
 

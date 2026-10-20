@@ -69,6 +69,19 @@ extern "C"
      *                (the core's Moon, position and velocity) crosses the ecliptic. */
     MDC_API int mdcMoonNode(double t, int kind, double* lonRad, double* rateRadPerDay);
 
+    /* Next instant strictly after `from` at which the Sun's apparent longitude (mdcSunEcliptic's)
+     * reaches targetLonRad ([-pi, 2pi], taken mod 2pi): the Sun's mirror of mdcNextMoonLongitude.
+     * Sign ingresses at k*30 deg; equinoxes and solstices at k*90 deg. A target equal to the current
+     * longitude answers one year out; the answer may sit a fraction of a millisecond before the exact
+     * crossing, so enumerate by continuing from when + 60 (the library's idiom). Near the domain top
+     * the answer may lie up to a year past it; NaN only on a never-observed rate-envelope violation. */
+    MDC_API int mdcNextSunLongitude(double from, double targetLonRad, double* when);
+    /* The same for a SIDEREAL longitude (ayanamsa `model`, as mdcAyanamsa): the next instant at which
+     * the Sun's / the Moon's apparent longitude minus mdcAyanamsa equals siderealLonRad, the
+     * ayanamsa's own motion included in the solve. */
+    MDC_API int mdcNextSunLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
+    MDC_API int mdcNextMoonLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

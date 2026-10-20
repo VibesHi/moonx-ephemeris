@@ -570,6 +570,16 @@ The true node inherits the core Moon's error, enlarged about 11× (1/sin of the 
 era dependence is the Moon's ([§1](#1-positions)). Its rate, and the mean node's, are checked as the
 derivatives of the returned longitudes, not against DE441.
 
+**Longitude crossings** (`mdcNextSunLongitude` and the sidereal searches; [_analysis/16](../_analysis/16-astrology-extension.md) §16):
+
+| quantity | reference | measured |
+|---|---|---|
+| Sun crossings at k·90° | USNO seasons 1700–2100, 1 604 events (UT, printed to the minute) | **RAW** mean −0.065 min, RMS 0.47 min; **ROUNDED** minute-exact 74.5 %. Every 25-year era to 2050 within ±1.35 min RAW; 2075–2100 RAW mean −0.92 min (the ΔT boundary of §5.1) |
+| residual at the answer | definition | Sun 3.2e−11 rad; sidereal Moon 1.4e−8 rad (5 ms) |
+
+A solar crossing is slower to pin than a lunar one: 1″ of the Sun's longitude is 24 s of time. Hence a
+lower minute-exact share than the phase instants (§2).
+
 An angle's error is therefore that of its inputs: 0.0154″ of RAMC (GAST vs SOFA, 1500–2500) moves the
 MC by about as much. Not yet compared: Swiss Ephemeris house numbers (pending, §14.6 of the plan).
 
