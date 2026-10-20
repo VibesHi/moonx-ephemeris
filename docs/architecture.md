@@ -142,8 +142,9 @@ never the reverse.
   validation, status codes — live in one internal header, `src/api_common.h`. The full IAU 2000B
   nutation (`src/math/nutation2000b.cpp`) also sits among the core's files, so that the astro and
   planets modules share it without depending on each other; no core function calls it. The planets module's
-  2.1 MB of data is one generated translation unit, `src/planets/planet_data.cpp`, written by
-  `tools/planets/gen_planets.py` from JPL DE441 ([tools/planets/README.md](../tools/planets/README.md)).
+  2.1 MB of data is two generated translation units written by `tools/planets/gen_planets.py`:
+  `src/planets/planet_data.cpp` from JPL DE441 and `src/planets/chiron_data.cpp` from JPL Horizons
+  ([tools/planets/README.md](../tools/planets/README.md)).
   Design: [_analysis/16](../_analysis/16-astrology-extension.md) §11.
 - Or directly — one step, and no dependency to build first:
 

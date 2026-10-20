@@ -8,8 +8,9 @@
 namespace mdc::planets
 {
 
-// One body's packed Chebyshev series, as tools/planets/gen_planets.py writes them into
-// planet_data.cpp from JPL DE441 (_analysis/16 section 22). Barycentric ICRF position, au, TDB.
+// One body's packed Chebyshev series, as tools/planets/gen_planets.py writes them: into planet_data.cpp
+// from JPL DE441, and into chiron_data.cpp from JPL Horizons (_analysis/16 sections 22, 23).
+// Barycentric ICRF position, au, TDB.
 //
 // Segment s covers [jd0 + s * segmentDays, jd0 + (s + 1) * segmentDays). Its 3 x (degree + 1)
 // coefficients are stored as signed integers (multiples of quantumAu), bit-packed little-endian in
@@ -37,7 +38,7 @@ struct Series
 };
 
 // Series index: Mercury, Venus, Earth-Moon barycentre, Mars, then the Jupiter ... Pluto system
-// barycentres (DE441 carries the outer planets as system barycentres).
+// barycentres (DE441 carries the outer planets as system barycentres), then 2060 Chiron.
 enum SeriesIndex : int
 {
     kMercury = 0,
@@ -49,13 +50,24 @@ enum SeriesIndex : int
     kUranus,
     kNeptune,
     kPluto,
+    kChiron,
     kSeriesCount
 };
+
+// Series 0 .. kDe441SeriesCount - 1 come from JPL DE441 (planet_data.cpp).
+constexpr int kDe441SeriesCount = kChiron;
 
 // The highest degree any series uses; the evaluator's fixed buffers are sized by it.
 constexpr int kMaxDegree = 16;
 
-extern const std::array<Series, kSeriesCount> kSeries;
+extern const std::array<Series, kDe441SeriesCount> kSeries;
+// Chiron: JPL's small-body solution, 1600-2500 only (chiron_data.cpp).
+extern const Series kChironSeries;
+
+inline const Series& SeriesAt(int index)
+{
+    return index == kChiron ? kChironSeries : kSeries[index];
+}
 
 } // namespace mdc::planets
 

@@ -16,8 +16,11 @@ usage (repo root):
   python3 -I tools/planets/gen_planets.py study DE441_FILE                   # segment/degree candidates
   python3 -I tools/planets/gen_planets.py emit  DE441_FILE OUT.cpp [JD0 JD1]  # write the data TU
   python3 -I tools/planets/gen_planets.py golden DE441_FILE OUT.h JD0 JD1    # raw DE441 test positions
+  python3 -I tools/planets/gen_planets.py chiron-study HZ_DIR                # Chiron candidates
+  python3 -I tools/planets/gen_planets.py chiron HZ_DIR OUT.cpp              # Chiron's data TU
 DE441_FILE: whole 32-day records of linux_m13000p17000.441 (a range download is fine).
-Needs numpy.
+HZ_DIR: JPL Horizons' daily vectors of 2060 Chiron, vec_1.txt .. vec_5.txt
+(_analysis/16-probes/fetch_horizons_chiron.sh). Needs numpy.
 """
 import hashlib, math, os, sys
 import numpy as np
@@ -176,7 +179,7 @@ def emit(path, out, jd0=None, jd1=None):
                 '// Total %d bytes of packed coefficients.\n%s\n'
                 '#include "planet_data.h"\n\n#include <array>\n#include <cstdint>\n\nnamespace mdc::planets\n{\n\nnamespace\n{\n\n'
                 '// clang-format off\n%s\n// clang-format on\n\n} // namespace\n\n'
-                'extern constexpr std::array<Series, kSeriesCount> kSeries = {{\n%s\n}};\n\n} // namespace mdc::planets\n'
+                'extern constexpr std::array<Series, kDe441SeriesCount> kSeries = {{\n%s\n}};\n\n} // namespace mdc::planets\n'
                 % (os.path.basename(path), digest, eph.jd0, eph.jd1, jd0, jd1, EPS_ARCSEC, total, '\n'.join(report),
                    '\n'.join(lines), '\n'.join(table)))
     print('\n'.join(report))
@@ -207,6 +210,108 @@ def golden(path, out, jd0, jd1, per_body=250, modern=50):
     print('wrote %s (%d rows)' % (out, len(rows)))
 
 
+# 2060 Chiron: not in DE441. JPL integrates small bodies only over 1600-2500 (Horizons' span for its
+# solution), so the source is Horizons' daily barycentric ICRF vectors over exactly that span. Chiron
+# is never closer than 7.4 au (perihelion 8.4 au, less the Earth's 1.02). Its data is a few KB at any
+# tolerance, so it is fitted 100x tighter than the position budget: the compression then costs a
+# station under ~2 s. The segment divides the span (328 719 d = 3 * 19 * 73 * 79) so the last segment
+# ends with the data; `chiron-study` lists the candidates.
+CHIRON_DMIN_AU = 7.4
+CHIRON_SCALE = 0.01
+CHIRON_PLAN = (1501, 13)
+CHIRON_SEGMENTS = [1387, 1501, 4161, 4503, 5767]
+
+
+def chiron_tolerance():
+    return 0.5 * EPS_ARCSEC * ARCSEC * CHIRON_DMIN_AU * CHIRON_SCALE
+
+
+def read_chiron(hz_dir):
+    """-> (JD TDB, positions au (n, 3), [(file, SHA-256)], solution id) from vec_1..5.txt."""
+    rows, sums, solution = {}, [], None
+    for k in range(1, 6):
+        name = 'vec_%d.txt' % k
+        raw = open(os.path.join(hz_dir, name), 'rb').read()
+        sums.append((name, hashlib.sha256(raw).hexdigest()))
+        text = raw.decode('ascii')
+        for line in text.splitlines():
+            if 'soln ref.=' in line:
+                solution = line.split('soln ref.=')[1].split(',')[0].strip()
+        for line in text.split('$$SOE')[1].split('$$EOE')[0].strip().splitlines():
+            f = [x.strip() for x in line.split(',')]
+            rows[float(f[0])] = (float(f[2]), float(f[3]), float(f[4]))  # chunk joins repeat a day
+    jd = np.array(sorted(rows))
+    if np.any(np.diff(jd) != 1.0):
+        raise SystemExit('Chiron vectors are not one daily run')
+    return jd, np.array([rows[j] for j in jd]), sums, solution
+
+
+def fit_chiron(jd, pos, length, degree, tol):
+    """Least squares on the daily samples of each segment, rounded; -> (ints, quantum, worst au at any sample)."""
+    nseg = int(round((jd[-1] - jd[0]) / length))
+    if jd[0] + nseg * length != jd[-1]:
+        raise SystemExit('Chiron: %d d segments do not divide the span' % length)
+    quantum = 0.25 * tol / (degree + 1)
+    ints = np.empty((nseg, 3, degree + 1), dtype=np.int64)
+    worst = 0.0
+    for s in range(nseg):
+        a = jd[0] + s * length
+        m = (jd >= a) & (jd <= a + length)
+        v = cheb.chebvander(2.0 * (jd[m] - a) / length - 1.0, degree)
+        c = np.linalg.lstsq(v, pos[m], rcond=None)[0]
+        q = np.round(c / quantum).astype(np.int64)
+        ints[s] = q.T
+        worst = max(worst, float(np.linalg.norm(v @ (q * quantum) - pos[m], axis=1).max()))
+    return ints, quantum, worst
+
+
+def chiron_study(hz_dir):
+    jd, pos, _, _ = read_chiron(hz_dir)
+    tol = chiron_tolerance()
+    for length in CHIRON_SEGMENTS:
+        for degree in range(4, 17):  # kMaxDegree (planet_data.h) is 16
+            ints, quantum, worst = fit_chiron(jd, pos, length, degree, tol)
+            if worst <= tol:
+                print('segment %5d d, degree %2d: %6d bytes, worst %.2e au (tol %.2e)'
+                      % (length, degree, ints.shape[0] * 3 * sum(widths(ints)) // 8, worst, tol))
+                break
+        else:
+            print("segment %5d d: nothing up to degree 16 meets %.2e au" % (length, tol))
+
+
+def chiron(hz_dir, out):
+    jd, pos, sums, solution = read_chiron(hz_dir)
+    length, degree = CHIRON_PLAN
+    tol = chiron_tolerance()
+    ints, quantum, worst = fit_chiron(jd, pos, length, degree, tol)
+    if worst > tol:
+        raise SystemExit('Chiron: worst %.3e au exceeds the tolerance %.3e au' % (worst, tol))
+    w = widths(ints)
+    words, stride = pack(ints, w)
+    nseg = ints.shape[0]
+    report = ('//   segment %d d, degree %d, %d segments, quantum %.3e au, %d bytes, worst %.3e au at any daily sample\n'
+              '//   (%.4f" at %.1f au; tolerance %.3e au)' % (length, degree, nseg, quantum, words.nbytes, worst,
+                                                              worst / ARCSEC / CHIRON_DMIN_AU, CHIRON_DMIN_AU, tol))
+    body = ['constexpr std::array<unsigned char, %d> kChironWidths = {{%s}};' % (len(w), ', '.join(str(x) for x in w)),
+            'constexpr std::array<std::uint64_t, %d> kChironWords = {{' % len(words)]
+    for i in range(0, len(words), 6):
+        body.append('    ' + ', '.join('0x%016xu' % int(x) for x in words[i:i + 6]) + ',')
+    body.append('}};')
+    with open(out, 'w') as f:
+        f.write('// GENERATED by tools/planets/gen_planets.py chiron from JPL Horizons — do not edit.\n'
+                '// 2060 Chiron, JPL small-body solution %s: daily barycentric ICRF positions, TDB JD %.1f .. %.1f\n'
+                '// (1600-01-01 .. 2500-01-01, JPL\'s integration span), from\n%s\n%s\n'
+                '#include "planet_data.h"\n\n#include <array>\n#include <cstdint>\n\nnamespace mdc::planets\n{\n\n'
+                'namespace\n{\n\n// clang-format off\n%s\n// clang-format on\n\n} // namespace\n\n'
+                'extern constexpr Series kChironSeries(%.1f, %d.0, %d, %d, %.17e, %d,\n'
+                '                                      kChironWidths.data(), kChironWords.data(), false);\n\n'
+                '} // namespace mdc::planets\n'
+                % (solution, jd[0], jd[-1], '\n'.join('//   %s %s' % s for s in sums), report, '\n'.join(body),
+                   jd[0], length, nseg, degree, quantum, stride))
+    print(report)
+    print('wrote %s: %d bytes of coefficients' % (out, words.nbytes))
+
+
 if __name__ == '__main__':
     if len(sys.argv) >= 3 and sys.argv[1] == 'study':
         study(sys.argv[2])
@@ -214,5 +319,9 @@ if __name__ == '__main__':
         emit(sys.argv[2], sys.argv[3], *(float(x) for x in sys.argv[4:6]))
     elif len(sys.argv) == 6 and sys.argv[1] == 'golden':
         golden(sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5]))
+    elif len(sys.argv) == 3 and sys.argv[1] == 'chiron-study':
+        chiron_study(sys.argv[2])
+    elif len(sys.argv) == 4 and sys.argv[1] == 'chiron':
+        chiron(sys.argv[2], sys.argv[3])
     else:
         raise SystemExit(__doc__)

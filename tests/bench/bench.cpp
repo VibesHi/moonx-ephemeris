@@ -165,6 +165,15 @@ int main()
         mdcNextRetrogradeCycle(t, 4, &cy);
         Sink(cy.shadowEnd);
     });
+    Time("mdcPlanetEcliptic (Chiron)", [&](double t) {
+        mdcPlanetEcliptic(t, 2002060, &a, &b, &c);
+        Sink(a);
+    });
+    Time("mdcNextPlanetStation (Chiron, search)", [&](double t) {
+        int k = 0;
+        mdcNextPlanetStation(t, 2002060, &a, &k);
+        Sink(a);
+    });
     Time("mdcAspects (12 points, default set)", [&](double t) {
         double lon[12];
         for (int i = 0; i < 12; ++i)

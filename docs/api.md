@@ -108,9 +108,11 @@ apparent one, so no existing number changes.
 Sources: `src/planets/` (CMake target `mcApiPlanets`, `MDC_PLANETS_SRCS` in `tests/sources.sh`). It
 carries about 2.1 MB of JPL DE441 data compiled in (the whole domain, −2000…+3000), so link it only
 if you call it. Same units, statuses and argument rules as the core. Bodies are **NAIF codes**:
-1 Mercury, 2 Venus, 4 Mars, 5 Jupiter, 6 Saturn, 7 Uranus, 8 Neptune, 9 Pluto. For 4–9 the position is
-DE441's system barycentre, which differs from the planet's centre by at most about 0.1″ (Pluto, pulled
-by Charon; Jupiter ≤ 0.08″). Any other code is `ArgumentRange` (5).
+1 Mercury, 2 Venus, 4 Mars, 5 Jupiter, 6 Saturn, 7 Uranus, 8 Neptune, 9 Pluto, **2002060 Chiron**. For
+4–9 the position is DE441's system barycentre, which differs from the planet's centre by at most about
+0.1″ (Pluto, pulled by Charon; Jupiter ≤ 0.08″). **Chiron** comes from JPL's small-body solution
+(JPL#171, via Horizons) and exists only over JPL's integration span, **1600-01-01 … 2500-01-01 TDB**:
+any call that needs it outside is `ArgumentRange`. Any other code is `ArgumentRange` (5).
 
 | function | notes |
 |---|---|
@@ -177,7 +179,8 @@ difference, not series error:
   direction is within 0.008–0.039″ RMS for every planet in every millennium of the domain, and the
   apparent ecliptic place 0.05–0.06″ RMS over 1962–2026, of which 0.03″ is the data and the rest
   Horizons' older frame. Stations are within 5–36 s of those timed from Horizons' own longitudes
-  (2019–2026), and within 60 s of the same solver on exact DE441 over the whole domain.
+  (2019–2026), and within 60 s of the same solver on exact DE441 over the whole domain. Chiron:
+  0.011″ RMS astrometric over 1600–2500, stations within 25 s of Horizons'.
 
 ## Usage (C or C++)
 

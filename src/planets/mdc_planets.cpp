@@ -36,6 +36,8 @@ int SeriesOf(int body)
         return mdc::planets::kNeptune;
     case 9:
         return mdc::planets::kPluto;
+    case 2002060:
+        return mdc::planets::kChiron;
     default:
         return -1;
     }

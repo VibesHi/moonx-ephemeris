@@ -53,7 +53,7 @@ Vector3 KeplerIcrf(int, double)
 
 bool BarycentricState(int index, double tdbJd, double segmentJd, Vector3& pos, Vector3& vel)
 {
-    if (!(segmentJd >= g_jd0 && segmentJd <= g_jd1)) return false;
+    if (index >= kDe441SeriesCount || !(segmentJd >= g_jd0 && segmentJd <= g_jd1)) return false; // Chiron is not in DE441
     const auto r = static_cast<size_t>(std::fmin((segmentJd - g_jd0) / 32.0, g_records.size() / kCoeffs - 1));
     const double* c = &g_records[r * kCoeffs];
     const int first = kLayout[index][0], n = kLayout[index][1], nsub = kLayout[index][2];

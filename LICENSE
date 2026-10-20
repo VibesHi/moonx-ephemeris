@@ -64,5 +64,11 @@ SOFTWARE.
   relative to JPL's approximate Keplerian orbits (E. M. Standish, *Keplerian Elements for Approximate
   Positions of the Major Planets*, Table 2a), which `src/planets/ephemeris.cpp` evaluates.
 
-- `tests/goldens/de441_planets.h`, `de441_stations.h`, `horizons_planets.h`, `de441_earth.h`,
-  `de441_moon.h` — reference values from JPL DE441 and the JPL Horizons system. Values only; test-only.
+- `src/planets/chiron_data.cpp` — Chebyshev fits of 2060 Chiron's positions from JPL's small-body
+  solution JPL#171, read from the **JPL Horizons** system (Solar System Dynamics Group, Jet Propulsion
+  Laboratory / NASA) by `tools/planets/gen_planets.py chiron`. Data, no JPL code; ships with the
+  planets module.
+
+- `tests/goldens/de441_planets.h`, `de441_stations.h`, `horizons_planets.h`, `horizons_stations.h`,
+  `horizons_chiron.h`, `de441_earth.h`, `de441_moon.h` — reference values from JPL DE441 and the JPL
+  Horizons system. Values only; test-only.

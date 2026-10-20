@@ -42972,7 +42972,7 @@ constexpr std::array<std::uint64_t, 1646> kPlutoWords = {{
 
 } // namespace
 
-extern constexpr std::array<Series, kSeriesCount> kSeries = {{
+extern constexpr std::array<Series, kDe441SeriesCount> kSeries = {{
     Series(988545.5, 128.0, 14299, 16, 1.96064356331062366e-08, 534, kMercuryWidths.data(), kMercuryWords.data(), true),
     Series(988545.5, 320.0, 5720, 14, 1.05042964240399476e-08, 609, kVenusWidths.data(), kVenusWords.data(), true),
     Series(988545.5, 320.0, 5720, 10, 1.43240405782362919e-08, 429, kEarthMoonBarycentreWidths.data(), kEarthMoonBarycentreWords.data(), true),

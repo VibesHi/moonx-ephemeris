@@ -1,14 +1,15 @@
 # tools/planets — the planets module's data, from JPL DE441
 
 Tool-only: nothing here is compiled into the library. `gen_planets.py` writes
-`src/planets/planet_data.cpp`; the rest regenerate the module's test goldens. Design and measurements:
-[_analysis/16](../../_analysis/16-astrology-extension.md) §10 and §22.
+`src/planets/planet_data.cpp` (JPL DE441) and `src/planets/chiron_data.cpp` (JPL Horizons); the rest
+regenerate the module's test goldens. Design and measurements:
+[_analysis/16](../../_analysis/16-astrology-extension.md) §10, §22 and §23.
 
 | file | does |
 |---|---|
 | `de441.py` | reads JPL's DE441 binary (whole 32-day records; a range download is fine); `check()` compares with JPL's `testpo.441` |
 | `kepler.py` | Standish's Keplerian orbits (Table 2a), the same computation as `src/planets/ephemeris.cpp`'s `KeplerIcrf` |
-| `gen_planets.py` | `study` (segment length and degree per body), `emit` (the data file), `golden` (`tests/goldens/de441_planets.h`) |
+| `gen_planets.py` | `study` (segment length and degree per body), `emit` (the data file), `golden` (`tests/goldens/de441_planets.h`); `chiron-study`, `chiron` (Chiron's data file) |
 | `ephemeris_raw.cpp` + `gen_stations.cpp` | the module's own solvers on exact DE441; `--header` writes `tests/goldens/de441_stations.h` |
 
 ## Regenerate
@@ -44,3 +45,16 @@ $d/gen_stations_raw $d/de441_rec125225_182977.bin $W --header "Source: de441_rec
 The Horizons golden (`tests/goldens/horizons_planets.h`) comes from `tests/gen_horizons_planets.py`,
 fed by `_analysis/16-probes/fetch_horizons_planets.sh`. Horizons and `ssd.jpl.nasa.gov` are
 TLS-intercepted inside the development sandbox: fetch unsandboxed.
+
+## Chiron
+
+```bash
+# JPL Horizons, 2060 Chiron (solution JPL#171), 1600-2500: daily vectors plus the test tables. Unsandboxed.
+d=$(mktemp -d "$TMPDIR/chiron.XXXXXX") || exit 1
+bash _analysis/16-probes/fetch_horizons_chiron.sh $d
+python3 -I -B tools/planets/gen_planets.py chiron $d src/planets/chiron_data.cpp
+python3 -I -B tests/gen_horizons_chiron.py $d                  # tests/goldens/horizons_chiron.h
+```
+
+Horizons re-integrates when JPL updates the orbit solution. A newer solution than JPL#171 gives
+different numbers: the data file and the golden record the solution and each file's SHA-256.

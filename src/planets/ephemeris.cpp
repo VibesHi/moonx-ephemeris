@@ -140,7 +140,7 @@ bool Barycentric(int index, double tdbJd, Vector3& out)
 
 bool BarycentricOn(int index, double tdbJd, double segmentJd, Vector3& out)
 {
-    const Series& s = kSeries[index];
+    const Series& s = SeriesAt(index);
     const double us = (segmentJd - s.jd0) / s.segmentDays;
     if (!(us >= 0.0 && us <= s.segments)) return false;
     const int seg = us >= s.segments ? s.segments - 1 : static_cast<int>(us);
@@ -172,7 +172,7 @@ bool BarycentricOn(int index, double tdbJd, double segmentJd, Vector3& out)
 
 bool BarycentricState(int index, double tdbJd, double segmentJd, Vector3& pos, Vector3& vel)
 {
-    const Series& s = kSeries[index];
+    const Series& s = SeriesAt(index);
     const double us = (segmentJd - s.jd0) / s.segmentDays;
     if (!(us >= 0.0 && us <= s.segments)) return false;
     const int seg = us >= s.segments ? s.segments - 1 : static_cast<int>(us);

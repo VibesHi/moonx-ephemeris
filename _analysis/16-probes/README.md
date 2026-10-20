@@ -212,3 +212,14 @@ python3 -I _analysis/16-probes/planets_station_compare.py raw.txt packed.txt
 
 `$DE441` is the range download of `tools/planets/README.md`; `$WINDOWS` the eleven JD pairs in
 `tests/goldens/de441_stations.h`'s header.
+
+## §22.7 and §23 additions (2026-10-21) — the planets' frame of date, Chiron
+
+| file | measures |
+|---|---|
+| `tests/gen_horizons_stations.py` (a test generator) | stations timed from Horizons' hourly apparent longitudes, 2019–2026: the external check that found the frame-rate error of §22.7 |
+| `fetch_horizons_chiron.sh` | Horizons, 2060 Chiron (JPL#171): daily vectors 1600–2500, astrometric and apparent tables, hourly windows 1600, 2019, 2492. Input of `tools/planets/gen_planets.py chiron` and `tests/gen_horizons_chiron.py` |
+
+§22.7's before/after rows come from building `planets_tests.cpp`'s Horizons-stations case against
+`git show f59b84a:src/planets/apparent.cpp`. §23.4's compression figure comes from emitting Chiron with
+`CHIRON_SCALE = 0.001` and `CHIRON_PLAN = (1387, 15)` and comparing stations on the two data files.

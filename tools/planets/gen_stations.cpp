@@ -53,7 +53,7 @@ int main(int argc, char** argv)
     for (int pass = 0; pass < 2; ++pass)
     {
         if (header) std::printf(pass == 0 ? "constexpr Station kStations[] = {\n" : "constexpr Cycle kCycles[] = {\n");
-        for (int index = 0; index < mdc::planets::kSeriesCount; ++index)
+        for (int index = 0; index < mdc::planets::kDe441SeriesCount; ++index)
         {
             if (index == mdc::planets::kEarthMoonBarycentre) continue;
             mdc::planets::Station s{};

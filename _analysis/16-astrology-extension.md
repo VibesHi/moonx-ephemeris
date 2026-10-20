@@ -1,10 +1,10 @@
 # Astrology extension: planets, stations, eclipses, chart math (plan, revision 2)
 
-Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
+Status: **Phase 2 code complete (2026-10-21); the owner's review follows.** Plan revision 2.1 with the owner's decisions (§10–§12);
 the astro module's nutation and sidereal time (§13), chart angles and houses (§14), ayanamsa and
 lunar nodes (§15), Sun / sidereal longitude crossings (§16), aspects (§17) and eclipses (§18) have landed: the astro
 module is complete. The core's DE441 corrections have landed too (§19 Sun latitude, §20 Sun longitude, §21 Moon),
-and so has the planets module (§22). Next: Chiron. Branch
+and so have the planets module (§22) and Chiron (§23). Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -1758,7 +1758,7 @@ sides are failure returns, a lookup outside the data, which no in-domain call re
 - **The core's 5-term nutation** still costs the core Sun's and Moon's true-of-date longitudes ~0.08″
   RMS against a full model (§12 keeps it). The planets no longer use it (§22.7). Changing the core's
   would be a core change with a characterization regeneration; it is not proposed here.
-- **Chiron** is next (JPL, 1600–2500, §12).
+- **Chiron**: §23.
 
 ### 22.7 Found after the first commit: the frame's rate decides a slow planet's station
 
@@ -1804,3 +1804,86 @@ Costs: a position is 2.2 µs (1.5 before: the full nutation and two more Moon ev
 5 µs budget. The Horizons apparent comparison improved too (§22.4): 0.09–0.10″ → 0.05–0.06″ RMS. The
 compressed data's own cost, packed against exact DE441, is unchanged (§22.4's table). The station and
 cycle goldens were regenerated in the new frame.
+
+## 23. Phase 2, step 11 — Chiron
+
+2060 Chiron joins the planets module as NAIF body 2002060, from JPL's own small-body solution over
+JPL's own span (§12: "JPL data, 1600–2500 only").
+
+### 23.1 What landed
+
+- `src/planets/chiron_data.cpp`: generated, 19 968 bytes of packed coefficients. It is its own file, so
+  the DE441 data file did not have to change beyond one declaration (`kDe441SeriesCount`).
+- `planet_data.h`: series index `kChiron`, `kChironSeries`, `SeriesAt(index)`.
+- `mdc_planets.cpp`: NAIF 2002060. `stations.cpp`: Chiron's scan step (20 d) and synodic period
+  (372.65 d, from JPL's mean motion 0.019552262°/day).
+- `tools/planets/gen_planets.py chiron-study | chiron`: least squares on the daily samples.
+- `tests/gen_horizons_chiron.py` → `tests/goldens/horizons_chiron.h`; four `[planets]` cases.
+  `gen_horizons_stations.py` now exposes its station timing as a function, which the Chiron
+  generator imports; it reproduces its own golden byte for byte.
+- `tools/planets/fetch_horizons_chiron.sh`: every Horizons table used.
+
+### 23.2 Source and span
+
+- **Source:** JPL Horizons, `COMMAND='2060;'`, solution **JPL#171** (dated 2026-06-05; 6 026
+  observations, 1895–2026). Integrated with the small-body perturbers SB441-N16, consistent with
+  DE441. Daily barycentric ICRF positions, TDB, 328 720 days.
+- **Span:** 1600-01-01 … 2500-01-01 TDB, exactly JPL's: Horizons clips requests beyond 2500. Outside it
+  every call is `ArgumentRange`, at any time the core accepts.
+- **Near the ends:** a position needs Chiron one light time earlier (1.3–2.8 h) and a rate needs ±1 h,
+  so the first few hours of 1600 and the last hour of 2499 are `ArgumentRange` too.
+
+### 23.3 Data
+
+- **Budget:** 0.5″ at Chiron's closest approach (7.4 au), ×0.01: Chiron costs a few KB at any
+  tolerance, so it is fitted 100× tighter than a planet. Segments must divide the span
+  (328 719 d = 3·19·73·79) so the data ends at 2500; `chiron-study`:
+
+| segment | lowest degree meeting the tolerance | bytes |
+|---|---|---|
+| 1 387 d | 12 | 20 352 |
+| **1 501 d** | **13** | **19 968** (chosen) |
+| 4 161, 4 503, 5 767 d | none up to 16 | — |
+
+- **Error:** worst at any of the 328 720 daily samples after rounding, 8.3e−8 au: 0.0023″ at 7.4 au.
+- **Why the segments are short:** Chiron's eccentric orbit (e = 0.38) and its Saturn encounters need
+  shorter segments than Saturn itself.
+
+### 23.4 Verification
+
+All against JPL Horizons (`chiron_*` cases; RMS / worst):
+
+| check | measured | band |
+|---|---|---|
+| packed series vs its source, 400 days | worst 2.1e−8 au (0.0006″) | the tolerance |
+| astrometric ICRF, 1600–2500, 848 rows | 0.011″ / 0.050″; distance 27 km | 0.013″ / 0.06″ / 30 km |
+| apparent ecliptic of date, 1962–2026, 676 rows | longitude 0.039″ / 0.046″, latitude 0.025″ / 0.043″ | 0.045 / 0.055 / 0.03 / 0.05″ |
+| stations from Horizons' hourly longitudes, 46 | RMS 7.2 s, worst 25.3 s | 30 s |
+
+Per station window: 1600–1607 worst 11.7 s, 2019–2026 25.3 s (Chiron near aphelion, turning slowest),
+2492–2499 13.3 s. The apparent longitude's RMS is mostly Horizons' 0.04″ equinox (§22.4).
+
+**What the compression costs.** The same stations and cycles on a 10× tighter fit of the same samples
+(26 KB): every station and shadow end within 0.1 s, and station longitudes within 0.0001″.
+
+**Census** (starts every 3 days in the three windows: 4 887 station searches and 1 290 cycles,
+0 failed): scan steps ≤ 13 of 28; Illinois ≤ 15 of 100; shadow steps 1 / 1 of 8.
+
+### 23.5 Cost, size, gates
+
+| | |
+|---|---|
+| `mdcPlanetEcliptic` (Chiron) | 1.70 µs (`-O2`), 2.81 µs (`-Os`) |
+| `mdcNextPlanetStation` (Chiron) | 39 µs / 66 µs |
+| native, `-Os`, dead-stripped | all three modules 2 195 880 B (planets `__text` +6 656, `__const` +2 080 688) |
+| WASM | core 40 622 B, byte-identical; all three 2 148 891 B |
+| suite | 150 cases / 81 628 assertions (81 619 under emscripten) |
+| tidy / TSan / exports / NDK | 0 / 0 / OK / both ABIs link `-shared`, the Android test binary links |
+| coverage | 98.13 % lines, 95.56 % regions, 90.46 % branches |
+
+### 23.6 Limits
+
+- **The span is JPL's.** Chiron's orbit is chaotic over centuries (it crosses Saturn's), and JPL
+  integrates small bodies only over 1600–2500. No trusted source extends it.
+- **The position is JPL's nominal solution.** Its own uncertainty grows away from the observed arc
+  (1895–2026); Horizons publishes the nominal, and so does this module.

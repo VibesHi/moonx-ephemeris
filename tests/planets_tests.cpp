@@ -10,6 +10,7 @@
 #include "testing.h"
 #include "goldens/de441_planets.h"
 #include "goldens/de441_stations.h"
+#include "goldens/horizons_chiron.h"
 #include "goldens/horizons_planets.h"
 #include "goldens/horizons_stations.h"
 #include "../src/math/deltat.h"
@@ -337,4 +338,126 @@ TEST_CASE("planets_api_contract", "[planets]") {
         CHECK(mdcNextPlanetStation(t, body, &when, &kind) == 5);
         CHECK(mdcNextRetrogradeCycle(t, body, &c) == 5);
     }
+}
+
+// --- Chiron: JPL's small-body solution over its integration span, 1600-2500 (_analysis/16 section 23).
+
+namespace {
+
+constexpr double kChironDminAu = 7.4;
+
+double Separation(const mdc::Vector3& v, double raDeg, double decDeg) {
+    const double ra = raDeg / 180.0 * M_PI, dec = decDeg / 180.0 * M_PI;
+    const mdc::Vector3 u{std::cos(dec) * std::cos(ra), std::cos(dec) * std::sin(ra), std::sin(dec)};
+    const double cx = v.y * u.z - v.z * u.y, cy = v.z * u.x - v.x * u.z, cz = v.x * u.y - v.y * u.x;
+    return std::atan2(std::sqrt(cx * cx + cy * cy + cz * cz), v.x * u.x + v.y * u.y + v.z * u.z) * kArcsecPerRad;
+}
+
+} // namespace
+
+TEST_CASE("chiron_packed_series_reproduce_horizons", "[planets]") {
+    // The series against its own source, Horizons' daily vectors, at 400 of the days.
+    double worst = 0;
+    for (const auto& v : horizons_chiron::kVectors) {
+        mdc::Vector3 p;
+        REQUIRE(mdc::planets::Barycentric(mdc::planets::kChiron, v.jdTdb, p));
+        worst = std::fmax(worst, std::sqrt((p.x - v.x) * (p.x - v.x) + (p.y - v.y) * (p.y - v.y) + (p.z - v.z) * (p.z - v.z)));
+    }
+    WARN(Str("worst %.3e au = %.4f\" at %.1f au", worst, worst / kChironDminAu * kArcsecPerRad, kChironDminAu));
+    CHECK(worst <= 0.005 / kArcsecPerRad * kChironDminAu); // the generator's tolerance
+}
+
+TEST_CASE("chiron_places_match_horizons", "[planets]") {
+    // Astrometric ICRF over 1600-2500 (light time only: the data and the light-time chain) and the
+    // apparent ecliptic of date over 1962-2026 (Horizons' frame: its 0.04" equinox, as for the planets).
+    double s = 0, sd = 0, worst = 0;
+    long n = 0;
+    for (const auto& r : horizons_chiron::kAstrometric) {
+        mdc::Vector3 v;
+        REQUIRE(mdc::planets::Astrometric(mdc::planets::kChiron, r.jdTt - 2451545.0, v));
+        const double sep = Separation(v, r.aDeg, r.bDeg);
+        const double dist = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+        s += sep * sep;
+        sd += (dist - r.distAu) * (dist - r.distAu) * kAuKm * kAuKm;
+        worst = std::fmax(worst, sep);
+        ++n;
+    }
+    WARN(Str("astrometric: n %ld, RMS %.4f\" worst %.4f\", distance RMS %.1f km", n, std::sqrt(s / n), worst,
+             std::sqrt(sd / n)));
+    CHECK(n > 800);
+    CHECK(std::sqrt(s / n) <= 0.013);
+    CHECK(worst <= 0.06);
+    CHECK(std::sqrt(sd / n) <= 30.0);
+    double sl = 0, sb = 0, wl = 0, wb = 0;
+    n = 0;
+    for (const auto& r : horizons_chiron::kApparent) {
+        mdc::planets::Apparent a{};
+        REQUIRE(mdc::planets::ApparentEcliptic(mdc::planets::kChiron, r.jdTt - 2451545.0, a));
+        const double dl = std::remainder(a.lonRad - r.aDeg / 180.0 * M_PI, 2 * M_PI) * kArcsecPerRad *
+                          std::cos(r.bDeg / 180.0 * M_PI);
+        const double db = (a.latRad - r.bDeg / 180.0 * M_PI) * kArcsecPerRad;
+        sl += dl * dl;
+        sb += db * db;
+        wl = std::fmax(wl, std::fabs(dl));
+        wb = std::fmax(wb, std::fabs(db));
+        ++n;
+    }
+    WARN(Str("apparent: n %ld, lon RMS %.4f\" worst %.4f\", lat RMS %.4f\" worst %.4f\"", n, std::sqrt(sl / n), wl,
+             std::sqrt(sb / n), wb));
+    CHECK(n > 600);
+    CHECK(std::sqrt(sl / n) <= 0.045);
+    CHECK(wl <= 0.055);
+    CHECK(std::sqrt(sb / n) <= 0.03);
+    CHECK(wb <= 0.05);
+}
+
+TEST_CASE("chiron_stations_match_horizons", "[planets]") {
+    // Stations timed from Horizons' hourly apparent longitudes in three windows: 1600-1607, 2019-2026,
+    // 2492-2499 (tests/gen_horizons_chiron.py).
+    double worst = 0, sum = 0;
+    int n = 0;
+    for (const auto& h : horizons_chiron::kStations) {
+        double when = 0;
+        int kind = 0;
+        REQUIRE(mdcNextPlanetStation(EngineOfTt(h.jdTt - 2.0 - 2451545.0), 2002060, &when, &kind) == 0);
+        CHECK(kind == h.kind);
+        const double dt = (TtOf(when) + 2451545.0 - h.jdTt) * 86400.0;
+        worst = std::fmax(worst, std::fabs(dt));
+        sum += dt * dt;
+        ++n;
+    }
+    WARN(Str("%d stations, RMS %.1f s, worst %.1f s", n, std::sqrt(sum / n), worst));
+    CHECK(n >= 40);
+    CHECK(worst <= 30.0);
+}
+
+TEST_CASE("chiron_api_contract", "[planets]") {
+    constexpr int kChironNaif = 2002060;
+    const double t = 26.8 * 365.25 * 86400.0; // 2026-10
+    double lon = 0, lat = 0, dist = 0, rate = 0, when = 0;
+    int kind = 0;
+    REQUIRE(mdcPlanetEcliptic(t, kChironNaif, &lon, &lat, &dist) == 0);
+    CHECK(dist > 7.0 * kAuKm);
+    REQUIRE(mdcPlanetLongitudeRate(t, kChironNaif, &rate) == 0);
+    REQUIRE(mdcNextPlanetStation(t, kChironNaif, &when, &kind) == 0);
+    double before = 0, after = 0;
+    REQUIRE(mdcPlanetLongitudeRate(when - 86400.0, kChironNaif, &before) == 0);
+    REQUIRE(mdcPlanetLongitudeRate(when + 86400.0, kChironNaif, &after) == 0);
+    CHECK((kind == 1 ? before > 0 && after < 0 : before < 0 && after > 0));
+    MdcRetrogradeCycle c{};
+    REQUIRE(mdcNextRetrogradeCycle(t, kChironNaif, &c) == 0);
+    CHECK(c.stationRetrograde > t);
+    CHECK(c.shadowStart < c.stationRetrograde);
+    CHECK(c.stationRetrograde < c.stationDirect);
+    CHECK(c.stationDirect < c.shadowEnd);
+    // JPL's integration span, 1600-01-01 .. 2500-01-01 TDB: a day inside works, a day outside is
+    // ArgumentRange, and so is a station search that would run past the end.
+    const double start = 2305447.5 - 2451545.0, end = 2634166.5 - 2451545.0;
+    CHECK(mdcPlanetEcliptic(EngineOfTt(start + 1.0), kChironNaif, &lon, &lat, &dist) == 0);
+    CHECK(mdcPlanetEcliptic(EngineOfTt(end - 1.0), kChironNaif, &lon, &lat, &dist) == 0);
+    CHECK(mdcPlanetEcliptic(EngineOfTt(start - 1.0), kChironNaif, &lon, &lat, &dist) == 5);
+    CHECK(mdcPlanetEcliptic(EngineOfTt(end + 1.0), kChironNaif, &lon, &lat, &dist) == 5);
+    CHECK(mdcPlanetLongitudeRate(EngineOfTt(start - 1.0), kChironNaif, &rate) == 5);
+    CHECK(mdcNextPlanetStation(EngineOfTt(end - 1.0), kChironNaif, &when, &kind) == 5);
+    CHECK(mdcNextRetrogradeCycle(EngineOfTt(end - 30.0), kChironNaif, &c) == 5);
 }

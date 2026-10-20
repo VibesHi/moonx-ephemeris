@@ -163,6 +163,8 @@ Same machine and harness, 2026-10-20 (the planets rows are in `tests/bench/bench
 | `mdcNextPlanetStation` (Mercury, search) | 75.9 µs | 111 µs | ≤ 1 ms worst |
 | `mdcNextPlanetStation` (Mars, search) | 143 µs | 210 µs | ≤ 1 ms worst |
 | `mdcNextRetrogradeCycle` (Mars, search) | 313 µs | 455 µs | ≤ 3 ms worst |
+| `mdcPlanetEcliptic` (Chiron) | 1.70 µs | 2.81 µs | ≤ 5 µs |
+| `mdcNextPlanetStation` (Chiron, search) | 39.1 µs | 66.2 µs | ≤ 1 ms worst |
 
 A position is one Earth state (the EMB series and its derivative, and the core Moon three times for
 its position and velocity), three light-time lookups of the body, deflection, aberration, and the frame
@@ -180,9 +182,9 @@ and Moon, whose rows and evaluators are the difference ([sun-position.md](sun-po
 [moon-position.md](moon-position.md) §7). Adding the astro module (`$MDC_SRCS`) gives `__text` 40 736
 (+14 772) and `__const` 13 016 (+6 104, mostly the two coefficient tables). WebAssembly, emscripten
 `-Oz -fno-exceptions -fno-rtti`, every `mdc.h` function exported: core 40 622 bytes
-(39 830 before the corrections), core + astro 60 668 (+20 046). The planets module adds `__text` 6 476 and `__const` 2 060 720: its
-JPL DE441 data, 2 059 880 bytes of packed coefficients for −2000…+3000 (_analysis/16 §22.2). All three
-modules: WASM 2 128 851 bytes. Since the planets module's frame fix the full IAU 2000B series
+(39 830 before the corrections), core + astro 60 668 (+20 046). The planets module adds `__text` 6 656 and `__const` 2 080 688: its
+JPL DE441 data, 2 059 880 bytes of packed coefficients for −2000…+3000 (_analysis/16 §22.2), and
+Chiron's, 19 968 bytes for 1600–2500 (§23). All three modules: WASM 2 148 891 bytes. Since the planets module's frame fix the full IAU 2000B series
 (`math/nutation2000b.cpp`) sits among the core's files, which both modules share; no core function
 calls it. The dylib method, which keeps every symbol, therefore counts it in the core (`__text`
 26 872, `__const` 9 392), while a WASM build or a static link drops it: the core WASM is still 40 622

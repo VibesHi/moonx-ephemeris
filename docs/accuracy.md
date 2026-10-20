@@ -704,6 +704,19 @@ What the tests pin (`tests/planets_tests.cpp`, `[planets]`): the packed data aga
 Horizons' 137 stations, every station and cycle of the eleven windows, the NAOJ stations, and the API
 contract including both domain edges. Bands may only tighten.
 
+**Chiron** (NAIF 2002060, 1600–2500 only: JPL's integration span; _analysis/16 §23). Against JPL
+Horizons, which is also its source (solution JPL#171):
+
+| check | RMS | worst |
+|---|---|---|
+| astrometric ICRF direction, 1600–2500 | 0.011″ | 0.050″ (distance RMS 27 km) |
+| apparent ecliptic longitude of date, 1962–2026 | 0.039″ | 0.046″ (mostly Horizons' 0.04″ equinox) |
+| stations, 46 from Horizons' hourly longitudes in 1600–1607, 2019–2026, 2492–2499 | 7.2 s | 25.3 s |
+
+Its data is fitted to 0.005″ at its closest approach, so the compression costs a station 0.1 s at most.
+The position is JPL's nominal orbit; its own uncertainty grows away from the observed arc
+(1895–2026).
+
 Not modelled:
 - **Planet centres.** Bodies 4–9 are DE441's system barycentres: at most about 0.1″ from the planet
   itself (Pluto: Charon holds the barycentre 2 100 km from Pluto's centre; Jupiter ≤ 0.08″).

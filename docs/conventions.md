@@ -72,6 +72,8 @@ Conventions it fixes (normative):
   truncation of that nutation, ≤ ~0.2″ apart. A station depends on the frame's rate, and the
   truncation would move a slow planet's station by up to tens of minutes (_analysis/16 §22.7).
 - Bodies are **NAIF codes**, and 4–9 are DE441's **system barycentres** (≤ ~0.1″ from the planet).
+- **Chiron** (NAIF 2002060) is JPL's small-body solution and exists only over **JPL's integration span,
+  1600–2500**. Outside it the answer is `ArgumentRange`, never an extrapolation.
 - A **station** is where the apparent **ecliptic longitude** stops and reverses: what astrology means.
   Almanacs use right ascension, a slightly different instant; the solver is checked on that
   definition too.

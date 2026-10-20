@@ -161,9 +161,9 @@ clang++ -std=c++17 -O2 -I. demo.cpp src/core.cpp src/mdc.cpp \
 # the astro module (mdc_astro.h), if you call it, adds:
 #   src/astro/mdc_astro.cpp src/astro/sidereal.cpp src/astro/chart.cpp
 #   src/astro/ayanamsa.cpp src/astro/lunar_node.cpp src/astro/aspects.cpp src/astro/eclipses.cpp
-# the planets module (mdc_planets.h; ~2.1 MB of JPL DE441 data), if you call it, adds:
+# the planets module (mdc_planets.h; ~2.1 MB of JPL data), if you call it, adds:
 #   src/planets/mdc_planets.cpp src/planets/ephemeris.cpp src/planets/apparent.cpp
-#   src/planets/stations.cpp src/planets/planet_data.cpp
+#   src/planets/stations.cpp src/planets/planet_data.cpp src/planets/chiron_data.cpp
 ```
 
 ## Tests
@@ -183,12 +183,12 @@ The suite pins behavior against external truth: USNO golden files for phase inst
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
 the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens, the planets
 module JPL DE441, JPL Horizons and NAOJ ones. State now,
-3.2.0 in progress: **146 test cases, 79 581 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 79 572 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
+3.2.0 in progress: **150 test cases, 81 628 assertions, 0 failures** natively (2026-10-21; the count is libm-dependent — 81 619 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
-excluded), measured 2026-10-20: **98.09 % lines / 95.05 % regions / 89.23 % branches**
-over the 24 shipping translation units (12 core, 7 astro, 5 planets) — the distance from 100 % is the solvers' censused
+excluded), measured 2026-10-21: **98.13 % lines / 95.56 % regions / 90.46 % branches**
+over the 25 shipping translation units (12 core, 7 astro, 6 planets) — the distance from 100 % is the solvers' censused
 defensive armor, accounted side by side in
 [tests/README.md](tests/README.md). See that page too for the flip list with each fix's outcome.
 
@@ -212,9 +212,10 @@ src/moon/       the lunar series and the Moon position funnel
 src/sun/        the solar (Earth VSOP87) series and the Sun position funnel
 src/astro/      the astro module (mdc_astro.h, 3.2.0): nutation, sidereal time, chart angles, houses,
                 ayanamsa, lunar nodes, Sun and sidereal longitude crossings, aspects, eclipses
-src/planets/    the planets module (mdc_planets.h, 3.2.0): Mercury-Pluto from JPL DE441, apparent
-                places, longitude rates, stations, retrograde cycles and shadows
-tools/planets/  the generator of src/planets/planet_data.cpp from JPL DE441 (tool-only)
+src/planets/    the planets module (mdc_planets.h, 3.2.0): Mercury-Pluto from JPL DE441 and Chiron
+                (1600-2500) from JPL's small-body solution: apparent places, longitude rates,
+                stations, retrograde cycles and shadows
+tools/planets/  the generator of the planets module's data from JPL (tool-only)
 demo.cpp        manual smoke demo of the mdc* surface (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)
 tests/          native test suite + goldens + scripts

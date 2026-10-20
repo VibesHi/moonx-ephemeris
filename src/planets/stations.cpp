@@ -27,10 +27,11 @@ constexpr double kPastStationDays = 60.0 / 86400.0;
 
 // Per series: the scan step and the mean synodic period, days. The step is under half the body's
 // shortest retrograde arc (Mercury's, about 21 days, is the shortest), so no sign change is skipped.
-// The Earth-Moon barycentre (index 2) is not a published body.
-constexpr std::array<double, kSeriesCount> kScanStepDays = {4.0, 8.0, 0.0, 10.0, 20.0, 20.0, 20.0, 20.0, 20.0};
+// The Earth-Moon barycentre (index 2) is not a published body. Chiron's synodic period is from JPL's
+// osculating mean motion, 0.019552262 deg/day (its eccentric orbit moves it by a few days).
+constexpr std::array<double, kSeriesCount> kScanStepDays = {4.0, 8.0, 0.0, 10.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0};
 constexpr std::array<double, kSeriesCount> kSynodicDays = {115.88, 583.92, 0.0,    779.94, 398.88,
-                                                           378.09, 369.66, 367.49, 366.73};
+                                                           378.09, 369.66, 367.49, 366.73, 372.65};
 
 double ApparentLongitude(int index, double tt, bool& ok)
 {
