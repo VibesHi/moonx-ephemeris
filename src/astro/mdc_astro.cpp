@@ -8,6 +8,7 @@
 #include "../math/nutation.h"
 #include "../math/utils.h"
 #include "../core.h"
+#include "aspects.h"
 #include "ayanamsa.h"
 #include "chart.h"
 #include "crossings.h"
@@ -242,6 +243,24 @@ extern "C"
         *when =
             mdc::astro::NextLongitudeCrossing(from, siderealLonRad, kMoonRateMin, kMoonRateMax,
                                               [](double t) { return MoonLongitude(t) - LahiriTrueRad(t); });
+        return Ok();
+    }
+
+    int mdcAspects(const double* lonRad, int count, const MdcAspectRule* rules, int ruleCount, MdcAspect* out,
+                   int capacity, int* found)
+    {
+        if (count < 0 || count > 65536 || (count > 0 && !lonRad) || ruleCount < 0 ||
+            (!rules && ruleCount != 0) || capacity < 0 || (capacity > 0 && !out) || !found)
+            return Bad();
+        for (int i = 0; i < count; ++i)
+            if (!ValidLongitude(lonRad[i])) return Bad();
+        for (int k = 0; k < ruleCount; ++k)
+            if (!(rules[k].angleRad >= 0 && rules[k].angleRad <= kPi && rules[k].orbRad >= 0 &&
+                  rules[k].orbRad <= kPi))
+                return Bad();
+        const MdcAspectRule* use = rules ? rules : mdc::astro::kDefaultAspectRules.data();
+        const int useCount = rules ? ruleCount : static_cast<int>(mdc::astro::kDefaultAspectRules.size());
+        *found = mdc::astro::FindAspects(lonRad, count, use, useCount, out, capacity);
         return Ok();
     }
 

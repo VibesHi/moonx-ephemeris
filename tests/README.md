@@ -27,9 +27,9 @@ tests/gen_de441_node.sh <sofa tarball> <horizons dir>  # goldens/de441_moon_node
 VENV/bin/python -I tests/gen_swe_houses.py   # goldens/swe_houses.h (needs pyswisseph in VENV)
 ```
 
-State (2026-10-20, 3.2.0 in progress): **128 test cases, 41 309 assertions, 0 failures**
+State (2026-10-20, 3.2.0 in progress): **133 test cases, 41 645 assertions, 0 failures**
 natively; tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The **assertion count is
-libm-dependent** — 41 300 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
+libm-dependent** — 41 636 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
 hit (the G55 clamp sweep fires on 10 latitudes under Apple libm, 8 under musl); the case count
 and the pass/fail verdict are not. History of the count: it fell from
 110 to 90 when the deprecated `mc*` surface went and took its scaffolding with it —
@@ -56,7 +56,8 @@ derivatives, the API contract — and `characterization_astro_points_match_snaps
 added four cases in `astro_crossings_tests.cpp` (the Sun against USNO's equinoxes and solstices
 1700–2100, residuals and strict-next over the domain, the sidereal searches, the contract) and
 `characterization_astro_crossings_match_snapshot`. The Swiss Ephemeris cross-check of the houses
-(§14) added two cases to `astro_chart_tests.cpp`.
+(§14) added two cases to `astro_chart_tests.cpp`. Aspects (§17) added five in
+`astro_aspects_tests.cpp`, against the definition of an orb.
 
 **Run on a second libm, 2026-09-07 — the first time.** The whole suite was compiled to
 WebAssembly (emscripten 6.0.3) and run under node: **96 cases, 0 failures on musl's libm**,
@@ -102,8 +103,8 @@ debug-console path calls `__android_log_write`. **Bionic's libm is still unexerc
 that binary needs a device or emulator, so the android-ndk job compiles and links but does not
 run — musl, via the emscripten job, is the second libm this suite actually executes on.
 
-Coverage of `src/`, measured 2026-10-20 at the 3.2.0 state so far: **97.50 % lines / 96.48 % regions
-/ 93.27 % branches** across the 17 shipping translation units (11 core, 6 astro). The core's missed
+Coverage of `src/`, measured 2026-10-20 at the 3.2.0 state so far: **97.56 % lines / 96.73 % regions
+/ 93.85 % branches** across the 18 shipping translation units (11 core, 7 astro). The core's missed
 set is unchanged from 3.1.0. The astro TUs miss only their `constexpr` table constructors (below) and
 four defensive branch sides in `astro/chart.cpp`, censused in _analysis/16 §14.4. The crossing solver
 (`astro/crossings.h`, a header template outside the per-file table) carries the core solver's
@@ -138,7 +139,7 @@ helpers and `CivilDayStart` via [test_helpers.h](test_helpers.h), a `PhasesInRan
 | Unit | `utils_tests`, `transform_tests` | math identities, published constants | pin the math layer incl. its traps (HMS ×15, azimuth conventions) and the published GMST value the +64 s bias used to miss |
 | External truth | `position_tests`, `phase_tests`, `newmoon_tests`, `riseset_tests` | **USNO** golden headers in [goldens/](goldens/) | measure accuracy against almanac truth; tolerance bands = today's measured error + margin |
 | Contract | `moonday_zodiac_tests`, parts of `phase_tests` and `v2_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, input rejection, the behaviors that were quirks D3/D4/D7/D8 until the accuracy phase, and **termination**: `v2_next_lunar_day_start_terminates_at_the_domain_edge` pins it. v1's equivalent once hung on valid input near the top of the domain; that surface is gone, but the same exposure existed in this core (it returned a time 2 114 s PAST the domain top) and was fixed 2026-09-03 |
-| Definitions (astro) | `astro_chart_tests` (tag `[astro]`) | the spherical definitions of the Ascendant, the Midheaven and each house system; Swiss Ephemeris ([goldens/swe_houses.h](goldens/swe_houses.h)) as a cross-check | each output checked as the property that defines it, over frame grids from pole to pole; sweeps assert once on their worst frame |
+| Definitions (astro) | `astro_chart_tests`, `astro_aspects_tests` (tag `[astro]`) | the spherical definitions of the Ascendant, the Midheaven and each house system; Swiss Ephemeris ([goldens/swe_houses.h](goldens/swe_houses.h)) as a cross-check; the definition of an aspect orb | each output checked as the property that defines it, over frame grids from pole to pole; sweeps assert once on their worst frame |
 | External truth (astro) | `astro_tests`, `astro_points_tests`, `astro_crossings_tests` (tag `[astro]`) | **IAU SOFA** 2023-10-11 ([goldens/sofa_astro.h](goldens/sofa_astro.h)), **USNO** ([goldens/usno_sidereal.h](goldens/usno_sidereal.h)), the **Indian Astronomical Ephemeris** ([goldens/iae_ayanamsa.h](goldens/iae_ayanamsa.h)), **JPL DE441** ([goldens/de441_moon_node.h](goldens/de441_moon_node.h)) | the astro module's nutation, sidereal time, ayanamsa, nodes and Sun crossings (USNO seasons, [goldens/usno_seasons.h](goldens/usno_seasons.h)) against the authorities; bands are measured values, by era |
 | Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | exact regression lock: ANY output change fails until deliberately regenerated |
 | Surface | `v2_tests` | USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |

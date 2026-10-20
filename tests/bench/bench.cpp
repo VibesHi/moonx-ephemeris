@@ -11,6 +11,7 @@
 // statistic least polluted by scheduler noise on a shared machine. A running sink is accumulated
 // and printed so no call can be optimised away.
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -126,6 +127,14 @@ int main()
          [&](double t) { mdcNextSunLongitudeSidereal(t, 0, 2.1, &a); Sink(a); });
     Time("mdcNextMoonLongitudeSidereal (search)",
          [&](double t) { mdcNextMoonLongitudeSidereal(t, 0, 2.1, &a); Sink(a); });
+    Time("mdcAspects (12 points, default set)", [&](double t) {
+        double lon[12];
+        for (int i = 0; i < 12; ++i)
+            lon[i] = std::fmod(t * 1e-7 * (i + 1), 2 * kPi);
+        MdcAspect out[66];
+        mdcAspects(lon, 12, nullptr, 0, out, 66, &n);
+        Sink((double)n);
+    });
     Time("mdcHouseCusps (Porphyry)", [&](double t) {
         double cusps[12];
         int used = 0;

@@ -82,6 +82,33 @@ extern "C"
     MDC_API int mdcNextSunLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
     MDC_API int mdcNextMoonLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
 
+    /* An aspect rule: the exact angle, [0, pi], and its orb, [0, pi], radians. */
+    typedef struct MdcAspectRule /* NOLINT(modernize-use-using) -- must stay valid C */
+    {
+        double angleRad;
+        double orbRad;
+    } MdcAspectRule;
+    /* An aspect found: points a < b (indices into the longitudes), the rule (index into the rules), and
+     * the signed orb, separation minus the rule's angle, radians. */
+    typedef struct MdcAspect /* NOLINT(modernize-use-using) -- must stay valid C */
+    {
+        int a;
+        int b;
+        int rule;
+        double orbRad;
+    } MdcAspect;
+    /* Aspects among `count` ecliptic longitudes (each [-pi, 2pi]). Two points are in aspect when their
+     * separation — the shorter arc between the longitudes, [0, pi] — is within a rule's orb of its
+     * angle: |separation - angle| <= orb, the definition of an orb. Where several rules match, the
+     * closest wins (the first listed on a tie); both comparisons allow 1e-12 rad for the inputs'
+     * rounding, so an exact edge or tie stays one. rules = NULL with ruleCount = 0 is the default set, in
+     * this order: 0 conjunction 0 deg orb 10, 1 opposition 180/10, 2 trine 120/8, 3 square 90/5,
+     * 4 sextile 60/6, 5 quintile 72/1. Writes up to `capacity` aspects into out (NULL allowed when
+     * capacity is 0), pairs in index order, and sets *found to the total, which may exceed capacity.
+     * count <= 65536. */
+    MDC_API int mdcAspects(const double* lonRad, int count, const MdcAspectRule* rules, int ruleCount,
+                           MdcAspect* out, int capacity, int* found);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

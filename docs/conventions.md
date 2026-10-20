@@ -55,6 +55,10 @@ Conventions the astro module fixes (normative):
 - Node and ayanamsa **rates are the derivatives of the returned longitudes**.
 - A **sidereal crossing** is where (published longitude − `mdcAyanamsa`) reaches the target, the same
   subtraction a caller makes.
+- **Aspects** follow the definition of an orb: the shorter arc between two ecliptic longitudes is
+  within the orb of the aspect angle, \|separation − angle\| ≤ orb. There is no whole-degree truncation.
+  The closest rule wins. The default set is the owner's (_analysis/16 §12), and clients may pass their
+  own.
 
 Further rows join this table as the module grows (the plan: [_analysis/16](../_analysis/16-astrology-extension.md) §12).
 

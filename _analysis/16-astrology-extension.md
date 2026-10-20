@@ -2,8 +2,7 @@
 
 Status: **Phase 2 in progress (2026-10-20).** Plan revision 2.1 with the owner's decisions (§10–§12);
 the astro module's nutation and sidereal time (§13), chart angles and houses (§14), ayanamsa and
-lunar nodes (§15), and Sun / sidereal longitude crossings (§16) have landed. Aspects wait on one owner
-question (§16.6). Branch
+lunar nodes (§15), Sun / sidereal longitude crossings (§16) and aspects (§17) have landed. Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -1075,18 +1074,49 @@ Size, core + astro: WASM 56 418 B (+2 542 over §15; core-only byte-identical); 
 USNO's seasons service (`aa.usno.navy.mil/api/seasons`), one request per year 1700–2100, cached in
 `tests/.usno_cache/` (gitignored).
 
-### 16.6 Open — aspects: one owner question
+### 16.6 Resolved — the aspect matching rule
 
-Settled (§12): the library computes aspects with the owner's existing set as the default (conjunction
-10°, opposition 10°, trine 8°, sextile 6°, square 5°, quintile 1°), and clients may pass their own.
+On 2026-10-20 the owner chose the definition of an orb (§17) for matching aspects.
 
-Not settled: **how a separation matches a rule.** The whole-degree rule:
-- truncates the separation to whole degrees, then tests `angle − orb ≤ trunc(sep) ≤ angle + orb`;
-- takes the first matching rule in list order;
-- keeps an aspect to the Ascendant/MC only within 1°.
+---
 
-So a 10.9° separation is a conjunction under that rule. The geometric rule `|sep − angle| ≤ orb` says it is not.
+## 17. Phase 2, step 5 — aspects (astro module)
 
-- (a) **Whole-degree:** the default reproduces that rule exactly, edge cases included.
-- (b) **Geometric:** symmetric, no truncation; differs from (a) only in the last degree of each window.
+### 17.1 What landed
+
+- `mdcAspects(lon[], count, rules, ruleCount, out[], capacity, &found)`, with the C types
+  `MdcAspectRule` and `MdcAspect` (`src/mdc_astro.h`, `src/astro/aspects.{h,cpp}`).
+- `tests/astro_aspects_tests.cpp`, 5 cases.
+
+### 17.2 Definition
+
+- **Separation:** the shorter arc between two ecliptic longitudes, [0, π]. Latitude does not enter.
+- **In aspect:** |separation − angle| ≤ orb, the definition of an orb. The signed orb
+  (separation − angle) is returned.
+- **Several matching rules** (possible only with a client's overlapping set): the closest wins, the
+  first listed on a tie.
+- **Floating point:** both comparisons allow 1e−12 rad (≈ 2e−7″), so a separation exactly on an edge,
+  or an exact tie, stays one after the inputs' degree→radian rounding.
+- **Default set** (§12, owner): conjunction 0°/10, opposition 180°/10, trine 120°/8, square 90°/5,
+  sextile 60°/6, quintile 72°/1. Callers may pass their own set.
+- **Pair-specific limits:** the library receives only longitudes. Callers can filter the returned
+  pairs by point and signed orb.
+
+### 17.3 Verification
+
+- Against the definition only; there is no external oracle for a presentation rule:
+  - every default window's edges, inclusive (9.999°, 10.000° in; 10.001°, 10.9° out; the same at every
+    other edge);
+  - the shorter arc across 0°;
+  - signed orbs; overlapping custom rules (closest wins, tie → first);
+  - a brute-force reading of the definition over 200 random sets of 14 points (> 1 000 aspects, 0
+    mismatches);
+  - capacity, count-only queries, validation.
+- Coverage 100 %.
+
+### 17.4 Cost and size
+
+- 12 points (66 pairs), default set: **469 ns** at -O2, 548 ns at -Os.
+- Size, core + astro: WASM 57 102 B (+684 over §16; core-only byte-identical); native `__text` 37 552 B
+  (+672), `__const` 12 464 B (+112).
 
