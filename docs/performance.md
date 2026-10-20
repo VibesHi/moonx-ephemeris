@@ -153,22 +153,24 @@ Three things worth reading off this table:
 ### Planets module (`mdc_planets.h`, 3.2.0)
 
 Same machine and harness, 2026-10-20 (the planets rows are in `tests/bench/bench.cpp`; the core's
-`mdcSunEcliptic` read 346 ns `-Os` in that run).
+`mdcSunEcliptic` read 326 / 336 ns in that run).
 
 | entry point | `-O2` | `-Os` | budget ([_analysis/16](../_analysis/16-astrology-extension.md) §5) |
 |---|---|---|---|
-| `mdcPlanetEcliptic` (Mercury) | 1.53 µs | 1.94 µs | ≤ 5 µs |
-| `mdcPlanetEcliptic` (Jupiter) | 1.00 µs | 1.35 µs | ≤ 5 µs |
-| `mdcPlanetLongitudeRate` (Venus) | 3.04 µs | 3.78 µs | — |
-| `mdcNextPlanetStation` (Mercury, search) | 51.6 µs | 64.7 µs | ≤ 1 ms worst |
-| `mdcNextPlanetStation` (Mars, search) | 97.8 µs | 123 µs | ≤ 1 ms worst |
-| `mdcNextRetrogradeCycle` (Mars, search) | 215 µs | 273 µs | ≤ 3 ms worst |
+| `mdcPlanetEcliptic` (Mercury) | 2.21 µs | 3.34 µs | ≤ 5 µs |
+| `mdcPlanetEcliptic` (Jupiter) | 1.62 µs | 2.73 µs | ≤ 5 µs |
+| `mdcPlanetLongitudeRate` (Venus) | 4.44 µs | 6.61 µs | — |
+| `mdcNextPlanetStation` (Mercury, search) | 75.9 µs | 111 µs | ≤ 1 ms worst |
+| `mdcNextPlanetStation` (Mars, search) | 143 µs | 210 µs | ≤ 1 ms worst |
+| `mdcNextRetrogradeCycle` (Mars, search) | 313 µs | 455 µs | ≤ 3 ms worst |
 
-A position is one Earth state (the EMB series, its derivative and the core Moon), three light-time
-lookups of the body, deflection, aberration and the core's frame; Mercury's degree-16 series is the
-dearest. A rate is two positions. A station search scans the rate at a per-body step (4–20 days) and
-refines by Illinois to 1 s. The worst search in the census used 75 scan steps and 19 refinements,
-about 0.3 ms ([_analysis/16](../_analysis/16-astrology-extension.md) §22.4).
+A position is one Earth state (the EMB series and its derivative, and the core Moon three times for
+its position and velocity), three light-time lookups of the body, deflection, aberration, and the frame
+of date with the full 77-term nutation. Mercury's degree-16 series is the dearest. A rate is two
+positions. A station search scans the rate at a per-body step (4–20 days) and refines by Illinois to
+1 s. The worst search in the census used 75 scan steps and 17 refinements, about 0.4 ms
+([_analysis/16](../_analysis/16-astrology-extension.md) §22.4). The first commit of the module measured
+1.53 µs per position; the frame fix of §22.7 (full nutation, the Earth's velocity) costs the rest.
 
 ## Code size
 
@@ -178,9 +180,13 @@ and Moon, whose rows and evaluators are the difference ([sun-position.md](sun-po
 [moon-position.md](moon-position.md) §7). Adding the astro module (`$MDC_SRCS`) gives `__text` 40 736
 (+14 772) and `__const` 13 016 (+6 104, mostly the two coefficient tables). WebAssembly, emscripten
 `-Oz -fno-exceptions -fno-rtti`, every `mdc.h` function exported: core 40 622 bytes
-(39 830 before the corrections), core + astro 60 668 (+20 046). The planets module adds `__text` 6 208 and `__const` 2 060 704: its
+(39 830 before the corrections), core + astro 60 668 (+20 046). The planets module adds `__text` 6 476 and `__const` 2 060 720: its
 JPL DE441 data, 2 059 880 bytes of packed coefficients for −2000…+3000 (_analysis/16 §22.2). All three
-modules: WASM 2 128 598 bytes. `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
+modules: WASM 2 128 851 bytes. Since the planets module's frame fix the full IAU 2000B series
+(`math/nutation2000b.cpp`) sits among the core's files, which both modules share; no core function
+calls it. The dylib method, which keeps every symbol, therefore counts it in the core (`__text`
+26 872, `__const` 9 392), while a WASM build or a static link drops it: the core WASM is still 40 622
+bytes. `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
 byte-identical with every module's sources linked in. It does not gate an absolute size, which
 moves with every emscripten release.
 

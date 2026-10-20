@@ -653,20 +653,21 @@ on the era. The worst cases are Venus and Mars at their closest approach. The da
 0.5″ at each body's minimum distance, so the error shrinks with distance.
 
 **Against Horizons, apparent ecliptic of date** (`mdcPlanetEcliptic`'s quantity), 1962–2026 every
-5 days: longitude RMS **0.09–0.10″** for every planet, worst 0.30–0.52″; latitude RMS 0.03–0.04″.
-Most of it is the two frames, not the planets:
+5 days: direction RMS **0.052–0.064″** for every planet, worst 0.07–0.38″. Most of it is Horizons'
+older frame, not the planets:
 
 | part | size | cause |
 |---|---|---|
-| constant in longitude | +0.041″ | Horizons' IAU 1976/1980 equinox against this library's IAU 2006 |
+| constant in longitude | +0.040″ | Horizons' IAU 1976/1980 equinox against this library's IAU 2006 |
 | latitude ∝ sin λ | 0.043″ | the two obliquity constants (84 381.448″ against 84 381.406″) |
-| shared by every planet | 0.077″ RMS | the core's 5-term nutation, which the Sun and Moon share by design (_analysis/16 §12): it leaves out IAU 2000B's 0.071″ (27.55 d) and 0.052″ (121.75 d) terms |
+| shared by every planet | 0.013″ RMS | what remains between the two frames of date |
 | per planet | 0.032″ RMS | the planet data |
 
-Positions between planets, and between a planet and the Sun or Moon, share the frame, so aspects and
-separations carry only the last row.
+The planets' frame of date is IAU 2006 precession with the **full IAU 2000B** nutation, the astro
+module's. The core Sun and Moon use a 5-term truncation of the same nutation (_analysis/16 §12), so a planet's longitude and the Sun's or Moon's differ by up to ~0.2″ of frame, the same for
+every planet. Angles between planets carry none of it.
 
-**Behind the Sun's disk** (elongation < 0.3°): up to 2.1″ from Horizons. Horizons applies no light
+**Behind the Sun's disk** (elongation < 0.3°): up to 2.2″ from Horizons. Horizons applies no light
 deflection there; this library applies IAU SOFA's formula (`iauLd`), which peaks at 2.3″ near 0.2°.
 The planet is not visible then.
 
@@ -688,14 +689,20 @@ sensitive to position: a slow planet that barely turns moves its station by a mi
 arcsecond. The data for Jupiter, Saturn and Neptune is fitted 2–4× tighter than their position budget
 for that reason (_analysis/16 §22.2).
 
+**Against JPL Horizons' own stations**, timed from its hourly apparent longitudes over 2019–2026 (137
+stations): worst |Δt| Mercury 4.9 s, Venus 7.6 s, Mars 9.8 s, Jupiter 12.7 s, Saturn 9.9 s, Uranus
+19.6 s, Neptune 21.2 s, Pluto 36.1 s. A station is just as sensitive to the frame's rate. The core's
+5-term nutation would have moved the outer planets' stations by up to 37 minutes against Horizons,
+which is why the planets use the full IAU 2000B (_analysis/16 §22.7).
+
 **NAOJ**, the national almanac, defines a station by right ascension. Mercury's six 2026 stations,
-solved on that definition from this module's apparent place, are within −6.3 … +19.1 s of NAOJ's
+solved on that definition from this module's apparent place, are within −10.6 … +24.0 s of NAOJ's
 instants, which NAOJ prints to the minute.
 
 What the tests pin (`tests/planets_tests.cpp`, `[planets]`): the packed data against raw DE441
-(2 700 epochs), both Horizons comparisons per body (5 516 apparent and 5 200 astrometric rows), every
-station and cycle of the eleven windows, the NAOJ stations, and the API contract including both
-domain edges. Bands may only tighten.
+(2 700 epochs), both Horizons comparisons per body (5 516 apparent and 5 200 astrometric rows),
+Horizons' 137 stations, every station and cycle of the eleven windows, the NAOJ stations, and the API
+contract including both domain edges. Bands may only tighten.
 
 Not modelled:
 - **Planet centres.** Bodies 4–9 are DE441's system barycentres: at most about 0.1″ from the planet

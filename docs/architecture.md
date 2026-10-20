@@ -139,7 +139,9 @@ never the reverse.
   `src/astro/` (`mdc_astro.h`) and `mcApiPlanets` is `src/planets/` (`mdc_planets.h`), each linking
   only `mcApi`. `tests/sources.sh` carries the same split (`MDC_CORE_SRCS`, `MDC_ASTRO_SRCS`,
   `MDC_PLANETS_SRCS`, and `MDC_SRCS` for all). The rules shared by the surfaces — argument
-  validation, status codes — live in one internal header, `src/api_common.h`. The planets module's
+  validation, status codes — live in one internal header, `src/api_common.h`. The full IAU 2000B
+  nutation (`src/math/nutation2000b.cpp`) also sits among the core's files, so that the astro and
+  planets modules share it without depending on each other; no core function calls it. The planets module's
   2.1 MB of data is one generated translation unit, `src/planets/planet_data.cpp`, written by
   `tools/planets/gen_planets.py` from JPL DE441 ([tools/planets/README.md](../tools/planets/README.md)).
   Design: [_analysis/16](../_analysis/16-astrology-extension.md) §11.

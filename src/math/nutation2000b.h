@@ -1,8 +1,8 @@
 #pragma once
-#ifndef MDC_ASTRO_NUTATION2000B_H
-#define MDC_ASTRO_NUTATION2000B_H
+#ifndef MDC_MATH_NUTATION2000B_H
+#define MDC_MATH_NUTATION2000B_H
 
-namespace mdc::astro
+namespace mdc
 {
 
 // Nutation in longitude (dpsi) and obliquity (deps), ARCSECONDS, at Terrestrial Time `tt` (days from
@@ -14,9 +14,10 @@ namespace mdc::astro
 // Coefficients: USNO's NOVAS C 3.1 `iau2000b` (U.S. Naval Observatory, Astronomical Applications
 // Department; "NOVAS has no licensing requirements"), extracted mechanically, not retyped. The core
 // keeps its own 5-term truncation of this same series (math/nutation.cpp) — those five rows are the
-// first five here — so no existing output moves; this full series serves the astro module only.
+// first five here — and none of the core's functions calls this one, so no core output moves. It
+// serves the astro and planets modules (their frames of date).
 void Nutation2000BFull(double tt, double& dpsiArcsec, double& depsArcsec);
 
-} // namespace mdc::astro
+} // namespace mdc
 
 #endif

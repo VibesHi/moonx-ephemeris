@@ -39,10 +39,11 @@ SOFTWARE.
   engine. Provenance and upgrade notes in
   [tests/third_party/catch2/README.md](tests/third_party/catch2/README.md).
 
-- `src/astro/nutation2000b.cpp` — the IAU 2000B nutation coefficients (McCarthy & Luzum 2003),
+- `src/math/nutation2000b.cpp` — the IAU 2000B nutation coefficients (McCarthy & Luzum 2003),
   extracted from **NOVAS C 3.1** `iau2000b`, U.S. Naval Observatory, Astronomical Applications
   Department. NOVAS states "NOVAS has no licensing requirements" and asks for an
-  acknowledgement of the department, given here. Ships with the astro module.
+  acknowledgement of the department, given here. Ships with the library's core files; the astro and
+  planets modules use it.
 
 - `tests/goldens/swe_houses.h` — house cusps computed with the **Swiss Ephemeris** 2.10.03
   (Astrodienst AG, via pyswisseph) by `tests/gen_swe_houses.py`. Values only, test-only: no Swiss

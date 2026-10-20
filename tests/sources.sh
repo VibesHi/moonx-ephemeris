@@ -24,8 +24,8 @@
 MDC_CORE_SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
       src/math/utils.cpp src/math/transform.cpp \
       src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
-      src/moon/lunar_series.cpp src/sun/solar_series.cpp"
-MDC_ASTRO_SRCS="src/astro/mdc_astro.cpp src/astro/nutation2000b.cpp src/astro/sidereal.cpp src/astro/chart.cpp \
+      src/moon/lunar_series.cpp src/sun/solar_series.cpp src/math/nutation2000b.cpp"
+MDC_ASTRO_SRCS="src/astro/mdc_astro.cpp src/astro/sidereal.cpp src/astro/chart.cpp \
       src/astro/ayanamsa.cpp src/astro/lunar_node.cpp src/astro/aspects.cpp \
       src/astro/eclipses.cpp"
 MDC_PLANETS_SRCS="src/planets/mdc_planets.cpp src/planets/ephemeris.cpp src/planets/apparent.cpp \

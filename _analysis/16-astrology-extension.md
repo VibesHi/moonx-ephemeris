@@ -1637,11 +1637,13 @@ IAU order, each step from its authority:
 1. **Light time**: the body at t − τ seen from the Earth at t, three iterations.
 2. **Light deflection by the Sun**: SOFA `iauLd`, bm = 1, limiter 6e−6. It is applied behind the
    Sun's disk too, as SOFA does.
-3. **Annual aberration**: SOFA `iauAb` with the Earth–Moon barycentre's velocity. The Earth's monthly
-   motion about it would change the result by ≤ 0.009″.
-4. **Precession and nutation**: the core's (IAU 2006 precession, the 5-term IAU 2000B nutation,
-   §12), into the true ecliptic and equinox of date. This is the frame of `mdcSunEcliptic` and
-   `mdcMoonEcliptic`, so aspects between planets and the Sun or Moon share one frame.
+3. **Annual aberration**: SOFA `iauAb` with the Earth's barycentric velocity: the EMB's, minus the
+   core Moon's velocity (central difference, ±30 min) over 1 + EMRAT.
+4. **Precession and nutation**: IAU 2006 precession and mean obliquity (the core's) with the **full
+   IAU 2000B** nutation (`math/nutation2000b`, 77 terms), into the true ecliptic and equinox of date:
+   the astro module's frame. The core Sun and Moon keep the 5-term series (§12); against them a planet's
+   longitude differs by ≤ ~0.2″, the same for every planet. §22.7 explains why stations need the full
+   series.
 
 - **The Earth** = DE441's EMB minus the core Moon's share, Moon/(1 + EMRAT). The Moon in the ICRF comes
   from the lunar series' mean ecliptic of date (with §21's correction) through the mean obliquity and
@@ -1678,20 +1680,20 @@ Every millennium from −1999 is within 0.01″ RMS of these figures. There is n
 
 **Against Horizons, apparent ecliptic of date (quantity 31), 1962–2026** every 5 days, 4 725 rows per
 body (the golden keeps every 7th, plus every row within 1° of the Sun). In that span Horizons' frame is
-corrected to the measured pole. Longitude RMS is 0.09–0.10″ for every body, worst 0.30–0.52″. It
-decomposes (`planets_q31_terms.py`) into:
+corrected to the measured pole. The direction differs by 0.052–0.064″ RMS for every body, worst
+0.07–0.38″. It decomposes (`planets_q31_terms.py`) into:
 
 | part | size | cause |
 |---|---|---|
-| constant in longitude | +0.041″ | Horizons' IAU 1976/1980 equinox against IAU 2006's (Horizons' manual: its RA origin differs from IAU 2006/2000A by about −53 mas) |
+| constant in longitude | +0.040″ | Horizons' IAU 1976/1980 equinox against IAU 2006's (Horizons' manual: its RA origin differs from IAU 2006/2000A by about −53 mas) |
 | latitude ∝ sin λ | 0.043″ | the obliquity constants: IAU 1976 84 381.448″, IAU 2006 84 381.406″ |
-| shared by every body at an epoch | 0.077″ RMS | the core's 5-term nutation: IAU 2000B's l term (0.0711″, 27.55 d; measured 0.069″) and l′+2F−2D+2Ω (0.0517″, 121.75 d; measured 0.051″) are among those it leaves out |
+| shared by every body at an epoch | 0.013″ RMS | what remains of the two frames of date; no nutation period stands out (≤ 0.0008″ at each) |
 | per body | 0.032″ RMS | the data, as quantity 1 shows |
 
-Only the last part is the planets module's. The core's truncation is the settled choice of §12 and is
-shared with the Sun and Moon.
+Only the last part is the planets module's. (With the core's 5-term nutation, the first commit's
+frame, the shared part was 0.077″: §22.7.)
 
-**Behind the Sun's disk** (elongation < 0.3°, 12 rows): up to 2.06″. Horizons applies no deflection
+**Behind the Sun's disk** (elongation < 0.3°, 12 rows): up to 2.19″. Horizons applies no deflection
 there; SOFA's formula keeps it, peaking at 2.3″ near 0.2° where the limiter takes over. The planet is
 hidden then. The IAU formula is kept, with its own band.
 
@@ -1713,7 +1715,13 @@ and 2989, and 20 years from 2000 (`planets_station_compare.py`):
 Every station is found with the same kind. The bands are 60 s for stations and shadow ends and 0.5″
 for station longitudes.
 
-**NAOJ** (right-ascension stations, the almanac's definition): Mercury 2026, six stations, −6.3 … +19.1 s
+**Against stations timed from Horizons' own apparent longitude** (2019–2026, 137 stations;
+`tests/gen_horizons_stations.py`, §22.7), worst |Δt|: Mercury 4.9 s, Venus 7.6 s, Mars 9.8 s, Jupiter
+12.7 s, Saturn 9.9 s, Uranus 19.6 s, Neptune 21.2 s, Pluto 36.1 s. On exact DE441 the figures are the
+same within a few seconds, so this is the two frames of date plus the 3 s of Horizons' printed digits,
+enlarged by how slowly a far planet turns.
+
+**NAOJ** (right-ascension stations, the almanac's definition): Mercury 2026, six stations, −10.6 … +24.0 s
 against NAOJ's minute-rounded instants (NAOJ ΔT 69 s).
 
 **Census** (`stations.cpp` instrumented; starts every 3 days in the eleven windows; 81 720 station
@@ -1722,24 +1730,24 @@ searches and 25 056 cycles, 0 failed):
 | | used at most | cap |
 |---|---|---|
 | scan steps | Mercury 26, Venus 69, Mars 75, Jupiter 15, Saturn 13, Uranus 12, Neptune 11, Pluto 11 | 44, 110, 117, 30, 29, 28, 28, 28 |
-| Illinois iterations | 19 | 100 |
+| Illinois iterations | 17 | 100 |
 | shadow steps, back / forward | 1 / 1 | 8 / 8 |
 
 ### 22.5 Cost, size, gates
 
 | | |
 |---|---|
-| `mdcPlanetEcliptic` | Mercury 1.53 µs, Jupiter 1.00 µs (`-O2`); 1.94 / 1.35 µs (`-Os`); budget 5 µs |
-| `mdcPlanetLongitudeRate` | 3.04 µs |
-| `mdcNextPlanetStation` | Mercury 52 µs, Mars 98 µs (budget 1 ms; the census's worst, 75 scan steps, is ~0.3 ms) |
-| `mdcNextRetrogradeCycle` | Mars 215 µs (budget 3 ms) |
-| native, `-Os`, dead-stripped | core 74 824 B; core + planets 2 158 752 B; all three 2 179 000 B |
-| WASM | core 40 622 B, byte-identical with every module linked; all three 2 128 598 B |
-| suite | 145 cases / 79 291 assertions (79 282 under emscripten) |
+| `mdcPlanetEcliptic` | Mercury 2.21 µs, Jupiter 1.62 µs (`-O2`); 3.34 / 2.73 µs (`-Os`); budget 5 µs |
+| `mdcPlanetLongitudeRate` | 4.44 µs |
+| `mdcNextPlanetStation` | Mercury 76 µs, Mars 143 µs (budget 1 ms; the census's worst, 75 scan steps, is ~0.4 ms) |
+| `mdcNextRetrogradeCycle` | Mars 313 µs (budget 3 ms) |
+| native, `-Os`, dead-stripped | core 75 144 B; core + planets 2 159 184 B; all three 2 179 176 B |
+| WASM | core 40 622 B, byte-identical with every module linked; all three 2 128 851 B |
+| suite | 146 cases / 79 581 assertions (79 572 under emscripten) |
 | tidy / TSan / exports | 0 / 0 / OK (`mdc_planets.h` compiles as C11) |
 | NDK | both ABIs link `-shared` (2.18 MB); the Android test binary links |
 
-Coverage, whole library: 98.09 % lines, 95.04 % regions, 89.23 % branches. The planets TUs run every
+Coverage, whole library: 98.09 % lines, 95.05 % regions, 89.23 % branches. The planets TUs run every
 line but two (the station scan's exhaustion, untaken in the census); their missed regions and branch
 sides are failure returns, a lookup outside the data, which no in-domain call reaches.
 
@@ -1747,7 +1755,52 @@ sides are failure returns, a lookup outside the data, which no in-domain call re
 
 - **JPL's data terms** (§4.2): its FAQ says "No permissions are needed" and considers the data public
   domain. JPL is credited in `LICENSE`.
-- **The core's 5-term nutation** costs every true-of-date longitude, Sun and Moon included, ~0.08″
-  RMS against a full model. Changing it would be a core change with a characterization regeneration.
-  It is not proposed here.
+- **The core's 5-term nutation** still costs the core Sun's and Moon's true-of-date longitudes ~0.08″
+  RMS against a full model (§12 keeps it). The planets no longer use it (§22.7). Changing the core's
+  would be a core change with a characterization regeneration; it is not proposed here.
 - **Chiron** is next (JPL, 1600–2500, §12).
+
+### 22.7 Found after the first commit: the frame's rate decides a slow planet's station
+
+**What was wrong.** `f59b84a` put the planets in the core's frame of date, with the 5-term nutation,
+so they would match the core Sun and Moon. For positions that costs 0.077″. For stations it costs far
+more. A station is the zero of the longitude's rate, and the terms the truncation leaves out change
+that rate by up to ~0.05″/day. A slow planet turns by about 2″/day² (Neptune), so its station moves by
+up to tens of minutes. The tests could not see this: they compared the solver against itself on exact
+DE441, in the same frame.
+
+**Measured.** Stations of the eleven windows on exact DE441, the first commit's frame against the
+fixed one, worst shift: Mercury 21 s, Venus 37 s, Mars 2.4 min, Jupiter 9.6 min, Saturn 16 min,
+Uranus 30 min, Neptune 52 min, Pluto 44 min. Up to 1.7 min of that is aberration from the EMB's
+velocity instead of the Earth's (a 27-day wobble of 0.009″, whose rate is 0.002″/day); the rest is the
+nutation.
+
+**Fixed** (`apparent.cpp`):
+- the frame of date takes the full IAU 2000B. The series moved from `src/astro/` to `src/math/`
+  (`nutation2000b`, `delaunay_multiples.h`), so both modules share it and neither depends on the other.
+  No core function calls it: every core output is bit-identical, and the core-only WASM build is
+  still 40 622 bytes;
+- `math/frames` gained `NutationRot(const EarthTilt&, dir)`, the same matrix from given angles; the
+  core's `NutationRot(tt, dir)` now calls it, with identical arithmetic;
+- aberration uses the Earth's velocity.
+
+**Checked against JPL, not against ourselves.** `tests/gen_horizons_stations.py` times stations from
+Horizons' hourly apparent longitudes, 2019–2026. In that span Horizons' frame follows the measured
+pole, so its rate is the observed one. 137 stations, worst |Δt| per body:
+
+| | Mercury | Venus | Mars | Jupiter | Saturn | Uranus | Neptune | Pluto |
+|---|---|---|---|---|---|---|---|---|
+| `f59b84a` (5-term nutation) | 17 s | 28 s | 68 s | 5.0 min | 10 min | 26 min | 28 min | 37 min |
+| now | 4.9 s | 7.6 s | 9.8 s | 12.7 s | 9.9 s | 19.6 s | 21.2 s | 36.1 s |
+
+`planets_stations_match_horizons` pins the second row. Its derivation needed care twice:
+- **The fit window.** A first version fitted ±4 days, which a quartic cannot follow through the
+  nutation's 13.66-day term (0.23″). The fitted "stations" were then minutes off, for Horizons' data
+  and for ours alike. ±12 h is exact and leaves ~3 s of noise from the printed 1e−7°.
+- **Duplicates.** Near a slow planet's station the hourly change is below the printed precision, and
+  its sign can flip twice; such a pair is one station.
+
+Costs: a position is 2.2 µs (1.5 before: the full nutation and two more Moon evaluations), inside its
+5 µs budget. The Horizons apparent comparison improved too (§22.4): 0.09–0.10″ → 0.05–0.06″ RMS. The
+compressed data's own cost, packed against exact DE441, is unchanged (§22.4's table). The station and
+cycle goldens were regenerated in the new frame.

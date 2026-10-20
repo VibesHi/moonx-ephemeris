@@ -114,7 +114,7 @@ by Charon; Jupiter ≤ 0.08″). Any other code is `ArgumentRange` (5).
 
 | function | notes |
 |---|---|
-| `mdcPlanetEcliptic(t, body, &lon, &lat, &distKm)` | **apparent** geocentric position in the true ecliptic and equinox of date, the frame of `mdcSunEcliptic` and `mdcMoonEcliptic`. It includes light time, the Sun's light deflection (IAU SOFA `iauLd`), annual aberration (`iauAb`), and the core's precession and nutation. `lon` in `[0, 2π)`; `distKm` is the light-time distance ([accuracy.md](accuracy.md) §12) |
+| `mdcPlanetEcliptic(t, body, &lon, &lat, &distKm)` | **apparent** geocentric position in the true ecliptic and equinox of date. It includes light time, the Sun's light deflection (IAU SOFA `iauLd`), annual aberration (`iauAb`), IAU 2006 precession and the full IAU 2000B nutation: the astro module's frame. (`mdcSunEcliptic` and `mdcMoonEcliptic` use a 5-term truncation of that nutation, up to ~0.2″ apart, equal for every planet.) `lon` in `[0, 2π)`; `distKm` is the light-time distance ([accuracy.md](accuracy.md) §12) |
 | `mdcPlanetLongitudeRate(t, body, &rate)` | the rate of `mdcPlanetEcliptic`'s longitude, rad/day; negative while retrograde |
 | `mdcNextPlanetStation(from, body, &when, &kind)` | the first **station** strictly after `from`: where the apparent ecliptic longitude stops and reverses. `kind` 1 turns retrograde, 2 turns direct. Enumerate from `when + 60` |
 | `mdcNextRetrogradeCycle(from, body, &cycle)` | the cycle whose retrograde station is the first one strictly after `from`. `MdcRetrogradeCycle` holds `shadowStart`, `stationRetrograde`, `stationDirect`, `shadowEnd` (engine seconds) and `lonStationRetrograde`, `lonStationDirect` (radians). The **pre-shadow** begins when the planet, still direct, first reaches `lonStationDirect`. The **post-shadow** ends when, direct again, it passes `lonStationRetrograde`. Enumerate from `cycle.stationRetrograde + 60` |
@@ -175,8 +175,9 @@ difference, not series error:
   ([accuracy.md](accuracy.md) §5.1).
 - **Planets** (3.2.0, [accuracy.md](accuracy.md) §12): against JPL Horizons, the astrometric (ICRF)
   direction is within 0.008–0.039″ RMS for every planet in every millennium of the domain, and the
-  apparent ecliptic place 0.09–0.10″ RMS over 1962–2026, of which 0.03″ is the data and the rest the
-  frame of date. Stations and shadow ends are within 60 s of the same solver on exact DE441.
+  apparent ecliptic place 0.05–0.06″ RMS over 1962–2026, of which 0.03″ is the data and the rest
+  Horizons' older frame. Stations are within 5–36 s of those timed from Horizons' own longitudes
+  (2019–2026), and within 60 s of the same solver on exact DE441 over the whole domain.
 
 ## Usage (C or C++)
 

@@ -14,7 +14,7 @@ namespace mdc::astro
 //   EO    s - atan2(y.Sigma, Upsilon.Sigma), from the IAU 2006 Fukushima-Williams precession angles
 //         (IERS 2010 eq. 5.40) with the nutation added to psi-bar and eps_A, and the CIO locator s from
 //         IERS 2010 Table 5.2d (s + XY/2 series, IAU 2006 precession)
-//   nutation: the FULL IAU 2000B (astro/nutation2000b.h) in place of IAU 2000A — within 1 mas of it
+//   nutation: the FULL IAU 2000B (math/nutation2000b.h) in place of IAU 2000A — within 1 mas of it
 //         over 1995-2050 (IERS 2010 section 5.5.1)
 //
 // Why not the shorter series form GST = ERA + polynomial + dpsi cos(eps) + complementary terms (IERS

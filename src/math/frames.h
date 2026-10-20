@@ -60,6 +60,11 @@ RotationMatrix PrecessionRot(double tt, PrecessDir dir);
 // The classical R1(−ε_true)·R3(−Δψ)·R1(ε_mean), on the IAU 2000B angles from math/nutation.h.
 RotationMatrix NutationRot(double tt, PrecessDir dir);
 
+// The same matrix from given angles (Δψ, mean and true obliquity), for a frame whose nutation is not
+// the core's 5-term series: the planets module's, on the full IAU 2000B (math/nutation2000b.h).
+struct EarthTilt;
+RotationMatrix NutationRot(const EarthTilt& tilt, PrecessDir dir);
+
 // Applies a rotation matrix to a vector.
 Vector3 Rotate(const RotationMatrix& r, Vector3 v);
 

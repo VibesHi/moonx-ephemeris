@@ -157,9 +157,9 @@ cmake -B build && cmake --build build && ./build/mcApi-demo
 clang++ -std=c++17 -O2 -I. demo.cpp src/core.cpp src/mdc.cpp \
     src/sun/sunpos.cpp src/moon/moonpos.cpp src/math/utils.cpp src/math/transform.cpp \
     src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
-    src/moon/lunar_series.cpp src/sun/solar_series.cpp -o demo
+    src/moon/lunar_series.cpp src/sun/solar_series.cpp src/math/nutation2000b.cpp -o demo
 # the astro module (mdc_astro.h), if you call it, adds:
-#   src/astro/mdc_astro.cpp src/astro/nutation2000b.cpp src/astro/sidereal.cpp src/astro/chart.cpp
+#   src/astro/mdc_astro.cpp src/astro/sidereal.cpp src/astro/chart.cpp
 #   src/astro/ayanamsa.cpp src/astro/lunar_node.cpp src/astro/aspects.cpp src/astro/eclipses.cpp
 # the planets module (mdc_planets.h; ~2.1 MB of JPL DE441 data), if you call it, adds:
 #   src/planets/mdc_planets.cpp src/planets/ephemeris.cpp src/planets/apparent.cpp
@@ -183,12 +183,12 @@ The suite pins behavior against external truth: USNO golden files for phase inst
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
 the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens, the planets
 module JPL DE441, JPL Horizons and NAOJ ones. State now,
-3.2.0 in progress: **145 test cases, 79 291 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 79 282 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
+3.2.0 in progress: **146 test cases, 79 581 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 79 572 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
-excluded), measured 2026-10-20: **98.09 % lines / 95.04 % regions / 89.23 % branches**
-over the 24 shipping translation units (11 core, 8 astro, 5 planets) — the distance from 100 % is the solvers' censused
+excluded), measured 2026-10-20: **98.09 % lines / 95.05 % regions / 89.23 % branches**
+over the 24 shipping translation units (12 core, 7 astro, 5 planets) — the distance from 100 % is the solvers' censused
 defensive armor, accounted side by side in
 [tests/README.md](tests/README.md). See that page too for the flip list with each fix's outcome.
 

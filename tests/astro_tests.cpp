@@ -5,7 +5,7 @@
 // sections 12-13.
 #include "testing.h"
 #include "../src/mdc_astro.h"
-#include "../src/astro/nutation2000b.h"
+#include "../src/math/nutation2000b.h"
 #include "../src/astro/sidereal.h"
 #include "../src/math/deltat.h"
 #include "../src/math/nutation.h"
@@ -35,7 +35,7 @@ double GstBandArcsec(double ttDays) {
 TEST_CASE("astro_nutation2000b_reproduces_sofa_validation_value", "[astro]") {
     // TRUTH: t_sofa_c.c's own case for iauNut00b (TT = MJD 53736.0), at SOFA's own 1e-13 rad tolerance.
     double dpsi, deps;
-    mdc::astro::Nutation2000BFull(2400000.5 + 53736.0 - 2451545.0, dpsi, deps);
+    mdc::Nutation2000BFull(2400000.5 + 53736.0 - 2451545.0, dpsi, deps);
     CHECK_THAT(dpsi / kAs, Catch::Matchers::WithinAbs(-0.9632552291148362783e-5, 1e-13));
     CHECK_THAT(deps / kAs, Catch::Matchers::WithinAbs(0.4063197106621159367e-4, 1e-13));
 }
@@ -50,7 +50,7 @@ TEST_CASE("astro_nutation2000b_is_sofa_nut00b_over_the_whole_domain", "[astro]")
     double worst = 0;
     for (const auto& r : sofa_astro::kRows) {
         double dpsi, deps;
-        mdc::astro::Nutation2000BFull(r.tt, dpsi, deps);
+        mdc::Nutation2000BFull(r.tt, dpsi, deps);
         worst = std::fmax(
             worst, std::fmax(std::fabs(dpsi - r.nut00bDpsi * kAs), std::fabs(deps - r.nut00bDeps * kAs)));
     }

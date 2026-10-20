@@ -3,8 +3,8 @@
 #include <cmath>
 #include <cstddef>
 #include "../math/nutation.h"
-#include "delaunay_multiples.h"
-#include "nutation2000b.h"
+#include "../math/delaunay_multiples.h"
+#include "../math/nutation2000b.h"
 
 namespace mdc::astro
 {

@@ -1,11 +1,11 @@
 #pragma once
-#ifndef MDC_ASTRO_DELAUNAY_MULTIPLES_H
-#define MDC_ASTRO_DELAUNAY_MULTIPLES_H
+#ifndef MDC_MATH_DELAUNAY_MULTIPLES_H
+#define MDC_MATH_DELAUNAY_MULTIPLES_H
 
 // INTERNAL. cos and sin of the integer multiples -4..+4 of the five Delaunay arguments
 // (l, l', F, D, Omega), built once per evaluation by the angle-sum identity, so that a series term's
 // cos/sin is a product of table entries instead of a trigonometric call — the technique
-// moon/lunar_series.cpp uses (its co/si tables and AddThe). Both astro series need multiples up to
+// moon/lunar_series.cpp uses (its co/si tables and AddThe). Both series that use it (math/nutation2000b.cpp, astro/sidereal.cpp) need multiples up to
 // 4 only, which each table checks at compile time (MaxDelaunayMultiple).
 //
 // Against direct sin/cos of the summed argument the results agree to a few ulps (IAU 2000B vs SOFA
@@ -14,7 +14,7 @@
 #include <cmath>
 #include <cstddef>
 
-namespace mdc::astro
+namespace mdc
 {
 
 class DelaunayMultiples
@@ -78,6 +78,6 @@ template <typename Table> constexpr int MaxDelaunayMultiple(const Table& table)
     return mx;
 }
 
-} // namespace mdc::astro
+} // namespace mdc
 
 #endif

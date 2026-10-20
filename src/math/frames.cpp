@@ -88,12 +88,15 @@ RotationMatrix PrecessionRot(double tt, PrecessDir dir)
 // IAU 2000B angles (math/nutation.h). Δψ enters in radians, both obliquities in radians.
 RotationMatrix NutationRot(double tt, PrecessDir dir)
 {
+    return NutationRot(EarthTiltAt(tt), dir);
+}
+
+RotationMatrix NutationRot(const EarthTilt& tilt, PrecessDir dir)
+{
     RotationMatrix rotation;
-    EarthTilt tilt;
     double oblm, oblt, psi, cobm, sobm, cobt, sobt, cpsi, spsi;
     double xx, yx, zx, xy, yy, zy, xz, yz, zz;
 
-    tilt = EarthTiltAt(tt);
     oblm = tilt.mobl * kDegToRad;
     oblt = tilt.tobl * kDegToRad;
     psi = tilt.dpsi * kArcsecToRad;

@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <cmath>
 #include <map>
-#include "src/astro/nutation2000b.h"
+#include "src/math/nutation2000b.h"
 #include "src/astro/sidereal.h"
 extern "C" {
 #include "sofa.h"
@@ -16,7 +16,7 @@ int main() {
     const double tt = ut + 0.0008;
     const int b = (int)floor((2000.0 + ut / 365.25 + 2000.0) / 500.0) * 500 - 2000;
     double dp, de, sp, se, ap, ae;
-    mdc::astro::Nutation2000BFull(tt, dp, de); iauNut00b(2451545.0, tt, &sp, &se); iauNut06a(2451545.0, tt, &ap, &ae);
+    mdc::Nutation2000BFull(tt, dp, de); iauNut00b(2451545.0, tt, &sp, &se); iauNut06a(2451545.0, tt, &ap, &ae);
     nb[b].add(std::max(fabs(dp - sp * AS), fabs(de - se * AS)));
     na[b].add(std::max(fabs(dp - ap * AS), fabs(de - ae * AS)));
     eo[b].add(remainder(mdc::astro::EquationOfOrigins(tt) - iauEo06a(2451545.0, tt), 2 * M_PI) * AS);

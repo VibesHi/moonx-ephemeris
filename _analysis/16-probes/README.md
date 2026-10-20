@@ -133,7 +133,7 @@ python3 -I _analysis/16-probes/jpl_compress_endtoend.py $W/hzwin $W/hzvec _analy
 ```bash
 # $B/libsofa_c.a as built above
 clang++ -std=c++17 -O2 -I. -I$SOFA/src _analysis/16-probes/astro_sidereal_vs_sofa.cpp \
-  src/astro/nutation2000b.cpp src/astro/sidereal.cpp src/math/nutation.cpp src/math/utils.cpp \
+  src/math/nutation2000b.cpp src/astro/sidereal.cpp src/math/nutation.cpp src/math/utils.cpp \
   src/math/transform.cpp src/math/deltat.cpp $B/libsofa_c.a -o astro_sidereal_vs_sofa
 ```
 

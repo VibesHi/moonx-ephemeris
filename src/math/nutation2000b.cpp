@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace mdc::astro
+namespace mdc
 {
 
 namespace
@@ -139,4 +139,4 @@ void Nutation2000BFull(double tt, double& dpsiArcsec, double& depsArcsec)
     depsArcsec = de * 1.0e-7 + 0.000388;
 }
 
-} // namespace mdc::astro
+} // namespace mdc

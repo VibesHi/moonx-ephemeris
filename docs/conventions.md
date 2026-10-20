@@ -66,9 +66,11 @@ decision, _analysis/16 §10). It is checked against JPL Horizons (`tests/goldens
 against the same solvers on exact DE441 (`tests/goldens/de441_stations.h`) and against NAOJ's almanac.
 Conventions it fixes (normative):
 - A planet's position is its **apparent** place, in the IAU order: light time, the Sun's light
-  deflection (IAU SOFA `iauLd`, applied behind the solar disk too), annual aberration (`iauAb`), then
-  the core's precession and nutation into the **true ecliptic and equinox of date**. That is the frame
-  of `mdcSunEcliptic` and `mdcMoonEcliptic`, so planets, Sun and Moon compare directly.
+  deflection (IAU SOFA `iauLd`, applied behind the solar disk too), annual aberration (`iauAb`, the
+  Earth's own velocity), then IAU 2006 precession and the **full IAU 2000B** nutation into the **true
+  ecliptic and equinox of date**: the astro module's frame. The core Sun and Moon use a 5-term
+  truncation of that nutation, ≤ ~0.2″ apart. A station depends on the frame's rate, and the
+  truncation would move a slow planet's station by up to tens of minutes (_analysis/16 §22.7).
 - Bodies are **NAIF codes**, and 4–9 are DE441's **system barycentres** (≤ ~0.1″ from the planet).
 - A **station** is where the apparent **ecliptic longitude** stops and reverses: what astrology means.
   Almanacs use right ascension, a slightly different instant; the solver is checked on that

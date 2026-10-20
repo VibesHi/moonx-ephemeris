@@ -11,9 +11,11 @@
 #include "goldens/de441_planets.h"
 #include "goldens/de441_stations.h"
 #include "goldens/horizons_planets.h"
+#include "goldens/horizons_stations.h"
 #include "../src/math/deltat.h"
 #include "../src/math/frames.h"
 #include "../src/math/nutation.h"
+#include "../src/math/nutation2000b.h"
 #include "../src/math/utils.h"
 #include "../src/mdc_planets.h"
 #include "../src/planets/apparent.h"
@@ -72,20 +74,19 @@ TEST_CASE("planets_packed_series_reproduce_de441", "[planets]") {
 }
 
 TEST_CASE("planets_apparent_places_match_horizons", "[planets]") {
-    // 1962-2026, RMS / worst, arcsec. Of the ~0.1" RMS in longitude, 0.03" is this module's data: the
-    // rest is the frame of date (_analysis/16 section 22) — Horizons' IAU 1976/1980 equinox sits 0.041"
-    // from IAU 2006's, its obliquity constant 0.042" (0.043" sin(lon) in latitude), and the core's 5-term
-    // nutation leaves out the 0.071" lunar-anomaly term, which every body shares. Behind the Sun's disk
-    // (elongation < 0.3 deg) Horizons applies no light deflection and this library applies SOFA's (up to
-    // 2.3" where SOFA's limiter takes over), so those rows have their own band.
+    // 1962-2026, RMS / worst, arcsec. Of the ~0.05" RMS in longitude, 0.03" is this module's data: the
+    // rest is Horizons' IAU 1976/1980 frame of date (_analysis/16 section 22) — its equinox sits 0.041"
+    // from IAU 2006's and its obliquity constant 0.042" (0.043" sin(lon) in latitude). Behind the Sun's
+    // disk (elongation < 0.3 deg) Horizons applies no light deflection and this library applies SOFA's (up
+    // to 2.3" where SOFA's limiter takes over), so those rows have their own band.
     struct Band {
         int body;
         double lonRms, lonWorst, latRms, latWorst, distRmsKm;
     };
-    const Band bands[] = {{1, 0.1, 0.3, 0.035, 0.07, 25},  {2, 0.1, 0.4, 0.035, 0.1, 15},
-                          {4, 0.1, 0.3, 0.035, 0.06, 20},  {5, 0.1, 0.3, 0.035, 0.05, 70},
-                          {6, 0.1, 0.3, 0.035, 0.05, 170}, {7, 0.1, 0.35, 0.035, 0.07, 700},
-                          {8, 0.1, 0.3, 0.035, 0.06, 250}, {9, 0.1, 0.3, 0.04, 0.08, 500}};
+    const Band bands[] = {{1, 0.055, 0.17, 0.035, 0.07, 25},  {2, 0.06, 0.4, 0.035, 0.1, 15},
+                          {4, 0.055, 0.17, 0.035, 0.06, 20},  {5, 0.05, 0.12, 0.035, 0.05, 70},
+                          {6, 0.05, 0.11, 0.035, 0.05, 170},  {7, 0.06, 0.14, 0.035, 0.07, 700},
+                          {8, 0.045, 0.06, 0.035, 0.06, 250}, {9, 0.05, 0.09, 0.04, 0.08, 500}};
     for (const Band& b : bands) {
         double sl = 0, sb = 0, sd = 0, wl = 0, wb = 0, wSun = 0;
         long n = 0, nearSun = 0;
@@ -122,7 +123,7 @@ TEST_CASE("planets_apparent_places_match_horizons", "[planets]") {
         CHECK(latRms <= b.latRms);
         CHECK(wb <= b.latWorst);
         CHECK(distRms <= b.distRmsKm);
-        CHECK(wSun <= 1.8);
+        CHECK(wSun <= 2.0);
     }
 }
 
@@ -189,6 +190,35 @@ TEST_CASE("planets_stations_match_exact_de441", "[planets]") {
     }
 }
 
+TEST_CASE("planets_stations_match_horizons", "[planets]") {
+    // Stations timed from JPL Horizons' own hourly apparent longitudes, 2019-2026, where its frame of
+    // date follows the measured pole: an external check of the frame's longitude RATE, which decides a
+    // slow planet's station (tests/gen_horizons_stations.py). Worst |dt| per body, seconds.
+    struct Band {
+        int body;
+        double worst;
+    };
+    const Band bands[] = {{1, 6}, {2, 9}, {4, 11}, {5, 15}, {6, 12}, {7, 22}, {8, 25}, {9, 40}};
+    for (const Band& b : bands) {
+        double worst = 0, sum = 0;
+        int n = 0;
+        for (const auto& h : horizons_stations::kStations) {
+            if (h.body != b.body) continue;
+            double when = 0;
+            int kind = 0;
+            REQUIRE(mdcNextPlanetStation(EngineOfTt(h.jdTt - 2.0 - 2451545.0), b.body, &when, &kind) == 0);
+            CHECK(kind == h.kind);
+            const double dt = (TtOf(when) + 2451545.0 - h.jdTt) * 86400.0;
+            worst = std::fmax(worst, std::fabs(dt));
+            sum += dt * dt;
+            ++n;
+        }
+        WARN(Str("body %d: %d stations, RMS %.1f s, worst %.1f s", b.body, n, std::sqrt(sum / n), worst));
+        CHECK(n >= 6);
+        CHECK(worst <= b.worst);
+    }
+}
+
 TEST_CASE("planets_retrograde_cycles_match_exact_de441", "[planets]") {
     for (const auto& g : de441_stations::kCycles) {
         MdcRetrogradeCycle c{};
@@ -217,7 +247,9 @@ TEST_CASE("planets_right_ascension_stations_match_naoj", "[planets]") {
         REQUIRE(mdc::planets::ApparentEcliptic(mdc::planets::kMercury, tt, anchor, a));
         const mdc::Vector3 ect{std::cos(a.latRad) * std::cos(a.lonRad), std::cos(a.latRad) * std::sin(a.lonRad),
                                std::sin(a.latRad)};
-        const mdc::Vector3 eqd = mdc::EclipticToEquatorial(mdc::EarthTiltAt(tt).tobl, ect);
+        double dpsi = 0, deps = 0; // the module's frame: the full IAU 2000B (apparent.h)
+        mdc::Nutation2000BFull(tt, dpsi, deps);
+        const mdc::Vector3 eqd = mdc::EclipticToEquatorial(mdc::MeanObliquityDeg(tt) + deps / 3600.0, ect);
         return std::atan2(eqd.y, eqd.x);
     };
     const auto rate = [&](double tt) {

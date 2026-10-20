@@ -1,6 +1,7 @@
 #include "apparent.h"
 #include "../math/frames.h"
 #include "../math/nutation.h"
+#include "../math/nutation2000b.h"
 #include "../moon/lunar_series.h"
 #include "../sun/solar_series.h"
 #include "ephemeris.h"
@@ -74,7 +75,11 @@ RotationMatrix Transpose(const RotationMatrix& r)
     return t;
 }
 
-// The frame of date at `tt`, computed once per position.
+// The frame of date at `tt`, computed once per position: the core's IAU 2006 precession and mean
+// obliquity, with the FULL IAU 2000B nutation (math/nutation2000b.h) rather than the core's 5-term
+// truncation. A station is where the longitude's rate changes sign, and the terms the truncation
+// leaves out change the rate by up to ~0.05"/day: tens of minutes of an outer planet's station
+// (_analysis/16 section 22.7).
 struct Frame
 {
     RotationMatrix precession; // EQJ -> EQM
@@ -85,9 +90,11 @@ struct Frame
 Frame FrameAt(double tt)
 {
     Frame f;
+    Nutation2000BFull(tt, f.tilt.dpsi, f.tilt.deps);
+    f.tilt.mobl = MeanObliquityDeg(tt);
+    f.tilt.tobl = f.tilt.mobl + f.tilt.deps / 3600.0;
     f.precession = PrecessionRot(tt, PrecessDir::From2000);
-    f.nutation = NutationRot(tt, PrecessDir::From2000);
-    f.tilt = EarthTiltAt(tt);
+    f.nutation = NutationRot(f.tilt, PrecessDir::From2000);
     return f;
 }
 
@@ -105,14 +112,23 @@ Vector3 MoonEqj(double tt, const Frame& f)
     return Rotate(Transpose(f.precession), EclipticToEquatorial(f.tilt.mobl, ecm));
 }
 
+// Half-step of the Moon's velocity by central difference, days. The truncation error is ~4e-6 of the
+// velocity, and keeping the frame of `tt` for both points (the precession moves 50"/year) ~1e-9.
+constexpr double kMoonVelocityHalfStepDays = 1.0 / 48.0;
+
 // The Earth's barycentric position and velocity at `tt`, au and au/day, each lookup on the segment
-// it would use at tt + shift (apparent.h). The velocity is the Earth-Moon barycentre's: the Earth's
-// monthly motion about it (12 m/s) would move the aberration by at most 0.009", which is ignored.
+// it would use at tt + shift (apparent.h). The velocity includes the Earth's monthly motion about the
+// Earth-Moon barycentre (12 m/s): only 0.009" of aberration, but its rate would move a slow
+// planet's station by up to ~100 s.
 bool EarthState(double tt, double shift, const Frame& f, Vector3& pos, Vector3& vel)
 {
-    Vector3 emb;
-    if (!BarycentricState(kEarthMoonBarycentre, tt + kJ2000Jd, tt + kJ2000Jd + shift, emb, vel)) return false;
-    pos = Sub(emb, Scale(MoonEqj(tt, f), 1.0 / (1.0 + kEarthMoonMassRatio)));
+    Vector3 emb, embVel;
+    if (!BarycentricState(kEarthMoonBarycentre, tt + kJ2000Jd, tt + kJ2000Jd + shift, emb, embVel)) return false;
+    const double share = 1.0 / (1.0 + kEarthMoonMassRatio);
+    pos = Sub(emb, Scale(MoonEqj(tt, f), share));
+    const Vector3 moonVel = Scale(Sub(MoonEqj(tt + kMoonVelocityHalfStepDays, f), MoonEqj(tt - kMoonVelocityHalfStepDays, f)),
+                                  1.0 / (2.0 * kMoonVelocityHalfStepDays));
+    vel = Sub(embVel, Scale(moonVel, share));
     return true;
 }
 
@@ -182,7 +198,7 @@ bool ApparentEcliptic(int index, double tt, double anchorTt, Apparent& out)
                                   deflected.y * bm1 + w1 * vc.y + w2 * (vc.y - pdv * deflected.y),
                                   deflected.z * bm1 + w1 * vc.z + w2 * (vc.z - pdv * deflected.z));
 
-    // EQJ -> EQM -> EQD -> ECT, the core's chain.
+    // EQJ -> EQM -> EQD -> ECT.
     const Vector3 eqd = Rotate(f.nutation, Rotate(f.precession, aberrated));
     const EclipticCoords ect = EquatorialToEcliptic(eqd, f.tilt.tobl);
     double lon = ect.elon * kDegToRad;

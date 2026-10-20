@@ -14,7 +14,7 @@
 #include "crossings.h"
 #include "eclipses.h"
 #include "lunar_node.h"
-#include "nutation2000b.h"
+#include "../math/nutation2000b.h"
 #include "sidereal.h"
 
 namespace
@@ -61,7 +61,7 @@ ChartFrame FrameAt(double t, double lonRad)
     const double ut = UtDays(t);
     const double tt = mdc::TerrestrialTimeDays(ut);
     double dpsi, deps;
-    mdc::astro::Nutation2000BFull(tt, dpsi, deps);
+    mdc::Nutation2000BFull(tt, dpsi, deps);
     ChartFrame f{};
     f.ramc = WrapRad(mdc::astro::Gast2006(ut, tt, dpsi, deps) + lonRad);
     f.eps = mdc::MeanObliquityDeg(tt) * (kPi / 180.0) + deps * kArcsecToRad;
@@ -92,7 +92,7 @@ double LahiriTrueRad(double t)
 {
     const double tt = mdc::TerrestrialTimeDays(UtDays(t));
     double dpsi, deps;
-    mdc::astro::Nutation2000BFull(tt, dpsi, deps);
+    mdc::Nutation2000BFull(tt, dpsi, deps);
     return (mdc::astro::LahiriMeanArcsec(tt) + dpsi) * kArcsecToRad;
 }
 
@@ -134,7 +134,7 @@ extern "C"
         if (!ValidTime(t) || !dpsiRad || !depsRad || !meanOblRad || !trueOblRad) return Bad();
         const double tt = mdc::TerrestrialTimeDays(UtDays(t));
         double dpsi, deps;
-        mdc::astro::Nutation2000BFull(tt, dpsi, deps);
+        mdc::Nutation2000BFull(tt, dpsi, deps);
         *dpsiRad = dpsi * kArcsecToRad;
         *depsRad = deps * kArcsecToRad;
         *meanOblRad = mdc::MeanObliquityDeg(tt) * (kPi / 180.0);
@@ -199,9 +199,9 @@ extern "C"
             // The rate is that of the returned longitude: the polynomial's, plus the nutation's.
             const double tt = mdc::TerrestrialTimeDays(UtDays(t));
             double dpsi, deps, dpsiBefore, dpsiAfter;
-            mdc::astro::Nutation2000BFull(tt, dpsi, deps);
-            mdc::astro::Nutation2000BFull(tt - kNutationStepDays, dpsiBefore, deps);
-            mdc::astro::Nutation2000BFull(tt + kNutationStepDays, dpsiAfter, deps);
+            mdc::Nutation2000BFull(tt, dpsi, deps);
+            mdc::Nutation2000BFull(tt - kNutationStepDays, dpsiBefore, deps);
+            mdc::Nutation2000BFull(tt + kNutationStepDays, dpsiAfter, deps);
             *lonRad = WrapRad(mdc::astro::MeanNodeLongitude(tt) + dpsi * kArcsecToRad);
             *rateRadPerDay = mdc::astro::MeanNodeRate(tt) +
                              (dpsiAfter - dpsiBefore) * kArcsecToRad / (2 * kNutationStepDays);
