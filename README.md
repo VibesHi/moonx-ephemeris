@@ -175,7 +175,7 @@ The suite pins behavior against external truth: USNO golden files for phase inst
 (tolerance bands are the measured errors, and may only tighten), engine characterization goldens
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
 the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens. State now,
-3.2.0 in progress: **126 test cases, 40 249 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 40 240 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
+3.2.0 in progress: **128 test cases, 41 309 assertions, 0 failures** natively (2026-10-20; the count is libm-dependent — 41 300 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2

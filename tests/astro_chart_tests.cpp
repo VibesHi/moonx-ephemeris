@@ -8,8 +8,10 @@
 #include "../src/astro/sidereal.h"
 #include "../src/math/deltat.h"
 #include "../src/math/nutation.h"
+#include "goldens/swe_houses.h"
 #include <array>
 #include <cmath>
+#include <iterator>
 #include <limits>
 #include <string>
 
@@ -309,4 +311,67 @@ TEST_CASE("astro_chart_api_contract", "[astro]") {
     CHECK(mdcHouseCusps(t, lon, lat, 0, 7.0, c.data(), &used) == 5);
     CHECK(mdcHouseCusps(t, lon, lat, 0, 0.0, nullptr, &used) == 5);
     CHECK(mdcHouseCusps(t, lon, lat, 0, 0.0, c.data(), nullptr) == 5);
+}
+
+TEST_CASE("astro_house_math_matches_swiss_ephemeris_on_its_own_frame", "[astro]") {
+    // Cross-check against the community standard for house systems (goldens/swe_houses.h: Swiss
+    // Ephemeris 2.10.03 via tests/gen_swe_houses.py; 12 instants over the domain x 16 places x 3
+    // systems). Given Swiss Ephemeris's own ARMC and true obliquity, our house math must reproduce its
+    // cusps — in every era — and refuse Placidus exactly where it does. Measured 2026-10-20: worst
+    // 0.0042" (Placidus at 66 N, Swiss Ephemeris's own iteration tolerance); _analysis/16 section 14.
+    double worst = 0;
+    int mismatchedFallback = 0;
+    std::string where;
+    for (const auto& r : swe_houses::kRows) {
+        std::array<double, 12> c{};
+        const HouseSystem used = mdc::astro::HouseCusps(static_cast<HouseSystem>(r.system), r.armc * kDeg,
+                                                        r.eps * kDeg, r.lat * kDeg, 0.0, c);
+        mismatchedFallback += static_cast<int>(used) != (r.fallback ? 1 : r.system);
+        for (int k = 0; k < 12; ++k) {
+            const double d = std::fabs(Diff(c[k], r.cusps[k] * kDeg)) / kDeg * 3600.0;
+            if (d > worst) {
+                worst = d;
+                where = Str("JD %.3f UT, lat %.2f, system %d, cusp %d", r.jdUt, r.lat, r.system, k + 1);
+            }
+        }
+    }
+    INFO(Str("worst %.4f\" at %s", worst, where.c_str()));
+    CHECK(worst < 0.01);
+    CHECK(mismatchedFallback == 0);
+}
+
+TEST_CASE("astro_chart_frame_matches_swiss_ephemeris_1800_2100", "[astro]") {
+    // Current state, through the API (our RAMC = LAST and true obliquity of date): where both follow
+    // the IAU 2006 models, 1800-2100, cusps and angles agree to 0.034" (measured 2026-10-20). Far from
+    // 2000 Swiss Ephemeris's long-term sidereal time leaves the IAU 2006 definition (82" at 2950,
+    // 1049" at -1499, while ours stays within 0.84" of SOFA's iauGst06a, astro_tests.cpp) — reported,
+    // not asserted.
+    double worstCusp = 0, worstArmc = 0, farArmc = 0;
+    for (const auto& r : swe_houses::kRows) {
+        const double t = (r.jdUt - 2451545.0) * 86400.0 + 64.0, lon = r.lon * kDeg, lat = r.lat * kDeg;
+        const double year = 2000.0 + (r.jdUt - 2451545.0) / 365.25;
+        double ramc, asc, mc;
+        REQUIRE(mdcChartAngles(t, lon, lat, &ramc, &asc, &mc) == 0);
+        const double dArmc = std::fabs(Diff(ramc, r.armc * kDeg)) / kDeg * 3600.0;
+        if (year < 1800 || year > 2100) {
+            farArmc = std::fmax(farArmc, dArmc);
+            continue;
+        }
+        std::array<double, 12> c{};
+        int used = -1;
+        REQUIRE(mdcHouseCusps(t, lon, lat, r.system, 0.0, c.data(), &used) == 0);
+        INFO(Str("JD %.5f UT, lat %.4f lon %.4f, system %d", r.jdUt, r.lat, r.lon, r.system));
+        CHECK(used == (r.fallback ? 1 : r.system));
+        for (int k = 0; k < 12; ++k)
+            worstCusp = std::fmax(worstCusp, std::fabs(Diff(c[k], r.cusps[k] * kDeg)) / kDeg * 3600.0);
+        worstCusp = std::fmax(
+            worstCusp,
+            std::fmax(std::fabs(Diff(asc, r.asc * kDeg)), std::fabs(Diff(mc, r.mc * kDeg))) / kDeg * 3600.0);
+        worstArmc = std::fmax(worstArmc, dArmc);
+    }
+    WARN(Str("vs Swiss Ephemeris 1800-2100: cusps/angles worst %.4f\", ARMC worst %.4f\"; outside it ARMC "
+             "differs by up to %.0f\" (Swiss Ephemeris's long-term sidereal time)",
+             worstCusp, worstArmc, farArmc));
+    CHECK(worstCusp < 0.05);
+    CHECK(worstArmc < 0.01);
 }

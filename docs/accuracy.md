@@ -581,5 +581,12 @@ A solar crossing is slower to pin than a lunar one: 1″ of the Sun's longitude 
 lower minute-exact share than the phase instants (§2).
 
 An angle's error is therefore that of its inputs: 0.0154″ of RAMC (GAST vs SOFA, 1500–2500) moves the
-MC by about as much. Not yet compared: Swiss Ephemeris house numbers (pending, §14.6 of the plan).
+MC by about as much.
+
+Cross-checked against **Swiss Ephemeris 2.10.03**, the community standard for house systems (576 charts,
+`tests/goldens/swe_houses.h`):
+- on Swiss Ephemeris's own frame, our house math reproduces its cusps to ≤ 0.0042″ in every era;
+- through the API, 1800–2100, cusps and angles agree to ≤ 0.034″;
+- outside that span Swiss Ephemeris's long-term sidereal time leaves the IAU 2006 definition (up to
+  1 049″ at −1499). Ours follows SOFA.
 

@@ -38,7 +38,7 @@ Since 2026-10-20 the owner's rule is that another library's output is never evid
 |---|---|---|
 | nutation | IAU 2000B (McCarthy & Luzum 2003), checked against IAU SOFA `iauNut00b` | `tests/goldens/sofa_astro.h` |
 | apparent sidereal time | IAU 2006 / IERS Conventions 2010 (GAST = ERA − EO), checked against IAU SOFA `iauGst06a` and USNO's sidereal-time service | `tests/goldens/sofa_astro.h`, `tests/goldens/usno_sidereal.h` |
-| chart angles, houses | the spherical definitions (no authority publishes cusp tables); checked as defining properties | — (`tests/astro_chart_tests.cpp`) |
+| chart angles, houses | the spherical definitions (no authority publishes cusp tables); checked as defining properties, and against Swiss Ephemeris, the community standard for house systems | `tests/goldens/swe_houses.h` |
 | Lahiri ayanamsa | the Indian Astronomical Ephemeris's definition (p_A with SOFA's coefficients) | `tests/goldens/iae_ayanamsa.h` |
 | lunar node | mean: IERS 2010 (SOFA `iauFaom03`); true: JPL DE441's osculating node | `tests/goldens/sofa_astro.h`, `tests/goldens/de441_moon_node.h` |
 | equinoxes, solstices (Sun crossings) | USNO, like the phases | `tests/goldens/usno_seasons.h` |

@@ -892,9 +892,22 @@ RAMC every 7.3°.
 | Whole Sign | exact sign starts, any origin |
 | fallback | at exactly 90° − ε and beyond, both hemispheres; Placidus one ulp inside |
 
-Not yet done: the Swiss Ephemeris cross-check from §12. It needs Swiss Ephemeris built locally, and
-there is no copy on this machine.
-That is the owner's call (§14.6).
+**Swiss Ephemeris cross-check** (§12; owner 2026-10-20: any official pyswisseph). Swiss Ephemeris
+2.10.03 via pyswisseph 2.10.3.2 in a scratch venv; `tests/gen_swe_houses.py` →
+`tests/goldens/swe_houses.h`: 12 instants over the domain × 16 places (equator to 89°, both polar regimes)
+× Placidus, Porphyry, Whole Sign = 576 charts.
+
+| check | measured |
+|---|---|
+| our house math on Swiss Ephemeris's own ARMC and true obliquity, every era | cusps ≤ **0.0042″** (Placidus at 66° N: Swiss Ephemeris's own iteration tolerance) |
+| polar Placidus refusal = our Porphyry fallback | all 55 polar cases |
+| through the API, 1800–2100 (our LAST and true obliquity) | cusps, Asc, MC ≤ **0.034″**; ARMC ≤ 0.005″; true obliquity ≤ 0.0004″ |
+| ARMC outside 1800–2100 | 1.2″ (1602), 19″ (1203), 172″ (502), 511″ (−498), **1 049″** (−1499); 2.5″ (2302), 82″ (2950) |
+
+The far-era ARMC gap is Swiss Ephemeris's long-term sidereal time leaving the IAU 2006 definition. Ours
+stays within 0.84″ of SOFA's `iauGst06a` over the whole domain (§13). The authority is the IAU's, so
+ours is kept, and the gap is reported rather than asserted. The true obliquity differs by ≤ 0.08″
+except at −1499 (1.1″, Swiss Ephemeris's long-term obliquity).
 
 ### 14.4 Solver census
 
@@ -922,11 +935,6 @@ native `__text` 32 952 B (+4 232), `__const` 12 176 B (+56).
 
 ### 14.6 Open
 
-- **Swiss Ephemeris cross-check** (§12), two routes, both the owner's call:
-  - (a) install pyswisseph 2.10.3.2 (AGPL, from PyPI) in a scratch
-    venv and generate the numbers locally;
-  - (b) use the 11 astro.com swetest vectors
-    (scripted from swetest.cgi).
 - A published tables-of-houses reference: research still open.
 
 ---
