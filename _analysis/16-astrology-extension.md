@@ -1,7 +1,7 @@
 # Astrology extension: planets, stations, eclipses, chart math (plan, revision 2)
 
-Status: **PLAN, revision 2 (2026-10-20). Awaiting the owner's approvals in §4. Nothing in `src/`
-has changed.** Branch `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
+Status: **PLAN, revision 2.1 (2026-10-20). The §4.1 downloads were approved and their measurements are
+in §9, which updates D1–D8. Awaiting the owner's decisions. Nothing in `src/` has changed.** Branch `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
 default algorithm. On 2026-10-20 the owner ruled that another program's output is **never
@@ -410,3 +410,232 @@ Each step lands with:
   documentation, the swetest page, robots.txt, the terms page) before reading the terms, which
   forbid scripted access; its robots.txt also disallows Anthropic's crawler. No further requests
   were made after that, and nothing from astro.com is used as data in this plan.
+
+
+---
+
+## 9. Revision 2.1 — the measurements the approved downloads enabled (2026-10-20)
+
+The owner approved every §4.1 download; this section records what they measured. Rigs are in
+[16-probes/](16-probes/README.md); checksums of every downloaded file are in
+[16-probes/DOWNLOADS.sha256](16-probes/DOWNLOADS.sha256). The data themselves are not committed.
+
+### 9.0 Provenance
+
+- **NASA catalogues** (`5MCSEcatalog.txt` 1 333 311 B, `5MKLEcatalog.txt` 1 400 382 B; the
+  Besselian CSV 5 952 576 B): sizes equal the server's.
+- **SOFA** `sofa_c-20231011.tar.gz` (3 055 571 B): built test-side, and **its own `t_sofa_c`
+  validation passes on this machine**. Its `t_sofa_c.c` carries exactly the values revision 2 had
+  quoted from ERFA (`Gst06a` 1.754166137675019159, `Gmst06` 1.754174971870091203, `Ee06a`
+  −0.8834195072043790156e-5, `Nut00a` −0.9630909107115518431e-5 / 0.4063239174001678710e-4,
+  `Obl06` 0.4090749229387258204). **ERFA** 2.0.1 (216 028 B) is downloaded but unused, since SOFA
+  itself was available.
+- **IMCCE**: VSOP87A/D (all bodies) and VSOP2013 p1–p9 with `VSOP2013.f`/`.ctl`. Five transfers
+  were cut short and resumed; every file then equals the server's Content-Length.
+- **IAE 2026** (`IAE2026.zip` 4 173 212 B, one 481-page PDF). PAC's server sends only its leaf
+  certificate, so the issuing intermediate (emSign SSL CA - G1) was fetched from the URL in the
+  certificate's AIA field. The chain verified against the system roots (emSign Root CA - G1), and
+  the download ran with full verification — never `-k`.
+
+### 9.1 The frame layer against IAU SOFA, whole domain
+
+Rig: `sofa_frames.cpp`, every 30 days, ~6 090 epochs per era. Cells are RMS / worst, arcsec.
+
+| era | mdcGmst (IAU 1982) − Gmst06 | native GAST − Gst06a | Δψ 5-term − 2000A | Δψ full 2000B − 2000A | Δε 5-term − 2000A | IAU 2006 mean ecliptic − long-term (Vondrák 2011, `Ltecm`) |
+|---|---|---|---|---|---|---|
+| −2000…−1500 | 59.2 / 75.7 | **38.9 / 67.6** | 0.58 / 1.06 | 0.57 / 0.95 | 0.32 / 0.58 | 3.17 / 4.06 |
+| −1000…−500 | 15.4 / 22.0 | 3.9 / 4.8 | 0.33 / 0.71 | 0.32 / 0.55 | 0.18 / 0.36 | 0.98 / 1.30 |
+| 0…500 | 0.90 / 1.86 | 0.78 / 1.63 | 0.15 / 0.46 | 0.13 / 0.25 | 0.08 / 0.19 | 0.24 / 0.34 |
+| 1000…1500 | 1.65 / 1.89 | 1.65 / 2.12 | 0.08 / 0.29 | 0.03 / 0.07 | 0.03 / 0.10 | 0.03 / 0.06 |
+| 1500…2000 | 0.75 / 1.24 | 0.75 / 1.41 | 0.08 / 0.27 | **0.005 / 0.016** | 0.03 / 0.08 | 0.004 / 0.010 |
+| 2000…2500 | 0.84 / 1.49 | 0.84 / 1.65 | 0.08 / 0.27 | 0.005 / 0.017 | 0.03 / 0.09 | 0.001 / 0.001 |
+| 2500…3000 | 2.48 / 3.45 | 2.49 / 3.63 | 0.08 / 0.27 | 0.03 / 0.07 | 0.03 / 0.12 | 0.016 / 0.037 |
+
+- **Mean obliquity**: identical to SOFA everywhere (≤ 2.3e-11″).
+- **The library's own mean ecliptic of date** (P03 four-rotation precession) vs `Ecm06`: 0.007″ in
+  the modern era, 0.37″ worst at −2000.
+
+Readings:
+- **Sidereal time.** In the modern era the IAU 1982 GMST is the only term that matters (≤ 1.65″
+  worst). At −2000 the IAU 2006 GMST polynomial carries a T⁴ term worth ≈ 77″ that IAU 1982 lacks,
+  so the two formulations diverge by up to 68″ of RAMC. For chart math this settles **D5**:
+  implement IAU 2006 (GMST06 + the 2000A-consistent equation of the equinoxes, i.e. what `Gst06a`
+  computes) from the IERS 2010 / Circular 179 expressions, with SOFA as the test-only oracle.
+- **Nutation (D6).** The library's 5-term series is 0.08″ RMS / 0.27″ worst from 2000A in the
+  modern era. The full IAU 2000B (77 terms, McCarthy & Luzum 2003) is 0.005″ RMS / 0.017″ worst.
+- **Tropical longitudes far from J2000 are model-dependent only slightly.** IAU 2006 departs from
+  the long-term precession by ≤ 4″ at −2000, and ≤ 0.04″ anywhere in 1000–3000.
+
+### 9.2 NASA's eclipse definitions on the library's existing Sun and Moon, all 23 962 canon eclipses
+
+Rigs: `eclipse_probe.cpp`, `compare_eclipses.py`. NASA's definitions and constants: greatest
+eclipse = minimum shadow-axis distance; gamma in equatorial radii; umbral k = 0.272281; Sun 959.63″
+at 1 au; Danjon 1.01 for lunar shadows. Compared in **TD**, so ΔT is absent.
+
+| era | solar Δt RMS / worst (s) | solar Δγ RMS | lunar Δt RMS / worst (s) | lunar Δγ RMS | lunar Δ(umbral mag) RMS |
+|---|---|---|---|---|---|
+| −2000…−1500 | 5 697 / −7 093 | 0.065 | 5 696 / −7 037 | 0.065 | 0.118 |
+| −1000…−500 | 2 912 / −3 741 | 0.034 | 2 911 / −3 739 | 0.034 | 0.063 |
+| 0…500 | 1 161 / −1 549 | 0.014 | 1 159 / −1 559 | 0.014 | 0.026 |
+| 1000…1500 | 227 / −368 | 0.0034 | 228 / −370 | 0.0034 | 0.0062 |
+| 1500…2000 | 42 / −95 | 0.0009 | 42 / −96 | 0.0009 | 0.0016 |
+| 2000…2500 | 31 / −74 | 0.0009 | 31 / −80 | 0.0009 | 0.0016 |
+| 2500…3000 | 187 / −305 | 0.0032 | 187 / −307 | 0.0032 | 0.0059 |
+
+Close to the present the agreement is a few seconds. Per half-century (`eclipse_bias_by_halfcentury.py`):
+
+| span | solar mean ± sd (s) | lunar mean ± sd (s) |
+|---|---|---|
+| 1950–2000 | −1.3 ± 2.0 | −1.2 ± 3.8 |
+| 2000–2050 | +0.3 ± 2.0 | −0.2 ± 4.4 |
+| 1800 | −12.8 | −12.9 |
+| 2150 | −6.7 | −7.0 |
+
+The 1800 and 2150 figures follow the parabolic drift measured in the lunar series. The eclipse
+method does not cause that drift.
+
+Type agreement, even with a spherical Earth and no hybrid logic:
+- **solar central eclipses: 99.05 %** (6 966 / 7 033 of NASA's T and A). All 569 hybrids came out as
+  total (564) or annular (4), as expected with no hybrid test; one was not classed as central.
+- **lunar: 97.46 %** (11 757 / 12 064).
+
+**Reading (D8).** NASA's definitions on this library's Sun and Moon reproduce the canon to seconds
+in the modern era. Before ~1000 AD they fail by the lunar series' own error: hours of time and
+0.065 in gamma at −2000. An eclipse search valid across −2000…+3000 needs a better Moon. That is a
+new decision (D8b): a better lunar theory (IMCCE's ELP/MPP02, permission again) or a per-era
+documented limit like the existing phases.
+
+### 9.3 VSOP87A against DE441
+
+Rig: `vsop87_truncation.py`. IMCCE's published VSOP87→FK5 rotation; 18 271 epochs; geocentric
+direction, planet and Earth truncated alike; RMS / worst, arcsec.
+
+| planet | cut 1e-7: terms (+Earth 558) | 1500–2500 | −2000…−1000 | full series 1500–2500 |
+|---|---|---|---|---|
+| Mercury | 324 | 0.16 / 0.89 | 1.98 / 3.83 | 0.09 / 0.38 |
+| Venus | 324 | 0.22 / 1.69 | 2.48 / 7.15 | 0.09 / 0.46 |
+| Mars | 1 420 | 0.70 / 6.23 | 5.90 / 21.3 | 0.67 / 5.53 |
+| Jupiter | 2 293 | 0.40 / 0.96 | 22.7 / 64.4 | 0.41 / 0.93 |
+| Saturn | 4 428 | 0.46 / 1.15 | 37.9 / 108 | 0.46 / 1.15 |
+| Uranus | 3 699 | 2.26 / 8.27 | 40.6 / 52.0 | 2.26 / 8.25 |
+| Neptune | 1 639 | 3.95 / 7.07 | 58.8 / 68.3 | 3.95 / 7.06 |
+
+The full series is no better than the cut for the outer planets: **VSOP87 is limited by DE200**,
+the ephemeris it was fitted to.
+
+### 9.4 VSOP2013 against DE441
+
+Rigs: `vsop2013_truncation.py`, `vsop2013_outer_by_century.py`.
+
+**The evaluator is validated first** against IMCCE's `VSOP2013.ctl`: ≤ 5e-11 au for all 9 bodies,
+i.e. at the control file's print precision. Then 1 828 epochs; geocentric direction; Earth = EMB −
+(DE441's EMB−Earth offset); RMS / worst, arcsec.
+
+| planet | cut 1e-7: terms | 1500–2500 | cut 1e-8: terms | 1500–2500 | −2000…−1000 (theory limit) |
+|---|---|---|---|---|---|
+| Mercury | 206 | 0.15 / 0.65 | 737 | 0.03 / 0.09 | 1.83 / 3.28 |
+| Venus | 297 | 0.30 / 1.61 | 1 087 | 0.04 / 0.22 | 1.42 / 2.06 |
+| Mars | 1 178 | 0.23 / 1.11 | 4 122 | 0.05 / 0.30 | 2.38 / 6.8 |
+| Jupiter | 2 876 | 0.16 / 0.49 | 8 281 | 0.03 / 0.09 | 0.54 / 1.17 |
+| Saturn | 6 104 | 0.21 / 0.62 | 17 166 | 0.03 / 0.11 | 4.54 / 7.8 |
+| Uranus | 5 789 | 1.85 / 3.90 | 18 118 | 1.86 / 3.76 | 22.3 / 28.9 |
+| Neptune | 3 378 | 0.38 / 1.01 | 10 305 | 0.33 / 0.63 | 3.43 / 3.9 |
+| Pluto (TOP2013) | 38 100 | **33.9 / 91.6** | 56 758 | 33.9 / 90.8 | 3 068 / 8 364 |
+| EMB | 443 | | 1 744 | | |
+
+**Uranus and Pluto are not a truncation problem.** Per 25-year bin, complete series:
+
+| | 1975 | 2000 | 2025 | 2050 | 2100 | 2150 | 1800 |
+|---|---|---|---|---|---|---|---|
+| Uranus | 0.05″ | 0.17″ | 0.51″ | 0.62″ | 0.90″ | 1.08″ | 1.08″ |
+| Pluto | 0.24″ | 0.39″ | **1.87″** | 3.91″ | 8.90″ | 17.4″ | 16.9″ |
+
+IMCCE fitted the theories to INPOP10a (2010) over 1890–2000. DE441's Uranus and Pluto orbits
+differ from it — DE441 includes New Horizons and Gaia — so against the modern reference these two
+cannot come from VSOP2013/TOP2013.
+
+### 9.5 DE441 Chebyshev fits for the slow planets (barycentric, whole domain, ≤ 1″ geocentric bound)
+
+Rigs: `cheb_spike2.py`, plus `fetch_bvectors.sh` with bodies 5 and 6 added.
+
+| | size (doubles) | worst bound |
+|---|---|---|
+| Jupiter | 187.4 KB | 0.79″ |
+| Saturn | 114.0 KB | 0.69″ |
+| Uranus | 40.2 KB | 0.89″ |
+| Neptune | 11.8 KB | 0.72″ |
+| Pluto | 21.9 KB | 0.38″ |
+
+float32 storage would roughly halve these, if its precision holds (unmeasured). Unlike any
+analytical theory, the accuracy is uniform over −2000…+3000.
+
+### 9.6 Lahiri ayanamsa against the Indian Astronomical Ephemeris 2026
+
+Rigs: `tests/gen_iae_pdfpages.swift` (macOS PDFKit text), `tests/gen_iae_parse_table.py`,
+`iae_ayanamsa.cpp`.
+
+- **The IAE's own definition** (pp. ~397 and 419):
+  - Mean = 23°51′25.53″ at J2000 + the general precession in longitude of Capitaine et al. 2003,
+    T = (JD − 2451545)/36525;
+  - True = Mean + nutation in longitude;
+  - in this form "from the year 2021".
+  This **replaces the Swiss-Ephemeris 1956 anchor**: the official source defines Lahiri by a J2000
+  value and the IAU 2006 precession.
+- **A misprint in the IAE**: its T⁴ coefficient is printed 0.00023857. Capitaine et al. 2003, as
+  implemented in SOFA `p06e.c`, have −0.000023857. It is negligible today but **−611″ vs −61″ at
+  −2000**, so the library must take SOFA's value, not the printed one.
+- **Its printed means reproduce**: 2026.0 → 24°13′12.95″ (IAE 12.96″); 2027.0 → 24°14′03.21″
+  (IAE 03.22″).
+- **The true-ayanamsa table** (every 3 days, 5h29m IST, 0.1″), 139 entries 2026-01-01…2027-02-10,
+  model − IAE:
+
+  | model | RMS | worst |
+  |---|---|---|
+  | IAE definition + IAU 2000A nutation | **0.029″** | 0.052″ |
+  | IAE definition + the library's 5-term nutation | 0.082″ | 0.227″ |
+  | 1956 anchor, two-term precession and four-term IAU 1980 nutation (UT) | 0.188″ | 0.467″ |
+
+  The first is exact to the table's print precision.
+- **An anomaly in the IAE itself**: from 2027-02-13 to the table's end (25 entries), every value
+  sits **4.3–5.1″ below** its own definition. The table drops 4.5″ in three days where mean +
+  nutation is smooth. Reported here, not resolved. The IAE 2027 edition would settle it, and
+  telling PAC is the owner's call.
+
+### 9.7 What these measurements change in §4.3
+
+- **D1 / D2 — the planets, now as measured options.** Sizes are raw coefficient bytes at this
+  note's conservative cut rule (amplitude × 4^α), before any Phase-2 size optimisation:
+
+  | option | Mercury–Saturn | Uranus, Neptune, Pluto | worst, 1500–2500 | size |
+  |---|---|---|---|---|
+  | **(b)** | VSOP2013: 1e-7 for Mercury/Jupiter/Saturn, 1e-8 for Venus/Mars/EMB | DE441 fits | **≤ 0.89″, every body** | ≈ 504 KB + 74 KB ≈ **580 KB** |
+  | (c) | VSOP2013 1e-8 for Mercury–Mars and EMB; DE441 fits for Jupiter and Saturn too | DE441 fits | ≤ 0.9″ | ≈ 615 KB |
+  | (a) | VSOP2013 1e-7 throughout | VSOP2013 Uranus/Neptune; Pluto as a DE441 fit | Uranus 3.9″, Venus 1.6″ | ≈ 655 KB |
+
+  - (c) is uniform ≤ 0.9″ for Jupiter–Pluto across the whole domain.
+  - VSOP87 is dominated by VSOP2013 at every size measured.
+  - Requirements: IMCCE's permission (VSOP2013).
+  - These sizes argue firmly for D13's split WASM build.
+  - **Recommendation: (b)**, with a Phase-2 size optimisation of the cut rule (error-budget-driven
+    per series) before anything lands.
+- **D3a — the planets' Earth.** VSOP2013's EMB minus the library's lunar offset (the offset's error
+  is ≈ 29 km / 82.3 ≈ 0.35 km, negligible). D3b, replacing the shipping Earth, becomes cheap once
+  this exists.
+- **D5 — sidereal time.** IAU 2006 for the new chart functions (§9.1).
+- **D6 — nutation.** The full 2000B (≈ 5 KB) for the new functions brings the ayanamsa within IAE
+  parity and the equation of the equinoxes within 0.02″. The shared 5-term series stays for the
+  existing positions.
+- **D7 — Lahiri.** The IAE definition exactly, with SOFA's p_A coefficients, true = mean + Δψ.
+- **D8 — eclipses.** NASA's definitions, measured to reproduce the canon to seconds in the modern
+  era. **D8b (new)**: before ~1000 AD the lunar series limits eclipses to hours of error — choose a
+  better Moon (ELP/MPP02, IMCCE permission) or a documented per-era limit.
+
+### 9.8 Still not measured
+
+- An end-to-end geocentric *apparent* chain (light-time, aberration) for VSOP2013 + DE fits.
+- float32 coefficient precision.
+- An optimised cut rule.
+- Hybrid-eclipse detection and the Earth's flattening in the eclipse geometry.
+- The true node against DE441 elements.
+- The polar Ascendant census.
+- NAOJ's RA stations (no download needed; Phase 2).

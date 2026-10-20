@@ -84,3 +84,28 @@ The revision-1 probes that compare against astronomy-engine (`planets_ae.cpp`, `
 `charts_probe.cpp`, `bench_*.cpp`, `size_proxy.cpp`, `compare_planets.py`, `stations.py`) remain
 as a record of the original comparisons and benchmarks. Under the owner's 2026-10-20 rule
 they are not evidence for any design decision.
+
+## Revision 2.1 additions (2026-10-20) — the approved downloads (note 16 §9)
+
+Downloads: see `DOWNLOADS.sha256` (sources and checksums). Put each in its own empty directory,
+read them as data only, and run Python with `-I`.
+
+| probe | measures | §9 |
+|---|---|---|
+| `sofa_frames.cpp` | the library's GMST/GAST/nutation/obliquity/mean ecliptic vs IAU SOFA 2023-10-11 (built test-side; `t_sofa_c` passes), and IAU 2006 vs SOFA's long-term precession, whole domain | 9.1 |
+| `eclipse_probe.cpp` + `compare_eclipses.py` (+ `eclipse_bias_by_halfcentury.py`) | NASA's eclipse definitions on the library's Sun/Moon vs both Five Millennium Canons, in TD | 9.2 |
+| `fetch_helio.sh` + `vsop87_truncation.py` | VSOP87A truncation curve vs DE441 (geocentric directions) | 9.3 |
+| `vsop2013_truncation.py` (+ `vsop2013_outer_by_century.py`) | VSOP2013 evaluator transcribed from IMCCE's `VSOP2013.f`, validated against `VSOP2013.ctl` (≤ 5e-11 au), then its truncation curve vs DE441 | 9.4 |
+| `tests/gen_iae_pdfpages.swift`, `tests/gen_iae_parse_table.py`, `iae_ayanamsa.cpp` | IAE 2026 true Lahiri ayanamsa table vs the IAE definition with two nutation models (SOFA's `iauNut06a` and the library's IAU 2000B) | 9.6 |
+
+```bash
+# SOFA, built outside its extracted tree
+for f in $SOFA/src/*.c; do n=$(basename $f .c); [ $n = t_sofa_c ] || clang -std=c99 -O2 -c $f -I$SOFA/src -o $B/$n.o; done
+ar rcs $B/libsofa_c.a $B/*.o
+bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. -I$SOFA/src _analysis/16-probes/sofa_frames.cpp \$MDC_SRCS $B/libsofa_c.a -o sofa_frames"
+python3 -I _analysis/16-probes/vsop87_truncation.py $DL/vsop87 $W/hzvec 10
+python3 -I _analysis/16-probes/vsop2013_truncation.py $DL/vsop2013 $W/hzvec 100 1e-7,1e-8,1e-9,1e-10,0
+python3 -I _analysis/16-probes/compare_eclipses.py $DL/nasa ./eclipse_probe
+swiftc -O tests/gen_iae_pdfpages.swift -o pdfpages && ./pdfpages "IAE 2026.pdf" 0 481 > iae.txt
+python3 -I tests/gen_iae_parse_table.py iae.txt | ./iae_ayanamsa
+```
