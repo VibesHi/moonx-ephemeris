@@ -724,3 +724,28 @@ Gates:
 - the generated data's checksum and source version are pinned in tests;
 - one library version (3.2.0) covers all modules;
 - the contract is unchanged: no I/O, no allocation, pure functions.
+
+---
+
+## 12. Settled 2026-10-20 (owner + the trusted-sources rule) — the Phase-2 basis
+
+| item | settled as | by |
+|---|---|---|
+| planets | JPL DE441 only, compiled into the planets module (§10, §11) | owner |
+| sidereal time (astro module) | IAU 2006 GMST (ERA-based, IERS 2010) + equation of the equinoxes incl. complementary terms | rule: IAU / SOFA / USNO |
+| nutation (astro module) | full IAU 2000B (77 terms); core keeps its 5-term series unchanged | rule: IAU |
+| Lahiri ayanamsa | the IAE definition (23°51′25.53″ at J2000 + IAU 2006 p_A with SOFA's coefficients + Δψ) | rule: IAE |
+| eclipses | NASA's definitions and constants, measured against the canons; ancient-era limit documented per era until a JPL Moon is measured | rule: NASA |
+| stations | ecliptic longitude; the solver also validated on NAOJ's official right-ascension stations | rule: community + NAOJ |
+| Ascendant in polar regions | the eastern rising point of the ecliptic | rule: community standard (Swiss Ephemeris) |
+| Chiron | JPL data, 1600–2500 only (JPL's own limit), later | rule: JPL |
+| house-cusp tests | defining-property tests plus local Swiss Ephemeris calculations and independent open-source implementations. Agents do not access astro.com (its terms and robots.txt). The owner may supply hand-entered values | rule + owner |
+| aspects | in the astro module. Default orbs are conjunction 10°, opposition 10°, trine 8°, sextile 6°, square 5°, quintile 1°. Callers may pass their own set | owner |
+| core Sun latitude error (§0.5) | fixed as its own step after the astro module, from JPL data, keeping core small; a reviewed change of existing (mostly ancient-date) numbers | owner |
+| research still open (agent's) | the size of a JPL Moon for ancient eclipses; a published tables-of-houses reference | — |
+
+**Phase-2 order:**
+1. astro module — chart math, aspects, Sun crossings, eclipses;
+2. the core Sun latitude fix;
+3. planets module — data generator, evaluator, stations, cycles;
+4. Chiron.
