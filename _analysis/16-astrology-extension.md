@@ -688,3 +688,39 @@ Size for −2000…+3000, all bodies (KB):
 What this leaves for the owner: accept about 1.8 MB for full-domain JPL accuracy (it would ship only
 in the separate astrology WASM build, D13), narrow the span that carries full accuracy, or spend
 effort on a smarter compression first.
+
+---
+
+## 11. Top-level design (owner-approved 2026-10-20)
+
+Three modules, each buildable and linkable on its own. Clients link only what they need.
+
+| module | header | contains | size | depends on |
+|---|---|---|---|---|
+| **core** (exists, unchanged) | `mdc.h` | Moon, Sun, phases, rise/set, lunar days, zodiac | 39 620 B WASM (gate) | — |
+| **astro** | `mdc_astro.h` | sidereal time, Ascendant/MC, houses, lunar node, ayanamsa, Sun crossings, eclipses | ~10–20 KB (estimate) | core |
+| **planets** | `mdc_planets.h` | Mercury–Pluto positions, rates, stations, retrograde cycles/shadows | ~10 KB code (estimate) + ≈ 1.8 MB data | core |
+
+**Decision B (owner, 2026-10-20): the planet data is compiled into the planets module.**
+- It is a C array generated from JPL DE441 by a committed, reproducible generator (`tools/planets/`).
+- The planets module is the only thing that carries the 1.8 MB, and a client gets it only by
+  linking that module.
+- The calls take no data argument and look like the core's, e.g.
+  `int mdcPlanetEcliptic(double t, int body, double* lonRad, double* latRad, double* distKm);`
+- The rejected option A (the client passes the data bytes in on every call) is recorded here only
+  as considered.
+
+```
+src/            core (unchanged)
+src/astro/      sidereal, angles, houses, node, ayanamsa, crossings, eclipses
+src/planets/    evaluator, stations, retrograde cycles + the generated data TU
+tools/planets/  generator: JPL Horizons (DE441) -> planet data TU, with checksum and provenance
+tests/          per module, against JPL, NASA, USNO, NAOJ, IAE and SOFA references
+```
+
+Gates:
+- one export list per module;
+- the core build stays at exactly 39 620 B (proves nothing leaks in);
+- the generated data's checksum and source version are pinned in tests;
+- one library version (3.2.0) covers all modules;
+- the contract is unchanged: no I/O, no allocation, pure functions.
