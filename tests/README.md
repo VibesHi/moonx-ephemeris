@@ -35,7 +35,7 @@ python3 -I tests/gen_horizons_chiron.py <dir>        # goldens/horizons_chiron.h
 # goldens/de441_planets.h, goldens/de441_stations.h and src/planets/planet_data.cpp: tools/planets/README.md
 ```
 
-State (2026-10-21, 3.2.0 in progress): **153 test cases, 97 359 assertions, 0 failures**
+State (2026-10-21, 3.2.0): **153 test cases, 97 359 assertions, 0 failures**
 natively; tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The **assertion count is
 libm-dependent** — 97 348 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
 hit (the G55 clamp sweep fires on 10 latitudes under Apple libm, 8 under musl); the case count

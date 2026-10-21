@@ -3,8 +3,12 @@
 C++17 library computing Moon/Sun data for embedding: ecliptic/equatorial/horizontal
 positions, rise/set, moon phase quantities and phase-event instants, lunar days, zodiac ingresses,
 sidereal time. The API is **[src/mdc.h](src/mdc.h)** — stateless `mdc*` functions, C-valid header,
-thread-safe by construction ([docs/api.md](docs/api.md)). It is the only surface: the legacy `mc*`
-object API was **removed on 2026-09-03 at 3.0.0**. `src/` contains no vendored code: its ephemeris
+thread-safe by construction ([docs/api.md](docs/api.md)). Since **3.2.0 (2026-10-21)** two optional
+modules sit beside it, each with its own header: astrology chart math, ayanamsa, lunar nodes,
+crossings, aspects and eclipses ([src/mdc_astro.h](src/mdc_astro.h)), and the planets Mercury–Pluto
+from JPL DE441 plus Chiron, with stations and retrograde cycles ([src/mdc_planets.h](src/mdc_planets.h)).
+A client links only what it calls. The legacy `mc*` object API was **removed on 2026-09-03 at
+3.0.0**. `src/` contains no vendored code: its ephemeris
 is a transcription of parts of astronomy-engine and its full IAU 2000B nutation table comes from
 USNO's NOVAS, both under the notices in [LICENSE](LICENSE) — see the contract below.
 
@@ -192,7 +196,7 @@ The suite pins behavior against external truth: USNO golden files for phase inst
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
 the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens, the planets
 module JPL DE441, JPL Horizons and NAOJ ones. State now,
-3.2.0 in progress: **153 test cases, 97 359 assertions, 0 failures** natively (2026-10-21; the count is libm-dependent — 97 348 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
+3.2.0 (2026-10-21): **153 test cases, 97 359 assertions, 0 failures** natively (2026-10-21; the count is libm-dependent — 97 348 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
@@ -298,6 +302,18 @@ _analysis/      surveys, defect register, calculation audit, fix planning
    defect; it is gone ([tests/README.md](tests/README.md)). **The one honest hole left:**
    bionic's libm is compiled against but never executed — running that binary needs a device or
    emulator, deliberately not wired into CI rather than committed as a slow, unverifiable gate.
+8. ✅ **3.2.0, the astrology extension**, 2026-10-21
+   ([_analysis/16](_analysis/16-astrology-extension.md)): two new modules beside an unchanged core
+   API. The **astro** module (`mdc_astro.h`): IAU 2000B nutation and sidereal time, chart angles
+   and Placidus / Porphyry / Whole Sign houses, the Lahiri ayanamsa, mean and true lunar nodes, Sun
+   and sidereal crossings, aspects and eclipses — checked against IAU SOFA, USNO, the Indian
+   Astronomical Ephemeris and NASA's eclipse canons. The **planets** module (`mdc_planets.h`):
+   apparent positions, rates, stations and retrograde cycles of Mercury–Pluto from JPL DE441 over
+   the whole domain, and Chiron over JPL's 1600–2500 — checked against DE441 itself, JPL Horizons and
+   NAOJ. The core's Sun and Moon gained DE441-fitted corrections, so existing outputs moved, by
+   design and reviewed: the Moon's longitude now holds ≤ 2.3″ RMS in every 500 years of the
+   domain, where across it it had read 1 366″ RMS, worst 1.22°. A review pass by independent agents found and fixed 53 issues before release
+   (_analysis/16 §24). The core-only WASM build is byte-identical whatever else is linked.
    The post-2055 ΔT divergence is documented and machine-checked rather than chased
    ([docs/conventions.md](docs/conventions.md) §3). Nothing else is on file: new work starts
    with its own `_analysis/` note.
