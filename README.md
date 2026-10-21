@@ -6,7 +6,8 @@ sidereal time. The API is **[src/mdc.h](src/mdc.h)** — stateless `mdc*` functi
 thread-safe by construction ([docs/api.md](docs/api.md)). Since **3.2.0 (2026-10-21)** two optional
 modules sit beside it, each with its own header: astrology chart math, ayanamsa, lunar nodes,
 crossings, aspects and eclipses ([src/mdc_astro.h](src/mdc_astro.h)), and the planets Mercury–Pluto
-from JPL DE441 plus Chiron, with stations and retrograde cycles ([src/mdc_planets.h](src/mdc_planets.h)).
+from JPL DE441 plus Chiron, with stations, retrograde cycles and (since 3.3.0) sign changes
+([src/mdc_planets.h](src/mdc_planets.h)).
 A client links only what it calls. The legacy `mc*` object API was **removed on 2026-09-03 at
 3.0.0**. `src/` contains no vendored code: its ephemeris
 is a transcription of parts of astronomy-engine and its full IAU 2000B nutation table comes from
@@ -46,7 +47,7 @@ extrapolations diverge — −88.7 s by 2100, none of it the ephemeris
 ([docs/conventions.md](docs/conventions.md) §3). The full trust table, with every residual and
 every accepted approximation, is [docs/accuracy.md](docs/accuracy.md).
 
-**The modules (3.2.0): accuracy and limits.** Every figure is a test against the named authority's
+**The modules (3.2.0; sign changes 3.3.0): accuracy and limits.** Every figure is a test against the named authority's
 published data; no other library is used as evidence. Full tables:
 [docs/accuracy.md](docs/accuracy.md) §11 (astro) and §12 (planets).
 
@@ -58,6 +59,8 @@ published data; no other library is used as evidence. Full tables:
 | stations, whole domain | the same solver on exact JPL DE441 | 3–7 s RMS, worst 87 s (Mars, at a data-segment join) |
 | Mercury stations | NAOJ almanac, 2026 | −11…+24 s (NAOJ prints minutes) |
 | Chiron | JPL Horizons, 1600–2500 | 0.011″ RMS; stations worst 25 s |
+| planet sign changes (3.3.0) | JPL Horizons, 1990–2050 | the same 2 276 crossings, signs and directions; longitude 0.003–0.04″ RMS after Horizons' frame offset |
+| planet sign changes, whole domain | the same solver on exact JPL DE441 | 188 911 crossings, one to one; p90 under 1.2 s for Mercury–Mars, 4–39 s for Jupiter–Pluto |
 | eclipses | NASA Five Millennium Canons, 1900–2100 | all 457 lunar and 451 of 452 solar found, types equal, greatest eclipse RMS 2–4 s |
 | houses | their definitions; Swiss Ephemeris cross-check 1800–2100 | ≤ 0.034″ |
 | Lahiri ayanamsa | Indian Astronomical Ephemeris 2026 | 0.029″ RMS (printed to 0.1″) |
@@ -74,8 +77,11 @@ Limits that ship ([docs/conventions.md](docs/conventions.md) §4):
 - **Mars–Pluto are system barycentres**, at most ~0.1″ from the planet's centre (Pluto).
 - **The core Sun and Moon use a 5-term nutation**, the planets and chart angles the full IAU 2000B:
   a sidereal Sun or Moon can sit up to 0.27″ from the planets' frame.
-- **Station and cycle searches never answer outside the domain** (or Chiron's span): they return
-  `ArgumentRange` where the core's searches may answer past the domain top.
+- **Station, cycle and sign-change searches never answer outside the domain** (or Chiron's span):
+  they return `ArgumentRange` where the core's searches may answer past the domain top.
+- **A sign change's time is position error over speed:** seconds for most, more near a station, where
+  the planet barely moves. Against an IAU 1976 frame such as JPL Horizons' it differs by 0.047″ ÷
+  speed by convention: under a second for Mercury, about a minute for Pluto.
 - **Not included:** topocentric or heliocentric planets, other asteroids, eclipse contacts,
   magnitudes, paths or local visibility, house systems other than Placidus, Porphyry and Whole Sign,
   and ayanamsas other than Lahiri.
@@ -230,11 +236,11 @@ The suite pins behavior against external truth: USNO golden files for phase inst
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
 the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens, the planets
 module JPL DE441, JPL Horizons and NAOJ ones. State now,
-3.2.0 (2026-10-21): **153 test cases, 97 359 assertions, 0 failures** natively (2026-10-21; the count is libm-dependent — 97 348 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
+3.3.0 (2026-10-21): **159 test cases, 118 377 assertions, 0 failures** natively (2026-10-21; the count is libm-dependent — 118 366 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
-excluded), measured 2026-10-21: **97.64 % lines / 95.39 % regions / 90.24 % branches**
+excluded), measured 2026-10-21: **97.40 % lines / 94.98 % regions / 89.46 % branches**
 over the 25 shipping translation units (12 core, 7 astro, 6 planets) — the distance from 100 % is the solvers' censused
 defensive armor, accounted side by side in
 [tests/README.md](tests/README.md). See that page too for the flip list with each fix's outcome.
@@ -261,7 +267,7 @@ src/astro/      the astro module (mdc_astro.h, 3.2.0): nutation, sidereal time, 
                 ayanamsa, lunar nodes, Sun and sidereal longitude crossings, aspects, eclipses
 src/planets/    the planets module (mdc_planets.h, 3.2.0): Mercury-Pluto from JPL DE441 and Chiron
                 (1600-2500) from JPL's small-body solution: apparent places, longitude rates,
-                stations, retrograde cycles and shadows
+                stations, retrograde cycles and shadows, sign changes (3.3.0)
 tools/planets/  the generator of the planets module's data from JPL (tool-only)
 demo.cpp        manual smoke demo of the mdc* surface (prints values, asserts nothing)
 docs/           reference documentation (see docs/README.md)
@@ -348,6 +354,12 @@ _analysis/      surveys, defect register, calculation audit, fix planning
    design and reviewed: the Moon's longitude now holds ≤ 2.3″ RMS in every 500 years of the
    domain, where across it it had read 1 366″ RMS, worst 1.22°. A review pass by independent agents found and fixed 53 issues before release
    (_analysis/16 §24). The core-only WASM build is byte-identical whatever else is linked.
+9. ✅ **3.3.0, planet sign changes**, 2026-10-21 ([_analysis/17](_analysis/17-planet-ingress.md)),
+   `mdcNextPlanetZodiacIngress`, every crossing of a 30° boundary by
+   Mercury–Pluto and Chiron, each direction its own event. It is checked against JPL Horizons
+   (1990–2050, the same 2 276 crossings) and, for Mercury–Pluto, against exact DE441 over the whole
+   domain (188 911, one to one). No existing output changed. In review: tighter Saturn–Pluto data
+   (_analysis/17 §6) is the owner's call, and would move those four bodies' positions toward DE441.
    The post-2055 ΔT divergence is documented and machine-checked rather than chased
    ([docs/conventions.md](docs/conventions.md) §3). Nothing else is on file: new work starts
    with its own `_analysis/` note.

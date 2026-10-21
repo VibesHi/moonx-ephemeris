@@ -32,12 +32,13 @@ tests/gen_de441_moon.sh <horizons dir>        # goldens/de441_moon.h + the core 
 python3 -I tests/gen_horizons_planets.py <dir> 7 29  # goldens/horizons_planets.h (planets vs JPL Horizons)
 python3 -I tests/gen_horizons_stations.py <dir>      # goldens/horizons_stations.h (stations from Horizons)
 python3 -I tests/gen_horizons_chiron.py <dir>        # goldens/horizons_chiron.h (Chiron vs Horizons)
-# goldens/de441_planets.h, goldens/de441_stations.h and src/planets/planet_data.cpp: tools/planets/README.md
+python3 -I tests/gen_horizons_ingress.py <dir>       # goldens/horizons_ingress.h (sign changes from Horizons)
+# goldens/de441_planets.h, de441_stations.h, de441_ingress.h and src/planets/planet_data.cpp: tools/planets/README.md
 ```
 
-State (2026-10-21, 3.2.0): **153 test cases, 97 359 assertions, 0 failures**
+State (2026-10-21, 3.3.0): **159 test cases, 118 377 assertions, 0 failures**
 natively; tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The **assertion count is
-libm-dependent** — 97 348 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
+libm-dependent** — 118 366 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
 hit (the G55 clamp sweep fires on 10 latitudes under Apple libm, 8 under musl); the case count
 and the pass/fail verdict are not. History of the count: it fell from
 110 to 90 when the deprecated `mc*` surface went and took its scaffolding with it —
@@ -88,7 +89,16 @@ planets table in the characterization golden). It tightened `CharClose` to 1e-12
 stated absolute band for solver instants and finite-difference fields, and regenerated the golden
 (eight eclipse peaks moved ≤ 0.19 s by the mean-syzygy fix). It also added checks to existing cases:
 the Porphyry IC, each retrograde cycle against its own definition, eclipse duplicates, and the
-chart grid's poles.
+chart grid's poles. Planet sign changes (3.3.0, _analysis/17) added five:
+`planets_zodiac_ingress_matches_horizons` (the 2 276 crossings of 1990–2050 from JPL Horizons' hourly
+longitudes, compared in longitude after Horizons' frame offset),
+`planets_zodiac_ingress_matches_exact_de441` (every crossing of the station windows and two tangent
+windows against the same solver on exact DE441), `planets_zodiac_ingress_named_cases` (Mercury's 2025
+triple, Pluto's 2023–2024 quintuple, the Saturn tangent pair of 2905, three near misses),
+`planets_zodiac_ingress_from_either_side_of_a_boundary` (one representable instant before and after a
+crossing) and `characterization_planet_ingress_match_snapshot`, a new snapshot table (no existing value
+changed).
+The API contract case gained the call's checks.
 
 **Run on a second libm, 2026-09-07 — the first time.** The whole suite was compiled to
 WebAssembly (emscripten 6.0.3) and run under node: **96 cases, 0 failures on musl's libm**,
@@ -135,15 +145,18 @@ debug-console path calls `__android_log_write`. **Bionic's libm is still unexerc
 that binary needs a device or emulator, so the android-ndk job compiles and links but does not
 run — musl, via the emscripten job, is the second libm this suite actually executes on.
 
-Coverage of `src/`, measured 2026-10-21 after the review pass (_analysis/16 §24): **97.64 % lines /
-95.39 % regions / 90.24 % branches** (98.13 / 95.56 / 90.46 before it) across the 25 shipping translation units (12 core, 7 astro, 6 planets; the full
+Coverage of `src/`, measured 2026-10-21 at 3.3.0: **97.40 % lines / 94.98 % regions / 89.46 %
+branches** (97.64 / 95.39 / 90.24 at 3.2.0, after its review pass, _analysis/16 §24) across the 25 shipping translation units (12 core, 7 astro, 6 planets; the full
 IAU 2000B, `math/nutation2000b.cpp`, counts as core since it moved there for the planets) — 97.68 /
 96.77 / 93.82 before the planets module. The planets TUs run every line but three groups: the station
 scan's exhaustion (untaken over the 106 776 searches of _analysis/16 §22.4); the review's restart when
 the rate at `from` is exactly 0.0 (five lines: such a zero exists only in a ~1e-4 s window at some
 stations, and whether it does depends on the libm and FMA, so no portable test lands on it; checked
 by probe at Pluto's 2026 station, which it then skips correctly); and the frame bias's `constexpr`
-matrix product in `planets/apparent.cpp` (eight lines the compiler evaluates, the artifact below).
+matrix product in `planets/apparent.cpp` (eight lines the compiler evaluates, the artifact below). The
+sign-change search (3.3.0) adds three of the same kind: its own restart on an exact-zero rate at
+`from`; a longitude exactly on a boundary in its own arithmetic (the regression case of _analysis/17
+§8 lands a few ulp from it); and the 40-year cap (the longest real gap is 30.3 years, Pluto).
 Their missed regions and branch sides are failure returns, an ephemeris lookup outside the data,
 which no in-domain call reaches (the domain edges are tested). The core's missed
 set is unchanged from 3.1.0. The astro TUs miss only their `constexpr` table constructors (below) and
@@ -184,7 +197,7 @@ helpers and `CivilDayStart` via [test_helpers.h](test_helpers.h), a `PhasesInRan
 | Contract | `moonday_zodiac_tests`, parts of `phase_tests` and `v2_tests` | the documented API contract | status codes, ranges, NaN semantics, caching, input rejection, the behaviors that were quirks D3/D4/D7/D8 until the accuracy phase, and **termination**: `v2_next_lunar_day_start_terminates_at_the_domain_edge` pins it. v1's equivalent once hung on valid input near the top of the domain; that surface is gone, but the same exposure existed in this core (it returned a time 2 114 s PAST the domain top) and was fixed 2026-09-03 |
 | Definitions (astro) | `astro_chart_tests`, `astro_aspects_tests` (tag `[astro]`) | the spherical definitions of the Ascendant, the Midheaven and each house system; Swiss Ephemeris ([goldens/swe_houses.h](goldens/swe_houses.h)) as a cross-check; the definition of an aspect orb | each output checked as the property that defines it, over frame grids from pole to pole; sweeps assert once on their worst frame |
 | External truth (astro) | `astro_tests`, `astro_points_tests`, `astro_crossings_tests`, `astro_eclipses_tests` (tag `[astro]`) | **IAU SOFA** 2023-10-11 ([goldens/sofa_astro.h](goldens/sofa_astro.h)), **USNO** ([goldens/usno_sidereal.h](goldens/usno_sidereal.h)), the **Indian Astronomical Ephemeris** ([goldens/iae_ayanamsa.h](goldens/iae_ayanamsa.h)), **JPL DE441** ([goldens/de441_moon_node.h](goldens/de441_moon_node.h)) | the astro module's nutation, sidereal time, ayanamsa, nodes, Sun crossings (USNO seasons, [goldens/usno_seasons.h](goldens/usno_seasons.h)) and eclipses (NASA's canons, [goldens/nasa_eclipses.h](goldens/nasa_eclipses.h)) against the authorities; bands are measured values, by era |
-| External truth (planets) | `planets_tests` (tag `[planets]`) | **JPL DE441** ([goldens/de441_planets.h](goldens/de441_planets.h), [goldens/de441_stations.h](goldens/de441_stations.h)), **JPL Horizons** ([goldens/horizons_planets.h](goldens/horizons_planets.h), [goldens/horizons_stations.h](goldens/horizons_stations.h), [goldens/horizons_chiron.h](goldens/horizons_chiron.h)), **NAOJ** (in the file) | the packed data against raw DE441; apparent and astrometric places against Horizons; stations and shadows against the module's own solvers on exact DE441, so the difference is the data's compression; bands are measured values |
+| External truth (planets) | `planets_tests` (tag `[planets]`) | **JPL DE441** ([goldens/de441_planets.h](goldens/de441_planets.h), [goldens/de441_stations.h](goldens/de441_stations.h), [goldens/de441_ingress.h](goldens/de441_ingress.h)), **JPL Horizons** ([goldens/horizons_planets.h](goldens/horizons_planets.h), [goldens/horizons_stations.h](goldens/horizons_stations.h), [goldens/horizons_chiron.h](goldens/horizons_chiron.h), [goldens/horizons_ingress.h](goldens/horizons_ingress.h)), **NAOJ** (in the file) | the packed data against raw DE441; apparent and astrometric places against Horizons; stations, shadows and sign changes against the module's own solvers on exact DE441, so the difference is the data's compression; sign changes against Horizons' own; bands are measured values |
 | Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | regression lock over the core, astro and planets: any output change beyond 1e-12 relative fails until deliberately regenerated (solver instants and finite-difference fields have a stated absolute band instead, `characterization_tests.cpp`) |
 | Surface | `v2_tests` | USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |
 | Port fidelity | `oracle_tests` (tag `[oracle]`) | the **reference engine** ([third_party/astronomy/](third_party/astronomy/README.md)), linked into the test binary and nowhere else | prove the ephemeris in `src/` is a faithful transcription of the engine it replaced: 80 000 samples over years −2000…+3000 at matched Terrestrial Time. Since 3.2.0 the published Sun and Moon add DE441-fitted corrections by design, so the oracle checks the transcription underneath: the lunar series with zero offsets and ΔT bit-identical, the engine's solar frame chain on the library's Earth bit-identical, the Earth series within 6e−05 m |

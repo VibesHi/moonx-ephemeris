@@ -632,7 +632,7 @@ Cross-checked against **Swiss Ephemeris 2.10.03**, the community standard for ho
 - outside that span Swiss Ephemeris's long-term sidereal time leaves the IAU 2006 definition (up to
   1 049″ at −1499). Ours follows SOFA.
 
-## 12. Planets module (`mdc_planets.h`, 3.2.0)
+## 12. Planets module (`mdc_planets.h`, 3.2.0; sign changes 3.3.0)
 
 Measured 2026-10-20 against JPL DE441 (JPL's binary file) and JPL Horizons. Method, data layout and
 every table in full: [_analysis/16](../_analysis/16-astrology-extension.md) §22.
@@ -723,6 +723,70 @@ Its data is fitted to 0.005″ at its closest approach, so the compression costs
 The position is JPL's nominal orbit; its own uncertainty grows away from the observed arc
 (1895–2026). A position needs Chiron one light time earlier, so the span's first ~1.2 h are
 `ArgumentRange` as well; it runs to 2500-01-01 00:00 TDB exactly.
+
+**Sign changes** (`mdcNextPlanetZodiacIngress`, 3.3.0; _analysis/17). A sign change is a crossing of
+a multiple of 30° by the apparent longitude above, so its instant's error is that longitude's error
+over the rate. That is typically seconds, more near a station, where the rate goes to zero.
+
+Against **JPL Horizons**, every sign change of 1990–2050 taken from its hourly apparent longitudes:
+2 276, the same list as ours, every sign and direction equal. The longitude at the crossing differs by
+Horizons' frame of date, which is not IAU 2006:
+- the equinox: ours − Horizons is +0.047″ while Horizons corrects its frame from measured Earth
+  orientation (to the present, then about 78 days of predictions);
+- after those end (2027-01-15, the date its tables state), its frozen frame lets two known errors
+  return. IAU 1976 precession, 0.3″/century fast, carries Horizons ahead: −0.0029″/year, the IERS
+  Conventions' −0.29965″/century. IAU 1980 nutation's 18.6-year error drifts too: the IAU 2000A −
+  1980 term −0.0068161″ sin Ω + 0.0033386″ cos Ω (SOFA), from its value at the freeze.
+
+| years | crossings | mean offset, ours − Horizons |
+|---|---|---|
+| 1990–2026 | 1 394 | +0.048″ |
+| 2027–2030 | 110 | +0.042″ |
+| 2035–2040 | 192 | +0.001″ |
+| 2045–2050 | 192 | −0.016″ |
+
+With that frame removed, what is left is the data's own error:
+
+| body | RMS | worst | as time: median / worst |
+|---|---|---|---|
+| Mercury | 0.025″ | 0.112″ | 0.2 / 8.1 s |
+| Venus | 0.026″ | 0.200″ | 0.2 / 15.3 s |
+| Mars | 0.020″ | 0.128″ | 0.3 / 21.1 s |
+| Jupiter | 0.018″ | 0.049″ | 0.9 / 12.6 s |
+| Saturn | 0.020″ | 0.056″ | 2.5 / 55.4 s |
+| Uranus | 0.041″ | 0.084″ | 18.2 / 50.0 s |
+| Neptune | 0.005″ | 0.011″ | 2.7 / 9.2 s |
+| Pluto | 0.010″ | 0.021″ | 5.4 / 29.2 s |
+| Chiron | 0.003″ | 0.008″ | 0.7 / 2.1 s |
+
+So a catalogue built on Horizons, or on any IAU 1976 frame, differs from ours by 0.047″ ÷ rate: a
+under a second for Mercury (median 0.7 s), about a minute for Pluto (median 45 s). That is the
+frame, not an error.
+
+Against the **same solver on exact DE441** over the whole domain, −1999…2999: all 188 911 crossings
+match one to one in sign and direction. What the compression costs, by percentile of |dt|:
+
+| body | crossings | p50 | p90 | p99 | worst |
+|---|---|---|---|---|---|
+| Mercury | 74 251 | 0.23 s | 0.91 s | 3.5 s | 39 s |
+| Venus | 63 453 | 0.19 s | 0.83 s | 5.5 s | 283 s |
+| Mars | 34 515 | 0.30 s | 1.19 s | 5.9 s | 164 s |
+| Jupiter | 8 096 | 0.82 s | 4.4 s | 15 s | 111 s |
+| Saturn | 4 230 | 1.5 s | 12 s | 33 s | 383 s |
+| Uranus | 2 050 | 11 s | 39 s | 103 s | 268 s |
+| Neptune | 1 289 | 4.6 s | 12 s | 29 s | 142 s |
+| Pluto | 1 027 | 8.6 s | 24 s | 60 s | 103 s |
+
+The worst cases are crossings next to a station. Tangent cases cannot be misjudged. No station in the
+domain comes within 0.1″ of a boundary: the closest are Saturn's, 0.26″ past 0° Pisces (2905, two
+crossings 14 h apart), and Pluto's, 0.85″ short of one (1823). The position error is ~0.03″, so whether
+a pair of crossings exists is never in doubt. The closest two crossings of one boundary are 0.32 days
+apart (Mercury, 1970), far above the 60 s enumeration step.
+
+What the tests pin (`[planets]`): the Horizons list and its residual per body; every crossing of the
+eleven station windows and the two tangent windows against exact DE441; the named cases (Mercury's
+2025 triple of 0° Aries, Pluto's 2023–2024 quintuple of 0° Aquarius, the Saturn pair, three near
+misses); the contract. Bands may only tighten.
 
 Not modelled:
 - **Planet centres.** Bodies 4–9 are DE441's system barycentres: at most about 0.1″ from the planet

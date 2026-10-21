@@ -166,12 +166,18 @@ Same machine and harness, re-run 2026-10-21 after the review fixes of
 | `mdcNextRetrogradeCycle` (Mars, search) | 321 µs | 466 µs | ≤ 3 ms worst |
 | `mdcPlanetEcliptic` (Chiron) | 1.70 µs | 2.73 µs | ≤ 5 µs |
 | `mdcNextPlanetStation` (Chiron, search) | 40.5 µs | 64.2 µs | ≤ 1 ms worst |
+| `mdcNextPlanetZodiacIngress` (Mercury, search; 3.3.0) | 76.1 µs | 107 µs | ≤ 1 ms worst |
+| `mdcNextPlanetZodiacIngress` (Pluto, search; 3.3.0) | 327 µs | 506 µs | ≤ 1 ms worst |
 
 A position is one Earth state (the EMB series and its derivative, and the core Moon three times for
 its position and velocity), three light-time lookups of the body, deflection, aberration, the IAU 2006
 frame bias and the frame of date with the full 77-term nutation. Mercury's degree-16 series is the dearest. A rate is two
 positions. A station search scans the rate at a per-body step (4–20 days) and refines by Illinois to
-1 s. The worst search in the census used 75 scan steps and 17 refinements, about 0.4 ms
+1 s. A sign-change search walks the same grid with the longitude too, splits it at each
+station, and jumps ahead when the body is farther from every boundary than its fastest motion could
+cover in two steps, so a slow body does not walk decades of grid: Pluto's mean is 0.2 ms, 1.4 ms
+without the jump (3 000 starts, 1600–2500; worst 0.68 ms against 6.1 ms; _analysis/17 §4.6). The two
+rows above were timed with other jobs running on the machine. The worst search in the census used 75 scan steps and 17 refinements, about 0.4 ms
 ([_analysis/16](../_analysis/16-astrology-extension.md) §22.4). The first commit of the module measured
 1.53 µs per position; the frame fix of §22.7 (full nutation, the Earth's velocity) costs the rest.
 
@@ -184,6 +190,7 @@ positions. A station search scans the rate at a per-body step (4–20 days) and 
 | core (`$MDC_CORE_SRCS`) | 26 872 | 9 392 | 40 622 (`mdc.h`) |
 | core + astro (`+ $MDC_ASTRO_SRCS`) | 41 004 (+14 132) | 13 040 (+3 648) | 60 925 (+20 303) |
 | all three (`$MDC_SRCS`) | 48 184 (+7 180) | 2 093 800 (+2 080 760) | 2 149 740 |
+| all three at 3.3.0 (sign changes) | 50 536 (+2 352) | 2 093 888 (+88) | 2 152 006 (+2 266) |
 
 - **Core:** at 3.1.0 it was `__text` 25 368 / `__const` 6 512. The difference is the core's DE441
   corrections of the Sun and Moon, their rows and evaluators ([sun-position.md](sun-position.md) §7,

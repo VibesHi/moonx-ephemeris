@@ -51,6 +51,7 @@ void Hammer(int seed)
         {
             // the search-heavy paths, sampled (they are far slower than the getters)
             { double w; int k; MdcRetrogradeCycle c; (void)mdcNextPlanetStation(t, 1, &w, &k); (void)mdcNextRetrogradeCycle(t, 4, &c); }
+            { double w; int g, r; (void)mdcNextPlanetZodiacIngress(t, i % 2 ? 9 : 2002060, &w, &g, &r); }
             (void)mdcMoonRiseSet(t, 0.4810, 0.9408, &a, &b);
             (void)mdcSunRiseSet(t, 0.4810, 0.9408, &a, &b);
             int kind = 0;

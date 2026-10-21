@@ -8,9 +8,12 @@
 //   - the API contract.
 // Bands are the measured values rounded up; they may only tighten.
 #include "testing.h"
+#include "test_helpers.h"
+#include "goldens/de441_ingress.h"
 #include "goldens/de441_planets.h"
 #include "goldens/de441_stations.h"
 #include "goldens/horizons_chiron.h"
+#include "goldens/horizons_ingress.h"
 #include "goldens/horizons_planets.h"
 #include "goldens/horizons_stations.h"
 #include "../src/math/deltat.h"
@@ -22,6 +25,7 @@
 #include "../src/planets/apparent.h"
 #include "../src/planets/ephemeris.h"
 #include "../src/planets/planet_data.h"
+#include "../src/planets/stations.h"
 
 #include <array>
 #include <cmath>
@@ -313,6 +317,243 @@ TEST_CASE("planets_right_ascension_stations_match_naoj", "[planets]") {
     }
 }
 
+// --- Sign changes (3.3.0, _analysis/17).
+
+namespace {
+
+// The boundary a sign change crosses, radians: the entered sign's start when direct, its end when retrograde.
+double BoundaryOf(int sign, int retrograde) {
+    return ((sign + retrograde) % 12) * (M_PI / 6);
+}
+
+// Every sign change of `body` in [t0, t1) (engine seconds), enumerated as the API documents.
+struct Crossing {
+    double when;
+    int sign, retrograde;
+};
+std::vector<Crossing> Ingresses(int body, double t0, double t1) {
+    std::vector<Crossing> out;
+    Crossing c{};
+    for (double t = t0; mdcNextPlanetZodiacIngress(t, body, &c.when, &c.sign, &c.retrograde) == 0 && c.when < t1;
+         t = c.when + 60.0)
+        out.push_back(c);
+    return out;
+}
+
+} // namespace
+
+TEST_CASE("planets_zodiac_ingress_matches_horizons", "[planets]") {
+    // Every sign change of Mercury..Pluto and Chiron over 1990-2050, taken from JPL Horizons' hourly
+    // apparent longitudes (tests/gen_horizons_ingress.py), against the API's enumeration from 1990: the
+    // same list, signs and directions. Instants are compared as longitude at the crossing, (Horizons'
+    // instant - ours) x rate = our longitude - Horizons', because Horizons' frame is not ours: IAU
+    // 2006's equinox sits +0.047" from its, and after its Earth-orientation predictions end (the date
+    // its tables state, kEopPredictionEndJd) its frozen frame lets two known errors return: IAU 1976
+    // precession, 0.29965"/century fast (IERS Conventions), and IAU 1980 nutation's 18.6-year term,
+    // the IAU 2000A - 1980 difference -0.0068161" sin(Omega) + 0.0033386" cos(Omega) (SOFA). With that removed, what is left is the data's own error
+    // (_analysis/17 section 4.4). Bands: measured + ~20 %, arcsec.
+    struct Band {
+        int body;
+        double rms, worst;
+    };
+    // The worst-case bands also allow the solver's own +-0.5 s (half its 1 s bracket) at the body's
+    // top speed: another build may stop elsewhere in the bracket.
+    constexpr Band kBands[] = {{1, 0.030, 0.16},   {2, 0.032, 0.24},  {4, 0.025, 0.15},
+                               {5, 0.022, 0.06},   {6, 0.024, 0.07},  {7, 0.049, 0.10},
+                               {8, 0.0065, 0.014}, {9, 0.012, 0.025}, {2002060, 0.0042, 0.012}};
+    const auto nutation = [](double jd) { // IAU 2000A - IAU 1980 in longitude, the Omega term, arcsec
+        const double om = (125.04455501 - 1934.1361849 * (jd - 2451545.0) / 36525.0) * M_PI / 180;
+        return -0.0068161 * std::sin(om) + 0.0033386 * std::cos(om);
+    };
+    const double knee = horizons_ingress::kEopPredictionEndJd;
+    const auto frame = [&](double jd) { // ours - Horizons, arcsec
+        if (jd <= knee) return 0.047;
+        return 0.047 - 0.29965 / 36525.0 * (jd - knee) + nutation(jd) - nutation(knee);
+    };
+    const double t0 = EngineOfTt(2447892.5 - 2451545.0), t1 = EngineOfTt(2469807.5 - 2451545.0);
+    for (const Band& b : kBands) {
+        INFO(Str("body %d", b.body));
+        const std::vector<Crossing> ours = Ingresses(b.body, t0, t1);
+        size_t n = 0;
+        double sum2 = 0, worst = 0;
+        for (const auto& h : horizons_ingress::kIngresses) {
+            if (h.body != b.body) continue;
+            REQUIRE(n < ours.size());
+            const Crossing& c = ours[n++];
+            CHECK(c.sign == h.sign);
+            CHECK(c.retrograde == h.retrograde);
+            const double r = (h.jdTt - (TtOf(c.when) + 2451545.0)) * h.rateArcsecPerDay - frame(h.jdTt);
+            sum2 += r * r;
+            worst = std::fmax(worst, std::fabs(r));
+        }
+        CHECK(n == ours.size());
+        const double rms = std::sqrt(sum2 / n);
+        WARN(Str("body %d: %zu sign changes, longitude residual RMS %.4f\", worst %.4f\"", b.body, n, rms, worst));
+        CHECK(rms <= b.rms);
+        CHECK(worst <= b.worst);
+    }
+}
+
+TEST_CASE("planets_zodiac_ingress_matches_exact_de441", "[planets]") {
+    // Every sign change in the golden windows (the eleven station windows, -1999..+2999, and the two
+    // stations nearest a boundary in the domain), enumerated through the API, against the same solver
+    // on exact DE441 (tools/planets/gen_ingresses.cpp): the same crossings, signs and directions. The
+    // difference is compared in longitude, dt x rate: in seconds it is that over the rate, which near a
+    // station (the Saturn pair: 1.7"/day) is minutes for a hundredth of an arcsecond. It is what the
+    // compression costs. Bands: measured + ~20 %, arcsec; the worst ones keep room for the solver's
+    // +-0.5 s at the body's top speed.
+    struct Band {
+        int series;
+        double rmsArcsec, worstArcsec;
+    };
+    constexpr Band kBands[] = {{0, 0.035, 0.22}, {1, 0.038, 0.43}, {3, 0.023, 0.13}, {4, 0.017, 0.081},
+                               {5, 0.033, 0.115}, {6, 0.040, 0.080}, {7, 0.009, 0.018}, {8, 0.023, 0.053}};
+    for (const Band& b : kBands) {
+        INFO(Str("series %d", b.series));
+        size_t n = 0, golden = 0;
+        double sum2 = 0, worst = 0;
+        for (const auto& w : de441_ingress::kWindows) {
+            const std::vector<Crossing> ours =
+                Ingresses(kNaif[b.series], EngineOfTt(w[0] - 2451545.0), EngineOfTt(w[1] - 2451545.0));
+            size_t i = 0;
+            for (const auto& g : de441_ingress::kIngresses) {
+                if (g.series != b.series || g.jdTt < w[0] || g.jdTt >= w[1]) continue;
+                ++golden;
+                REQUIRE(i < ours.size());
+                const Crossing& c = ours[i++];
+                CHECK(c.sign == g.sign);
+                CHECK(c.retrograde == g.retrograde);
+                const double dl = (TtOf(c.when) + 2451545.0 - g.jdTt) * g.rateArcsecPerDay;
+                sum2 += dl * dl;
+                worst = std::fmax(worst, std::fabs(dl));
+            }
+            CHECK(i == ours.size());
+            n += ours.size();
+        }
+        CHECK(n == golden);
+        const double rms = std::sqrt(sum2 / n);
+        WARN(Str("series %d: %zu sign changes, dt x rate RMS %.4f\", worst %.4f\"", b.series, n, rms, worst));
+        CHECK(rms <= b.rmsArcsec);
+        CHECK(worst <= b.worstArcsec);
+    }
+}
+
+TEST_CASE("planets_zodiac_ingress_named_cases", "[planets]") {
+    const auto at = [](int y, unsigned m, unsigned d) { // 0h TT of a Gregorian date
+        return EngineOfTt(static_cast<double>(DaysFromCivil(y, m, d)) + 2440587.5 - 2451545.0);
+    };
+    const auto stationsBetween = [](int body, double a, double b) {
+        int n = 0;
+        double when = 0;
+        int kind = 0;
+        for (double t = a; mdcNextPlanetStation(t, body, &when, &kind) == 0 && when < b; t = when + 60.0)
+            ++n;
+        return n;
+    };
+    SECTION("Mercury 2025: a triple crossing of 0 deg Aries, a station between each two") {
+        const std::vector<Crossing> c = Ingresses(1, at(2025, 2, 20), at(2025, 4, 30));
+        REQUIRE(c.size() == 3);
+        CHECK((c[0].sign == 0 && c[0].retrograde == 0)); // into Aries
+        CHECK((c[1].sign == 11 && c[1].retrograde == 1)); // back into Pisces
+        CHECK((c[2].sign == 0 && c[2].retrograde == 0)); // into Aries again
+        CHECK(stationsBetween(1, c[0].when, c[1].when) == 1);
+        CHECK(stationsBetween(1, c[1].when, c[2].when) == 1);
+    }
+    SECTION("Pluto 2023-2024: five crossings of 0 deg Aquarius") {
+        const std::vector<Crossing> c = Ingresses(9, at(2023, 1, 1), at(2025, 1, 1));
+        REQUIRE(c.size() == 5);
+        for (size_t i = 0; i < c.size(); ++i) {
+            CHECK(c[i].retrograde == static_cast<int>(i % 2));
+            CHECK(c[i].sign == (i % 2 ? 9 : 10)); // Capricorn when retrograde, Aquarius when direct
+            CHECK(BoundaryOf(c[i].sign, c[i].retrograde) == 10 * (M_PI / 6));
+            if (i > 0) CHECK(stationsBetween(9, c[i - 1].when, c[i].when) == 1);
+        }
+    }
+    SECTION("Saturn 2905: a station 0.26\" past 0 deg Pisces makes two crossings 14 h apart") {
+        const std::vector<Crossing> c = Ingresses(6, at(2905, 5, 1), at(2905, 7, 1));
+        REQUIRE(c.size() == 2);
+        CHECK((c[0].sign == 11 && c[0].retrograde == 0));
+        CHECK((c[1].sign == 10 && c[1].retrograde == 1));
+        CHECK(c[1].when - c[0].when < 86400.0);
+        double when = 0, lon = 0, lat = 0, dist = 0;
+        int kind = 0;
+        REQUIRE(mdcNextPlanetStation(c[0].when, 6, &when, &kind) == 0);
+        CHECK(when < c[1].when);
+        REQUIRE(mdcPlanetEcliptic(when, 6, &lon, &lat, &dist) == 0);
+        const double past = std::remainder(lon - 11 * (M_PI / 6), 2 * M_PI) * kArcsecPerRad;
+        INFO(Str("station %.4f\" past the boundary", past));
+        CHECK((past > 0.1 && past < 0.5));
+    }
+    SECTION("Pluto 1823, Chiron 2028, Mercury 2001: a station short of a boundary crosses nothing") {
+        struct Miss {
+            int body, year;
+            unsigned month;
+        };
+        for (const Miss& m : {Miss{9, 1823, 12}, Miss{2002060, 2028, 1}, Miss{1, 2001, 6}}) {
+            INFO(Str("body %d, %d-%02d", m.body, m.year, m.month));
+            double when = 0, lon = 0, lat = 0, dist = 0;
+            int kind = 0;
+            REQUIRE(mdcNextPlanetStation(at(m.year, m.month, 1) - 30 * 86400.0, m.body, &when, &kind) == 0);
+            REQUIRE(mdcPlanetEcliptic(when, m.body, &lon, &lat, &dist) == 0);
+            const double gap = std::fabs(std::remainder(lon, M_PI / 6)) * kArcsecPerRad;
+            CHECK(gap < 150.0); // Pluto 0.85", Chiron 1.13', Mercury 2.15'
+            Crossing c{};
+            REQUIRE(mdcNextPlanetZodiacIngress(when - 10 * 86400.0, m.body, &c.when, &c.sign, &c.retrograde) == 0);
+            CHECK(std::fabs(c.when - when) > 10 * 86400.0); // no crossing near the station
+        }
+    }
+}
+
+TEST_CASE("planets_zodiac_ingress_from_a_longitude_on_the_rounded_boundary", "[planets]") {
+    // Three instants (each the answer of the previous call) whose longitude, on arm64 with fused
+    // multiply-adds, is exactly the double nearest k x 30 deg. The boundary choice and the bracket once
+    // computed that distance differently and disagreed, so these returned ArgumentRange (_analysis/17
+    // section 8). On another build the longitude differs in its last bits; the answer must still exist.
+    struct Case {
+        double from;
+        int body;
+    };
+    for (const Case& k : {Case{6505130551.1787758, 5}, Case{-108095679922.95404, 9}, Case{-98876416501.376312, 9}}) {
+        INFO(Str("body %d from %.17g", k.body, k.from));
+        double when = 0;
+        int sign = 0, retro = 0;
+        REQUIRE(mdcNextPlanetZodiacIngress(k.from, k.body, &when, &sign, &retro) == 0);
+        CHECK(when > k.from);
+    }
+}
+
+TEST_CASE("planets_zodiac_ingress_from_either_side_of_a_boundary", "[planets]") {
+    // `from` one representable instant before and after a crossing: before it, the answer is that
+    // crossing, within the solver's 1 s; after it, the next one. Mercury's 2025 entry into Aries,
+    // bisected in TT to the two neighbouring instants whose longitudes straddle 0 deg (the computed
+    // longitude is a staircase there, ~1e-11 rad steps: _analysis/17).
+    namespace p = mdc::planets;
+    p::Ingress first{};
+    REQUIRE(p::NextZodiacIngress(p::kMercury, 2460730.5 - 2451545.0, first)); // from 2025-02-26
+    REQUIRE((first.sign == 0 && !first.retrograde));
+    const auto offset = [](double tt) {
+        p::Apparent a{};
+        REQUIRE(p::ApparentEcliptic(p::kMercury, tt, a));
+        return std::remainder(a.lonRad, 2 * M_PI); // signed distance from 0 deg
+    };
+    double lo = first.tt - 1.0 / 86400.0, hi = first.tt + 1.0 / 86400.0;
+    REQUIRE(offset(lo) < 0);
+    REQUIRE(offset(hi) >= 0);
+    while (std::nextafter(lo, hi) < hi) {
+        const double mid = 0.5 * (lo + hi);
+        if (mid <= lo || mid >= hi) break;
+        (offset(mid) < 0 ? lo : hi) = mid;
+    }
+    INFO(Str("before %.3g rad, after %.3g rad", offset(lo), offset(hi)));
+    p::Ingress next{};
+    REQUIRE(p::NextZodiacIngress(p::kMercury, lo, next));
+    CHECK(std::fabs(next.tt - lo) * 86400.0 <= 1.0); // this crossing
+    CHECK((next.sign == 0 && !next.retrograde));
+    REQUIRE(p::NextZodiacIngress(p::kMercury, hi, next));
+    CHECK(next.tt - hi > 20.0); // back into Pisces, 27 days later
+    CHECK((next.sign == 11 && next.retrograde));
+}
+
 TEST_CASE("planets_api_contract", "[planets]") {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const double t = 26.8 * 365.25 * 86400.0; // 2026-10
@@ -342,7 +583,39 @@ TEST_CASE("planets_api_contract", "[planets]") {
         CHECK(kind2 != kind); // stations alternate
         REQUIRE(mdcNextRetrogradeCycle(t, body, &c) == 0);
         CHECK(c.stationRetrograde > t);
+        // A sign change: strictly after, the longitude crosses the boundary in the stated direction, and
+        // the next one starts from the sign this one entered.
+        int sign = 0, retro = 0;
+        REQUIRE(mdcNextPlanetZodiacIngress(t, body, &when, &sign, &retro) == 0);
+        CHECK(when > t);
+        CHECK((sign >= 0 && sign < 12));
+        CHECK((retro == 0 || retro == 1));
+        double lonBefore = 0, lonAfter = 0;
+        REQUIRE(mdcPlanetEcliptic(when - 600.0, body, &lonBefore, &lat, &dist) == 0);
+        REQUIRE(mdcPlanetEcliptic(when + 600.0, body, &lonAfter, &lat, &dist) == 0);
+        const double boundary = BoundaryOf(sign, retro);
+        const double side = retro ? -1.0 : 1.0;
+        CHECK(side * std::remainder(lonBefore - boundary, 2 * M_PI) < 0);
+        CHECK(side * std::remainder(lonAfter - boundary, 2 * M_PI) > 0);
+        CHECK(static_cast<int>(std::floor(lonAfter / (M_PI / 6))) == sign);
+        REQUIRE(mdcPlanetLongitudeRate(when, body, &rate) == 0);
+        CHECK((retro == 1) == (rate < 0));
+        double nextIngress = 0;
+        int sign2 = 0, retro2 = 0;
+        REQUIRE(mdcNextPlanetZodiacIngress(when + 60.0, body, &nextIngress, &sign2, &retro2) == 0);
+        CHECK(nextIngress > when + 60.0);
+        CHECK((retro2 ? (sign2 + 1) % 12 : (sign2 + 11) % 12) == sign); // it leaves the sign just entered
         // Invalid input.
+        CHECK(mdcNextPlanetZodiacIngress(nan, body, &when, &sign, &retro) == 5);
+        CHECK(mdcNextPlanetZodiacIngress(t, body, nullptr, &sign, &retro) == 5);
+        CHECK(mdcNextPlanetZodiacIngress(t, body, &when, nullptr, &retro) == 5);
+        CHECK(mdcNextPlanetZodiacIngress(t, body, &when, &sign, nullptr) == 5);
+        CHECK(mdcNextPlanetZodiacIngress(mdc::kMinSupportedTimeSeconds, body, &when, &sign, &retro) == 0);
+        CHECK(mdcNextPlanetZodiacIngress(mdc::kMaxSupportedTimeSeconds - 1.0, body, &when, &sign, &retro) == 5);
+        // From the instant just returned the answer may be that crossing again (strictly after), never
+        // ArgumentRange.
+        REQUIRE(mdcNextPlanetZodiacIngress(nextIngress, body, &when, &sign, &retro) == 0);
+        CHECK(when > nextIngress);
         CHECK(mdcPlanetEcliptic(nan, body, &lon, &lat, &dist) == 5);
         CHECK(mdcPlanetEcliptic(1e30, body, &lon, &lat, &dist) == 5);
         CHECK(mdcPlanetEcliptic(t, body, nullptr, &lat, &dist) == 5);
@@ -369,6 +642,8 @@ TEST_CASE("planets_api_contract", "[planets]") {
         CHECK(mdcPlanetLongitudeRate(t, body, &rate) == 5);
         CHECK(mdcNextPlanetStation(t, body, &when, &kind) == 5);
         CHECK(mdcNextRetrogradeCycle(t, body, &c) == 5);
+        int sign = 0, retro = 0;
+        CHECK(mdcNextPlanetZodiacIngress(t, body, &when, &sign, &retro) == 5);
     }
 }
 
@@ -493,4 +768,9 @@ TEST_CASE("chiron_api_contract", "[planets]") {
     CHECK(mdcPlanetLongitudeRate(EngineOfTt(start - 1.0), kChironNaif, &rate) == 5);
     CHECK(mdcNextPlanetStation(EngineOfTt(end - 1.0), kChironNaif, &when, &kind) == 5);
     CHECK(mdcNextRetrogradeCycle(EngineOfTt(end - 30.0), kChironNaif, &c) == 5);
+    int sign = 0, retro = 0;
+    CHECK(mdcNextPlanetZodiacIngress(EngineOfTt(start - 1.0), kChironNaif, &when, &sign, &retro) == 5);
+    CHECK(mdcNextPlanetZodiacIngress(EngineOfTt(start), kChironNaif, &when, &sign, &retro) == 5); // light time
+    CHECK(mdcNextPlanetZodiacIngress(EngineOfTt(start + 1.0), kChironNaif, &when, &sign, &retro) == 0);
+    CHECK(mdcNextPlanetZodiacIngress(EngineOfTt(end - 1.0), kChironNaif, &when, &sign, &retro) == 5);
 }

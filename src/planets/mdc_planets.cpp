@@ -115,4 +115,19 @@ extern "C"
         return Ok();
     }
 
+    int mdcNextPlanetZodiacIngress(double from, int body, double* when, int* signEntered, int* retrograde)
+    {
+        const int index = SeriesOf(body);
+        mdc::planets::Ingress g{};
+        if (!ValidTime(from) || index < 0 || !when || !signEntered || !retrograde ||
+            !mdc::planets::NextZodiacIngress(index, TtDays(from), g))
+            return Bad();
+        const double t = EngineOfTt(g.tt);
+        if (!ValidTime(t)) return Bad();
+        *when = t > from ? t : from + 1.0; // rounding across the Delta-T inversion never makes it "not after"
+        *signEntered = g.sign;
+        *retrograde = g.retrograde ? 1 : 0;
+        return Ok();
+    }
+
 } // extern "C"

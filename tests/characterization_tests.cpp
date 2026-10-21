@@ -188,3 +188,14 @@ TEST_CASE("characterization_planets_match_snapshot", "[char][planets]") {
         CHECK(CharClose(got[k], kCharPlanets[k], instant ? 1.0 : 0.0));
     }
 }
+
+TEST_CASE("characterization_planet_ingress_match_snapshot", "[char][planets]") {
+    std::array<double, 108> got{};
+    ComputePlanetIngress(got);
+    static_assert(std::size(kCharPlanetIngress) == 108, "9 bodies x 2 starts x 2 crossings x 3 values");
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        INFO(Str("crossing %zu value %zu: got %.17g want %.17g", k / 3, k % 3, got[k], kCharPlanetIngress[k]));
+        // Value 0 of each is an instant the solver brackets to 1 s; the sign and direction are exact.
+        CHECK(CharClose(got[k], kCharPlanetIngress[k], k % 3 == 0 ? 1.0 : 0.0));
+    }
+}

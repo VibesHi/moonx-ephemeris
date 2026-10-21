@@ -139,6 +139,139 @@ bool LongitudeCrossing(int index, double targetRad, double aTt, double bTt, doub
     return Solve(offset, aTt, fa, bTt, fb, whenTt);
 }
 
+namespace
+{
+
+constexpr double kSignRad = kPi / 6;
+// Termination only: the longest stay in one sign is Pluto's ~32 years (Taurus); a 40-year search
+// always reaches a crossing inside the data.
+constexpr double kMaxIngressSearchDays = 40 * 365.25;
+// Per series: an upper bound of |apparent longitude rate|, deg/day: the largest found sampling the
+// whole data every 12 h (Chiron: its span), plus 5 % (_analysis/17). Mercury's peak is 2.20493 deg/day
+// at superior conjunction; the peaks are days wide, so 12 h sampling misses under 0.1 % of them.
+constexpr std::array<double, kSeriesCount> kMaxRateDegPerDay = {2.32, 1.33, 0.0,   0.84,  0.26,
+                                                                0.14, 0.068, 0.043, 0.043, 0.156};
+
+// How far `lon` is past boundary k (longitude k * 30 deg) in direction `dir`: negative before it. The
+// boundary choice and the crossing's bracket both use this one function, so the compiler's contraction
+// of k * kSignRad into a fused multiply-add cannot make them disagree on a longitude that sits exactly
+// on the rounded boundary (_analysis/17 section 8).
+double PastBoundary(double lon, int k, int dir)
+{
+    return dir * std::remainder(lon - k * kSignRad, 2 * kPi);
+}
+
+// The next boundary (index k, may be -1 or 12) from `lon` in direction `dir`, and the distance to it,
+// > 0. A longitude exactly on a boundary is on it. (No tolerance: the input is a time, and the computed
+// longitude is itself a staircase with ~1e-11 rad steps, _analysis/17.)
+int BoundaryAhead(double lon, int dir, double& distance)
+{
+    int k = static_cast<int>(std::floor(lon / kSignRad)) + (dir > 0 ? 1 : 0);
+    distance = -PastBoundary(lon, k, dir);
+    if (!(distance > 0))
+    {
+        k += dir;
+        distance = -PastBoundary(lon, k, dir);
+    }
+    return k;
+}
+
+} // namespace
+
+bool NextZodiacIngress(int index, double fromTt, Ingress& out)
+{
+    const double stepDays = kScanStepDays[index];
+    const double maxRate = kMaxRateDegPerDay[index] * (kPi / 180);
+    const auto rate = [index](double tt, bool& ok)
+    {
+        double r = 0;
+        ok = LongitudeRate(index, tt, r);
+        return r;
+    };
+    bool ok = false;
+    // The search state: grid point a, its rate and longitude, the direction of motion, the next
+    // boundary k in that direction, its distance, and the advance since the piece began.
+    double a = 0, ra = 0, la = 0, distance = 0, advance = 0;
+    int dir = 0, k = 0;
+    const auto start = [&](double t) -> bool
+    {
+        a = t;
+        ra = rate(a, ok);
+        if (!ok) return false;
+        if (ra == 0) // exactly on a station: the motion's direction is the one after it
+        {
+            a += kStationToleranceDays;
+            ra = rate(a, ok);
+            if (!ok) return false;
+        }
+        la = ApparentLongitude(index, t, ok); // the longitude AT t decides the next boundary
+        if (!ok) return false;
+        dir = ra > 0 ? 1 : -1;
+        k = BoundaryAhead(la, dir, distance);
+        advance = 0;
+        return true;
+    };
+
+    // The crossing of boundary k on a monotonic piece [t0, t1] whose advance reaches it.
+    const auto solveCrossing = [&](double t0, double t1) -> bool
+    {
+        const int boundary = k, d = dir;
+        const auto offset = [index, boundary, d](double tt, bool& good)
+        { return PastBoundary(ApparentLongitude(index, tt, good), boundary, d); };
+        const double f0 = offset(t0, ok);
+        if (!ok) return false;
+        const double f1 = offset(t1, ok);
+        if (!ok || !(f0 < 0 && f1 >= 0)) return false;
+        double root = t1;
+        if (f1 != 0 && !Solve(offset, t0, f0, t1, f1, root)) return false;
+        out.tt = root;
+        out.retrograde = dir < 0;
+        out.sign = ((dir > 0 ? k : k - 1) % 12 + 12) % 12;
+        return true;
+    };
+
+    if (!start(fromTt)) return false;
+    const double endTt = fromTt + kMaxIngressSearchDays;
+    while (a < endTt)
+    {
+        // Far from every boundary the body cannot reach one sooner than that distance at its fastest
+        // motion, stations or not: jump there and start afresh, instead of walking the grid.
+        const double inSign = std::fmod(la, kSignRad);
+        const double reachDays = std::fmin(inSign, kSignRad - inSign) / maxRate;
+        if (reachDays > 2 * stepDays)
+        {
+            if (!start(a + reachDays)) return false;
+            continue;
+        }
+        const double b = a + stepDays;
+        const double rb = rate(b, ok);
+        if (!ok) return false;
+        const double lb = ApparentLongitude(index, b, ok);
+        if (!ok) return false;
+        if (rb != 0 && (rb > 0) == (dir > 0)) // no station in (a, b]: one monotonic piece
+        {
+            advance += dir * std::remainder(lb - la, 2 * kPi);
+            if (advance >= distance) return solveCrossing(a, b);
+        }
+        else // a station in (a, b]: the piece ends there and the motion reverses
+        {
+            double s = b;
+            if (rb != 0 && !Solve(rate, a, ra, b, rb, s)) return false;
+            const double ls = ApparentLongitude(index, s, ok);
+            if (!ok) return false;
+            if (advance + dir * std::remainder(ls - la, 2 * kPi) >= distance) return solveCrossing(a, s);
+            dir = -dir;
+            k = BoundaryAhead(ls, dir, distance);
+            advance = dir * std::remainder(lb - ls, 2 * kPi);
+            if (advance >= distance) return solveCrossing(s, b);
+        }
+        a = b;
+        ra = rb;
+        la = lb;
+    }
+    return false;
+}
+
 bool NextRetrogradeCycle(int index, double fromTt, RetrogradeCycle& out)
 {
     Station s{};

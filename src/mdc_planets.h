@@ -1,7 +1,7 @@
 #ifndef MDC_MDC_PLANETS_H
 #define MDC_MDC_PLANETS_H
 
-/* MoonDataCalculator — PLANETS module (3.2.0): Mercury ... Pluto from JPL DE441 and Chiron from JPL's
+/* MoonDataCalculator — PLANETS module (3.2.0; sign changes 3.3.0): Mercury ... Pluto from JPL DE441 and Chiron from JPL's
  * small-body integration, compiled in. Same rules as mdc.h: stateless, C-valid, thread-safe; RADIANS /
  * KILOMETERS / engine-seconds; int status (0 Success, 5 ArgumentRange). Design and sources:
  * _analysis/16-astrology-extension.md (sections 10, 11, 22, 23).
@@ -60,6 +60,20 @@ extern "C"
      * cycle.stationRetrograde + 60. ArgumentRange if any of its four instants falls outside the
      * supported domain (or Chiron's span), even when `from` and the stations lie inside. */
     MDC_API int mdcNextRetrogradeCycle(double from, int body, MdcRetrogradeCycle* cycle);
+
+    /* The first sign change strictly after `from` (3.3.0): the instant mdcPlanetEcliptic's longitude
+     * crosses a multiple of 30 degrees (the tropical zodiac of the true equinox of date), in either
+     * direction. *signEntered is the sign the body is in just after *when, 0 Aries .. 11 Pisces;
+     * *retrograde is 1 when the longitude is decreasing there (back into the previous sign), else 0.
+     * Inside a retrograde loop each crossing of a boundary is its own event; a station that turns back
+     * short of a boundary crosses nothing. Enumerate from when + 60: no crossing is skipped (two
+     * crossings of one boundary closer than 60 s would need a station within ~0.00004" of it; none in
+     * the domain comes within 0.1"). Solved to 1 s; the instant's error is the position's over the
+     * rate, a few seconds for most crossings, more near a station (docs/accuracy.md section 12).
+     * ArgumentRange, like mdcNextPlanetStation, if the search would leave the supported domain (or
+     * Chiron's span). */
+    MDC_API int mdcNextPlanetZodiacIngress(double from, int body, double* when, int* signEntered,
+                                           int* retrograde);
 
 #ifdef __cplusplus
 }

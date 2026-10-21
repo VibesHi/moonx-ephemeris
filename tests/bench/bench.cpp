@@ -174,6 +174,16 @@ int main()
         mdcNextPlanetStation(t, 2002060, &a, &k);
         Sink(a);
     });
+    Time("mdcNextPlanetZodiacIngress (Mercury, search)", [&](double t) {
+        int g = 0, r = 0;
+        mdcNextPlanetZodiacIngress(t, 1, &a, &g, &r);
+        Sink(a);
+    });
+    Time("mdcNextPlanetZodiacIngress (Pluto, search)", [&](double t) {
+        int g = 0, r = 0;
+        mdcNextPlanetZodiacIngress(t, 9, &a, &g, &r);
+        Sink(a);
+    });
     Time("mdcAspects (12 points, default set)", [&](double t) {
         double lon[12];
         for (int i = 0; i < 12; ++i)

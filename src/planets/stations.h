@@ -40,6 +40,24 @@ struct RetrogradeCycle
 // The cycle whose retrograde station is the first one strictly after `fromTt`.
 bool NextRetrogradeCycle(int index, double fromTt, RetrogradeCycle& out);
 
+// A sign change: the apparent ecliptic longitude crosses a multiple of 30 degrees. `sign` (0 Aries ..
+// 11 Pisces) is the sign the body is in just after `tt`; `retrograde` is true when the longitude is
+// decreasing there (the body moves back into the previous sign).
+struct Ingress
+{
+    double tt;
+    int sign;
+    bool retrograde;
+};
+
+// The first sign change strictly after `fromTt`, in either direction of motion. The longitude is
+// monotonic between stations, so the search walks the rate's scan grid, splits it at each station
+// (solved as NextStation does) and looks for the next boundary in the current direction of motion on
+// each monotonic piece; a boundary that a station turns back from without reaching is not crossed. A
+// longitude exactly on a boundary is on it: the next boundary ahead is the target. False if the search
+// runs out of data first.
+bool NextZodiacIngress(int index, double fromTt, Ingress& out);
+
 // Every solver above ends when its bracket is this short: 1 s.
 constexpr double kStationToleranceDays = 1.0 / 86400.0;
 

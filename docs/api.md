@@ -104,12 +104,12 @@ units, statuses and argument rules as the core; time `t` in engine-seconds, TT f
 `mdcGmst` stays the IAU 1982 **mean** sidereal time it has always been; `mdcGast` is the separate
 apparent one, so no existing number changes.
 
-## Planets module (`src/mdc_planets.h`, 3.2.0)
+## Planets module (`src/mdc_planets.h`, 3.2.0; sign changes 3.3.0)
 
 Sources: `src/planets/` (CMake target `mcApiPlanets`, `MDC_PLANETS_SRCS` in `tests/sources.sh`). It
 carries about 2.1 MB of JPL DE441 data compiled in (the whole domain, −2000…+3000), so link it only
 if you call it. Same units, statuses and argument rules as the core, with one difference: the
-station and cycle searches return `ArgumentRange` when their answer (any of a cycle's four instants)
+station, cycle and sign-change searches return `ArgumentRange` when their answer (any of a cycle's four instants)
 would fall outside the domain or Chiron's span, where the core's and astro's searches may answer past
 the domain top. Bodies are **NAIF codes**:
 1 Mercury, 2 Venus, 4 Mars, 5 Jupiter, 6 Saturn, 7 Uranus, 8 Neptune, 9 Pluto, **2002060 Chiron**. For
@@ -125,6 +125,7 @@ needs Chiron one light time earlier). Any other code is `ArgumentRange` (5).
 | `mdcPlanetLongitudeRate(t, body, &rate)` | the rate of `mdcPlanetEcliptic`'s longitude, rad/day; negative while retrograde. A ±1 h difference: within ~0.01″/day, except within a few degrees of the Sun, where the light deflection changes steeply (up to ~1.5″/day) |
 | `mdcNextPlanetStation(from, body, &when, &kind)` | the first **station** strictly after `from`: where the apparent ecliptic longitude stops and reverses. `kind` 1 turns retrograde, 2 turns direct. Enumerate from `when + 60` |
 | `mdcNextRetrogradeCycle(from, body, &cycle)` | the cycle whose retrograde station is the first one strictly after `from`. `MdcRetrogradeCycle` holds `shadowStart`, `stationRetrograde`, `stationDirect`, `shadowEnd` (engine seconds) and `lonStationRetrograde`, `lonStationDirect` (radians). The **pre-shadow** begins when the planet, still direct, first reaches `lonStationDirect`. The **post-shadow** ends when, direct again, it passes `lonStationRetrograde`. Enumerate from `cycle.stationRetrograde + 60`. `ArgumentRange` if any of the four instants falls outside the domain (or Chiron's span), even when `from` and the stations lie inside |
+| `mdcNextPlanetZodiacIngress(from, body, &when, &sign, &retrograde)` | the first **sign change** strictly after `from`: where `mdcPlanetEcliptic`'s longitude crosses a multiple of 30° (tropical zodiac, true equinox of date), in either direction. `sign` 0 Aries … 11 Pisces is the sign just after `when`; `retrograde` 1 when the longitude is decreasing (back into the previous sign). Each crossing of a retrograde loop is its own event; a station that turns back short of a boundary crosses nothing. Enumerate from `when + 60`: no crossing is skipped (two crossings of one boundary closer than 60 s would need a station within ~0.00004″ of it, and none in the domain comes within 0.1″). Solved to 1 s. The instant's error is the position error over the rate: typically seconds, more near a station, and against an IAU 1976 frame such as JPL Horizons' it differs by 0.047″ ÷ rate, under a second for Mercury, about a minute for Pluto ([accuracy.md](accuracy.md) §12) |
 
 Stations are defined by **ecliptic longitude**, which is what astrology means. Almanacs (NAOJ, the
 Astronomical Almanac) define them by right ascension, a slightly different instant. The solver is
@@ -194,6 +195,12 @@ difference, not series error:
   (2019–2026), and within 3–7 s RMS of the same solver on exact DE441 over the whole domain (worst
   87 s, Mars, at a segment join). Chiron:
   0.011″ RMS astrometric over 1600–2500, stations within 25 s of Horizons'.
+- **Sign changes** (3.3.0, [accuracy.md](accuracy.md) §12): over 1990–2050 the same 2 276 crossings as
+  JPL Horizons' hourly longitudes, every sign and direction equal. Their longitudes differ by Horizons'
+  frame (ours − Horizons: +0.047″ at the equinox; once its Earth-orientation predictions end, IAU 1976
+  precession's −0.29″/century and IAU 1980 nutation's 18.6-year error as well) plus the
+  data's own 0.003–0.04″ RMS. Against the same solver on exact DE441 over the whole domain, all 188 911
+  crossings match one to one.
 
 ## Usage (C or C++)
 

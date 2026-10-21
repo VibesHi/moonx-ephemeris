@@ -123,6 +123,25 @@ inline void ComputePlanets(std::array<double, 144>& out) {
     }
 }
 
+// Since 3.3.0: each body's next two sign changes from 2026-01-01 and from 1700-06-01 (instant, sign
+// entered, 1 if retrograde): 9 bodies x 2 starts x 2 crossings x 3 values.
+inline void ComputePlanetIngress(std::array<double, 108>& out) {
+    const int bodies[] = {1, 2, 4, 5, 6, 7, 8, 9, 2002060};
+    const double at[] = {Eng(2026, 1, 1), Eng(1700, 6, 1)};
+    std::size_t k = 0;
+    for (int body : bodies)
+        for (double from : at)
+            for (int n = 0; n < 2; ++n) {
+                double when = 0;
+                int sign = 0, retrograde = 0;
+                (void)mdcNextPlanetZodiacIngress(from, body, &when, &sign, &retrograde);
+                out[k++] = when;
+                out[k++] = sign;
+                out[k++] = retrograde;
+                from = when + 60.0;
+            }
+}
+
 // CivilDayStart lives in testing.h, shared with the rest of the suite.
 
 inline void ComputeAstro(const CharScenario& s, CharAstro& a) {

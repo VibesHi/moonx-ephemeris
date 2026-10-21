@@ -77,14 +77,20 @@ Conventions it fixes (normative):
 - Bodies are **NAIF codes**, and 4–9 are DE441's **system barycentres** (≤ ~0.1″ from the planet).
 - **Chiron** (NAIF 2002060) is JPL's small-body solution and exists only over **JPL's integration span,
   1600–2500**. Outside it the answer is `ArgumentRange`, never an extrapolation.
-- The planets' **station and cycle searches never answer outside the domain** (or Chiron's span): they
-  return `ArgumentRange` where the core's and astro's searches may answer past the domain top.
+- The planets' **station, cycle and sign-change searches never answer outside the domain** (or Chiron's
+  span): they return `ArgumentRange` where the core's and astro's searches may answer past the domain top.
 - A **station** is where the apparent **ecliptic longitude** stops and reverses: what astrology means.
   Almanacs use right ascension, a slightly different instant; the solver is checked on that
   definition too.
 - A retrograde cycle's **pre-shadow** begins when the planet, still direct, first reaches the
   longitude of its direct station. The **post-shadow** ends when, direct again, it passes the
   longitude of its retrograde station.
+- A planet's **sign change** (3.3.0) is a crossing of a multiple of 30° by that same apparent
+  longitude, in the tropical zodiac of the true equinox of date (the Moon's `mdcNextZodiacIngress`
+  convention). Each crossing in either direction is its own event, so a retrograde loop can cross a
+  boundary three times (Pluto crossed 0° Aquarius five times in 2023–2024). A station that turns back
+  short of a boundary crosses nothing. No authority publishes a zodiac; the definition here uses
+  the IAU apparent place ([_analysis/17](../_analysis/17-planet-ingress.md)).
 
 Further rows join these tables as the modules grow (the plan: [_analysis/16](../_analysis/16-astrology-extension.md) §12).
 
@@ -231,7 +237,7 @@ offered.
 - **Not a topocentric position service.** The Moon's parallax correction is altitude-only on a
   spherical Earth, topocentric azimuth is not corrected, and solar parallax (8.8″) is not applied.
   The measured sizes of all three are in [accuracy.md](accuracy.md) §5.
-- **The modules (3.2.0) claim only what [accuracy.md](accuracy.md) §11–§12 measures**, and no more:
+- **The modules (3.2.0, 3.3.0) claim only what [accuracy.md](accuracy.md) §11–§12 measures**, and no more:
   - **Planets are geocentric only**, Mercury–Pluto and Chiron. No topocentric or heliocentric
     positions and no other asteroids. For Mars–Pluto the position is DE441's system barycentre,
     at most ~0.1″ from the planet's centre.

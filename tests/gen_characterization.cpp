@@ -194,5 +194,16 @@ int main() {
         }
         std::printf("};\n");
     }
+    {
+        std::array<double, 108> g{};
+        ComputePlanetIngress(g);
+        std::printf("\ninline const double kCharPlanetIngress[] = {\n");
+        for (double v : g) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
     return 0;
 }
