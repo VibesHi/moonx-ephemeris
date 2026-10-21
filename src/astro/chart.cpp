@@ -121,9 +121,9 @@ HouseSystem HouseCusps(HouseSystem system, double ramc, double eps, double lat, 
     std::array<double, 6> half{};
     if (used == HouseSystem::Placidus)
     {
-        // Above the horizon: the fraction of its semi-diurnal arc a point has covered east of the
-        // meridian, 0 at the MC and 1 at the Ascendant. Below: the fraction of its semi-nocturnal arc
-        // left before the lower meridian, 1 at the Ascendant and 0 at the IC.
+        // Above the horizon: a point's hour-angle distance east of the meridian as a fraction of its
+        // semi-diurnal arc, 0 at the MC and 1 at the Ascendant. Below: its hour-angle distance from the
+        // lower meridian as a fraction of its semi-nocturnal arc, 0 at the IC and 1 at the Ascendant.
         const auto above = [&](double lam)
         {
             double ra, dec;

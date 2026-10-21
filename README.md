@@ -4,14 +4,16 @@ C++17 library computing Moon/Sun data for embedding: ecliptic/equatorial/horizon
 positions, rise/set, moon phase quantities and phase-event instants, lunar days, zodiac ingresses,
 sidereal time. The API is **[src/mdc.h](src/mdc.h)** — stateless `mdc*` functions, C-valid header,
 thread-safe by construction ([docs/api.md](docs/api.md)). It is the only surface: the legacy `mc*`
-object API was **removed on 2026-09-03 at 3.0.0**. `src/` contains no third-party code at all — see
-the contract below.
+object API was **removed on 2026-09-03 at 3.0.0**. `src/` contains no vendored code: its ephemeris
+is a transcription of parts of astronomy-engine and its full IAU 2000B nutation table comes from
+USNO's NOVAS, both under the notices in [LICENSE](LICENSE) — see the contract below.
 
 **Accuracy status (USNO figures measured 2026-09-02, after the accuracy phase, and unchanged by
 the 2026-09-03 port, which moved no number; JPL figures measured 2026-09-03).** Positions come
 from the series in `src/math/`, `src/moon/` and
-`src/sun/` — transcribed from astronomy-engine and verified bit-for-bit against it — and the
-derived times moved with them when they replaced the old truncated series. Against this repo's USNO
+`src/sun/` — transcribed from astronomy-engine and verified bit-for-bit against it at 3.0.0; since
+3.2.0 the published Sun and Moon are those series plus DE441-fitted corrections — and the derived
+times moved with them when they replaced the old truncated series. Against this repo's USNO
 goldens: phase instants **93.0 % minute-exact** over 2020–2030 (n = 545; 92.8 % before 3.2.0) where
 they were 12.8 % exact and −5…+7 min. Two comparison methods run through these docs and each is
 labelled wherever it appears: **RAW** = engine instant − USNO's published instant (USNO publishes
@@ -30,7 +32,8 @@ of the residual; method and full tables in
 **0.84″** over 2020–2030 — a parabola by era (14.1″ at 1700, 7.3″ at 2200), so no arcsecond claim
 stands without its century. Since 3.2.0 the Sun and Moon carry DE441-fitted corrections that remove
 that drift: 0.81″ over 2020–2030, ≤ 1.3″ in every century 1700–2300 and ≤ 2.3″ in every 500 years
-of the domain ([docs/moon-position.md](docs/moon-position.md) §7) — Moon distance RMS 29.3 km flat across every century sampled, and
+of the domain ([docs/moon-position.md](docs/moon-position.md) §7) — Moon distance mean −10.5 km, RMS 10.6 km against DE441's
+geometric range in every era (Horizons' light-time-aberrated "delta" reads 29 km RMS, a convention), and
 topocentric altitude RMS 0.45′–1.45′ airless, the Sun's +0.10′…+0.14′ bias being exactly the 8.8″
 solar parallax we do not apply. **Known growing limitation:** the ephemeris's ΔT model reads
 +5.87 s high for 2026 and drifts further (+23.78 s by 2050); measured across USNO's whole
@@ -53,9 +56,11 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   `<cmath>` — no I/O, no clocks, no locale, no OS calls. There is no longer any exception to
   this rule.
 - **Dependencies.** **None.** The shipped library is `src/*.cpp` and nothing else: one C++17
-  compiler, `<cmath>`, no link-time dependency, no C translation unit, no vendored code. The
-  planets module's data, `src/planets/planet_data.cpp`, is generated in this repo from JPL DE441 by
-  `tools/planets/`: data, not code, credited in [LICENSE](LICENSE).
+  compiler, `<cmath>`, no link-time dependency, no C translation unit, no vendored code. Shipped
+  data, all credited in [LICENSE](LICENSE): the planets module's `src/planets/planet_data.cpp` (JPL
+  DE441) and `src/planets/chiron_data.cpp` (JPL Horizons), generated in this repo by
+  `tools/planets/`; the full IAU 2000B table in `src/math/nutation2000b.cpp` (from USNO's NOVAS); and
+  the core's DE441-fitted correction rows. Data, not code.
 
   This became true again on 2026-09-03. Between 2026-09-02 and that date the ephemeris **was**
   astronomy-engine v2.1.19 (MIT, © 2019–2023 Don Cross), vendored verbatim into `src/astronomy/`,
@@ -71,14 +76,16 @@ the consumers. Every claim below is verified by the test suite or a recorded che
   and precession, and the Espenak/Meeus ΔT polynomial. See
   [_analysis/09-port-vs-vendor.md](_analysis/09-port-vs-vendor.md).
 
-  **No number moved in the process.** The transcription is verified mechanically, not trusted:
-  the engine is retained under [tests/third_party/astronomy/](tests/third_party/astronomy/) as a
-  **test-only oracle** — the same category as Catch2, never compiled into the library — and
+  **No number moved in that port (3.0.0).** The transcription is verified mechanically, not
+  trusted: the engine is retained under [tests/third_party/astronomy/](tests/third_party/astronomy/)
+  as a **test-only oracle** — the same category as Catch2, never compiled into the library — and
   [tests/oracle_tests.cpp](tests/oracle_tests.cpp) compares the two over 80 000 samples spanning
-  years −2000…+3000 on every test run. The Moon's entire chain and ΔT are **bit-identical**; the
-  Sun agrees to 2.0 × 10⁻¹⁰ arcsec and 9.2 × 10⁻⁵ m, the residual being the engine's own
-  auto-vectorized `VsopCoords` rather than any difference in arithmetic. `tests/check_exports.sh`
-  fails if a single `Astronomy_*` symbol reaches the built library.
+  years −2000…+3000 on every test run. Since 3.2.0 the published Sun and Moon add DE441-fitted
+  corrections (by design, so they now differ from the engine); what the oracle checks is the
+  transcription underneath: the lunar series with zero offsets and ΔT **bit-identical**, the
+  engine's solar frame chain on the library's Earth bit-identical, the Earth series within
+  6 × 10⁻⁵ m (the engine's auto-vectorized `VsopCoords`). `tests/check_exports.sh` fails if a
+  single `Astronomy_*` symbol reaches the built library.
 
   Test-only dependencies: Catch2 v3.16.0 (BSL-1.0) and astronomy-engine, both under
   `tests/third_party/`. Adding third-party code to `src/` requires recorded provenance, checksum,
@@ -115,11 +122,13 @@ the consumers. Every claim below is verified by the test suite or a recorded che
 - **Performance.** All figures and the reproducible harness live in
   [docs/performance.md](docs/performance.md) — one place, because they were previously quoted into
   six documents from a harness that was then deleted. Position calls are single ephemeris
-  evaluations: **~360 ns** per Moon call, **~300 ns** per Sun call at `-O2`. Searches are single-
+  evaluations: **~370 ns** per Moon call, **~320 ns** per Sun call at `-O2`. Searches are single-
   digit microseconds since the 2026-09-03 solver pass; the heaviest call is `mdcLunarDayNumber` at
   **~123 µs** (~700 hourly grid points, ~55 % evaluated under the provable-sign skip).
-  `-Os` costs 1.6–1.8× on the Moon chain and ~8 % on the Sun. Code size: `__text`
-  **25 368 bytes** dead-stripped (23 516 before 3.1.0's five entry points; method on that page). Against the pre-swap truncated series, measured
+  `-Os` costs 1.6–1.8× on the Moon chain and ~8 % on the Sun. Code size of the core: `__text`
+  **26 872 bytes** dead-stripped at 3.2.0 (25 368 at 3.1.0; the difference is the DE441
+  corrections and the shared full-nutation table, which no core function calls and a static or
+  WASM link drops; method on that page). Against the pre-swap truncated series, measured
   in a worktree with the same harness: **~2.8× on the Moon and ~24× on the Sun** per position —
   size-optimised consumers should budget from the `-Os` column of that page. Bought ~90× the
   angular accuracy, and the 2026-09-03 solver pass pulled the event searches back to 1.3–3.4× of
@@ -183,11 +192,11 @@ The suite pins behavior against external truth: USNO golden files for phase inst
 (exact regression lock), the `[oracle]` comparison against the reference engine, unit tests for
 the math layer, and API-contract tests; the astro module adds IAU SOFA and USNO goldens, the planets
 module JPL DE441, JPL Horizons and NAOJ ones. State now,
-3.2.0 in progress: **150 test cases, 81 628 assertions, 0 failures** natively (2026-10-21; the count is libm-dependent — 81 619 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
+3.2.0 in progress: **153 test cases, 97 359 assertions, 0 failures** natively (2026-10-21; the count is libm-dependent — 97 348 under emscripten/musl, both green) — the earlier drop from 110 cases with the `mc*`
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
-excluded), measured 2026-10-21: **98.13 % lines / 95.56 % regions / 90.46 % branches**
+excluded), measured 2026-10-21: **97.64 % lines / 95.39 % regions / 90.24 % branches**
 over the 25 shipping translation units (12 core, 7 astro, 6 planets) — the distance from 100 % is the solvers' censused
 defensive armor, accounted side by side in
 [tests/README.md](tests/README.md). See that page too for the flip list with each fix's outcome.
@@ -294,4 +303,5 @@ _analysis/      surveys, defect register, calculation audit, fix planning
    with its own `_analysis/` note.
 
 Licensed under the [MIT License](LICENSE) (owner's decision, 2026-09-02, closing defect D15);
-third-party notices for astronomy-engine and Catch2 are in the same file.
+third-party notices and data credits (astronomy-engine, Catch2, NOVAS, JPL, IAU SOFA, NASA, IAE,
+USNO, NAOJ, Swiss Ephemeris) are in the same file.

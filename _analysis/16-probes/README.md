@@ -191,7 +191,7 @@ bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/sun_
 |---|---|
 | `fetch_horizons_planets.sh` | Horizons, eight barycentres: quantity 31 (apparent ecliptic of date) 1962–2026 every 5 d, quantity 1 (astrometric ICRF) −1999…+2999 every 97 d. The input of `tests/gen_horizons_planets.py` too |
 | `planets_horizons_rows.py` + `planets_horizons_check.cpp` | the module against every row of those tables: per body, and per millennium for quantity 1 (§22.4) |
-| `planets_q31_terms.py` | the quantity-31 residual split into equinox, obliquity, the part every body shares (the core's nutation) and the per-body rest (§22.4) |
+| `planets_q31_terms.py` | the quantity-31 residual split into equinox, obliquity, the part every body shares (what remains between the two frames of date) and the per-body rest (§22.4) |
 | `planets_station_compare.py` | stations and cycles on the packed data against exact DE441: the two outputs of `tools/planets/gen_stations.cpp` |
 
 ```bash
@@ -205,7 +205,8 @@ bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -I. _analysis/16-probes/plan
 bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -DRAW_BACKEND -I. \$MDC_CORE_SRCS src/planets/apparent.cpp \
     src/planets/stations.cpp tools/planets/ephemeris_raw.cpp tools/planets/gen_stations.cpp -o gen_stations_raw; \
     clang++ -std=c++17 -O2 -I. \$MDC_CORE_SRCS src/planets/apparent.cpp src/planets/stations.cpp \
-    src/planets/ephemeris.cpp src/planets/planet_data.cpp tools/planets/gen_stations.cpp -o gen_stations_packed"
+    src/planets/ephemeris.cpp src/planets/planet_data.cpp src/planets/chiron_data.cpp \
+    tools/planets/gen_stations.cpp -o gen_stations_packed"
 ./gen_stations_raw $DE441 $WINDOWS > raw.txt; ./gen_stations_packed $WINDOWS > packed.txt
 python3 -I _analysis/16-probes/planets_station_compare.py raw.txt packed.txt
 ```

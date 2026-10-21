@@ -86,7 +86,7 @@ eclipses do use it: they take the whole solar vector.
   [time-and-coordinates.md](time-and-coordinates.md) §1. At the Sun's ~2.5″/min that is ~0.24″
   today.
 - **Measured against JPL Horizons since 2026-09-03**: longitude ≤1.08″ RMS in every century
-  1700–2300 — [accuracy.md](accuracy.md) §1, [_analysis/11](../_analysis/11-jpl-horizons.md).
+  1700–2300 then, ≤1.14″ (at 2200) since 3.2.0's DE441 corrections (§7) — [accuracy.md](accuracy.md) §1, [_analysis/11](../_analysis/11-jpl-horizons.md).
   (An earlier revision of this bullet said "outstanding".)
 
 ## 5. Where it is used

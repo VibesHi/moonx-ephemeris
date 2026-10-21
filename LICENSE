@@ -69,6 +69,27 @@ SOFTWARE.
   Laboratory / NASA) by `tools/planets/gen_planets.py chiron`. Data, no JPL code; ships with the
   planets module.
 
+- `src/sun/solar_series.cpp` (`kEarthLatFix*`, `kEarthLonFix*`) and `src/moon/lunar_series.cpp`
+  (`kArgumentFix`, `kEccentricityFixT2`) — the core's correction rows, least-squares fits to **JPL
+  DE441** (Park et al. 2021, as above; positions read from the JPL Horizons system) by
+  `tests/gen_de441_earth.py` and `tests/gen_de441_moon.sh`. Data, no JPL code; ships with the core.
+
+- `tests/goldens/nasa_eclipses.h` — rows of NASA's **Five Millennium Canons** of solar and lunar
+  eclipses (F. Espenak and J. Meeus, NASA/TP-2006-214141 and NASA/TP-2009-214172), test-only. NASA
+  grants reproduction "when accompanied by an acknowledgment": Eclipse Predictions by Fred Espenak,
+  NASA's GSFC.
+
+- `tests/goldens/iae_ayanamsa.h` — the true-ayanamsa table and mean values of the **Indian
+  Astronomical Ephemeris 2026** (Positional Astronomy Centre, India Meteorological Department).
+  Values only, test-only.
+
+- `tests/goldens/usno_*.h` — values from the **U.S. Naval Observatory**, Astronomical Applications
+  Department (its phases, rise/set, seasons and sidereal-time services). Values only, test-only.
+
+- `tests/planets_tests.cpp` — six station instants of Mercury in 2026 from the **National Astronomical
+  Observatory of Japan**, Ephemeris Computation Office, (c) NAOJ (free to re-use with that credit).
+  Test-only.
+
 - `tests/goldens/de441_planets.h`, `de441_stations.h`, `horizons_planets.h`, `horizons_stations.h`,
   `horizons_chiron.h`, `de441_earth.h`, `de441_moon.h` — reference values from JPL DE441 and the JPL
   Horizons system. Values only; test-only.

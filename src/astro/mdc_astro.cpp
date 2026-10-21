@@ -110,7 +110,8 @@ double MoonLongitude(double t)
     return lon;
 }
 
-// Rate envelopes of the apparent longitudes, degrees per day, for NextLongitudeCrossing. The Sun:
+// Rate envelopes of the published longitudes (the Sun's apparent, the Moon's true-of-date), degrees
+// per day, for NextLongitudeCrossing. The Sun:
 // measured 2026-10-20 over the whole domain at +-1 h, 0.95010-1.02280 (extremes near -2000; 1900-2100:
 // 0.95293-1.01982), the ayanamsa's 0.00014 deg/day inside the margin. The Moon: the core's measured
 // 11.758-15.402 (core.cpp NextMoonLongitudeAfter), widened for the same reason.

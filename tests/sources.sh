@@ -14,9 +14,10 @@
 # Usage:  . "$(dirname "$0")/sources.sh"      -> $MDC_SRCS, $MDC_TESTS
 # From the workflow (repo root):  . tests/sources.sh
 
-# The shipped library: every translation unit under src/, and nothing else. No third-party code —
+# The shipped library: every translation unit under src/, and nothing else. No vendored code —
 # the ephemeris (math/deltat, math/nutation, math/frames, moon/lunar_series, sun/solar_series) is
-# this repo's own transcription, and astronomy-engine survives only as a test-only oracle.
+# this repo's own transcription, under astronomy-engine's notice in LICENSE, and astronomy-engine
+# itself survives only as a test-only oracle.
 #
 # Since 3.2.0 the library has modules (_analysis/16 section 11). Each list below is one module; a
 # client links the modules it needs, and the CORE never depends on another module (check_exports.sh

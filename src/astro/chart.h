@@ -31,10 +31,10 @@ enum class HouseSystem : int
 };
 
 // Twelve cusps, cusps[0] = 1st house; returns the system actually used.
-// - Placidus: cusps 11 and 12 are the ecliptic points that have covered 1/3 and 2/3 of their
-//   semi-diurnal arc from the meridian toward rising; cusps 2 and 3 have 2/3 and 1/3 of their
-//   semi-nocturnal arc left before the lower meridian. Undefined where some ecliptic point never
-//   rises or sets, |lat| >= pi/2 - eps: Porphyry is used there instead.
+// - Placidus: cusps 11 and 12 lie 1/3 and 2/3 of their semi-diurnal arc east of the meridian (2/3
+//   and 1/3 of it covered since rising); cusps 2 and 3 have covered 2/3 and 1/3 of their
+//   semi-nocturnal arc since the lower meridian (1/3 and 2/3 left before rising). Undefined where
+//   some ecliptic point never rises or sets, |lat| >= pi/2 - eps: Porphyry is used there instead.
 // - Porphyry: each quadrant between the angles split into three equal arcs of longitude.
 // - Placidus and Porphyry: cusp 1 = Ascendant, 4 = IC, 7 = Descendant, 10 = Midheaven; opposite cusps
 //   differ by pi.

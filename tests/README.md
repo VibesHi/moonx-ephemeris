@@ -12,6 +12,7 @@ fixed behavior, and the flip list below records the outcome of every single row.
 tests/run_tests.sh                 # build + run everything
 tests/run_tests.sh "[phase]"       # one area by tag: [utils] [transform] [position] [phase]
                                    #   [newmoon] [riseset] [moonday] [zodiac] [v2] [char] [oracle] [astro]
+                                   #   [planets]
 tests/run_tests.sh "phase_*"       # or by test-name glob
 tests/run_tests.sh --reporter junit  # JUnit XML for CI (any Catch2 CLI flag works)
 tests/coverage.sh                  # instrumented build + llvm-cov line report for src/
@@ -34,9 +35,9 @@ python3 -I tests/gen_horizons_chiron.py <dir>        # goldens/horizons_chiron.h
 # goldens/de441_planets.h, goldens/de441_stations.h and src/planets/planet_data.cpp: tools/planets/README.md
 ```
 
-State (2026-10-21, 3.2.0 in progress): **150 test cases, 81 628 assertions, 0 failures**
+State (2026-10-21, 3.2.0 in progress): **153 test cases, 97 359 assertions, 0 failures**
 natively; tidy 0 findings, exports clean (`mdc*` only), TSan 0 races. The **assertion count is
-libm-dependent** — 81 619 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
+libm-dependent** — 97 348 under emscripten/musl, also all green — because a few sweeps assert per data-dependent
 hit (the G55 clamp sweep fires on 10 latitudes under Apple libm, 8 under musl); the case count
 and the pass/fail verdict are not. History of the count: it fell from
 110 to 90 when the deprecated `mc*` surface went and took its scaffolding with it —
@@ -65,7 +66,7 @@ added four cases in `astro_crossings_tests.cpp` (the Sun against USNO's equinoxe
 `characterization_astro_crossings_match_snapshot`. The Swiss Ephemeris cross-check of the houses
 (§14) added two cases to `astro_chart_tests.cpp`. Aspects (§17) added five in
 `astro_aspects_tests.cpp`, against the definition of an orb. Eclipses (§18) added two in
-`astro_eclipses_tests.cpp` (NASA's canons in nine complete windows, the contract) and
+`astro_eclipses_tests.cpp` (NASA's canons in eight complete windows, the contract) and
 `characterization_astro_eclipses_match_snapshot`. The core Sun-latitude fix (§19) added
 `sun_earth_matches_de441_by_era` in `sun_jpl_tests.cpp` (the core Earth against JPL DE441, latitude and
 whole direction per era) and regenerated the characterization golden, a reviewed change of existing
@@ -79,11 +80,20 @@ astrometric places against JPL Horizons, stations against those timed from Horiz
 stations and cycles against the same solvers on exact DE441 (eleven windows, −1999…2999), NAOJ's
 right-ascension stations, and the API contract with both domain edges. It changed no existing number.
 Chiron (§23) added four more: its data against its Horizons source, its places and stations against
-Horizons, and its contract over JPL's 1600–2500 span.
+Horizons, and its contract over JPL's 1600–2500 span. The review pass before the owner's review
+(_analysis/16 §24) added three: `astro_eo_and_gast_are_sofas_procedure_given_its_nutation` (the
+equation of the origins and GAST against SOFA's own procedure, given SOFA's nutation),
+`astro_sidereal_returns_are_the_next_revolution`, and `characterization_planets_match_snapshot` (a
+planets table in the characterization golden). It tightened `CharClose` to 1e-12 relative, with a
+stated absolute band for solver instants and finite-difference fields, and regenerated the golden
+(eight eclipse peaks moved ≤ 0.19 s by the mean-syzygy fix). It also added checks to existing cases:
+the Porphyry IC, each retrograde cycle against its own definition, eclipse duplicates, and the
+chart grid's poles.
 
 **Run on a second libm, 2026-09-07 — the first time.** The whole suite was compiled to
 WebAssembly (emscripten 6.0.3) and run under node: **96 cases, 0 failures on musl's libm**,
-including the characterization goldens, whose `CharClose` 1e-9 *relative* tolerance existed for
+including the characterization goldens, whose `CharClose` 1e-9 *relative* tolerance (1e-12 since
+the 3.2.0 review) existed for
 exactly this cross-libm case and had never been exercised by one. It held — no golden field
 needed the tolerance's slack beyond last-ulp drift. The exercise also caught one **test**
 asserting a host-libm property rather than a library property:
@@ -125,13 +135,17 @@ debug-console path calls `__android_log_write`. **Bionic's libm is still unexerc
 that binary needs a device or emulator, so the android-ndk job compiles and links but does not
 run — musl, via the emscripten job, is the second libm this suite actually executes on.
 
-Coverage of `src/`, measured 2026-10-21 at the 3.2.0 state so far: **98.13 % lines / 95.56 % regions
-/ 90.46 % branches** across the 25 shipping translation units (12 core, 7 astro, 6 planets; the full
+Coverage of `src/`, measured 2026-10-21 after the review pass (_analysis/16 §24): **97.64 % lines /
+95.39 % regions / 90.24 % branches** (98.13 / 95.56 / 90.46 before it) across the 25 shipping translation units (12 core, 7 astro, 6 planets; the full
 IAU 2000B, `math/nutation2000b.cpp`, counts as core since it moved there for the planets) — 97.68 /
-96.77 / 93.82 before the planets module. The planets TUs run every line but the station scan's
-exhaustion (two lines, untaken over the 106 776 searches of _analysis/16 §22.4); their missed regions
-and branch sides are failure returns, an ephemeris lookup outside the data, which no in-domain call
-reaches (the domain edges are tested). The core's missed
+96.77 / 93.82 before the planets module. The planets TUs run every line but three groups: the station
+scan's exhaustion (untaken over the 106 776 searches of _analysis/16 §22.4); the review's restart when
+the rate at `from` is exactly 0.0 (five lines: such a zero exists only in a ~1e-4 s window at some
+stations, and whether it does depends on the libm and FMA, so no portable test lands on it; checked
+by probe at Pluto's 2026 station, which it then skips correctly); and the frame bias's `constexpr`
+matrix product in `planets/apparent.cpp` (eight lines the compiler evaluates, the artifact below).
+Their missed regions and branch sides are failure returns, an ephemeris lookup outside the data,
+which no in-domain call reaches (the domain edges are tested). The core's missed
 set is unchanged from 3.1.0. The astro TUs miss only their `constexpr` table constructors (below) and
 four defensive branch sides in `astro/chart.cpp`, censused in _analysis/16 §14.4. The crossing solver
 (`astro/crossings.h`, a header template outside the per-file table) carries the core solver's
@@ -171,9 +185,9 @@ helpers and `CivilDayStart` via [test_helpers.h](test_helpers.h), a `PhasesInRan
 | Definitions (astro) | `astro_chart_tests`, `astro_aspects_tests` (tag `[astro]`) | the spherical definitions of the Ascendant, the Midheaven and each house system; Swiss Ephemeris ([goldens/swe_houses.h](goldens/swe_houses.h)) as a cross-check; the definition of an aspect orb | each output checked as the property that defines it, over frame grids from pole to pole; sweeps assert once on their worst frame |
 | External truth (astro) | `astro_tests`, `astro_points_tests`, `astro_crossings_tests`, `astro_eclipses_tests` (tag `[astro]`) | **IAU SOFA** 2023-10-11 ([goldens/sofa_astro.h](goldens/sofa_astro.h)), **USNO** ([goldens/usno_sidereal.h](goldens/usno_sidereal.h)), the **Indian Astronomical Ephemeris** ([goldens/iae_ayanamsa.h](goldens/iae_ayanamsa.h)), **JPL DE441** ([goldens/de441_moon_node.h](goldens/de441_moon_node.h)) | the astro module's nutation, sidereal time, ayanamsa, nodes, Sun crossings (USNO seasons, [goldens/usno_seasons.h](goldens/usno_seasons.h)) and eclipses (NASA's canons, [goldens/nasa_eclipses.h](goldens/nasa_eclipses.h)) against the authorities; bands are measured values, by era |
 | External truth (planets) | `planets_tests` (tag `[planets]`) | **JPL DE441** ([goldens/de441_planets.h](goldens/de441_planets.h), [goldens/de441_stations.h](goldens/de441_stations.h)), **JPL Horizons** ([goldens/horizons_planets.h](goldens/horizons_planets.h), [goldens/horizons_stations.h](goldens/horizons_stations.h), [goldens/horizons_chiron.h](goldens/horizons_chiron.h)), **NAOJ** (in the file) | the packed data against raw DE441; apparent and astrometric places against Horizons; stations and shadows against the module's own solvers on exact DE441, so the difference is the data's compression; bands are measured values |
-| Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | exact regression lock: ANY output change fails until deliberately regenerated |
+| Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | regression lock over the core, astro and planets: any output change beyond 1e-12 relative fails until deliberately regenerated (solver instants and finite-difference fields have a stated absolute band instead, `characterization_tests.cpp`) |
 | Surface | `v2_tests` | USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |
-| Port fidelity | `oracle_tests` (tag `[oracle]`) | the **reference engine** ([third_party/astronomy/](third_party/astronomy/README.md)), linked into the test binary and nowhere else | prove the ephemeris in `src/` is a faithful transcription of the engine it replaced: 80 000 samples over years −2000…+3000 at matched Terrestrial Time, Moon chain and ΔT bit-identical, Sun within 2.0e−10 arcsec / 9.2e−05 m |
+| Port fidelity | `oracle_tests` (tag `[oracle]`) | the **reference engine** ([third_party/astronomy/](third_party/astronomy/README.md)), linked into the test binary and nowhere else | prove the ephemeris in `src/` is a faithful transcription of the engine it replaced: 80 000 samples over years −2000…+3000 at matched Terrestrial Time. Since 3.2.0 the published Sun and Moon add DE441-fitted corrections by design, so the oracle checks the transcription underneath: the lunar series with zero offsets and ΔT bit-identical, the engine's solar frame chain on the library's Earth bit-identical, the Earth series within 6e−05 m |
 | Concurrency | `thread_safety_check.cpp` (via `run_tsan.sh`, not part of the Catch2 suite) | ThreadSanitizer | prove — not assert — that the surface is thread-safe by construction, with every source in the binary instrumented |
 
 ## Tolerance philosophy

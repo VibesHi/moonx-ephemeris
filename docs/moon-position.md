@@ -243,16 +243,19 @@ re-run 2026-10-20), longitude RMS by century:
   comparison reads 0.81″.
 - **The latitude left at −2000 is the frame's.** 78 % of it is a single 5.5″ tilt of the ecliptic of
   date, as the Sun shows ([sun-position.md](sun-position.md) §7).
-- **Distance is unchanged:** 29.2 km RMS against Horizons, 10.6 km against DE441 geometric.
+- **Distance:** mean −10.5 km, RMS 10.6 km against DE441's geometric range, in every era (before
+  3.2.0 it grew to 429 km RMS at −2000; the offsets to l and D move every parallax term). Horizons'
+  observer "delta" reads 29.2 km RMS, but delta is the light-time-aberrated range, ~27 km RMS from
+  the geometric one: a convention, not an error of the series.
 
 **What it changes in published numbers** (`MoonPos` on a 1.37-day grid, worst change):
 
-| years | longitude | latitude |
-|---|---|---|
-| 2020–2030 | 0.16″ (0.3 s of the Moon's motion) | 0.14″ |
-| 1500–2000 | 55″ | 2.6″ |
-| 0–500 | 948″ | 71″ |
-| −2000…−1500 | 4 432″ (1.23°) | 335″ |
+| years | longitude | latitude | distance |
+|---|---|---|---|
+| 2020–2030 | 0.16″ (0.3 s of the Moon's motion) | 0.14″ | 0.03 km |
+| 1500–2000 | 55″ | 2.6″ | 6.7 km |
+| 0–500 | 948″ | 71″ | 145 km |
+| −2000…−1500 | 4 432″ (1.23°) | 335″ | 810 km |
 
 In the characterization golden (1970–2126):
 - the Moon's longitude moves by at most 1.09″ (at 2126);

@@ -39,8 +39,9 @@ struct SolarSeries
 // THAT BOUND IS NOW VERIFIED, and it is very conservative. Measured against JPL Horizons at pinned
 // Terrestrial Time on 2026-09-03 (_analysis/11-jpl-horizons.md), the apparent geocentric solar
 // longitude never exceeds **1.08″ RMS** in any century from 1700 to 2300 — about 55× inside the
-// quoted 1 arcminute. Distance RMS is 607–814 km. Previously this comment said the bound was
-// "quoted, not verified"; it is now measured, over 19 923 epochs.
+// quoted 1 arcminute (1.14″ at 2200 since 3.2.0's DE441 corrections, docs/accuracy.md section 1).
+// Distance RMS is 607–814 km. Previously this comment said the bound was "quoted, not verified"; it
+// is now measured, over 19 923 epochs.
 //
 // NO ALLOCATION, NO STATE. The tables are read-only; the routine is a pure function of its
 // argument and is safe to call concurrently.

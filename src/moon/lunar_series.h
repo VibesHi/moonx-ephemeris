@@ -48,8 +48,10 @@ struct LunarArgumentOffsets
 //                  of the domain against DE441.
 //   latitude  RMS  0.32-0.37" over 1700-2300; up to 4.0" at -2000, which is a tilt of the frame's
 //                  ecliptic of date, not the series.
-//   distance  RMS  29.2 km against Horizons at every century (10.6 km against DE441 geometric), a flat
-//                  systematic the correction does not touch.
+//   distance  mean -10.5 km, RMS 10.6 km against DE441's geometric range in every era (before 3.2.0 up
+//                  to 429 km RMS at -2000: the offsets to l and D move every parallax term). Against
+//                  Horizons' observer "delta" it reads 29.2 km RMS, but delta is the light-time-
+//                  aberrated range, ~27 km RMS from the geometric one: a convention, not series error.
 // Figures per era: docs/moon-position.md section 7. Still far better than the 14-term truncation this
 // library shipped before (defect D1 / audit G6: mean −15″, RMS 74″ against JPL DE441).
 // NOTE (audit G11, _analysis/11 §4): the series

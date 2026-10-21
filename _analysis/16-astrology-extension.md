@@ -1,10 +1,11 @@
 # Astrology extension: planets, stations, eclipses, chart math (plan, revision 2)
 
-Status: **Phase 2 code complete (2026-10-21); the owner's review follows.** Plan revision 2.1 with the owner's decisions (§10–§12);
+Status: **Phase 2 code complete and reviewed (2026-10-21, §24); the owner's review follows.** Plan revision 2.1 with the owner's decisions (§10–§12);
 the astro module's nutation and sidereal time (§13), chart angles and houses (§14), ayanamsa and
 lunar nodes (§15), Sun / sidereal longitude crossings (§16), aspects (§17) and eclipses (§18) have landed: the astro
 module is complete. The core's DE441 corrections have landed too (§19 Sun latitude, §20 Sun longitude, §21 Moon),
-and so have the planets module (§22) and Chiron (§23). Branch
+and so have the planets module (§22) and Chiron (§23). A review pass before the owner's fixed 53
+findings (§24). Branch
 `feat/astrology-extension`, from `master` `efae30d` (3.1.0).
 
 **Why there is a revision 2.** Revision 1 (`c2cd61c`) used astronomy-engine as both oracle and
@@ -590,7 +591,8 @@ Rigs: `tests/gen_iae_pdfpages.swift` (macOS PDFKit text), `tests/gen_iae_parse_t
   −2000**, so the library must take SOFA's value, not the printed one.
 - **Its printed means reproduce**: 2026.0 → 24°13′12.95″ (IAE 12.96″); 2027.0 → 24°14′03.21″
   (IAE 03.22″).
-- **The true-ayanamsa table** (every 3 days, 5h29m IST, 0.1″), 139 entries 2026-01-01…2027-02-10,
+- **The true-ayanamsa table** (every 3 days, 5h29m IST, 0.1″), 139 printed entries 2026-01-01…2027-02-10
+  (136 dates: the print repeats three at column boundaries, §24),
   model − IAE:
 
   | model | RMS | worst |
@@ -763,9 +765,9 @@ Gates:
 | item | where |
 |---|---|
 | `mdcNutation`, `mdcGast`, `mdcLast` (3.2.0) | `src/mdc_astro.h`, `src/astro/mdc_astro.cpp` |
-| full IAU 2000B nutation, 77 terms | `src/astro/nutation2000b.{h,cpp}` |
+| full IAU 2000B nutation, 77 terms | `src/astro/nutation2000b.{h,cpp}` (in `src/math/` since §22.7, shared with the planets) |
 | ERA, equation of the origins, GAST | `src/astro/sidereal.{h,cpp}` |
-| cos/sin of Delaunay multiples (the lunar series' technique) | `src/astro/delaunay_multiples.h` |
+| cos/sin of Delaunay multiples (the lunar series' technique) | `src/astro/delaunay_multiples.h` (`src/math/` since §22.7) |
 | argument validation shared by both modules, moved unchanged out of `mdc.cpp` | `src/api_common.h` |
 | module build | CMake targets `mcApi` (core) + `mcApiAstro`; `MDC_CORE_SRCS` / `MDC_ASTRO_SRCS` in `tests/sources.sh` |
 | goldens | `tests/goldens/sofa_astro.h` (731 epochs, `tests/gen_sofa_goldens.sh`), `tests/goldens/usno_sidereal.h` (41 instants, `tests/gen_usno_sidereal.py`) |
@@ -948,7 +950,7 @@ native `__text` 32 952 B (+4 232), `__const` 12 176 B (+56).
 |---|---|
 | `mdcAyanamsa(t, model, &rad)`: model 0 = Lahiri, true | `src/mdc_astro.h`, `src/astro/ayanamsa.{h,cpp}` |
 | `mdcMoonNode(t, kind, &lon, &rate)`: kind 0 mean, 1 true (osculating) | `src/mdc_astro.h`, `src/astro/lunar_node.{h,cpp}` |
-| goldens | `tests/goldens/iae_ayanamsa.h` (139 entries, `tests/gen_iae_ayanamsa.sh`); `tests/goldens/de441_moon_node.h` (1 244 epochs, `tests/gen_de441_node.sh`); SOFA goldens gain `iauP06e` p_A and `iauFaom03` Ω |
+| goldens | `tests/goldens/iae_ayanamsa.h` (136 dates since §24, which dropped three printed repeats; `tests/gen_iae_ayanamsa.sh`); `tests/goldens/de441_moon_node.h` (1 244 epochs, `tests/gen_de441_node.sh`); SOFA goldens gain `iauP06e` p_A and `iauFaom03` Ω |
 | tests | `tests/astro_points_tests.cpp` (8 cases); a third astro table in the characterization golden |
 
 ### 15.2 Definitions
@@ -969,11 +971,11 @@ native `__text` 32 952 B (+4 232), `__const` 12 176 B (+56).
 |---|---|---|
 | p_A | SOFA `iauP06e`, 731 epochs | ≤ 1.5e−11″ |
 | Lahiri mean | IAE printed values (J2000.0, 2026.0, 2027.0) | 0.000″, −0.006″, −0.007″ (IAE prints 0.01″) |
-| Lahiri true | IAE 2026 table, 139 entries (0.1″) | RMS **0.029″**, worst **0.052″** — print precision; the same as IAU 2000A gave (§9.6) |
+| Lahiri true | IAE 2026 table, 136 dates (0.1″) | RMS **0.029″**, worst **0.052″** — print precision; the same as IAU 2000A gave (§9.6) |
 | true = mean + Δψ | definition | < 1e−9″ |
 | Ω | SOFA `iauFaom03` | bit-identical (0 rad) |
 | mean-node rate | derivative of the returned longitude | 7.6e−10 rad/day |
-| true node | JPL DE441, 42 478 epochs (Horizons state vectors → SOFA ecliptic of date) | see below |
+| true node | JPL DE441, 42 577 epochs (Horizons state vectors → SOFA ecliptic of date) | see below |
 | true-node rate | derivative of the returned longitude | 2.9e−7 rad/day |
 
 True node minus DE441, arcsec, RMS / worst (`16-probes/node_vs_de441.cpp`, ±1 h step):
@@ -1028,11 +1030,12 @@ Size, core + astro: WASM 53 876 B (+1 282 over §14; core-only still byte-identi
 
 ### 16.2 Definitions
 
-- Target = the longitude **mdcSunEcliptic / mdcMoonEcliptic publish** (apparent, true of date).
+- Target = the longitude **mdcSunEcliptic / mdcMoonEcliptic publish**, true of date: the Sun's apparent,
+  the Moon's without light time (G11).
 - Sidereal target = that longitude **minus mdcAyanamsa**, the ayanamsa's motion inside the solve. So a
   caller's own `lon − ayanamsa` agrees with the search exactly. It carries the core's 5-term nutation
   against the module's full 2000B Δψ: RMS 0.076″, worst 0.27″ over the domain (measured 2026-10-20).
-  Documented, not hidden.
+  Documented in conventions.md §1, api.md and `mdc_astro.h` (since §24; before it, only here).
 - Strictly next; a target equal to the current longitude answers one revolution out. The answer may sit
   a fraction of a millisecond before the exact crossing, so enumeration continues from `when + 60`
   (the library's idiom).
@@ -1045,7 +1048,7 @@ Size, core + astro: WASM 53 876 B (+1 282 over §14; core-only still byte-identi
 
 | check | reference | measured |
 |---|---|---|
-| Sun crossings | USNO seasons 1700–2100, 1 604 events (UT, minute) | RAW mean −0.065 min, RMS 0.47 min; ROUNDED minute-exact 74.5 % |
+| Sun crossings | USNO seasons 1700–2100, 1 604 events (UT, minute) | RAW mean −0.065 min, RMS 0.47 min; ROUNDED minute-exact 74.5 % (before §20's Sun correction; after it −0.046 min, 74.3 %) |
 | — per era, to 2050 | | every 25-year era within ±1.35 min RAW, 73–85 % minute-exact |
 | — 2075–2100 | | RAW mean −0.92 min, worst −2.34 min: the library's ΔT model leaving USNO's (the ~2055 boundary, conventions.md §3) |
 | residual at the answer | definition | Sun 3.2e−11 rad; sidereal Sun 1.8e−11; sidereal Moon 1.4e−8 rad (5 ms of motion) — 42 880 searches each |
@@ -1546,7 +1549,7 @@ and "Pb" 1512-04-16. The two threshold flips §19.4 recorded are gone.
 | | |
 |---|---|
 | `mdcMoonEcliptic` | 370 ns `-O2` (noise-level change) |
-| core `__text` / `__const` | 25 964 / 6 912 B |
+| core `__text` / `__const` | 25 964 / 6 912 B (at this step; §24 has the final sizes) |
 | WASM core | 40 622 B; byte-identical with all modules |
 | WASM core + astro | 60 668 B |
 | suite | 138 cases / 43 432 assertions (43 423 under emscripten) |
@@ -1577,7 +1580,7 @@ cycles with their shadows, over the whole domain.
   - `gen_planets.py`: `study` (segment and degree per body), `emit` (the data file), `golden`;
   - `ephemeris_raw.cpp` + `gen_stations.cpp`: the module's own solvers on exact DE441, the truth the
     packed data is measured against.
-- `tests/planets_tests.cpp`, 7 cases; goldens `de441_planets.h`, `de441_stations.h`,
+- `tests/planets_tests.cpp`, 7 cases (8 since §22.7); goldens `de441_planets.h`, `de441_stations.h`,
   `horizons_planets.h` (`tests/gen_horizons_planets.py`).
 - Wiring: CMake `mcApiPlanets`, `MDC_PLANETS_SRCS`, `check_exports.sh` (C11 header),
   `check_wasm_split.sh`, the TSan check, the bench.
@@ -1639,18 +1642,21 @@ IAU order, each step from its authority:
    Sun's disk too, as SOFA does.
 3. **Annual aberration**: SOFA `iauAb` with the Earth's barycentric velocity: the EMB's, minus the
    core Moon's velocity (central difference, ±30 min) over 1 + EMRAT.
-4. **Precession and nutation**: IAU 2006 precession and mean obliquity (the core's) with the **full
-   IAU 2000B** nutation (`math/nutation2000b`, 77 terms), into the true ecliptic and equinox of date:
-   the astro module's frame. The core Sun and Moon keep the 5-term series (§12); against them a planet's
-   longitude differs by ≤ ~0.2″, the same for every planet. §22.7 explains why stations need the full
-   series.
+4. **Frame bias, precession and nutation**: the IAU 2006 frame bias (SOFA `iauBp06`'s ξ0, η0, dα0;
+   added in §24), IAU 2006 precession and mean obliquity (the core's) with the **full IAU 2000B**
+   nutation (`math/nutation2000b`, 77 terms), into the true ecliptic and equinox of date: the astro
+   module's frame. The core Sun and Moon keep the 5-term series (§12); against them a planet's
+   longitude differs by up to 0.27″ (RMS 0.076″), the same for every planet. §22.7 explains why
+   stations need the full series.
 
 - **The Earth** = DE441's EMB minus the core Moon's share, Moon/(1 + EMRAT). The Moon in the ICRF comes
-  from the lunar series' mean ecliptic of date (with §21's correction) through the mean obliquity and
-  transposed precession.
+  from the lunar series' mean ecliptic of date (with §21's correction) through the mean obliquity,
+  transposed precession and transposed frame bias.
 - **TT is taken for TDB** (< 1.7 ms).
-- **Segment anchoring:** every lookup of one evaluation is made on the segment of an anchor time, so
-  central differences stay on one polynomial and segment joins never enter a rate.
+- **Segment anchoring:** a rate's two points (±1 h) are one pair: every Earth lookup on the segment of
+  an anchor time, and the body's on the one segment the first point's light-time lookup uses. So both
+  values come from the same polynomials and a join never enters a rate. (Before §24 each point
+  anchored its own light time, and a sub-second window at each join mixed two fits.)
 - **Bodies 4–9 are DE441's system barycentres.** Their offset from the planet's centre is at most
   ~0.1″ (Pluto: Charon holds the barycentre 2 100 km from Pluto's centre, 0.10″ at 28.5 au) and
   ≤ 0.08″ for Jupiter, from JPL's satellite masses and orbits. Planet centres would need JPL's
@@ -1680,13 +1686,13 @@ Every millennium from −1999 is within 0.01″ RMS of these figures. There is n
 
 **Against Horizons, apparent ecliptic of date (quantity 31), 1962–2026** every 5 days, 4 725 rows per
 body (the golden keeps every 7th, plus every row within 1° of the Sun). In that span Horizons' frame is
-corrected to the measured pole. The direction differs by 0.052–0.064″ RMS for every body, worst
-0.07–0.38″. It decomposes (`planets_q31_terms.py`) into:
+corrected to the measured pole. The direction differs by 0.058–0.069″ RMS for every body, worst
+0.07–0.39″ (0.052–0.064″ before the frame bias of §24). It decomposes (`planets_q31_terms.py`) into:
 
 | part | size | cause |
 |---|---|---|
-| constant in longitude | +0.040″ | Horizons' IAU 1976/1980 equinox against IAU 2006's (Horizons' manual: its RA origin differs from IAU 2006/2000A by about −53 mas) |
-| latitude ∝ sin λ | 0.043″ | the obliquity constants: IAU 1976 84 381.448″, IAU 2006 84 381.406″ |
+| constant in longitude | +0.047″ (+0.040″ before the frame bias) | Horizons' IAU 1976/1980 equinox against IAU 2006's (Horizons' manual: its RA origin differs from IAU 2006/2000A by about −53 mas) |
+| latitude ∝ sin λ | 0.036″ (0.043″ before) | the obliquity constants: IAU 1976 84 381.448″, IAU 2006 84 381.406″ |
 | shared by every body at an epoch | 0.013″ RMS | what remains of the two frames of date; no nutation period stands out (≤ 0.0008″ at each) |
 | per body | 0.032″ RMS | the data, as quantity 1 shows |
 
@@ -1706,14 +1712,30 @@ and 2989, and 20 years from 2000 (`planets_station_compare.py`):
 | Mercury | 753 | 3.3 s | 52.0 s | 374 | 0.9 / 3.6 s | 0.19″ |
 | Venus | 154 | 5.2 s | 17.7 s | 75 | 2.4 / 6.8 s | 0.33″ |
 | Mars | 112 | 6.9 s | 22.6 s | 55 | 2.2 / 9.2 s | 0.18″ |
-| Jupiter | 220 | 4.9 s | 52.3 s | 105 | 3.2 / 15.1 s | 0.08″ |
-| Saturn | 230 | 4.1 s | 23.5 s | 109 | 7.4 / 24.6 s | 0.11″ |
+| Jupiter | 220 | 4.9 s | 52.4 s | 105 | 3.2 / 15.1 s | 0.08″ |
+| Saturn | 230 | 4.1 s | 23.0 s | 109 | 7.4 / 24.6 s | 0.11″ |
 | Uranus | 236 | 4.7 s | 17.7 s | 109 | 11.5 / 30.3 s | 0.10″ |
-| Neptune | 240 | 2.7 s | 17.7 s | 114 | 3.5 / 11.3 s | 0.02″ |
-| Pluto | 239 | 3.7 s | 16.6 s | 114 | 8.6 / 45.4 s | 0.05″ |
+| Neptune | 240 | 2.7 s | 17.6 s | 114 | 3.5 / 11.3 s | 0.02″ |
+| Pluto | 239 | 3.7 s | 16.7 s | 114 | 8.6 / 45.4 s | 0.05″ |
 
 Every station is found with the same kind. The bands are 60 s for stations and shadow ends and 0.5″
-for station longitudes.
+for station longitudes. (Table re-run after §24's fixes; it moved by ≤ 0.5 s.)
+
+**The whole domain** (added in §24, which found that the windows' 60 s did not hold everywhere): the
+same comparison over every station from −1999 to 2999.
+
+| body | stations | RMS | worst | shadow ends RMS / worst | station longitude worst |
+|---|---|---|---|---|---|
+| Mercury | 31 520 | 3.0 s | 68.3 s | 0.9 / 5.5 s | 0.24″ |
+| Venus | 6 254 | 5.7 s | 59.6 s | 2.4 / 9.5 s | 0.43″ |
+| Mars | 4 683 | 7.0 s | 86.6 s | 2.3 / 16.0 s | 0.32″ |
+| Jupiter | 9 156 | 3.7 s | 56.8 s | 3.4 / 15.6 s | 0.08″ |
+| Saturn | 9 660 | 4.3 s | 81.4 s | 6.7 / 37.7 s | 0.13″ |
+| Uranus | 9 881 | 5.2 s | 50.2 s | 11.9 / 71.3 s | 0.14″ |
+| Neptune | 9 940 | 2.8 s | 44.8 s | 3.6 / 17.1 s | 0.02″ |
+| Pluto | 9 959 | 3.1 s | 48.2 s | 5.6 / 45.8 s | 0.07″ |
+
+The worst cases sit at segment joins, where two fits' slopes differ and a slow turn magnifies it.
 
 **Against stations timed from Horizons' own apparent longitude** (2019–2026, 137 stations;
 `tests/gen_horizons_stations.py`, §22.7), worst |Δt|: Mercury 4.9 s, Venus 7.6 s, Mars 9.8 s, Jupiter
@@ -1734,6 +1756,8 @@ searches and 25 056 cycles, 0 failed):
 | shadow steps, back / forward | 1 / 1 | 8 / 8 |
 
 ### 22.5 Cost, size, gates
+
+At the module's first commit (`f59b84a`); §24 has the final figures.
 
 | | |
 |---|---|
@@ -1830,8 +1854,10 @@ JPL's own span (§12: "JPL data, 1600–2500 only").
   DE441. Daily barycentric ICRF positions, TDB, 328 720 days.
 - **Span:** 1600-01-01 … 2500-01-01 TDB, exactly JPL's: Horizons clips requests beyond 2500. Outside it
   every call is `ArgumentRange`, at any time the core accepts.
-- **Near the ends:** a position needs Chiron one light time earlier (1.3–2.8 h) and a rate needs ±1 h,
-  so the first few hours of 1600 and the last hour of 2499 are `ArgumentRange` too.
+- **Near the ends:** a position needs Chiron one light time earlier (1.0–2.8 h; 1.22 h at the start,
+  8.79 au), so the first ~1.2 h of 1600 are `ArgumentRange` too. At the end, positions and rates are
+  answered up to 2500-01-01 00:00 TDB exactly: every lookup there is one light time earlier, and the
+  rate's pair is anchored inside the data. (An earlier revision said the last hour of 2499 failed.)
 
 ### 23.3 Data
 
@@ -1871,6 +1897,8 @@ Per station window: 1600–1607 worst 11.7 s, 2019–2026 25.3 s (Chiron near ap
 
 ### 23.5 Cost, size, gates
 
+At `7d22156`; §24 has the final figures.
+
 | | |
 |---|---|
 | `mdcPlanetEcliptic` (Chiron) | 1.70 µs (`-O2`), 2.81 µs (`-Os`) |
@@ -1887,3 +1915,61 @@ Per station window: 1600–1607 worst 11.7 s, 2019–2026 25.3 s (Chiron near ap
   integrates small bodies only over 1600–2500. No trusted source extends it.
 - **The position is JPL's nominal solution.** Its own uncertainty grows away from the observed arc
   (1895–2026); Horizons publishes the nominal, and so does this module.
+
+## 24. Review pass before the owner's review
+
+On `7d22156`, the code-complete state. The owner asked for it on 2026-10-21: gather the topics first,
+then review them with 5–10 agents.
+
+### 24.1 How
+
+- **Topics:** eight, one review agent each: the core's corrections (§19–§21), chart math, astro
+  events, planets data, planets physics, tests and goldens, build and portability, docs.
+- **Verification:** every finding went to an agent of its own, told to refute it by rebuilding,
+  probing or reading the source.
+- **Outcome:** 56 findings: **53 confirmed** (6 major, 28 minor, 19 nit), 2 refuted, 1 uncertain.
+- **Fixed:** all 53, in three commits: `53e004c` (code), `8b1ce24` (gates and tests), and the docs
+  and LICENSE commit that adds this section.
+
+### 24.2 The six major findings
+
+| finding | fix |
+|---|---|
+| a sidereal crossing searched at the current sidereal longitude could return `from` itself (~40 % of sidereal returns from a natal instant) | a target within 1e-12 rad of the current longitude answers one revolution out; an answer equal to `from` moves to the next representable instant (`crossings.h`); `astro_sidereal_returns_are_the_next_revolution` |
+| the characterization lock, 1e-9 relative, let ~0.8 s through on an instant, so it could not see the corrections' sub-second moves | 1e-12 relative, with a stated absolute band only for solver instants and finite-difference fields; the planets join the golden (144 values) |
+| `check_wasm_split.sh` reported OK when em++ failed, measuring a previous run's files | old outputs removed first; a failed build fails the gate |
+| api.md: stations within 60 s of exact DE441 "over the whole domain" — that was the windows' figure | the whole-domain comparison (§22.4): worst 87 s (Mars, at a segment join) |
+| the Moon's distance "unchanged" by §21; its 29.2 km RMS read as series error | the correction moves it by up to 810 km (−2000…−1500); it is mean −10.5 km, RMS 10.6 km against DE441's geometric range in every era; the 29.2 km is Horizons' light-time-aberrated "delta" (moon-position.md §7) |
+| README: the Sun and Moon still "bit-identical" to astronomy-engine | the oracle checks the transcription under the corrections; README and tests/README say so |
+
+### 24.3 What moved
+
+- **Planets frame:** the IAU 2006 frame bias, B = R1(−η0) R2(ξ0) R3(dα0), as SOFA `iauBp06` to
+  1e-12 rad. Positions move ~0.01″, stations < 1 s. Against Horizons' quantity 31 the RMS reads
+  0.058–0.069″ (0.052–0.064″ before); the frame-free quantity-1 check is unchanged.
+- **Rates:** both points of a rate on one segment of the body (§22.3). The jump at a join, up to
+  1.0″/day over a sub-second window, is now 0.003″/day.
+- **Stations:** a scan sample exactly on a station ends the scan; a station exactly at `from` is
+  not "after" it. The window figures of §22.4 moved by ≤ 0.5 s.
+- **Eclipse seed:** the mean syzygy gains Meeus' T²…T⁴ terms (0.22 d at −2000). Eight eclipse peaks in
+  the characterization golden moved by ≤ 0.19 s; nothing else did.
+- **Goldens:** the IAE table drops three printed repeats (139 → 136 rows); the USNO goldens record
+  their fetch date and SHA-256.
+- **Chiron's edges:** answered up to 2500-01-01 00:00 TDB; the first ~1.2 h of 1600 are
+  `ArgumentRange`, now stated in `mdc_planets.h` (§23.2).
+- **Docs:** the figures the corrections had left stale, the attribution in LICENSE (NASA's canons,
+  IAE, USNO, NAOJ, the core's DE441 rows), and the size and speed tables re-measured.
+
+### 24.4 Final state (2026-10-21)
+
+| | |
+|---|---|
+| suite | 153 cases / 97 359 assertions (97 348 under emscripten) |
+| tidy / TSan / exports / WASM split | 0 / 0 / OK / OK |
+| NDK | both ABIs link `-shared`; the Android test binary links |
+| coverage | 97.64 % lines, 95.39 % regions, 90.24 % branches (untaken: tests/README) |
+| native, `-Os`, dead-stripped (`__text` / `__const`) | core 26 872 / 9 392 B; core + astro 41 004 / 13 040 B; all three 48 184 / 2 093 800 B (dylib 2 195 960 B) |
+| WASM (`-Oz`) | core 40 622 B, byte-identical with every module linked; core + astro 60 925 B; all three 2 149 740 B |
+| `-O2` / `-Os` | `mdcPlanetEcliptic` Mercury 2.25 / 3.35 µs, Chiron 1.70 / 2.73 µs; `mdcNextPlanetStation` Mars 145 / 212 µs; `mdcNextRetrogradeCycle` Mars 321 / 466 µs |
+
+Still the owner's: the review of all Phase-2 code and goldens.

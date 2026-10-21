@@ -51,8 +51,11 @@ Conventions the astro module fixes (normative):
 - **Placidus is undefined for |latitude| ≥ 90° − true obliquity.** There `mdcHouseCusps` uses
   Porphyry and reports it in `systemUsed`. It never returns approximate Placidus cusps.
 - Chart quantities are on the **true ecliptic and equinox of date**, with apparent sidereal time.
-- The **ayanamsa is the true one** (nutation included). A sidereal longitude is a true-of-date longitude
-  minus it, which equals the mean longitude minus the mean ayanamsa.
+- The **ayanamsa is the true one** (nutation included, the full IAU 2000B). A sidereal longitude is a
+  true-of-date longitude minus it. For the chart angles and the planets, which use the same nutation,
+  that equals the mean longitude minus the mean ayanamsa exactly; the core Sun and Moon carry the
+  core's 5-term nutation, so for them it holds to within the two models' difference (≤ 0.27″, RMS
+  0.08″).
 - Node and ayanamsa **rates are the derivatives of the returned longitudes**.
 - A **sidereal crossing** is where (published longitude − `mdcAyanamsa`) reaches the target, the same
   subtraction a caller makes.
@@ -67,13 +70,15 @@ against the same solvers on exact DE441 (`tests/goldens/de441_stations.h`) and a
 Conventions it fixes (normative):
 - A planet's position is its **apparent** place, in the IAU order: light time, the Sun's light
   deflection (IAU SOFA `iauLd`, applied behind the solar disk too), annual aberration (`iauAb`, the
-  Earth's own velocity), then IAU 2006 precession and the **full IAU 2000B** nutation into the **true
-  ecliptic and equinox of date**: the astro module's frame. The core Sun and Moon use a 5-term
-  truncation of that nutation, ≤ ~0.2″ apart. A station depends on the frame's rate, and the
+  Earth's own velocity), then the IAU 2006 frame bias and precession and the **full IAU 2000B**
+  nutation into the **true ecliptic and equinox of date**: the astro module's frame. The core Sun and
+  Moon use a 5-term truncation of that nutation, ≤ 0.27″ apart. A station depends on the frame's rate, and the
   truncation would move a slow planet's station by up to tens of minutes (_analysis/16 §22.7).
 - Bodies are **NAIF codes**, and 4–9 are DE441's **system barycentres** (≤ ~0.1″ from the planet).
 - **Chiron** (NAIF 2002060) is JPL's small-body solution and exists only over **JPL's integration span,
   1600–2500**. Outside it the answer is `ArgumentRange`, never an extrapolation.
+- The planets' **station and cycle searches never answer outside the domain** (or Chiron's span): they
+  return `ArgumentRange` where the core's and astro's searches may answer past the domain top.
 - A **station** is where the apparent **ecliptic longitude** stops and reverses: what astrology means.
   Almanacs use right ascension, a slightly different instant; the solver is checked on that
   definition too.
@@ -209,12 +214,12 @@ offered.
   positions (still oracle-bounded only) or for **event times** (the run pins TT and so says nothing
   about ΔT — §3). (The *pre-swap* series was measured against DE441; that number describes the old
   series and must not be read forward.)
-- **Not accurate across its own declared domain.** The domain below is −2000…+3000, and the
-  ephemeris does not hold it: measured across all 20 069 epochs of it, Moon longitude RMS is
-  **1366″** and the worst case **1.223° — 2.3 lunar diameters**, which is ≈2.4 hours on a phase
-  instant. The declared range comes from the **ΔT model's** published coverage, not from any
+- **Before 3.2.0: not accurate across its own declared domain** (kept as the record). The domain
+  below is −2000…+3000, and the 3.1.0 ephemeris did not hold it: measured across all 20 069 epochs of
+  it, Moon longitude RMS was **1366″** and the worst case **1.223° — 2.3 lunar diameters**, which is
+  ≈2.4 hours on a phase instant. The declared range comes from the **ΔT model's** published coverage, not from any
   property of the ephemeris, and until 2026-09-03 nobody had checked whether the ephemeris could
-  hold it. Accuracy is only within an arcsecond near J2000 and degrades quadratically away from it
+  hold it. Accuracy was only within an arcsecond near J2000 and degraded quadratically away from it
   (era table: [accuracy.md](accuracy.md) §1, full table:
   [_analysis/11](../_analysis/11-jpl-horizons.md) §7). **Resolved in 3.2.0** (owner decision
   2026-10-20). The lunar theory's drift is corrected from JPL DE441: Moon longitude now ≤ 2.3″ RMS in

@@ -121,7 +121,8 @@ series, measured against JPL Horizons ([accuracy.md](accuracy.md) §1): 0.81″ 
 ≈ **1.5 s of ingress time** at the mean longitude rate. Since 3.2.0's DE441 correction it no longer
 grows with the era (1.06″ in the 1700s, which was 14.1″ ≈ 26 s before). The phase instants remain the USNO-checked proxy:
 within ±1 min across all 545 events of 2020–2030 — **ROUNDED** range −1.00…+1.00 min, **RAW**
-−0.58…+0.64 min on the v2 surface. The *longitude* returned is exact by construction.
+−0.58…+0.63 min on the v2 surface since 3.2.0 (+0.64 before). The *longitude* returned is exact by
+construction.
 
 ## 3a. The generic longitude crossing — `mdcNextMoonLongitude` (3.1.0)
 

@@ -152,23 +152,24 @@ Three things worth reading off this table:
 
 ### Planets module (`mdc_planets.h`, 3.2.0)
 
-Same machine and harness, 2026-10-20 (the planets rows are in `tests/bench/bench.cpp`; the core's
-`mdcSunEcliptic` read 326 / 336 ns in that run).
+Same machine and harness, re-run 2026-10-21 after the review fixes of
+[_analysis/16](../_analysis/16-astrology-extension.md) §24 (the planets rows are in
+`tests/bench/bench.cpp`; the core's `mdcSunEcliptic` read 325 / 350 ns in that run).
 
 | entry point | `-O2` | `-Os` | budget ([_analysis/16](../_analysis/16-astrology-extension.md) §5) |
 |---|---|---|---|
-| `mdcPlanetEcliptic` (Mercury) | 2.21 µs | 3.34 µs | ≤ 5 µs |
-| `mdcPlanetEcliptic` (Jupiter) | 1.62 µs | 2.73 µs | ≤ 5 µs |
-| `mdcPlanetLongitudeRate` (Venus) | 4.44 µs | 6.61 µs | — |
-| `mdcNextPlanetStation` (Mercury, search) | 75.9 µs | 111 µs | ≤ 1 ms worst |
-| `mdcNextPlanetStation` (Mars, search) | 143 µs | 210 µs | ≤ 1 ms worst |
-| `mdcNextRetrogradeCycle` (Mars, search) | 313 µs | 455 µs | ≤ 3 ms worst |
-| `mdcPlanetEcliptic` (Chiron) | 1.70 µs | 2.81 µs | ≤ 5 µs |
-| `mdcNextPlanetStation` (Chiron, search) | 39.1 µs | 66.2 µs | ≤ 1 ms worst |
+| `mdcPlanetEcliptic` (Mercury) | 2.25 µs | 3.35 µs | ≤ 5 µs |
+| `mdcPlanetEcliptic` (Jupiter) | 1.67 µs | 2.75 µs | ≤ 5 µs |
+| `mdcPlanetLongitudeRate` (Venus) | 4.52 µs | 6.60 µs | — |
+| `mdcNextPlanetStation` (Mercury, search) | 75.9 µs | 110 µs | ≤ 1 ms worst |
+| `mdcNextPlanetStation` (Mars, search) | 145 µs | 212 µs | ≤ 1 ms worst |
+| `mdcNextRetrogradeCycle` (Mars, search) | 321 µs | 466 µs | ≤ 3 ms worst |
+| `mdcPlanetEcliptic` (Chiron) | 1.70 µs | 2.73 µs | ≤ 5 µs |
+| `mdcNextPlanetStation` (Chiron, search) | 40.5 µs | 64.2 µs | ≤ 1 ms worst |
 
 A position is one Earth state (the EMB series and its derivative, and the core Moon three times for
-its position and velocity), three light-time lookups of the body, deflection, aberration, and the frame
-of date with the full 77-term nutation. Mercury's degree-16 series is the dearest. A rate is two
+its position and velocity), three light-time lookups of the body, deflection, aberration, the IAU 2006
+frame bias and the frame of date with the full 77-term nutation. Mercury's degree-16 series is the dearest. A rate is two
 positions. A station search scans the rate at a per-body step (4–20 days) and refines by Illinois to
 1 s. The worst search in the census used 75 scan steps and 17 refinements, about 0.4 ms
 ([_analysis/16](../_analysis/16-astrology-extension.md) §22.4). The first commit of the module measured
@@ -176,19 +177,24 @@ positions. A station search scans the rate at a per-body step (4–20 days) and 
 
 ## Code size
 
-**Modules (3.2.0).** The core alone: `__text` 25 964 bytes by the method below
-(`$MDC_CORE_SRCS`), `__const` 6 912 — 25 368 and 6 512 before the core's DE441 corrections of the Sun
-and Moon, whose rows and evaluators are the difference ([sun-position.md](sun-position.md) §7,
-[moon-position.md](moon-position.md) §7). Adding the astro module (`$MDC_SRCS`) gives `__text` 40 736
-(+14 772) and `__const` 13 016 (+6 104, mostly the two coefficient tables). WebAssembly, emscripten
-`-Oz -fno-exceptions -fno-rtti`, every `mdc.h` function exported: core 40 622 bytes
-(39 830 before the corrections), core + astro 60 668 (+20 046). The planets module adds `__text` 6 656 and `__const` 2 080 688: its
-JPL DE441 data, 2 059 880 bytes of packed coefficients for −2000…+3000 (_analysis/16 §22.2), and
-Chiron's, 19 968 bytes for 1600–2500 (§23). All three modules: WASM 2 148 891 bytes. Since the planets module's frame fix the full IAU 2000B series
-(`math/nutation2000b.cpp`) sits among the core's files, which both modules share; no core function
-calls it. The dylib method, which keeps every symbol, therefore counts it in the core (`__text`
-26 872, `__const` 9 392), while a WASM build or a static link drops it: the core WASM is still 40 622
-bytes. `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
+**Modules (3.2.0),** measured 2026-10-21 by the dylib method below, `-Os`, per source list:
+
+| build | `__text` | `__const` | WASM (`-Oz`, every function of the listed headers exported) |
+|---|---|---|---|
+| core (`$MDC_CORE_SRCS`) | 26 872 | 9 392 | 40 622 (`mdc.h`) |
+| core + astro (`+ $MDC_ASTRO_SRCS`) | 41 004 (+14 132) | 13 040 (+3 648) | 60 925 (+20 303) |
+| all three (`$MDC_SRCS`) | 48 184 (+7 180) | 2 093 800 (+2 080 760) | 2 149 740 |
+
+- **Core:** at 3.1.0 it was `__text` 25 368 / `__const` 6 512. The difference is the core's DE441
+  corrections of the Sun and Moon, their rows and evaluators ([sun-position.md](sun-position.md) §7,
+  [moon-position.md](moon-position.md) §7), plus the full IAU 2000B table (`math/nutation2000b.cpp`).
+- **The shared table:** it sits among the core's files so both other modules can use it, but no core
+  function calls it. The dylib method keeps every symbol, so it counts the table; a static link or the
+  WASM build drops it, and the core WASM is still 40 622 bytes (39 830 before the corrections).
+- **Planets:** almost all of its size is JPL data: 2 059 880 bytes of packed coefficients from DE441
+  for −2000…+3000 (_analysis/16 §22.2), and Chiron's 19 968 bytes for 1600–2500 (§23).
+
+`tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
 byte-identical with every module's sources linked in. It does not gate an absolute size, which
 moves with every emscripten release.
 

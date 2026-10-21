@@ -80,6 +80,7 @@ page. Design: [_analysis/16](../_analysis/16-astrology-extension.md) §11.
 | `mdcLunarDayNumber(t, lon, lat, &day)` | traditional lunar day: 1 at the new moon, +1 per moonrise, counted on the same upper-limb definition as rise/set. The heaviest call in the library — ~700 hourly grid points, ~55 % evaluated, ≈0.12 ms ([performance.md](performance.md)) |
 | `mdcNextLunarDayStart(from, lon, lat, &when)` | earlier of next new moon / next moonrise; NaN propagates in polar night |
 | `mdcGmst(t, &seconds)` | GMST seconds in [0, 86400). The +64.18 s bias (D5) is gone: verified GMST(2000-01-01 12:00:00 UTC) = 67310.548 s, the published value exactly. It stays **mean** sidereal time by owner decision — the equation of the equinoxes, measured at 0.65 s against the vendored engine's apparent sidereal time (1068 samples), is not applied |
+| `mdcLmst(t, lon, &seconds)` | local **mean** sidereal time at the east-positive longitude `lon`, seconds in [0, 86400): GMST plus the longitude, no equation of the equinoxes, exactly as `mdcGmst` (added 2026-09-03 with the v1 removal) |
 
 ## Astro module (`src/mdc_astro.h`, 3.2.0)
 
@@ -93,10 +94,10 @@ units, statuses and argument rules as the core; time `t` in engine-seconds, TT f
 | `mdcLast(t, lonRad, &seconds)` | local apparent sidereal time = GAST + east longitude, `[0, 86400)`; longitude accepted on `[−π, 2π]` like every other |
 | `mdcChartAngles(t, lon, lat, &ramc, &asc, &mc)` | radians `[0, 2π)`. **RAMC** = `mdcLast`'s angle. **MC** = the ecliptic point on the upper meridian. **Ascendant** = the ecliptic point on the **eastern** horizon, the rising one, at every latitude: inside the polar circles the usual closed form gives the Descendant for part of each day, and this does not. So `(asc − mc) mod 2π` is always in `(0, π)`. True obliquity of date; both poles accepted. Verified against the definitions ([accuracy.md](accuracy.md) §11) |
 | `mdcAyanamsa(t, model, &rad)` | radians, **signed** (negative before ~285 AD). `model` 0 = Lahiri as the Indian Astronomical Ephemeris defines it: 23°51′25.53″ at J2000.0 + the IAU 2006 general precession in longitude. **True** (nutation included), so a sidereal longitude = this library's true-of-date longitude − this value. Matches the IAE 2026 table to its 0.1″ print ([accuracy.md](accuracy.md) §11) |
-| `mdcMoonNode(t, kind, &lon, &rate)` | the Moon's ascending node, longitude from the true equinox of date, `[0, 2π)`, and its rate in rad/day (negative = backward). `kind` 0 **mean** (IERS 2010 eq. 5.43 + Δψ), 1 **true** (osculating: the plane of the Moon's instantaneous geocentric orbit, from the core's Moon). The rate is the derivative of the returned longitude. True node vs JPL DE441: RMS 6.5″ over 2020–2030, era-dependent ([accuracy.md](accuracy.md) §11) |
-| `mdcNextSunLongitude(from, target, &when)` | next instant strictly after `from` at which the Sun's apparent longitude (`mdcSunEcliptic`'s) reaches `target` (`[−π, 2π]`, mod 2π): sign ingresses at k·30°, equinoxes and solstices at k·90°. A target equal to the current longitude answers one year out; enumerate by continuing from `when + 60`. vs USNO's equinoxes and solstices 1700–2100: RAW RMS 0.47 min ([accuracy.md](accuracy.md) §11) |
-| `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal(from, model, target, &when)` | the same for a **sidereal** target: longitude − `mdcAyanamsa(model)` = target, the ayanamsa's motion inside the solve, so a caller's own subtraction agrees with the answer |
-| `mdcNextLunarEclipse`, `mdcNextSolarEclipse(from, &peak, &kind)` | the first eclipse whose greatest eclipse is strictly after `from`; `kind` 1 penumbral (lunar), 2 partial, 3 annular, 4 total, 5 hybrid (solar). NASA's definitions on this library's Sun and Moon. Against NASA's Five Millennium Canons, 1900–2100: every lunar eclipse and all but one grazing solar partial, types equal, greatest eclipse within seconds (TD) from 500 AD on; at −2000 NASA's instants run ~280 s early, which is NASA's ephemeris against DE441, not ours ([accuracy.md](accuracy.md) §11). Enumerate from `peak + 60` |
+| `mdcMoonNode(t, kind, &lon, &rate)` | the Moon's ascending node, longitude from the true equinox of date, `[0, 2π)`, and its rate in rad/day (negative = backward). `kind` 0 **mean** (IERS 2010 eq. 5.43 + Δψ), 1 **true** (osculating: the plane of the Moon's instantaneous geocentric orbit, from the core's Moon). The rate is the derivative of the returned longitude. True node vs JPL DE441: RMS 5.3″ over 2020–2030, 3.6–6.1″ in every era, worst 20.3″ ([accuracy.md](accuracy.md) §11) |
+| `mdcNextSunLongitude(from, target, &when)` | next instant strictly after `from` at which the Sun's apparent longitude (`mdcSunEcliptic`'s) reaches `target` (`[−π, 2π]`, mod 2π): sign ingresses at k·30°, equinoxes and solstices at k·90°. A target equal to the current longitude (within 1e−12 rad, so a caller's own rounding of it counts) answers one year out, and the answer is always strictly after `from`; enumerate by continuing from `when + 60`. vs USNO's equinoxes and solstices 1700–2100: RAW RMS 0.47 min ([accuracy.md](accuracy.md) §11) |
+| `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal(from, model, target, &when)` | the same for a **sidereal** target: longitude − `mdcAyanamsa(model)` = target, the ayanamsa's motion inside the solve, so a caller's own subtraction agrees with the answer. A target equal to the current sidereal longitude answers one revolution out: a sidereal return searched from the natal instant is the next return. (The Sun's and Moon's longitudes carry the core's 5-term nutation and the ayanamsa the full IAU 2000B, so a sidereal Sun or Moon differs from the planets' frame by up to 0.27″, RMS 0.08″) |
+| `mdcNextLunarEclipse`, `mdcNextSolarEclipse(from, &peak, &kind)` | the first eclipse whose greatest eclipse is strictly after `from`; `kind` 1 penumbral (lunar), 2 partial, 3 annular, 4 total, 5 hybrid (solar). NASA's definitions on this library's Sun and Moon. Against NASA's Five Millennium Canons, 1900–2100: every lunar eclipse and all but one grazing solar partial, types equal, greatest eclipse within seconds (TD) from 500 AD on; before 500 AD NASA's instants run early, ~276 s on average over −2000…−1500 and ~330 s at −1990, which is NASA's ephemeris against DE441, not ours ([accuracy.md](accuracy.md) §11). Enumerate from `peak + 60` |
 | `mdcAspects(lon[], count, rules, ruleCount, out[], capacity, &found)` | aspects among `count` ecliptic longitudes: in aspect when the shorter arc between two of them is within a rule's orb of its angle, \|separation − angle\| ≤ orb; the closest rule wins (the first on a tie); `out` gets pairs in index order with the rule index and the signed orb, `found` the total (may exceed `capacity`). `rules = NULL`, `ruleCount = 0`: the default set — 0 conjunction 0°/10, 1 opposition 180°/10, 2 trine 120°/8, 3 square 90°/5, 4 sextile 60°/6, 5 quintile 72°/1. Pure geometry; no ephemeris |
 | `mdcHouseCusps(t, lon, lat, system, signOrigin, cusps, &used)` | 12 cusps into `cusps[0..11]`, radians `[0, 2π)`; `system` 0 Placidus, 1 Porphyry, 2 Whole Sign. Cusp 1 = Ascendant and cusp 10 = MC exactly (Placidus, Porphyry). Whole Sign starts its signs at `signOrigin` (0 tropical, the ayanamsa for sidereal); the others ignore it, but it is validated like any longitude. **Placidus is undefined for \|lat\| ≥ π/2 − ε** (some ecliptic degrees never rise or set): Porphyry is used there and `used` reports 1 |
 
@@ -107,19 +108,23 @@ apparent one, so no existing number changes.
 
 Sources: `src/planets/` (CMake target `mcApiPlanets`, `MDC_PLANETS_SRCS` in `tests/sources.sh`). It
 carries about 2.1 MB of JPL DE441 data compiled in (the whole domain, −2000…+3000), so link it only
-if you call it. Same units, statuses and argument rules as the core. Bodies are **NAIF codes**:
+if you call it. Same units, statuses and argument rules as the core, with one difference: the
+station and cycle searches return `ArgumentRange` when their answer (any of a cycle's four instants)
+would fall outside the domain or Chiron's span, where the core's and astro's searches may answer past
+the domain top. Bodies are **NAIF codes**:
 1 Mercury, 2 Venus, 4 Mars, 5 Jupiter, 6 Saturn, 7 Uranus, 8 Neptune, 9 Pluto, **2002060 Chiron**. For
 4–9 the position is DE441's system barycentre, which differs from the planet's centre by at most about
 0.1″ (Pluto, pulled by Charon; Jupiter ≤ 0.08″). **Chiron** comes from JPL's small-body solution
 (JPL#171, via Horizons) and exists only over JPL's integration span, **1600-01-01 … 2500-01-01 TDB**:
-any call that needs it outside is `ArgumentRange`. Any other code is `ArgumentRange` (5).
+any call that needs it outside is `ArgumentRange`, which includes the span's first ~1.2 h (a position
+needs Chiron one light time earlier). Any other code is `ArgumentRange` (5).
 
 | function | notes |
 |---|---|
-| `mdcPlanetEcliptic(t, body, &lon, &lat, &distKm)` | **apparent** geocentric position in the true ecliptic and equinox of date. It includes light time, the Sun's light deflection (IAU SOFA `iauLd`), annual aberration (`iauAb`), IAU 2006 precession and the full IAU 2000B nutation: the astro module's frame. (`mdcSunEcliptic` and `mdcMoonEcliptic` use a 5-term truncation of that nutation, up to ~0.2″ apart, equal for every planet.) `lon` in `[0, 2π)`; `distKm` is the light-time distance ([accuracy.md](accuracy.md) §12) |
-| `mdcPlanetLongitudeRate(t, body, &rate)` | the rate of `mdcPlanetEcliptic`'s longitude, rad/day; negative while retrograde |
+| `mdcPlanetEcliptic(t, body, &lon, &lat, &distKm)` | **apparent** geocentric position in the true ecliptic and equinox of date. It includes light time, the Sun's light deflection (IAU SOFA `iauLd`), annual aberration (`iauAb`, the Earth's own velocity), the IAU 2006 frame bias and precession and the full IAU 2000B nutation: the astro module's frame. (`mdcSunEcliptic` and `mdcMoonEcliptic` use a 5-term truncation of that nutation, up to 0.27″ apart, equal for every planet.) `lon` in `[0, 2π)`; `distKm` is the light-time distance ([accuracy.md](accuracy.md) §12) |
+| `mdcPlanetLongitudeRate(t, body, &rate)` | the rate of `mdcPlanetEcliptic`'s longitude, rad/day; negative while retrograde. A ±1 h difference: within ~0.01″/day, except within a few degrees of the Sun, where the light deflection changes steeply (up to ~1.5″/day) |
 | `mdcNextPlanetStation(from, body, &when, &kind)` | the first **station** strictly after `from`: where the apparent ecliptic longitude stops and reverses. `kind` 1 turns retrograde, 2 turns direct. Enumerate from `when + 60` |
-| `mdcNextRetrogradeCycle(from, body, &cycle)` | the cycle whose retrograde station is the first one strictly after `from`. `MdcRetrogradeCycle` holds `shadowStart`, `stationRetrograde`, `stationDirect`, `shadowEnd` (engine seconds) and `lonStationRetrograde`, `lonStationDirect` (radians). The **pre-shadow** begins when the planet, still direct, first reaches `lonStationDirect`. The **post-shadow** ends when, direct again, it passes `lonStationRetrograde`. Enumerate from `cycle.stationRetrograde + 60` |
+| `mdcNextRetrogradeCycle(from, body, &cycle)` | the cycle whose retrograde station is the first one strictly after `from`. `MdcRetrogradeCycle` holds `shadowStart`, `stationRetrograde`, `stationDirect`, `shadowEnd` (engine seconds) and `lonStationRetrograde`, `lonStationDirect` (radians). The **pre-shadow** begins when the planet, still direct, first reaches `lonStationDirect`. The **post-shadow** ends when, direct again, it passes `lonStationRetrograde`. Enumerate from `cycle.stationRetrograde + 60`. `ArgumentRange` if any of the four instants falls outside the domain (or Chiron's span), even when `from` and the stations lie inside |
 
 Stations are defined by **ecliptic longitude**, which is what astrology means. Almanacs (NAOJ, the
 Astronomical Almanac) define them by right ascension, a slightly different instant. The solver is
@@ -170,16 +175,18 @@ difference, not series error:
 - **Measured against JPL Horizons since 2026-09-03** (TT-pinned; [accuracy.md](accuracy.md) §1
   and [_analysis/11](../_analysis/11-jpl-horizons.md)): Moon longitude RMS 0.81″ over 2020–2030 and
   ≤ 1.3″ in every century 1700–2300 since 3.2.0's DE441 correction (before it, a parabola — 14.1″ at
-  1700); distance RMS 29.3 km; topocentric altitude RMS
+  1700); distance RMS 10.6 km against DE441's geometric range (Horizons' light-time-aberrated "delta"
+  reads 29.3 km, a convention); topocentric altitude RMS
   0.45′–1.45′; and since 3.1.0 the angular diameters ([accuracy.md](accuracy.md) §1 owns those
   figures). Event times are a
   different question — they carry the ΔT convention, measured against USNO
   ([accuracy.md](accuracy.md) §5.1).
 - **Planets** (3.2.0, [accuracy.md](accuracy.md) §12): against JPL Horizons, the astrometric (ICRF)
   direction is within 0.008–0.039″ RMS for every planet in every millennium of the domain, and the
-  apparent ecliptic place 0.05–0.06″ RMS over 1962–2026, of which 0.03″ is the data and the rest
+  apparent ecliptic place 0.058–0.069″ RMS over 1962–2026, of which 0.03″ is the data and the rest
   Horizons' older frame. Stations are within 5–36 s of those timed from Horizons' own longitudes
-  (2019–2026), and within 60 s of the same solver on exact DE441 over the whole domain. Chiron:
+  (2019–2026), and within 3–7 s RMS of the same solver on exact DE441 over the whole domain (worst
+  87 s, Mars, at a segment join). Chiron:
   0.011″ RMS astrometric over 1600–2500, stations within 25 s of Horizons'.
 
 ## Usage (C or C++)

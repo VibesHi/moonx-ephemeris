@@ -58,7 +58,9 @@ extern "C"
      * Astronomical Ephemeris defines it: 23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general
      * precession in longitude. TRUE ayanamsa, the nutation in longitude (mdcNutation's) included, so a
      * sidereal longitude is this library's true-of-date longitude (mdcSunEcliptic, mdcMoonEcliptic,
-     * mdcChartAngles) minus this value. Any other model: ArgumentRange. */
+     * mdcChartAngles) minus this value. (The core Sun and Moon carry the core's 5-term nutation, up to
+     * 0.27" from the full IAU 2000B this value uses; the chart angles and planets use the full one.)
+     * Any other model: ArgumentRange. */
     MDC_API int mdcAyanamsa(double t, int model, double* rad);
 
     /* The Moon's ascending node: ecliptic longitude of date from the true equinox, radians in [0, 2pi),
@@ -90,9 +92,11 @@ extern "C"
      * 2 partial, 3 annular (solar), 4 total, 5 hybrid (solar). `peak` is greatest eclipse in engine
      * time, by NASA's definitions (Five Millennium Canons): lunar — the Moon's centre closest to the
      * axis of the Earth's shadow; solar — the Moon's shadow axis closest to the Earth's centre.
-     * Computed on this library's Sun and Moon: seconds from NASA near the present, hours at the
-     * domain's ends (docs/accuracy.md section 11). Enumerate by continuing from peak + 60. Near the
-     * domain top the answer may lie past it. On the never-observed search exhaustion: peak NaN, kind -1. */
+     * Computed on this library's Sun and Moon: seconds from NASA's canons from 500 AD on; before that
+     * NASA's instants run early, ~5 min at -2000, which is NASA's ephemeris against DE441 (ours is
+     * within ~10 s of DE441's own; docs/accuracy.md section 11). Enumerate by continuing from
+     * peak + 60. Near the domain top the answer may lie past it. On the never-observed search
+     * exhaustion: peak NaN, kind -1. */
     MDC_API int mdcNextLunarEclipse(double from, double* peak, int* kind);
     MDC_API int mdcNextSolarEclipse(double from, double* peak, int* kind);
 
