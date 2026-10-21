@@ -14,8 +14,9 @@ namespace mdc::planets
 // stores DE441 minus this, so the two must agree to rounding.
 Vector3 KeplerIcrf(int series, double tdbJd);
 
-// The same orbit's position and velocity (au, au/day). The velocity is the orbit's own motion;
-// the slow drift of the elements adds under 1e-5 of it, which is ignored.
+// The same orbit's position and velocity (au, au/day). The velocity is the orbit's own motion; the
+// slow drift of the elements, which it ignores, adds up to 3e-5 of it (Mars; 9e-6 for the Earth-Moon
+// barycentre, the only series whose velocity is used, in the aberration: 0.26 m/s).
 void KeplerIcrfState(int series, double tdbJd, Vector3& pos, Vector3& vel);
 
 // Series `index`'s DE441 position (planet_data.h): barycentric, ICRF, au, at TDB Julian date

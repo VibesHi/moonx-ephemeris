@@ -1,9 +1,10 @@
 """JPL's approximate planetary orbits: E. M. Standish, "Keplerian Elements for Approximate Positions of
 the Major Planets" (JPL Solar System Dynamics), Table 2a, valid 3000 BC - 3000 AD, mean ecliptic and
 equinox of J2000. The planets module stores DE441 MINUS this orbit for the four inner bodies, because
-the difference is far smoother than the position (_analysis/16 section 10). src/planets/kepler.cpp is
-the same computation in C++; the two must agree to rounding, and the generator checks that the
-evaluator reproduces DE441 end to end.
+the difference is far smoother than the position (_analysis/16 section 10). KeplerIcrf in
+src/planets/ephemeris.cpp is the same computation in C++; the two must agree to rounding. The C++
+evaluator is checked against raw DE441 end to end by tests/planets_tests.cpp
+(planets_packed_series_reproduce_de441).
 
 The orbits are heliocentric; DE441's positions are barycentric, so the stored difference also carries
 the Sun's motion about the barycentre, which is smooth (Jupiter's 12-year period dominates it).

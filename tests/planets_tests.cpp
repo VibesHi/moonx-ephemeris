@@ -130,7 +130,9 @@ TEST_CASE("planets_apparent_places_match_horizons", "[planets]") {
 
 TEST_CASE("planets_astrometric_places_match_horizons", "[planets]") {
     // The whole domain, every 7.7 years, in the ICRF: light time only, so no frame model enters and
-    // this is the module's data and light-time chain alone. RMS / worst, arcsec; distance RMS, km.
+    // this is the module's data and light-time chain alone. RMS / worst, arcsec; distance RMS, km. The
+    // bands are this subsample's (every 29th row); the full set's figures are in _analysis/16 section
+    // 22.4 (planets_horizons_check.cpp).
     struct Band {
         int body;
         double rms, worst, distRmsKm;
@@ -220,6 +222,34 @@ TEST_CASE("planets_stations_match_horizons", "[planets]") {
     }
 }
 
+namespace {
+
+// The published definition of a cycle (mdc_planets.h), checked through the public API: the longitude
+// at each station is the one stored, the pre-shadow starts where the planet reaches lonStationDirect,
+// the post-shadow ends where it passes lonStationRetrograde, and the rate has the right sign at each
+// station's side. Crossings are solved to 1 s, which is 0.06" of Mercury's fastest motion.
+void CheckCycleDefinition(int body, const MdcRetrogradeCycle& c) {
+    const auto lonAt = [body](double t) {
+        double lon = 0, lat = 0, dist = 0;
+        REQUIRE(mdcPlanetEcliptic(t, body, &lon, &lat, &dist) == 0);
+        return lon;
+    };
+    const auto arcsec = [](double a, double b) { return std::fabs(std::remainder(a - b, 2 * M_PI)) * kArcsecPerRad; };
+    CHECK(arcsec(lonAt(c.stationRetrograde), c.lonStationRetrograde) < 1e-5); // rounding (1.1e-6" on musl)
+    CHECK(arcsec(lonAt(c.stationDirect), c.lonStationDirect) < 1e-5);
+    CHECK(arcsec(lonAt(c.shadowStart), c.lonStationDirect) < 0.1);
+    CHECK(arcsec(lonAt(c.shadowEnd), c.lonStationRetrograde) < 0.1);
+    double before = 0, after = 0;
+    REQUIRE(mdcPlanetLongitudeRate(c.stationRetrograde - 3600.0, body, &before) == 0);
+    REQUIRE(mdcPlanetLongitudeRate(c.stationRetrograde + 3600.0, body, &after) == 0);
+    CHECK((before > 0 && after < 0));
+    REQUIRE(mdcPlanetLongitudeRate(c.stationDirect - 3600.0, body, &before) == 0);
+    REQUIRE(mdcPlanetLongitudeRate(c.stationDirect + 3600.0, body, &after) == 0);
+    CHECK((before < 0 && after > 0));
+}
+
+} // namespace
+
 TEST_CASE("planets_retrograde_cycles_match_exact_de441", "[planets]") {
     for (const auto& g : de441_stations::kCycles) {
         MdcRetrogradeCycle c{};
@@ -236,12 +266,14 @@ TEST_CASE("planets_retrograde_cycles_match_exact_de441", "[planets]") {
         CHECK(c.stationRetrograde < c.stationDirect);
         CHECK(c.stationDirect < c.shadowEnd);
         CHECK(std::remainder(c.lonStationRetrograde - c.lonStationDirect, 2 * M_PI) > 0);
+        CheckCycleDefinition(kNaif[g.series], c);
     }
 }
 
 TEST_CASE("planets_right_ascension_stations_match_naoj", "[planets]") {
     // NAOJ's almanac defines a station by right ascension. Mercury, 2026 (UT to the minute, NAOJ's
-    // Delta-T 69 s; _analysis/16 section 2.3). The module's apparent place, carried to the equator of
+    // Delta-T 69 s; _analysis/16 section 2.3). Source: National Astronomical Observatory of Japan,
+    // Ephemeris Computation Office (eco.mtk.nao.ac.jp/koyomi), (c) NAOJ, free to re-use with that credit. The module's apparent place, carried to the equator of
     // date, solved for the RA rate's sign change: within NAOJ's rounding plus margin.
     const auto ra = [](const mdc::planets::Apparent& a, double tt) {
         const mdc::Vector3 ect{std::cos(a.latRad) * std::cos(a.lonRad), std::cos(a.latRad) * std::sin(a.lonRad),
@@ -258,7 +290,7 @@ TEST_CASE("planets_right_ascension_stations_match_naoj", "[planets]") {
         return std::remainder(ra(after, tt + h) - ra(before, tt - h), 2 * M_PI) / (2 * h);
     };
     struct Naoj {
-        int day; // JD at 0h UT, minus 2461000
+        int day; // JD at 0h UT, minus 2461000.5
         int hour, minute;
     };
     const Naoj naoj[] = {{96, 16, 46}, {118, 19, 46}, {220, 1, 58}, {244, 17, 14}, {337, 11, 49}, {357, 9, 15}};
@@ -450,6 +482,7 @@ TEST_CASE("chiron_api_contract", "[planets]") {
     CHECK(c.shadowStart < c.stationRetrograde);
     CHECK(c.stationRetrograde < c.stationDirect);
     CHECK(c.stationDirect < c.shadowEnd);
+    CheckCycleDefinition(kChironNaif, c);
     // JPL's integration span, 1600-01-01 .. 2500-01-01 TDB: a day inside works, a day outside is
     // ArgumentRange, and so is a station search that would run past the end.
     const double start = 2305447.5 - 2451545.0, end = 2634166.5 - 2451545.0;

@@ -330,9 +330,12 @@ TEST_CASE("oracle_port_reproduces_the_reference_engine", "[oracle]") {
     CHECK(s.moonDist.notBitEqual == 0);
     CHECK(s.deltaT.notBitEqual == 0);
     CHECK(s.lightTimeTt.notBitEqual == 0);
+    CHECK(s.sunLon.notBitEqual == 0); // the engine's frame chain on the library's own Earth
+    CHECK(s.sunLat.notBitEqual == 0);
 #endif
 
-    // The Sun carries the engine's auto-vectorized VsopCoords (see the header): tolerance only.
+    // The Earth series row carries the engine's auto-vectorized VsopCoords (see the header):
+    // tolerance only. The Sun rows above run on the library's Earth and are bit-identical.
     CheckDistance(s.earthEqj);
     CheckDistance(s.earthFixed);
     CheckAngle(s.sunLon);

@@ -21,10 +21,10 @@ clang++ -std=c++17 -O1 -shared -fPIC -fvisibility=hidden -fvisibility-inlines-hi
 # Defined, external symbols; strip the platform underscore prefix; ignore linker-injected cruft.
 SYMS=$(nm -gU "$OUT" 2>/dev/null || nm -g --defined-only "$OUT")
 BAD=$(echo "$SYMS" | awk '{print $NF}' | sed 's/^_//' \
-      | grep -vE '^(mc[A-Z][A-Za-z]*|mdc[A-Z][A-Za-z]*|__.*|OBJC_.*|\.objc.*)$' || true)
+      | grep -vE '^(mdc[A-Z][A-Za-z]*|__.*|OBJC_.*|\.objc.*)$' || true)
 
 echo "exported API symbols:"
-echo "$SYMS" | awk '{print "  " $NF}' | sed 's/^  _/  /' | grep -E '^  (mc|mdc)' || true
+echo "$SYMS" | awk '{print "  " $NF}' | sed 's/^  _/  /' | grep -E '^  mdc' || true
 if [ -n "$BAD" ]; then
     echo "LEAKED non-API symbols:"
     echo "$BAD" | sed 's/^/  /'
@@ -56,9 +56,13 @@ echo "check_exports: mdc_planets.h compiles as C11"
 # MODULES (since 3.2.0, _analysis/16 section 11): the core must build and link ALONE and export
 # exactly the functions mdc.h declares — no other module may leak into it, and it may not depend on
 # one. The declared list is read from the header itself, so adding a core function cannot be missed.
+# An undefined symbol must fail these links. Apple's linker refuses one in a shared library by
+# default; ELF linkers (CI runs on Linux) accept it unless told otherwise.
+NO_UNDEFINED=""
+if [ "$(uname)" != "Darwin" ]; then NO_UNDEFINED="-Wl,-z,defs"; fi
 CORE_OUT=tests/.build/libmdc_core_check.so
 clang++ -std=c++17 -O1 -shared -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -I. \
-    $MDC_CORE_SRCS -o "$CORE_OUT"
+    $NO_UNDEFINED $MDC_CORE_SRCS -o "$CORE_OUT"
 DECLARED=$(grep -oE 'MDC_API int (mdc[A-Za-z]+)' src/mdc.h | awk '{print $3}' | sort)
 EXPORTED=$( (nm -gU "$CORE_OUT" 2>/dev/null || nm -g --defined-only "$CORE_OUT") | awk '{print $NF}' | sed 's/^_//' \
             | grep -E '^mdc[A-Z]' | sort)
@@ -68,3 +72,11 @@ if [ "$DECLARED" != "$EXPORTED" ]; then
     exit 1
 fi
 echo "check_exports: OK (core builds alone and exports exactly mdc.h's $(echo "$DECLARED" | wc -l | tr -d ' ') functions)"
+
+# And each other module links with the core alone: neither depends on the other.
+for module in ASTRO PLANETS; do
+    eval "MODULE_SRCS=\$MDC_${module}_SRCS"
+    clang++ -std=c++17 -O1 -shared -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -I. \
+        $NO_UNDEFINED $MDC_CORE_SRCS $MODULE_SRCS -o "tests/.build/libmdc_${module}_check.so"
+done
+echo "check_exports: OK (astro and planets each link with the core alone)"

@@ -33,6 +33,7 @@ import kepler
 EPS_ARCSEC = 1.0
 ARCSEC = math.pi / 648000.0
 NAMES = ['Mercury', 'Venus', 'EarthMoonBarycentre', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']
+# Minimum geocentric distances, au, rounded (DE441 brings Mercury to 0.5487 au: 0.2 % of its budget).
 DMIN_AU = [0.55, 0.26, 0.26, 0.37, 3.9, 7.9, 17.2, 28.7, 28.5]
 # Segment length (days) and Chebyshev degree per body: chosen by `study` (the smallest packed size
 # meeting the tolerance) and recorded in _analysis/16 section 22.
@@ -45,7 +46,9 @@ CHUNK = 4000  # segments evaluated at once (memory)
 # and a shadow end is crossed at the planet's slowest direct speed, so their instants move by the rate
 # or position error over the body's slowest change: for Jupiter, Saturn and Neptune, minutes for what
 # the position budget allows. These factors tighten those bodies' tolerance until every station and
-# shadow end over the domain is within 60 s of the same solver on exact DE441 (gen_stations.cpp).
+# shadow end in the eleven test windows is within 60 s of the same solver on exact DE441
+# (gen_stations.cpp). Over the whole domain the worst is 87 s (Mars, at a segment join, where the two
+# fits' slopes differ): _analysis/16 section 22.8.
 TIMING_SCALE = [1.0, 1.0, 1.0, 1.0, 0.25, 0.5, 1.0, 0.33, 1.0]
 
 
@@ -212,7 +215,8 @@ def golden(path, out, jd0, jd1, per_body=250, modern=50):
 
 # 2060 Chiron: not in DE441. JPL integrates small bodies only over 1600-2500 (Horizons' span for its
 # solution), so the source is Horizons' daily barycentric ICRF vectors over exactly that span. Chiron
-# is never closer than 7.4 au (perihelion 8.4 au, less the Earth's 1.02). Its data is a few KB at any
+# comes within 7.363 au of the Earth (7.4 below is that, rounded: 0.5 % on a budget that is 100x tight
+# anyway). Its data is a few KB at any
 # tolerance, so it is fitted 100x tighter than the position budget: the compression then costs a
 # station under ~2 s. The segment divides the span (328 719 d = 3 * 19 * 73 * 79) so the last segment
 # ends with the data; `chiron-study` lists the candidates.
@@ -227,23 +231,31 @@ def chiron_tolerance():
 
 
 def read_chiron(hz_dir):
-    """-> (JD TDB, positions au (n, 3), [(file, SHA-256)], solution id) from vec_1..5.txt."""
-    rows, sums, solution = {}, [], None
+    """-> (JD TDB, positions au (n, 3), [(file, SHA-256)], solution id) from vec_1..5.txt. The five
+    chunks are separate downloads: if JPL re-solved the orbit between them they would mix two
+    integrations, so all five must carry the same solution id and date."""
+    rows, sums, solutions = {}, [], set()
     for k in range(1, 6):
         name = 'vec_%d.txt' % k
         raw = open(os.path.join(hz_dir, name), 'rb').read()
         sums.append((name, hashlib.sha256(raw).hexdigest()))
         text = raw.decode('ascii')
+        ref = date = None
         for line in text.splitlines():
             if 'soln ref.=' in line:
-                solution = line.split('soln ref.=')[1].split(',')[0].strip()
+                ref = line.split('soln ref.=')[1].split(',')[0].strip()
+            if 'Soln.date:' in line:
+                date = line.split('Soln.date:')[1].split()[0]
+        solutions.add((ref, date))
         for line in text.split('$$SOE')[1].split('$$EOE')[0].strip().splitlines():
             f = [x.strip() for x in line.split(',')]
             rows[float(f[0])] = (float(f[2]), float(f[3]), float(f[4]))  # chunk joins repeat a day
     jd = np.array(sorted(rows))
     if np.any(np.diff(jd) != 1.0):
         raise SystemExit('Chiron vectors are not one daily run')
-    return jd, np.array([rows[j] for j in jd]), sums, solution
+    if len(solutions) != 1 or None in next(iter(solutions)):
+        raise SystemExit('Chiron chunks do not share one orbit solution: %s' % sorted(solutions, key=str))
+    return jd, np.array([rows[j] for j in jd]), sums, next(iter(solutions))[0]
 
 
 def fit_chiron(jd, pos, length, degree, tol):

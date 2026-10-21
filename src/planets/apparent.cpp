@@ -30,7 +30,8 @@ constexpr double kSunSchwarzschildAu = 1.97412574336e-8;
 // SOFA's deflection limiter for the Sun as seen from the Earth (iauLdn's documentation: bm = 1,
 // dl = 6e-6): it tapers the deflection to zero for a body almost exactly behind the Sun.
 constexpr double kSunDeflectionLimiter = 6e-6;
-// Light-time iterations: three reach far below a microarcsecond for every body.
+// Light-time iterations: after three the remaining error is ~(v/c)^2 of the light time, a few
+// microarcseconds at most (the inner planets).
 constexpr int kLightTimeSteps = 3;
 
 Vector3 Vec(double x, double y, double z)

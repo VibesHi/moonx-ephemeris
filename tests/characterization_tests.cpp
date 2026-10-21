@@ -1,6 +1,7 @@
-// Exact regression lock: recompute every characterization scenario and compare against the
-// checked-in snapshot. ANY diff means engine behavior changed — regenerate deliberately with
-// tests/regen_characterization.sh and review the diff like code.
+// Regression lock: recompute every characterization scenario and compare against the checked-in
+// snapshot to 1e-12 relative (CharClose: cross-build last-bit drift only). Any real change means
+// engine behavior changed — regenerate deliberately with tests/regen_characterization.sh and review
+// the diff like code.
 #include "testing.h"
 #include "characterization_common.h"
 #include "goldens/engine_characterization.h"
@@ -142,12 +143,15 @@ TEST_CASE("characterization_astro_points_match_snapshot", "[char][astro]") {
         const CharAstroPoints& want = kCharAstroPoints[i];
         CharAstroPoints got{};
         ComputeAstroPoints(kCharScenarios[i], got);
-        INFO(kCharScenarios[i].name);
+        INFO(Str("%s: true node got %.17g want %.17g, rate got %.17g want %.17g", kCharScenarios[i].name,
+                 got.trueNode, want.trueNode, got.trueNodeRate, want.trueNodeRate));
         CHECK(CharClose(got.ayanamsa, want.ayanamsa));
         CHECK(CharClose(got.meanNode, want.meanNode));
         CHECK(CharClose(got.meanNodeRate, want.meanNodeRate));
-        CHECK(CharClose(got.trueNode, want.trueNode));
-        CHECK(CharClose(got.trueNodeRate, want.trueNodeRate));
+        // The true node is r x v of the Moon, its rate r x a, both from +-1 h differences of the Moon's
+        // position: another build's last bits come back ~1e-12 rad and ~1e-10 rad/day larger.
+        CHECK(CharClose(got.trueNode, want.trueNode, 1e-10));
+        CHECK(CharClose(got.trueNodeRate, want.trueNodeRate, 1e-8));
     }
 }
 
@@ -168,5 +172,19 @@ TEST_CASE("characterization_astro_eclipses_match_snapshot", "[char][astro]") {
     for (std::size_t k = 0; k < got.size(); ++k) {
         INFO(Str("value %zu: got %.17g want %.17g", k, got[k], kCharAstroEclipsesFrom2026[k]));
         CHECK(CharClose(got[k], kCharAstroEclipsesFrom2026[k]));
+    }
+}
+
+TEST_CASE("characterization_planets_match_snapshot", "[char][planets]") {
+    std::array<double, 144> got{};
+    ComputePlanets(got);
+    static_assert(std::size(kCharPlanets) == 144, "16 values per body, 9 bodies");
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        INFO(Str("body %zu value %zu: got %.17g want %.17g", k / 16, k % 16, got[k], kCharPlanets[k]));
+        // Values 8 and 10-13 are instants the solvers bracket to 1 s (stations, shadow crossings):
+        // another build stops at another point of that bracket.
+        const std::size_t v = k % 16;
+        const bool instant = v == 8 || (v >= 10 && v <= 13);
+        CHECK(CharClose(got[k], kCharPlanets[k], instant ? 1.0 : 0.0));
     }
 }

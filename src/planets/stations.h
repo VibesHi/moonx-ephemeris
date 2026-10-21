@@ -6,8 +6,8 @@ namespace mdc::planets
 {
 
 // The apparent ecliptic longitude's rate of series `index` at `tt` (days from J2000), radians per
-// day: a central difference over +-1 h with both points on the segments of `tt` (apparent.h), so
-// segment boundaries never enter. False outside the data.
+// day: a central difference over +-1 h with both points on the same segments
+// (apparent.h, ApparentEclipticPair), so segment joins never enter. False outside the data.
 bool LongitudeRate(int index, double tt, double& rateRadPerDay);
 
 // A station: the instant the apparent ecliptic longitude's rate changes sign. `retrograde` is true

@@ -128,7 +128,7 @@ TEST_CASE("astro_aspects_match_a_brute_force_reading_of_the_definition", "[astro
 
 TEST_CASE("astro_aspects_api_contract", "[astro]") {
     const double nan = std::numeric_limits<double>::quiet_NaN();
-    std::array<double, 4> lon = {0.0, 1.0, 2.0, 3.0}; // radians: 57 deg apart, conjunctions and more
+    std::array<double, 4> lon = {0.0, 1.0, 2.0, 3.0}; // radians, 57.3 deg apart: sextiles, trines, an opposition
     std::array<MdcAspect, 8> out{};
     int found = -1;
     // capacity: the total is reported even when it exceeds what was written; 0 = count only

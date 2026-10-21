@@ -33,7 +33,7 @@ double EngineOfJdTt(double jdTt) {
         ut = tt - (mdc::TerrestrialTimeDays(ut) - ut);
     return EngineOfJdUt(ut + 2451545.0);
 }
-// Current-state band for |true node - DE441|, the whole domain (measured 2026-10-20 over 42 478 epochs by
+// Current-state band for |true node - DE441|, the whole domain (measured 2026-10-20 over 42 577 epochs by
 // _analysis/16-probes/node_vs_de441.cpp: RMS 3.6-6.1" in every era, worst 20.3"). Before the core Moon's
 // DE441 correction (_analysis/16 section 21) the bands were 45" (1500-2500), 80" (1000-3000) and 950"
 // (-2000): the old series' drift, enlarged ~11x (1/sin i) in the node. The band may only tighten.
@@ -61,7 +61,7 @@ TEST_CASE("astro_lahiri_mean_ayanamsa_reproduces_the_iae_printed_values", "[astr
 }
 
 TEST_CASE("astro_true_ayanamsa_matches_the_iae_table", "[astro]") {
-    // Current state: the IAE 2026 true-ayanamsa table (0.1" printed), 139 entries. Measured
+    // Current state: the IAE 2026 true-ayanamsa table (0.1" printed), 136 entries. Measured
     // 2026-10-20: see _analysis/16 section 15. The difference is the table's rounding plus 2000B vs the
     // IAE's nutation.
     double sum2 = 0, worst = 0;

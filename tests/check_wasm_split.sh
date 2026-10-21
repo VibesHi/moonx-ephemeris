@@ -22,9 +22,12 @@ exports() { # the functions the given public headers declare, as an emscripten e
 build() { # name, export list, sources...
     local name=$1 ex=$2
     shift 2
+    # Old outputs go first, and a failed em++ fails the gate: `set -e` does not reach inside the
+    # $(...) this runs in, so without both a failed build would be measured on a previous run's files.
+    rm -f "$OUT/$name.js" "$OUT/$name.wasm"
     em++ -std=c++17 -Oz -fno-exceptions -fno-rtti -I. "$@" -o "$OUT/$name.js" \
         -s MODULARIZE=1 -s WASM=1 -s EXPORT_NAME=Mdc -s 'ENVIRONMENT=web,node' \
-        -s 'EXPORTED_RUNTIME_METHODS=["getValue","setValue"]' -s "EXPORTED_FUNCTIONS=$ex"
+        -s 'EXPORTED_RUNTIME_METHODS=["getValue","setValue"]' -s "EXPORTED_FUNCTIONS=$ex" || return 1
     wc -c < "$OUT/$name.wasm" | tr -d ' '
 }
 

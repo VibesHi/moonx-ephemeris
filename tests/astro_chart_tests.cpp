@@ -47,14 +47,17 @@ double SemiDiurnalArc(double dec, double lat) {
 }
 
 // The frames swept: obliquity at the domain's two ends and today (IAU 2006 mean, -2000 / 2000 /
-// +3000 are 23.99 / 23.44 / 23.30 deg; true obliquity adds < 10"), every latitude including both
-// poles, every sidereal angle.
-const double kEps[] = {23.99 * kDeg, 23.4393 * kDeg, 23.30 * kDeg};
+// +3000 are 23.925 / 23.439 / 23.310 deg; true obliquity adds < 10"), every latitude from pole to pole
+// (both poles included, whatever the step), every sidereal angle.
+const double kEps[] = {23.925 * kDeg, 23.4393 * kDeg, 23.310 * kDeg};
 template <typename F> void ForFrames(double latStepDeg, F f) {
     for (double eps : kEps)
-        for (double latDeg = -90.0; latDeg <= 90.0 + 1e-9; latDeg += latStepDeg)
+        for (int i = 0;; ++i) {
+            const double latDeg = std::fmin(-90.0 + i * latStepDeg, 90.0);
             for (double ramcDeg = 0.0; ramcDeg < 360.0; ramcDeg += 7.3)
                 f(ramcDeg * kDeg, eps, latDeg * kDeg);
+            if (latDeg >= 90.0) break;
+        }
 }
 
 // A sweep asserts once, on its worst frame, so a failure names the frame and the suite's assertion
@@ -102,8 +105,13 @@ TEST_CASE("astro_ascendant_is_the_ecliptic_point_rising_on_the_eastern_horizon",
         const double asc = mdc::astro::AscendantLongitude(ramc, eps, lat);
         const double mc = mdc::astro::MidheavenLongitude(ramc, eps);
         alt.Measure(std::fabs(SinAltitude(asc, ramc, eps, lat)), ramc, eps, lat);
-        east.Require(HourAngle(asc, ramc, eps) < 1e-12 && Wrap(asc - mc) > 0.0 && Wrap(asc - mc) < kPi, ramc,
-                     eps, lat);
+        // At an exact pole the meridian is degenerate: for RAMC 0 or 180 deg the MC is an equinox on the
+        // horizon itself, and the Ascendant is the other equinox, exactly pi away (the limit from
+        // inside the circle). Everywhere else the interval is open.
+        const bool pole = std::fabs(lat) == kPi / 2;
+        east.Require(HourAngle(asc, ramc, eps) < 1e-12 && Wrap(asc - mc) > 0.0 &&
+                         (Wrap(asc - mc) < kPi || (pole && Wrap(asc - mc) <= kPi)),
+                     ramc, eps, lat);
         // Outside the polar circles this is the textbook closed form
         // tan(Asc) = -cos(RAMC) / (sin(RAMC) cos(eps) + tan(lat) sin(eps)); inside them the closed
         // form's root is the Descendant for part of each day, and the definition picks the other.
@@ -193,10 +201,13 @@ TEST_CASE("astro_porphyry_trisects_the_quadrants", "[astro]") {
     ForFrames(1.5, [&](double ramc, double eps, double lat) {
         std::array<double, 12> c{};
         const HouseSystem used = mdc::astro::HouseCusps(HouseSystem::Porphyry, ramc, eps, lat, 0.0, c);
-        structure.Require(used == HouseSystem::Porphyry &&
-                              c[0] == mdc::astro::AscendantLongitude(ramc, eps, lat) &&
-                              c[9] == mdc::astro::MidheavenLongitude(ramc, eps),
-                          ramc, eps, lat);
+        // Cusp 4 is the IC (MC + pi) and houses 7-12 are houses 1-6 plus pi: without these, any
+        // cusp 4 would satisfy the trisection, which divides by its own quadrant.
+        bool ok = used == HouseSystem::Porphyry && c[0] == mdc::astro::AscendantLongitude(ramc, eps, lat) &&
+                  c[9] == mdc::astro::MidheavenLongitude(ramc, eps) && std::fabs(Diff(c[3], c[9] + kPi)) < 1e-15;
+        for (int i = 0; i < 6; ++i)
+            ok = ok && std::fabs(Diff(c[i + 6], c[i] + kPi)) < 1e-15;
+        structure.Require(ok, ramc, eps, lat);
         const double lower = Wrap(c[3] - c[0]) / 3, upper = Wrap(c[0] - c[9]) / 3;
         double e = 0;
         for (int k = 0; k < 3; ++k)

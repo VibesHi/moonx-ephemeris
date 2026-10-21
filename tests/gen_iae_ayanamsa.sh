@@ -37,7 +37,8 @@ OUT=tests/goldens/iae_ayanamsa.h
     echo "struct Row { double jdUt0h, trueArcsec; const char* date; };"
     echo "// clang-format off"
     echo "constexpr Row kTrue[] = {"
-    sort -n "$WORK/table.txt" | awk '$3 < "2027-02-13" { printf "    {%s, %s, \"%s\"},\n", $1, $2, $3 }'
+    # -u: the table prints the first date of each new column twice (May 1, Aug 29, Dec 27).
+    sort -n -u "$WORK/table.txt" | awk '$3 < "2027-02-13" { printf "    {%s, %s, \"%s\"},\n", $1, $2, $3 }'
     echo "};"
     echo "// clang-format on"
     echo "struct Mean { double jdTt, arcsec; };"

@@ -58,9 +58,29 @@ TEST_CASE("astro_nutation2000b_is_sofa_nut00b_over_the_whole_domain", "[astro]")
     CHECK(worst < 1e-9);
 }
 
+TEST_CASE("astro_eo_and_gast_are_sofas_procedure_given_its_nutation", "[astro]") {
+    // SOFA's Eo06a and Gst06a use the IAU 2000A nutation, which the bands below absorb. Given that same
+    // nutation (the golden's iauNut06a columns), our EO and GAST are SOFA's procedure: the CIO locator
+    // s series, the Fukushima-Williams angles and the matrix agree to rounding over the whole domain,
+    // so a transcription error in any of them cannot hide inside the 2000B-vs-2000A band.
+    double worstEo = 0, worstGast = 0;
+    for (const auto& r : sofa_astro::kRows) {
+        const double dpsi = r.nut06aDpsi * kAs, deps = r.nut06aDeps * kAs;
+        worstEo = std::fmax(worstEo, std::fabs(WrapPi(mdc::astro::EquationOfOrigins(r.tt, dpsi, deps) - r.eo06a)) * kAs);
+        worstGast =
+            std::fmax(worstGast, std::fabs(WrapPi(mdc::astro::Gast2006(r.ut, r.tt, dpsi, deps) - r.gst06a)) * kAs);
+    }
+    INFO(Str("worst EO %.3e\", GAST %.3e\" over %zu epochs", worstEo, worstGast, std::size(sofa_astro::kRows)));
+    // Measured: EO 6.9e-11", GAST 1.8e-10" natively; GAST 7.5e-7" under emscripten (musl), the rounding
+    // of the Earth rotation angle's ~1.5 million turns at the domain's ends. A transcription error in
+    // any of these series is >= 1e-4".
+    CHECK(worstEo < 1e-9);
+    CHECK(worstGast < 2e-6);
+}
+
 TEST_CASE("astro_gast_tracks_sofa_gst06a_over_the_whole_domain", "[astro]") {
-    // Current state, per era band (GstBandArcsec). EO is checked separately: GAST = ERA - EO, and ERA
-    // is a definition, so an EO defect would show in both.
+    // Current state, per era band (GstBandArcsec): the IAU 2000B-vs-2000A nutation. The procedure
+    // itself is checked to rounding by the case above.
     double worstModern = 0, worstAll = 0;
     for (const auto& r : sofa_astro::kRows) {
         const double dg = WrapPi(mdc::astro::Gast2006(r.ut, r.tt) - r.gst06a) * kAs;

@@ -19,6 +19,7 @@
 #include "test_helpers.h"
 #include "../src/mdc.h"
 #include "../src/mdc_astro.h"
+#include "../src/mdc_planets.h"
 #include <array>
 #include <cmath>
 
@@ -94,6 +95,31 @@ inline void ComputeAstroEclipses(double from, std::array<double, 16>& out) {
             out[solar * 8 + 2 * k + 1] = kind;
             t = peak + 60.0;
         }
+    }
+}
+
+// The planets module (_analysis/16 sections 22-23), every body (NAIF 1 2 4 5 6 7 8 9, Chiron 2002060):
+// at 2026-01-01 and 1700-06-01 its longitude, latitude, distance and longitude rate; from 2026-01-01
+// its next station (instant, kind) and next retrograde cycle (shadow start, the two stations, shadow
+// end, the two station longitudes). 16 values per body, bodies in that order. A sixth table.
+inline void ComputePlanets(std::array<double, 144>& out) {
+    const int bodies[] = {1, 2, 4, 5, 6, 7, 8, 9, 2002060};
+    const double at[] = {Eng(2026, 1, 1), Eng(1700, 6, 1)};
+    for (int b = 0; b < 9; ++b) {
+        double* v = &out[16 * b];
+        for (int i = 0; i < 2; ++i) {
+            (void)mdcPlanetEcliptic(at[i], bodies[b], &v[4 * i], &v[4 * i + 1], &v[4 * i + 2]);
+            (void)mdcPlanetLongitudeRate(at[i], bodies[b], &v[4 * i + 3]);
+        }
+        int kind = 0;
+        (void)mdcNextPlanetStation(at[0], bodies[b], &v[8], &kind);
+        v[9] = kind;
+        MdcRetrogradeCycle c{};
+        (void)mdcNextRetrogradeCycle(at[0], bodies[b], &c);
+        const double cycle[] = {c.shadowStart, c.stationRetrograde, c.stationDirect, c.shadowEnd,
+                                c.lonStationRetrograde, c.lonStationDirect};
+        for (int k = 0; k < 6; ++k)
+            v[10 + k] = cycle[k];
     }
 }
 
@@ -180,11 +206,16 @@ inline int ComputeOctantSequence(double from, int n, CharOctantEvent* out) {   /
     return i;
 }
 
-// Tolerant compare: same-machine regeneration is bit-identical; the small relative tolerance
-// only absorbs libm ulp differences if the suite ever runs on another platform.
-inline bool CharClose(double got, double want) {
+// Tolerant compare: same-machine regeneration is bit-identical. The relative 1e-12 absorbs the
+// last-bit drift of other builds (no FMA contraction at -O0 and in WebAssembly, another libm) and
+// nothing more: 0.8 ms on a 2026 instant, 4e-10 deg on a longitude, 0.4 mm on the Moon's distance.
+// So any real change of an output fails, e.g. the 0.3 s 3.2.0's DE441 corrections moved phase
+// instants by. (Until 2026-10-21 it was 1e-9, which let ~0.8 s of an instant through.)
+// `absTol` widens it for the few outputs whose method amplifies that drift, sized to the method, not
+// the drift: a finite-difference rate, or an instant a solver brackets to 1 s.
+inline bool CharClose(double got, double want, double absTol = 0.0) {
     if (std::isnan(got) && std::isnan(want)) return true;
     if (std::isnan(got) != std::isnan(want)) return false;
     const double scale = std::fmax(1.0, std::fmax(std::fabs(got), std::fabs(want)));
-    return std::fabs(got - want) <= 1e-9 * scale;
+    return std::fabs(got - want) <= std::fmax(1e-12 * scale, absTol);
 }

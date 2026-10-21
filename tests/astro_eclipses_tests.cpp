@@ -53,7 +53,7 @@ WindowResult Compare(const nasa_eclipses::Window& w, const Rows& rows, Next next
             if (std::fabs(theirs[i]->jdTd - jd) < 2.0 &&
                 (best < 0 || std::fabs(theirs[i]->jdTd - jd) < std::fabs(theirs[best]->jdTd - jd)))
                 best = i;
-        if (best < 0) {
+        if (best < 0 || matched[best]) { // nothing of NASA's near it, or that eclipse found again
             ++res.extra;
             res.notes += Str(" extra(JD %.3f kind %d)", jd, kind);
             continue;
@@ -121,6 +121,7 @@ TEST_CASE("astro_eclipses_match_the_nasa_canons", "[astro]") {
             CHECK(r.missing <= b->missing);
             CHECK(r.extra <= b->extra);
             CHECK(r.kindMismatches <= b->kinds);
+            CHECK(r.ours == r.nasa - r.missing + r.extra); // every eclipse we report is accounted for
         }
 }
 
