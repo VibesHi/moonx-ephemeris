@@ -231,6 +231,23 @@ offered.
 - **Not a topocentric position service.** The Moon's parallax correction is altitude-only on a
   spherical Earth, topocentric azimuth is not corrected, and solar parallax (8.8″) is not applied.
   The measured sizes of all three are in [accuracy.md](accuracy.md) §5.
+- **The modules (3.2.0) claim only what [accuracy.md](accuracy.md) §11–§12 measures**, and no more:
+  - **Planets are geocentric only**, Mercury–Pluto and Chiron. No topocentric or heliocentric
+    positions and no other asteroids. For Mars–Pluto the position is DE441's system barycentre,
+    at most ~0.1″ from the planet's centre.
+  - **Chiron exists only over JPL's integration span**, 1600-01-01…2500-01-01 TDB. Its orbit is
+    chaotic over centuries and no trusted source extends it.
+  - **Stations are not exact to the second.** Against exact DE441 they are 3–7 s RMS, worst 87 s
+    (Mars) at a data-segment join, where two fits' slopes differ and a slow turn magnifies it.
+  - **Eclipses give the greatest-eclipse instant and type only**: no contacts, magnitude, path or
+    local circumstances. Before 500 AD NASA's canon instants run several minutes earlier than ours,
+    which is NASA's ephemeris against DE441 (§11).
+  - **Houses:** Placidus, Porphyry and Whole Sign only. Placidus is undefined where some ecliptic
+    point never rises or sets (|latitude| ≥ 90° − ε), so Porphyry is used there and reported.
+  - **Ayanamsa:** Lahiri only, as the Indian Astronomical Ephemeris defines it.
+  - **Two nutation models:** the core Sun and Moon keep their 5-term series, while the planets and
+    chart angles use the full IAU 2000B. Sidereal Sun and Moon longitudes can therefore differ from
+    the planets' frame by up to 0.27″ (RMS 0.08″).
 
 ## 5. How accuracy claims must be made here
 

@@ -46,6 +46,40 @@ extrapolations diverge — −88.7 s by 2100, none of it the ephemeris
 ([docs/conventions.md](docs/conventions.md) §3). The full trust table, with every residual and
 every accepted approximation, is [docs/accuracy.md](docs/accuracy.md).
 
+**The modules (3.2.0): accuracy and limits.** Every figure is a test against the named authority's
+published data; no other library is used as evidence. Full tables:
+[docs/accuracy.md](docs/accuracy.md) §11 (astro) and §12 (planets).
+
+| what | checked against | result |
+|---|---|---|
+| planets, astrometric direction | JPL Horizons, −2000…+3000 | 0.008–0.039″ RMS per planet, every millennium |
+| planets, apparent place | JPL Horizons, 1962–2026 | 0.058–0.069″ RMS (0.03″ is the data; the rest is Horizons' older frame) |
+| stations | timed from Horizons' longitudes, 2019–2026 | worst 5–36 s per body |
+| stations, whole domain | the same solver on exact JPL DE441 | 3–7 s RMS, worst 87 s (Mars, at a data-segment join) |
+| Mercury stations | NAOJ almanac, 2026 | −11…+24 s (NAOJ prints minutes) |
+| Chiron | JPL Horizons, 1600–2500 | 0.011″ RMS; stations worst 25 s |
+| eclipses | NASA Five Millennium Canons, 1900–2100 | all 457 lunar and 451 of 452 solar found, types equal, greatest eclipse RMS 2–4 s |
+| houses | their definitions; Swiss Ephemeris cross-check 1800–2100 | ≤ 0.034″ |
+| Lahiri ayanamsa | Indian Astronomical Ephemeris 2026 | 0.029″ RMS (printed to 0.1″) |
+| true lunar node | JPL DE441, 2020–2030 | 5.3″ RMS |
+| apparent sidereal time | IAU SOFA; USNO | SOFA's procedure to < 2e−6″; USNO within 0.00017 s |
+
+Limits that ship ([docs/conventions.md](docs/conventions.md) §4):
+- **Event times carry the ΔT model:** +5.87 s high in 2026, +23.78 s by 2050. Positions at a given
+  instant do not.
+- **Eclipses before 500 AD:** NASA's canon times run up to ~6 min earlier than ours. That is NASA's
+  older ephemeris: on the eclipses checked directly against DE441, ours is within 10 s of DE441's own.
+- **Chiron exists only 1600–2500**, JPL's integration span (`ArgumentRange` outside, and in the
+  span's first ~1.2 h).
+- **Mars–Pluto are system barycentres**, at most ~0.1″ from the planet's centre (Pluto).
+- **The core Sun and Moon use a 5-term nutation**, the planets and chart angles the full IAU 2000B:
+  a sidereal Sun or Moon can sit up to 0.27″ from the planets' frame.
+- **Station and cycle searches never answer outside the domain** (or Chiron's span): they return
+  `ArgumentRange` where the core's searches may answer past the domain top.
+- **Not included:** topocentric or heliocentric planets, other asteroids, eclipse contacts,
+  magnitudes, paths or local visibility, house systems other than Placidus, Porphyry and Whole Sign,
+  and ayanamsas other than Lahiri.
+
 ## Engineering contract (normative)
 
 The load-bearing rules of this library. A change that violates one is wrong even if every test
