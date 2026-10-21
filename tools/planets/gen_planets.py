@@ -179,7 +179,7 @@ def emit(path, out, jd0=None, jd1=None):
                 '// Total %d bytes of packed coefficients.\n%s\n'
                 '#include "planet_data.h"\n\n#include <array>\n#include <cstdint>\n\nnamespace mdc::planets\n{\n\nnamespace\n{\n\n'
                 '// clang-format off\n%s\n// clang-format on\n\n} // namespace\n\n'
-                'extern constexpr std::array<Series, kDe441SeriesCount> kSeries = {{\n%s\n}};\n\n} // namespace mdc::planets\n'
+                'extern const std::array<Series, kDe441SeriesCount> kSeries = {{\n%s\n}};\n\n} // namespace mdc::planets\n'
                 % (os.path.basename(path), digest, eph.jd0, eph.jd1, jd0, jd1, EPS_ARCSEC, total, '\n'.join(report),
                    '\n'.join(lines), '\n'.join(table)))
     print('\n'.join(report))
@@ -303,8 +303,8 @@ def chiron(hz_dir, out):
                 '// (1600-01-01 .. 2500-01-01, JPL\'s integration span), from\n%s\n%s\n'
                 '#include "planet_data.h"\n\n#include <array>\n#include <cstdint>\n\nnamespace mdc::planets\n{\n\n'
                 'namespace\n{\n\n// clang-format off\n%s\n// clang-format on\n\n} // namespace\n\n'
-                'extern constexpr Series kChironSeries(%.1f, %d.0, %d, %d, %.17e, %d,\n'
-                '                                      kChironWidths.data(), kChironWords.data(), false);\n\n'
+                'extern const Series kChironSeries(%.1f, %d.0, %d, %d, %.17e, %d,\n'
+                '                                   kChironWidths.data(), kChironWords.data(), false);\n\n'
                 '} // namespace mdc::planets\n'
                 % (solution, jd[0], jd[-1], '\n'.join('//   %s %s' % s for s in sums), report, '\n'.join(body),
                    jd[0], length, nseg, degree, quantum, stride))

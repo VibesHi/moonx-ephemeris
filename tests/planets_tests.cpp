@@ -75,19 +75,19 @@ TEST_CASE("planets_packed_series_reproduce_de441", "[planets]") {
 }
 
 TEST_CASE("planets_apparent_places_match_horizons", "[planets]") {
-    // 1962-2026, RMS / worst, arcsec. Of the ~0.05" RMS in longitude, 0.03" is this module's data: the
-    // rest is Horizons' IAU 1976/1980 frame of date (_analysis/16 section 22) — its equinox sits 0.041"
-    // from IAU 2006's and its obliquity constant 0.042" (0.043" sin(lon) in latitude). Behind the Sun's
+    // 1962-2026, RMS / worst, arcsec. Of the ~0.055" RMS in longitude, 0.03" is this module's data: the
+    // rest is Horizons' IAU 1976/1980 frame of date against IAU 2006's with its frame bias (_analysis/16
+    // section 22) — a constant equinox offset, and the obliquity constants' 0.043" sin(lon) in latitude. Behind the Sun's
     // disk (elongation < 0.3 deg) Horizons applies no light deflection and this library applies SOFA's (up
     // to 2.3" where SOFA's limiter takes over), so those rows have their own band.
     struct Band {
         int body;
         double lonRms, lonWorst, latRms, latWorst, distRmsKm;
     };
-    const Band bands[] = {{1, 0.055, 0.17, 0.035, 0.07, 25},  {2, 0.06, 0.4, 0.035, 0.1, 15},
-                          {4, 0.055, 0.17, 0.035, 0.06, 20},  {5, 0.05, 0.12, 0.035, 0.05, 70},
-                          {6, 0.05, 0.11, 0.035, 0.05, 170},  {7, 0.06, 0.14, 0.035, 0.07, 700},
-                          {8, 0.045, 0.06, 0.035, 0.06, 250}, {9, 0.05, 0.09, 0.04, 0.08, 500}};
+    const Band bands[] = {{1, 0.06, 0.17, 0.035, 0.075, 25},   {2, 0.065, 0.4, 0.035, 0.1, 15},
+                          {4, 0.06, 0.17, 0.035, 0.07, 20},    {5, 0.055, 0.12, 0.035, 0.05, 70},
+                          {6, 0.055, 0.11, 0.035, 0.055, 170}, {7, 0.065, 0.14, 0.035, 0.065, 700},
+                          {8, 0.05, 0.065, 0.035, 0.055, 250}, {9, 0.055, 0.1, 0.035, 0.07, 500}};
     for (const Band& b : bands) {
         double sl = 0, sb = 0, sd = 0, wl = 0, wb = 0, wSun = 0;
         long n = 0, nearSun = 0;
@@ -243,9 +243,7 @@ TEST_CASE("planets_right_ascension_stations_match_naoj", "[planets]") {
     // NAOJ's almanac defines a station by right ascension. Mercury, 2026 (UT to the minute, NAOJ's
     // Delta-T 69 s; _analysis/16 section 2.3). The module's apparent place, carried to the equator of
     // date, solved for the RA rate's sign change: within NAOJ's rounding plus margin.
-    const auto ra = [](double tt, double anchor) {
-        mdc::planets::Apparent a{};
-        REQUIRE(mdc::planets::ApparentEcliptic(mdc::planets::kMercury, tt, anchor, a));
+    const auto ra = [](const mdc::planets::Apparent& a, double tt) {
         const mdc::Vector3 ect{std::cos(a.latRad) * std::cos(a.lonRad), std::cos(a.latRad) * std::sin(a.lonRad),
                                std::sin(a.latRad)};
         double dpsi = 0, deps = 0; // the module's frame: the full IAU 2000B (apparent.h)
@@ -255,7 +253,9 @@ TEST_CASE("planets_right_ascension_stations_match_naoj", "[planets]") {
     };
     const auto rate = [&](double tt) {
         const double h = 1.0 / 24.0;
-        return std::remainder(ra(tt + h, tt) - ra(tt - h, tt), 2 * M_PI) / (2 * h);
+        mdc::planets::Apparent before{}, after{};
+        REQUIRE(mdc::planets::ApparentEclipticPair(mdc::planets::kMercury, tt - h, tt + h, tt, before, after));
+        return std::remainder(ra(after, tt + h) - ra(before, tt - h), 2 * M_PI) / (2 * h);
     };
     struct Naoj {
         int day; // JD at 0h UT, minus 2461000
@@ -405,8 +405,8 @@ TEST_CASE("chiron_places_match_horizons", "[planets]") {
     WARN(Str("apparent: n %ld, lon RMS %.4f\" worst %.4f\", lat RMS %.4f\" worst %.4f\"", n, std::sqrt(sl / n), wl,
              std::sqrt(sb / n), wb));
     CHECK(n > 600);
-    CHECK(std::sqrt(sl / n) <= 0.045);
-    CHECK(wl <= 0.055);
+    CHECK(std::sqrt(sl / n) <= 0.05);
+    CHECK(wl <= 0.06);
     CHECK(std::sqrt(sb / n) <= 0.03);
     CHECK(wb <= 0.05);
 }

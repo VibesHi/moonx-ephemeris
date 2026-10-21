@@ -79,8 +79,7 @@ template <typename F> bool Solve(F f, double a, double fa, double b, double fb, 
 bool LongitudeRate(int index, double tt, double& rateRadPerDay)
 {
     Apparent before{}, after{};
-    if (!ApparentEcliptic(index, tt - kRateHalfStepDays, tt, before) ||
-        !ApparentEcliptic(index, tt + kRateHalfStepDays, tt, after))
+    if (!ApparentEclipticPair(index, tt - kRateHalfStepDays, tt + kRateHalfStepDays, tt, before, after))
         return false;
     rateRadPerDay = std::remainder(after.lonRad - before.lonRad, 2 * kPi) / (2 * kRateHalfStepDays);
     return true;
@@ -98,17 +97,24 @@ bool NextStation(int index, double fromTt, Station& out)
     bool ok = false;
     double a = fromTt, fa = rate(a, ok);
     if (!ok) return false;
+    // A station exactly at `from` is not after it: start the scan just past it. (The rate is ~1e-15
+    // rad/day near a station, so an exact zero does happen.)
+    if (fa == 0)
+    {
+        a = fromTt + kStationToleranceDays;
+        fa = rate(a, ok);
+        if (!ok) return false;
+    }
     const int steps = static_cast<int>(std::ceil(1.5 * kSynodicDays[index] / stepDays));
     for (int i = 0; i < steps; ++i)
     {
         const double b = a + stepDays;
         const double fb = rate(b, ok);
         if (!ok) return false;
-        if ((fa > 0) != (fb > 0) && fb != 0)
+        if (fb == 0 || (fa > 0) != (fb > 0)) // fa is never 0 here: a sample on the station ends the scan
         {
-            double root = 0;
-            if (!Solve(rate, a, fa, b, fb, root)) return false;
-            if (root <= fromTt) root = fromTt + kStationToleranceDays; // a station at `from` itself is not "after"
+            double root = b;
+            if (fb != 0 && !Solve(rate, a, fa, b, fb, root)) return false;
             out.tt = root;
             out.retrograde = fa > 0;
             return true;

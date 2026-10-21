@@ -25,8 +25,9 @@ constexpr double kMoonUmbralK = 0.272281;     // NASA's solar canon, umbral cont
 constexpr double kDanjon = 1.01;              // NASA's lunar shadow enlargement (Danjon)
 
 // Mean lunations: Meeus, Astronomical Algorithms (2nd ed.) eq. 49.1 — mean new moon k = 0 at JDE
-// 2451550.09766, mean synodic month 29.530588861 d. Only a search seed: the true syzygy is within
-// ~14 h of it, inside the +-1 d window searched below.
+// 2451550.09766, mean synodic month 29.530588861 d, plus its T^2, T^3, T^4 terms (T = k / 1236.85
+// centuries; 0.22 d at -2000). Only a search seed: the true syzygy is within ~14 h of it, inside the
+// +-1 d window searched below.
 constexpr double kMeanNewMoonTt = 2451550.09766 - 2451545.0; // TT days from J2000.0
 constexpr double kSynodicDays = 29.530588861;
 constexpr double kWindowDays = 1.0;
@@ -138,7 +139,9 @@ template <typename F> double Minimum(double a, double b, F f)
 // less the library's Delta-T (the +-1 d window absorbs the residual of this one-step inversion).
 double MeanSyzygySec(double k, double half)
 {
-    const double tt = kMeanNewMoonTt + (k + half) * kSynodicDays;
+    const double lunation = k + half, t = lunation / 1236.85;
+    const double tt = kMeanNewMoonTt + lunation * kSynodicDays +
+                      t * t * (0.00015437 + t * (-0.000000150 + t * 0.00000000073));
     return (tt - DeltaTSeconds(tt) / 86400.0) * 86400.0 + kEngineEpochToUtSeconds;
 }
 

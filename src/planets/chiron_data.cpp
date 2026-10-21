@@ -443,7 +443,7 @@ constexpr std::array<std::uint64_t, 2496> kChironWords = {{
 
 } // namespace
 
-extern constexpr Series kChironSeries(2305447.5, 1501.0, 219, 13, 3.20323325018800586e-09, 729,
-                                      kChironWidths.data(), kChironWords.data(), false);
+extern const Series kChironSeries(2305447.5, 1501.0, 219, 13, 3.20323325018800586e-09, 729,
+                                   kChironWidths.data(), kChironWords.data(), false);
 
 } // namespace mdc::planets

@@ -3,6 +3,7 @@
 #define MDC_ASTRO_CROSSINGS_H
 
 #include <cmath>
+#include <limits>
 
 namespace mdc::astro
 {
@@ -16,6 +17,15 @@ namespace mdc::astro
 // the true advance stays within 180 deg of it, so the crossing is single inside a rate-bounded bracket;
 // a safeguarded secant (first step at the fast bound, a step leaving the bracket replaced by its
 // midpoint) converges on it and applies its final sub-second step as a linear polish.
+//
+// A target within kSameLongitudeRad ahead of the current longitude IS the current longitude, and its
+// next crossing is one revolution out: a client's own "current longitude" (e.g. its wrapped
+// longitude - ayanamsa) differs from this evaluation by rounding, ~1e-15 rad, and a sidereal return
+// searched from the natal instant must not answer the natal instant. 1e-12 rad is 5 microseconds of
+// the Sun's motion and 7 of the Moon's. A crossing closer to `fromSec` than its last bit answers the
+// next representable instant, so the answer is always strictly after `fromSec`.
+constexpr double kSameLongitudeRad = 1e-12;
+
 template <typename Longitude>
 double NextLongitudeCrossing(double fromSec, double targetRad, double rateMinDegPerDay,
                              double rateMaxDegPerDay, Longitude lonAt)
@@ -25,7 +35,7 @@ double NextLongitudeCrossing(double fromSec, double targetRad, double rateMinDeg
     const double l0 = lonAt(fromSec);
     double r0 = std::fmod(targetRad - l0, kTwoPi);
     if (r0 < 0) r0 += kTwoPi;
-    if (!(r0 > 0) || r0 >= kTwoPi) r0 = kTwoPi; // strictly next: at the crossing, one revolution out
+    if (!(r0 > kSameLongitudeRad) || r0 >= kTwoPi) r0 = kTwoPi; // strictly next: at the crossing, one revolution out
     const double rateMin = rateMinDegPerDay * (kTwoPi / 360.0) / kDaySec; // radians per second
     const double rateMax = rateMaxDegPerDay * (kTwoPi / 360.0) / kDaySec;
     const double rateMid = (rateMin + rateMax) / 2;
@@ -66,7 +76,8 @@ double NextLongitudeCrossing(double fromSec, double targetRad, double rateMinDeg
         if (std::fabs(step) < 1.0) break; // final linear polish applied, no extra evaluation
     }
     if (!(t > 0)) t = (a + b) / 2.0;
-    return fromSec + t;
+    const double when = fromSec + t;
+    return when > fromSec ? when : std::nextafter(fromSec, std::numeric_limits<double>::infinity());
 }
 
 } // namespace mdc::astro

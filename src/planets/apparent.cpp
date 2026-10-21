@@ -7,7 +7,9 @@
 #include "ephemeris.h"
 #include "planet_data.h"
 
+#include <array>
 #include <cmath>
+#include <limits>
 
 namespace mdc::planets
 {
@@ -75,6 +77,45 @@ RotationMatrix Transpose(const RotationMatrix& r)
     return t;
 }
 
+// The IAU 2006 frame bias, GCRS (ICRF axes) -> mean equator and equinox of J2000, the frame the P03
+// precession starts from: B = R1(-eta0) R2(xi0) R3(da0), IERS Conventions 2010 eq. 5.21 (SOFA
+// iauBi00, iauBp06), xi0 = -0.0166170", eta0 = -0.0068192", da0 = -0.0146". DE441 is in the ICRF, the
+// core's series in the dynamical J2000 frame, so the core's Moon and Earth are carried to the ICRF
+// by B transposed. The angles are under 1e-7 rad: cos = 1 - a^2/2 and sin = a are exact to 1e-21.
+using Mat3 = std::array<std::array<double, 3>, 3>;
+
+constexpr Mat3 Mul(const Mat3& a, const Mat3& b)
+{
+    Mat3 c{};
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+            for (int k = 0; k < 3; ++k)
+                c[i][j] += a[i][k] * b[k][j];
+    return c;
+}
+
+constexpr double kArcsec = 4.848136811095359935899141e-6;
+constexpr double kXi0 = -0.0166170 * kArcsec, kEta0 = -0.0068192 * kArcsec, kDa0 = -0.0146 * kArcsec;
+// SOFA's rotation matrices (iauRx, iauRy, iauRz: the frame rotated by the angle).
+constexpr Mat3 kRz = {{{1 - kDa0 * kDa0 / 2, kDa0, 0}, {-kDa0, 1 - kDa0 * kDa0 / 2, 0}, {0, 0, 1}}};
+constexpr Mat3 kRy = {{{1 - kXi0 * kXi0 / 2, 0, -kXi0}, {0, 1, 0}, {kXi0, 0, 1 - kXi0 * kXi0 / 2}}};
+constexpr Mat3 kRx = {{{1, 0, 0}, {0, 1 - kEta0 * kEta0 / 2, -kEta0}, {0, kEta0, 1 - kEta0 * kEta0 / 2}}};
+constexpr Mat3 kFrameBias = Mul(kRx, Mul(kRy, kRz));
+
+Vector3 Bias(Vector3 v)
+{
+    const Mat3& b = kFrameBias;
+    return Vec(b[0][0] * v.x + b[0][1] * v.y + b[0][2] * v.z, b[1][0] * v.x + b[1][1] * v.y + b[1][2] * v.z,
+               b[2][0] * v.x + b[2][1] * v.y + b[2][2] * v.z);
+}
+
+Vector3 Unbias(Vector3 v)
+{
+    const Mat3& b = kFrameBias;
+    return Vec(b[0][0] * v.x + b[1][0] * v.y + b[2][0] * v.z, b[0][1] * v.x + b[1][1] * v.y + b[2][1] * v.z,
+               b[0][2] * v.x + b[1][2] * v.y + b[2][2] * v.z);
+}
+
 // The frame of date at `tt`, computed once per position: the core's IAU 2006 precession and mean
 // obliquity, with the FULL IAU 2000B nutation (math/nutation2000b.h) rather than the core's 5-term
 // truncation. A station is where the longitude's rate changes sign, and the terms the truncation
@@ -98,10 +139,11 @@ Frame FrameAt(double tt)
     return f;
 }
 
-// The core Moon's geocentric position in EQJ, au: the lunar series' own mean ecliptic of date (with
-// its DE441 correction), to the mean equator by the mean obliquity, then precessed back to J2000 —
-// the same frames EclipticGeoMoon uses, without the nutation it would add and this would remove.
-Vector3 MoonEqj(double tt, const Frame& f)
+// The core Moon's geocentric position in the ICRF, au: the lunar series' own mean ecliptic of date
+// (with its DE441 correction), to the mean equator by the mean obliquity, precessed back to J2000 —
+// the same frames EclipticGeoMoon uses, without the nutation it would add and this would remove —
+// then unbiased.
+Vector3 MoonIcrf(double tt, const Frame& f)
 {
     const double centuries = tt / 36525.0;
     const LunarSeries m = CalcLunarSeries(centuries, LunarArgumentCorrection(centuries));
@@ -109,7 +151,7 @@ Vector3 MoonEqj(double tt, const Frame& f)
     ecm.x = m.distAu * std::cos(m.latRad) * std::cos(m.lonRad);
     ecm.y = m.distAu * std::cos(m.latRad) * std::sin(m.lonRad);
     ecm.z = m.distAu * std::sin(m.latRad);
-    return Rotate(Transpose(f.precession), EclipticToEquatorial(f.tilt.mobl, ecm));
+    return Unbias(Rotate(Transpose(f.precession), EclipticToEquatorial(f.tilt.mobl, ecm)));
 }
 
 // Half-step of the Moon's velocity by central difference, days. The truncation error is ~4e-6 of the
@@ -125,57 +167,47 @@ bool EarthState(double tt, double shift, const Frame& f, Vector3& pos, Vector3& 
     Vector3 emb, embVel;
     if (!BarycentricState(kEarthMoonBarycentre, tt + kJ2000Jd, tt + kJ2000Jd + shift, emb, embVel)) return false;
     const double share = 1.0 / (1.0 + kEarthMoonMassRatio);
-    pos = Sub(emb, Scale(MoonEqj(tt, f), share));
-    const Vector3 moonVel = Scale(Sub(MoonEqj(tt + kMoonVelocityHalfStepDays, f), MoonEqj(tt - kMoonVelocityHalfStepDays, f)),
+    pos = Sub(emb, Scale(MoonIcrf(tt, f), share));
+    const Vector3 moonVel = Scale(Sub(MoonIcrf(tt + kMoonVelocityHalfStepDays, f), MoonIcrf(tt - kMoonVelocityHalfStepDays, f)),
                                   1.0 / (2.0 * kMoonVelocityHalfStepDays));
     vel = Sub(embVel, Scale(moonVel, share));
     return true;
 }
 
 // Light time: the body where it was one light time earlier, P(t - tau), seen from E(t). Returns the
-// astrometric vector and the body's barycentric position at t - tau.
-bool LightTime(int index, double tt, double shift, Vector3 earth, Vector3& astrometric, Vector3& body)
+// astrometric vector and the body's barycentric position at t - tau. If `segmentJd` is finite every
+// body lookup is on its segment; otherwise each is on the segment of its own epoch plus `shift`, and
+// the last one's is returned in `segmentJd` — so the second point of a derivative can reuse the
+// first's (their light times differ by up to ~1 s, which near a join would pick two segments).
+bool LightTime(int index, double tt, double shift, Vector3 earth, Vector3& astrometric, Vector3& body,
+               double& segmentJd)
 {
+    const bool fixed = std::isfinite(segmentJd);
     double tau = 0.0;
     for (int i = 0; i < kLightTimeSteps; ++i)
     {
         const double jd = tt + kJ2000Jd - tau;
-        if (!BarycentricOn(index, jd, jd + shift, body)) return false;
+        const double segment = fixed ? segmentJd : jd + shift;
+        if (!BarycentricOn(index, jd, segment, body)) return false;
+        if (!fixed) segmentJd = segment;
         astrometric = Sub(body, earth);
         tau = Norm(astrometric) / kSpeedOfLightAuPerDay;
     }
     return true;
 }
 
-} // namespace
-
-bool Astrometric(int index, double tt, Vector3& out)
+// The apparent place at `tt`, every Earth lookup on the segment of tt + shift, the body's as
+// LightTime documents.
+bool Evaluate(int index, double tt, double shift, double& bodySegmentJd, Apparent& out)
 {
-    return Astrometric(index, tt, tt, out);
-}
-
-bool Astrometric(int index, double tt, double anchorTt, Vector3& out)
-{
-    const Frame f = FrameAt(tt);
-    Vector3 earth, vel, body;
-    return EarthState(tt, anchorTt - tt, f, earth, vel) && LightTime(index, tt, anchorTt - tt, earth, out, body);
-}
-
-bool ApparentEcliptic(int index, double tt, Apparent& out)
-{
-    return ApparentEcliptic(index, tt, tt, out);
-}
-
-bool ApparentEcliptic(int index, double tt, double anchorTt, Apparent& out)
-{
-    const double shift = anchorTt - tt;
     const Frame f = FrameAt(tt);
     Vector3 earth, v, astrometric, body;
-    if (!EarthState(tt, shift, f, earth, v) || !LightTime(index, tt, shift, earth, astrometric, body)) return false;
+    if (!EarthState(tt, shift, f, earth, v) || !LightTime(index, tt, shift, earth, astrometric, body, bodySegmentJd))
+        return false;
     const double dist = Norm(astrometric);
 
     // The Sun, for the deflection: the barycentric Earth minus the core's heliocentric Earth.
-    const Vector3 sun = Sub(earth, EarthHeliocentricEqj(tt));
+    const Vector3 sun = Sub(earth, Unbias(EarthHeliocentricEqj(tt)));
 
     // Light deflection by the Sun (IAU SOFA iauLd with bm = 1): p the body's direction from the
     // Earth, q from the Sun, e the Earth's from the Sun, em the Sun-Earth distance.
@@ -198,8 +230,8 @@ bool ApparentEcliptic(int index, double tt, double anchorTt, Apparent& out)
                                   deflected.y * bm1 + w1 * vc.y + w2 * (vc.y - pdv * deflected.y),
                                   deflected.z * bm1 + w1 * vc.z + w2 * (vc.z - pdv * deflected.z));
 
-    // EQJ -> EQM -> EQD -> ECT.
-    const Vector3 eqd = Rotate(f.nutation, Rotate(f.precession, aberrated));
+    // GCRS -> EQJ (frame bias) -> EQM -> EQD -> ECT.
+    const Vector3 eqd = Rotate(f.nutation, Rotate(f.precession, Bias(aberrated)));
     const EclipticCoords ect = EquatorialToEcliptic(eqd, f.tilt.tobl);
     double lon = ect.elon * kDegToRad;
     if (lon >= 2 * kPi) lon -= 2 * kPi;
@@ -207,6 +239,28 @@ bool ApparentEcliptic(int index, double tt, double anchorTt, Apparent& out)
     out.latRad = ect.elat * kDegToRad;
     out.distKm = dist * kAuKm;
     return true;
+}
+
+} // namespace
+
+bool Astrometric(int index, double tt, Vector3& out)
+{
+    const Frame f = FrameAt(tt);
+    Vector3 earth, vel, body;
+    double segmentJd = std::numeric_limits<double>::quiet_NaN();
+    return EarthState(tt, 0.0, f, earth, vel) && LightTime(index, tt, 0.0, earth, out, body, segmentJd);
+}
+
+bool ApparentEcliptic(int index, double tt, Apparent& out)
+{
+    double segmentJd = std::numeric_limits<double>::quiet_NaN();
+    return Evaluate(index, tt, 0.0, segmentJd, out);
+}
+
+bool ApparentEclipticPair(int index, double ttA, double ttB, double anchorTt, Apparent& a, Apparent& b)
+{
+    double segmentJd = std::numeric_limits<double>::quiet_NaN();
+    return Evaluate(index, ttA, anchorTt - ttA, segmentJd, a) && Evaluate(index, ttB, anchorTt - ttB, segmentJd, b);
 }
 
 } // namespace mdc::planets

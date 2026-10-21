@@ -108,7 +108,7 @@ TEST_CASE("astro_sidereal_crossings_land_on_their_target", "[astro]") {
             const bool ok =
                 mdcNextSunLongitudeSidereal(from, 0, target, &ws) == 0 &&
                 mdcNextMoonLongitudeSidereal(from, 0, target, &wm) == 0 && ws > from && wm > from &&
-                (wm - from) / 86400.0 < 28.0 &&
+                (ws - from) / 86400.0 < 366.5 && (wm - from) / 86400.0 < 28.0 &&
                 mdcNextMoonLongitude(from, std::fmod(target + Ayanamsa(wm) + 2 * kTwoPiT, kTwoPiT), &wt) == 0;
             violations += !ok;
             worstSun = std::fmax(worstSun, std::fabs(WrapPi(SunLon(ws) - Ayanamsa(ws) - target)));
@@ -123,6 +123,35 @@ TEST_CASE("astro_sidereal_crossings_land_on_their_target", "[astro]") {
     CHECK(worstSun < 1e-9);
     CHECK(worstMoon < 1e-7);
     CHECK(worstAgree < 0.5);
+}
+
+TEST_CASE("astro_sidereal_returns_are_the_next_revolution", "[astro]") {
+    // A client's own current sidereal longitude, (published longitude - mdcAyanamsa) wrapped to
+    // [0, 2pi), as the target: the answer is the NEXT return, one revolution out, never `from` (the
+    // natal-instant case of a solar or lunar return). Rounding puts that target within ~1e-15 rad of
+    // the solver's own value, on either side.
+    int sunWrong = 0, moonWrong = 0, cases = 0;
+    for (double years = -1999.0; years <= 2998.0; years += 9.73) {
+        const double from = (years - 2000.0) * 365.25 * 86400.0 + years * 977.0;
+        const double sunTarget = std::fmod(SunLon(from) - Ayanamsa(from) + 2 * kTwoPiT, kTwoPiT);
+        const double moonTarget = std::fmod(MoonLon(from) - Ayanamsa(from) + 2 * kTwoPiT, kTwoPiT);
+        double ws = 0, wm = 0;
+        REQUIRE(mdcNextSunLongitudeSidereal(from, 0, sunTarget, &ws) == 0);
+        REQUIRE(mdcNextMoonLongitudeSidereal(from, 0, moonTarget, &wm) == 0);
+        const double sunDays = (ws - from) / 86400.0, moonDays = (wm - from) / 86400.0;
+        sunWrong += !(sunDays > 365.0 && sunDays < 366.5);     // a sidereal year, 365.256 d
+        moonWrong += !(moonDays > 26.5 && moonDays < 28.5);    // a sidereal month, 27.32 d +- the anomaly
+        ++cases;
+    }
+    INFO(Str("%d cases", cases));
+    CHECK(sunWrong == 0);
+    CHECK(moonWrong == 0);
+    // A crossing closer to `from` than its last bit still answers strictly after it.
+    const double from = -1.2e11, target = std::fmod(MoonLon(from) - Ayanamsa(from) + 1e-11 + 2 * kTwoPiT, kTwoPiT);
+    double w = 0;
+    REQUIRE(mdcNextMoonLongitudeSidereal(from, 0, target, &w) == 0);
+    CHECK(w > from);
+    CHECK(w - from < 1.0);
 }
 
 TEST_CASE("astro_crossings_api_contract", "[astro]") {
@@ -143,6 +172,10 @@ TEST_CASE("astro_crossings_api_contract", "[astro]") {
         CHECK(f(t, 0, 0.0, nullptr) == 5);
         CHECK(f(t, 0, -kTwoPiT / 2, &w) == 0); // the longitude range's ends are accepted
         CHECK(f(t, 0, kTwoPiT, &w) == 0);
+        CHECK(f(t, 0, nan, &w) == 5);
+        CHECK(f(1e30, 0, 0.0, &w) == 5);
+        CHECK(f(10.0 * 36525.0 * 86400.0, 0, 0.0, &w) == 0); // the domain's ends are accepted
+        CHECK(f(-40.0 * 36525.0 * 86400.0, 0, 0.0, &w) == 0);
     }
     // the domain endpoints are accepted, like every other entry point; near the top the answer may
     // lie past it (the window-overshoot rule of docs/api.md)

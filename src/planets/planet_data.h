@@ -15,12 +15,15 @@ namespace mdc::planets
 // Segment s covers [jd0 + s * segmentDays, jd0 + (s + 1) * segmentDays). Its 3 x (degree + 1)
 // coefficients are stored as signed integers (multiples of quantumAu), bit-packed little-endian in
 // `words` at a fixed stride: x orders 0..degree, then y, then z, order k taking widths[k] bits.
-// For the inner bodies (kepler) the series is DE441 MINUS JPL's Keplerian orbit (kepler.h), which
-// the evaluator adds back.
+// For the inner bodies (kepler) the series is DE441 MINUS JPL's Keplerian orbit (KeplerIcrf,
+// ephemeris.h), which the evaluator adds back. The tables are `extern const`, not `extern constexpr`
+// (which MSVC gives internal linkage without /Zc:externConstexpr); this constexpr constructor keeps
+// them constant-initialized all the same: no dynamic initializer is emitted.
 struct Series
 {
     constexpr Series(double jd0In, double segmentDaysIn, int segmentsIn, int degreeIn, double quantumAuIn,
-                     int strideBitsIn, const unsigned char* widthsIn, const std::uint64_t* wordsIn, bool keplerIn)
+                     int strideBitsIn, const unsigned char* widthsIn, const std::uint64_t* wordsIn,
+                     bool keplerIn) noexcept
         : jd0(jd0In), segmentDays(segmentDaysIn), segments(segmentsIn), degree(degreeIn), quantumAu(quantumAuIn),
           strideBits(strideBitsIn), widths(widthsIn), words(wordsIn), kepler(keplerIn)
     {
