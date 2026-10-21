@@ -634,8 +634,9 @@ Cross-checked against **Swiss Ephemeris 2.10.03**, the community standard for ho
 
 ## 12. Planets module (`mdc_planets.h`, 3.2.0; sign changes 3.3.0)
 
-Measured 2026-10-20 against JPL DE441 (JPL's binary file) and JPL Horizons. Method, data layout and
-every table in full: [_analysis/16](../_analysis/16-astrology-extension.md) §22.
+Measured 2026-10-20 against JPL DE441 (JPL's binary file) and JPL Horizons; Saturn–Pluto re-measured
+2026-10-21 with 3.3.0's tighter data for them (_analysis/17 §6). Method, data layout and every table in
+full: [_analysis/16](../_analysis/16-astrology-extension.md) §22.
 
 **Against Horizons, astrometric ICRF** (light time only, so no frame model enters), the whole domain
 every 97 days, 18 826 epochs per body:
@@ -646,25 +647,26 @@ every 97 days, 18 826 epochs per body:
 | Venus | 0.039″ | 0.461″ | 13 km |
 | Mars | 0.024″ | 0.292″ | 18 km |
 | Jupiter | 0.016″ | 0.090″ | 59 km |
-| Saturn | 0.023″ | 0.143″ | 177 km |
-| Uranus | 0.034″ | 0.139″ | 653 km |
-| Neptune | 0.008″ | 0.023″ | 220 km |
-| Pluto | 0.013″ | 0.064″ | 288 km |
+| Saturn | 0.008″ | 0.065″ | 63 km |
+| Uranus | 0.005″ | 0.019″ | 98 km |
+| Neptune | 0.004″ | 0.010″ | 119 km |
+| Pluto | 0.002″ | 0.011″ | 64 km |
 
 Each millennium from −1999 to +2999 is within 0.01″ of these RMS figures: the accuracy does not depend
 on the era. The worst cases are Venus and Mars at their closest approach. The data was fitted to
-0.5″ at each body's minimum distance, so the error shrinks with distance.
+0.5″ at each body's minimum distance, so the error shrinks with distance; Jupiter–Pluto are fitted
+tighter still (below).
 
 **Against Horizons, apparent ecliptic of date** (`mdcPlanetEcliptic`'s quantity), 1962–2026 every
-5 days: direction RMS **0.058–0.069″** for every planet, worst 0.07–0.39″. Most of it is Horizons'
+5 days: direction RMS **0.055–0.069″** for every planet, worst 0.07–0.39″. Most of it is Horizons'
 older frame, not the planets:
 
 | part | size | cause |
 |---|---|---|
 | constant in longitude | +0.047″ | Horizons' IAU 1976/1980 equinox against this library's IAU 2006 with its frame bias |
-| latitude ∝ sin λ | 0.036″ | the two frames' obliquities (the IAU 1976 and 2006 constants differ by 0.042″) |
-| shared by every planet | 0.013″ RMS | what remains between the two frames of date |
-| per planet | 0.032″ RMS | the planet data |
+| latitude ∝ sin λ | 0.035″ | the two frames' obliquities (the IAU 1976 and 2006 constants differ by 0.042″) |
+| shared by every planet | 0.011″ RMS | what remains between the two frames of date |
+| per planet | 0.028″ RMS | the planet data |
 
 The planets' frame of date is the IAU 2006 frame bias and precession with the **full IAU 2000B**
 nutation, the astro module's: the matrix matches SOFA's (`iauBp06`) to 1e−12 rad. The core Sun and
@@ -676,28 +678,29 @@ between planets carry none of it.
 deflection there; this library applies IAU SOFA's formula (`iauLd`), which peaks at 2.3″ near 0.2°.
 The planet is not visible then.
 
-**Distances** are light-time distances, as Horizons' "delta": RMS 13–653 km (above), the radial share
+**Distances** are light-time distances, as Horizons' "delta": RMS 13–119 km (above), the radial share
 of the same fit tolerance.
 
 **Stations and retrograde cycles** against the module's own solvers on exact DE441, so the difference
-is what the data's compression costs. The whole domain, −1999…2999 (91 053 stations, 45 521 cycles):
+is what the data's compression costs. The whole domain, −1999…2999 (91 191 stations, 45 591 cycles):
 
 | | RMS | worst |
 |---|---|---|
-| station instants | 2.8–7.0 s per body | 87 s (Mars), at a segment join, where two fits' slopes differ |
-| shadow start / end | 0.9–11.9 s per body | 71 s (Uranus) |
+| station instants | 2.6–7.0 s per body | 87 s (Mars), at a segment join, where two fits' slopes differ |
+| shadow start / end | 0.9–3.4 s per body | 17 s (Saturn) |
 | longitude at a station | | 0.43″ (Venus) |
 
 Every station is found, with its kind. The tests check the eleven windows of
-`tests/goldens/de441_stations.h` (2 184 stations, 1 055 cycles; worst 52 s, shadows 45 s) at 60 s and
+`tests/goldens/de441_stations.h` (2 184 stations, 1 055 cycles; worst 52 s, shadows 15 s) at 60 s and
 0.5″, and every cycle against its published definition. A station's instant is very
 sensitive to position: a slow planet that barely turns moves its station by a minute for a tenth of an
-arcsecond. The data for Jupiter, Saturn and Neptune is fitted 2–4× tighter than their position budget
-for that reason (_analysis/16 §22.2).
+arcsecond. The data for Jupiter is fitted 4× tighter than its position budget for that reason
+(_analysis/16 §22.2), and since 3.3.0 Saturn's 5× and Uranus', Neptune's and Pluto's 10×, which sign
+changes need too (_analysis/17 §6).
 
 **Against JPL Horizons' own stations**, timed from its hourly apparent longitudes over 2019–2026 (137
-stations): worst |Δt| Mercury 4.9 s, Venus 7.6 s, Mars 9.8 s, Jupiter 12.7 s, Saturn 9.9 s, Uranus
-19.6 s, Neptune 21.2 s, Pluto 36.1 s. A station is just as sensitive to the frame's rate. The core's
+stations): worst |Δt| Mercury 4.9 s, Venus 7.6 s, Mars 9.8 s, Jupiter 12.7 s, Saturn 9.1 s, Uranus
+14.0 s, Neptune 21.5 s, Pluto 36.4 s. A station is just as sensitive to the frame's rate. The core's
 5-term nutation would have moved the outer planets' stations by up to 37 minutes against Horizons,
 which is why the planets use the full IAU 2000B (_analysis/16 §22.7).
 
@@ -753,10 +756,10 @@ With that frame removed, what is left is the data's own error:
 | Venus | 0.026″ | 0.200″ | 0.2 / 15.3 s |
 | Mars | 0.020″ | 0.128″ | 0.3 / 21.1 s |
 | Jupiter | 0.018″ | 0.049″ | 0.9 / 12.6 s |
-| Saturn | 0.020″ | 0.056″ | 2.5 / 55.4 s |
-| Uranus | 0.041″ | 0.084″ | 18.2 / 50.0 s |
-| Neptune | 0.005″ | 0.011″ | 2.7 / 9.2 s |
-| Pluto | 0.010″ | 0.021″ | 5.4 / 29.2 s |
+| Saturn | 0.015″ | 0.052″ | 1.2 / 18.3 s |
+| Uranus | 0.005″ | 0.009″ | 2.6 / 4.7 s |
+| Neptune | 0.006″ | 0.011″ | 4.6 / 9.3 s |
+| Pluto | 0.007″ | 0.015″ | 3.4 / 14.5 s |
 | Chiron | 0.003″ | 0.008″ | 0.7 / 2.1 s |
 
 So a catalogue built on Horizons, or on any IAU 1976 frame, differs from ours by 0.047″ ÷ rate: a
@@ -772,10 +775,10 @@ match one to one in sign and direction. What the compression costs, by percentil
 | Venus | 63 453 | 0.19 s | 0.83 s | 5.5 s | 283 s |
 | Mars | 34 515 | 0.30 s | 1.19 s | 5.9 s | 164 s |
 | Jupiter | 8 096 | 0.82 s | 4.4 s | 15 s | 111 s |
-| Saturn | 4 230 | 1.5 s | 12 s | 33 s | 383 s |
-| Uranus | 2 050 | 11 s | 39 s | 103 s | 268 s |
-| Neptune | 1 289 | 4.6 s | 12 s | 29 s | 142 s |
-| Pluto | 1 027 | 8.6 s | 24 s | 60 s | 103 s |
+| Saturn | 4 230 | 0.54 s | 3.6 s | 15 s | 123 s |
+| Uranus | 2 050 | 1.7 s | 6.0 s | 16 s | 47 s |
+| Neptune | 1 289 | 2.5 s | 6.5 s | 21 s | 40 s |
+| Pluto | 1 027 | 1.2 s | 4.1 s | 10 s | 26 s |
 
 The worst cases are crossings next to a station. Tangent cases cannot be misjudged. No station in the
 domain comes within 0.1″ of a boundary: the closest are Saturn's, 0.26″ past 0° Pisces (2905, two

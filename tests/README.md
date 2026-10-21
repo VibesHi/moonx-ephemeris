@@ -145,7 +145,7 @@ debug-console path calls `__android_log_write`. **Bionic's libm is still unexerc
 that binary needs a device or emulator, so the android-ndk job compiles and links but does not
 run — musl, via the emscripten job, is the second libm this suite actually executes on.
 
-Coverage of `src/`, measured 2026-10-21 at 3.3.0: **97.40 % lines / 94.98 % regions / 89.46 %
+Coverage of `src/`, measured 2026-10-21 at 3.3.0: **97.40 % lines / 94.91 % regions / 89.36 %
 branches** (97.64 / 95.39 / 90.24 at 3.2.0, after its review pass, _analysis/16 §24) across the 25 shipping translation units (12 core, 7 astro, 6 planets; the full
 IAU 2000B, `math/nutation2000b.cpp`, counts as core since it moved there for the planets) — 97.68 /
 96.77 / 93.82 before the planets module. The planets TUs run every line but three groups: the station

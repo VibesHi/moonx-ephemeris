@@ -189,10 +189,10 @@ difference, not series error:
   2020–2030; eclipses match NASA's canons over 1900–2100 (every lunar eclipse, all but one grazing
   solar partial, types equal, greatest eclipse within 2–4 s RMS).
 - **Planets** (3.2.0, [accuracy.md](accuracy.md) §12): against JPL Horizons, the astrometric (ICRF)
-  direction is within 0.008–0.039″ RMS for every planet in every millennium of the domain, and the
-  apparent ecliptic place 0.058–0.069″ RMS over 1962–2026, of which 0.03″ is the data and the rest
+  direction is within 0.002–0.039″ RMS for every planet in every millennium of the domain, and the
+  apparent ecliptic place 0.055–0.069″ RMS over 1962–2026, of which 0.03″ is the data and the rest
   Horizons' older frame. Stations are within 5–36 s of those timed from Horizons' own longitudes
-  (2019–2026), and within 3–7 s RMS of the same solver on exact DE441 over the whole domain (worst
+  (2019–2026), and within 2.6–7 s RMS of the same solver on exact DE441 over the whole domain (worst
   87 s, Mars, at a segment join). Chiron:
   0.011″ RMS astrometric over 1600–2500, stations within 25 s of Horizons'.
 - **Sign changes** (3.3.0, [accuracy.md](accuracy.md) §12): over 1990–2050 the same 2 276 crossings as

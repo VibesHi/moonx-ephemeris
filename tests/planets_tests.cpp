@@ -38,7 +38,7 @@ constexpr double kAuKm = 149597870.7;
 // The generator's budget (tools/planets/gen_planets.py): 0.5" at each body's minimum geocentric distance,
 // tightened for the slow bodies whose stations need it.
 constexpr std::array<double, 9> kDminAu = {0.55, 0.26, 0.26, 0.37, 3.9, 7.9, 17.2, 28.7, 28.5};
-constexpr std::array<double, 9> kTimingScale = {1.0, 1.0, 1.0, 1.0, 0.25, 0.5, 1.0, 0.33, 1.0};
+constexpr std::array<double, 9> kTimingScale = {1.0, 1.0, 1.0, 1.0, 0.25, 0.2, 0.1, 0.1, 0.1};
 constexpr std::array<int, 9> kNaif = {1, 2, 0, 4, 5, 6, 7, 8, 9}; // series -> NAIF code (0: not published)
 
 double EngineOfTt(double tt) {
@@ -90,8 +90,8 @@ TEST_CASE("planets_apparent_places_match_horizons", "[planets]") {
     };
     const Band bands[] = {{1, 0.06, 0.17, 0.035, 0.075, 25},   {2, 0.065, 0.4, 0.035, 0.1, 15},
                           {4, 0.06, 0.17, 0.035, 0.07, 20},    {5, 0.055, 0.12, 0.035, 0.05, 70},
-                          {6, 0.055, 0.11, 0.035, 0.055, 170}, {7, 0.065, 0.14, 0.035, 0.065, 700},
-                          {8, 0.05, 0.065, 0.035, 0.055, 250}, {9, 0.055, 0.1, 0.035, 0.07, 500}};
+                          {6, 0.055, 0.11, 0.035, 0.055, 100}, {7, 0.058, 0.076, 0.033, 0.052, 180},
+                          {8, 0.05, 0.065, 0.035, 0.051, 155}, {9, 0.055, 0.08, 0.034, 0.05, 140}};
     for (const Band& b : bands) {
         double sl = 0, sb = 0, sd = 0, wl = 0, wb = 0, wSun = 0;
         long n = 0, nearSun = 0;
@@ -142,7 +142,7 @@ TEST_CASE("planets_astrometric_places_match_horizons", "[planets]") {
         double rms, worst, distRmsKm;
     };
     const Band bands[] = {{1, 0.03, 0.15, 20},   {2, 0.04, 0.25, 15},  {4, 0.025, 0.15, 20}, {5, 0.02, 0.1, 65},
-                          {6, 0.025, 0.12, 190}, {7, 0.035, 0.13, 700}, {8, 0.01, 0.03, 250}, {9, 0.015, 0.05, 300}};
+                          {6, 0.011, 0.075, 72}, {7, 0.006, 0.02, 120}, {8, 0.005, 0.011, 145}, {9, 0.0025, 0.011, 77}};
     for (const Band& b : bands) {
         double s = 0, sd = 0, worst = 0;
         long n = 0;
@@ -205,7 +205,7 @@ TEST_CASE("planets_stations_match_horizons", "[planets]") {
         int body;
         double worst;
     };
-    const Band bands[] = {{1, 6}, {2, 9}, {4, 11}, {5, 15}, {6, 12}, {7, 22}, {8, 25}, {9, 40}};
+    const Band bands[] = {{1, 6}, {2, 9}, {4, 11}, {5, 15}, {6, 12}, {7, 17}, {8, 25}, {9, 40}};
     for (const Band& b : bands) {
         double worst = 0, sum = 0;
         int n = 0;
@@ -359,8 +359,8 @@ TEST_CASE("planets_zodiac_ingress_matches_horizons", "[planets]") {
     // The worst-case bands also allow the solver's own +-0.5 s (half its 1 s bracket) at the body's
     // top speed: another build may stop elsewhere in the bracket.
     constexpr Band kBands[] = {{1, 0.030, 0.16},   {2, 0.032, 0.24},  {4, 0.025, 0.15},
-                               {5, 0.022, 0.06},   {6, 0.024, 0.07},  {7, 0.049, 0.10},
-                               {8, 0.0065, 0.014}, {9, 0.012, 0.025}, {2002060, 0.0042, 0.012}};
+                               {5, 0.022, 0.06},   {6, 0.018, 0.065}, {7, 0.006, 0.012},
+                               {8, 0.007, 0.014},  {9, 0.0085, 0.018}, {2002060, 0.0042, 0.012}};
     const auto nutation = [](double jd) { // IAU 2000A - IAU 1980 in longitude, the Omega term, arcsec
         const double om = (125.04455501 - 1934.1361849 * (jd - 2451545.0) / 36525.0) * M_PI / 180;
         return -0.0068161 * std::sin(om) + 0.0033386 * std::cos(om);
@@ -407,7 +407,7 @@ TEST_CASE("planets_zodiac_ingress_matches_exact_de441", "[planets]") {
         double rmsArcsec, worstArcsec;
     };
     constexpr Band kBands[] = {{0, 0.035, 0.22}, {1, 0.038, 0.43}, {3, 0.023, 0.13}, {4, 0.017, 0.081},
-                               {5, 0.033, 0.115}, {6, 0.040, 0.080}, {7, 0.009, 0.018}, {8, 0.023, 0.053}};
+                               {5, 0.0095, 0.05}, {6, 0.0055, 0.017}, {7, 0.004, 0.0085}, {8, 0.004, 0.011}};
     for (const Band& b : kBands) {
         INFO(Str("series %d", b.series));
         size_t n = 0, golden = 0;

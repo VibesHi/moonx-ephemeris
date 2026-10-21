@@ -53,14 +53,14 @@ published data; no other library is used as evidence. Full tables:
 
 | what | checked against | result |
 |---|---|---|
-| planets, astrometric direction | JPL Horizons, −2000…+3000 | 0.008–0.039″ RMS per planet, every millennium |
-| planets, apparent place | JPL Horizons, 1962–2026 | 0.058–0.069″ RMS (0.03″ is the data; the rest is Horizons' older frame) |
+| planets, astrometric direction | JPL Horizons, −2000…+3000 | 0.002–0.039″ RMS per planet, every millennium |
+| planets, apparent place | JPL Horizons, 1962–2026 | 0.055–0.069″ RMS (0.03″ is the data; the rest is Horizons' older frame) |
 | stations | timed from Horizons' longitudes, 2019–2026 | worst 5–36 s per body |
-| stations, whole domain | the same solver on exact JPL DE441 | 3–7 s RMS, worst 87 s (Mars, at a data-segment join) |
+| stations, whole domain | the same solver on exact JPL DE441 | 2.6–7 s RMS, worst 87 s (Mars, at a data-segment join) |
 | Mercury stations | NAOJ almanac, 2026 | −11…+24 s (NAOJ prints minutes) |
 | Chiron | JPL Horizons, 1600–2500 | 0.011″ RMS; stations worst 25 s |
 | planet sign changes (3.3.0) | JPL Horizons, 1990–2050 | the same 2 276 crossings, signs and directions; longitude 0.003–0.04″ RMS after Horizons' frame offset |
-| planet sign changes, whole domain | the same solver on exact JPL DE441 | 188 911 crossings, one to one; p90 under 1.2 s for Mercury–Mars, 4–39 s for Jupiter–Pluto |
+| planet sign changes, whole domain | the same solver on exact JPL DE441 | 188 911 crossings, one to one; p90 0.8–6.5 s for every body |
 | eclipses | NASA Five Millennium Canons, 1900–2100 | all 457 lunar and 451 of 452 solar found, types equal, greatest eclipse RMS 2–4 s |
 | houses | their definitions; Swiss Ephemeris cross-check 1800–2100 | ≤ 0.034″ |
 | Lahiri ayanamsa | Indian Astronomical Ephemeris 2026 | 0.029″ RMS (printed to 0.1″) |
@@ -240,7 +240,7 @@ module JPL DE441, JPL Horizons and NAOJ ones. State now,
 scaffolding and the 3.1.0 growth are both accounted case by case in
 [tests/README.md](tests/README.md); clang-tidy 0 findings, exports clean
 (`mdc*` only), ThreadSanitizer 0 races. Coverage of `src/` (test-only oracle and Catch2
-excluded), measured 2026-10-21: **97.40 % lines / 94.98 % regions / 89.46 % branches**
+excluded), measured 2026-10-21: **97.40 % lines / 94.91 % regions / 89.36 % branches**
 over the 25 shipping translation units (12 core, 7 astro, 6 planets) — the distance from 100 % is the solvers' censused
 defensive armor, accounted side by side in
 [tests/README.md](tests/README.md). See that page too for the flip list with each fix's outcome.
@@ -358,8 +358,10 @@ _analysis/      surveys, defect register, calculation audit, fix planning
    `mdcNextPlanetZodiacIngress`, every crossing of a 30° boundary by
    Mercury–Pluto and Chiron, each direction its own event. It is checked against JPL Horizons
    (1990–2050, the same 2 276 crossings) and, for Mercury–Pluto, against exact DE441 over the whole
-   domain (188 911, one to one). No existing output changed. In review: tighter Saturn–Pluto data
-   (_analysis/17 §6) is the owner's call, and would move those four bodies' positions toward DE441.
+   domain (188 911, one to one). Saturn–Pluto's data was tightened for it (owner's decision, +25 KB,
+   _analysis/17 §6): every body's sign changes are within 6.5 s of exact DE441 at the 90th percentile.
+   That moved those four bodies' 3.2.0 positions toward DE441 by up to 0.08″, their stations by up to
+   3 s; nothing else changed.
    The post-2055 ΔT divergence is documented and machine-checked rather than chased
    ([docs/conventions.md](docs/conventions.md) §3). Nothing else is on file: new work starts
    with its own `_analysis/` note.

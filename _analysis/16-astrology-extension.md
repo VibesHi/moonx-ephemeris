@@ -1587,6 +1587,9 @@ cycles with their shadows, over the whole domain.
 
 ### 22.2 Data
 
+*Since 3.3.0 Saturn–Pluto use a tighter plan, made for planet sign changes: _analysis/17 §6 and §9.
+What follows is 3.2.0's.*
+
 **Source.** JPL's DE441 binary `linux_m13000p17000.441`, data records 125 225…182 977 (JD 979 984.5 …
 2 828 080.5; 470 340 432 bytes in one HTTP range request; SHA-256 `e2db998d…6f5b`). These are the
 coefficients JPL itself evaluates, with nothing in between. The owner chose the route by quality over

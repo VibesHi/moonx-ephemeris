@@ -1,6 +1,7 @@
 # Planet sign changes: `mdcNextPlanetZodiacIngress` (plan and measurements)
 
-Status: **implemented and reviewed on the current data (2026-10-21, §8).** One decision for the owner: §6.
+Status: **done (2026-10-21).** Implemented and reviewed (§8). The owner chose option B of §6, now
+landed (§9).
 The request against 3.2.0 was to find a planet's next sign change in direct or retrograde motion.
 Rigs: [17-probes/](17-probes/) and `tools/planets/gen_ingresses.cpp`. Every number here was measured in
 this session on the library at `7934fd0` plus the solver of §3.
@@ -242,6 +243,8 @@ Without the jump, Pluto took 1 368 µs on average and 6 084 µs at worst. The bu
 
 ## 6. Decision for the owner: tighter data for Saturn–Pluto
 
+**Option B was selected on 2026-10-21.** See §9 for the implementation and measurements.
+
 **Background.** §4.2: for the slow bodies the packing's 0.01–0.03″ becomes 10–40 s of crossing time,
 because they move slowly even far from a station. The request asks for "a few seconds" there.
 
@@ -346,3 +349,40 @@ finding with a build, a probe or the files. Every finding was verified before it
   - The Horizons test fails on every altered input tried: no frame model, the drift's sign flipped, a
     0.03″ constant, +1 s on every instant.
   - All ingress tests pass at −O0 and without FMA, and the WASM instants pass the bands.
+
+## 9. Option B landed
+
+`tools/planets/gen_planets.py`: Saturn (2 560 d, degree 9, scale 0.2), Uranus (degree 9, 0.1),
+Neptune and Pluto (degree 6, 0.1). The data regenerated from the same DE441 file is byte-identical to
+the candidate §6 measured: 2 085 328 bytes (+25 448).
+
+**Sign changes, the request's target:**
+
+| | Saturn | Uranus | Neptune | Pluto |
+|---|---|---|---|---|
+| vs exact DE441, p50 / p90 / p99 | 0.54 / 3.6 / 15 s | 1.7 / 6.0 / 16 s | 2.5 / 6.5 / 21 s | 1.2 / 4.1 / 10 s |
+| vs Horizons, residual RMS / worst | 0.015 / 0.052″ | 0.005 / 0.009″ | 0.006 / 0.011″ | 0.007 / 0.015″ |
+
+All 188 911 crossings still match exact DE441 one to one, and all 2 276 match Horizons.
+
+**What else moved** (all toward DE441):
+- **Astrometric against Horizons, the whole domain, RMS / worst:**
+
+  | | before | after |
+  |---|---|---|
+  | Saturn | 0.023 / 0.143″ | 0.008 / 0.065″ |
+  | Uranus | 0.034 / 0.139″ | 0.005 / 0.019″ |
+  | Neptune | 0.008 / 0.023″ | 0.004 / 0.010″ |
+  | Pluto | 0.013 / 0.064″ | 0.002 / 0.011″ |
+
+  Distance RMS fell from 177–653 km to 63–119 km.
+- **Stations against exact DE441, the whole domain:** Saturn's worst went from 81 to 43 s. The worst
+  shadow end is Saturn's 17 s, where it was Uranus' 71 s.
+- **The characterization golden, those four bodies only:**
+  - longitudes moved by 0.003–0.082″ (Uranus most);
+  - stations by up to 3 s, shadow ends by up to 19 s, sign changes by up to 31 s.
+- **Unchanged:** every other value. The other bodies' sign-change instants moved by microseconds,
+  2–30 ulp of the time value, from §8's arithmetic fix.
+- **Bands:** the tests' bands for Saturn–Pluto were tightened to the new measurements.
+- **Cost:** `__const` +25 464 bytes and `__text` +88 bytes over the sign-change commit (all three
+  modules: 50 624 / 2 119 352).

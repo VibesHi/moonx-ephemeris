@@ -36,9 +36,11 @@ NAMES = ['Mercury', 'Venus', 'EarthMoonBarycentre', 'Mars', 'Jupiter', 'Saturn',
 # Minimum geocentric distances, au, rounded (DE441 brings Mercury to 0.5487 au: 0.2 % of its budget).
 DMIN_AU = [0.55, 0.26, 0.26, 0.37, 3.9, 7.9, 17.2, 28.7, 28.5]
 # Segment length (days) and Chebyshev degree per body: chosen by `study` (the smallest packed size
-# meeting the tolerance) and recorded in _analysis/16 section 22.
-PLAN = {0: (128, 16), 1: (320, 14), 2: (320, 10), 3: (640, 14), 4: (2560, 12), 5: (5120, 15), 6: (5120, 6),
-        7: (5120, 5), 8: (5120, 5)}
+# meeting the tolerance) and recorded in _analysis/16 section 22. Saturn-Pluto changed in 3.3.0 with
+# their TIMING_SCALE (below; _analysis/17 section 6): at the old degrees the fit's own truncation, not
+# the rounding, set their error, so a tighter tolerance alone would not have helped.
+PLAN = {0: (128, 16), 1: (320, 14), 2: (320, 10), 3: (640, 14), 4: (2560, 12), 5: (2560, 9), 6: (5120, 9),
+        7: (5120, 6), 8: (5120, 6)}
 CHUNK = 4000  # segments evaluated at once (memory)
 
 
@@ -48,8 +50,11 @@ CHUNK = 4000  # segments evaluated at once (memory)
 # the position budget allows. These factors tighten those bodies' tolerance until every station and
 # shadow end in the eleven test windows is within 60 s of the same solver on exact DE441
 # (gen_stations.cpp). Over the whole domain the worst is 87 s (Mars, at a segment join, where the two
-# fits' slopes differ): _analysis/16 section 22.8.
-TIMING_SCALE = [1.0, 1.0, 1.0, 1.0, 0.25, 0.5, 1.0, 0.33, 1.0]
+# fits' slopes differ): _analysis/16 section 22.8. A sign change (3.3.0) is crossed at the body's
+# rate, and the slow bodies move slowly even far from a station, so Saturn-Pluto are tightened
+# further: every body's sign changes within 6.5 s of exact DE441 at the 90th percentile, for 25 KB
+# (_analysis/17 section 6).
+TIMING_SCALE = [1.0, 1.0, 1.0, 1.0, 0.25, 0.2, 0.1, 0.1, 0.1]
 
 
 def tolerance(body):

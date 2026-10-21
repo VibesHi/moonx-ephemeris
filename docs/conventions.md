@@ -243,7 +243,7 @@ offered.
     at most ~0.1″ from the planet's centre.
   - **Chiron exists only over JPL's integration span**, 1600-01-01…2500-01-01 TDB. Its orbit is
     chaotic over centuries and no trusted source extends it.
-  - **Stations are not exact to the second.** Against exact DE441 they are 3–7 s RMS, worst 87 s
+  - **Stations are not exact to the second.** Against exact DE441 they are 2.6–7 s RMS, worst 87 s
     (Mars) at a data-segment join, where two fits' slopes differ and a slow turn magnifies it.
   - **Eclipses give the greatest-eclipse instant and type only**: no contacts, magnitude, path or
     local circumstances. Before 500 AD NASA's canon instants run several minutes earlier than ours,

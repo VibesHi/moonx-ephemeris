@@ -190,7 +190,7 @@ rows above were timed with other jobs running on the machine. The worst search i
 | core (`$MDC_CORE_SRCS`) | 26 872 | 9 392 | 40 622 (`mdc.h`) |
 | core + astro (`+ $MDC_ASTRO_SRCS`) | 41 004 (+14 132) | 13 040 (+3 648) | 60 925 (+20 303) |
 | all three (`$MDC_SRCS`) | 48 184 (+7 180) | 2 093 800 (+2 080 760) | 2 149 740 |
-| all three at 3.3.0 (sign changes) | 50 536 (+2 352) | 2 093 888 (+88) | 2 152 006 (+2 266) |
+| all three at 3.3.0 (sign changes, tighter Saturn–Pluto data) | 50 624 (+2 440) | 2 119 352 (+25 552) | 2 177 481 (+27 741) |
 
 - **Core:** at 3.1.0 it was `__text` 25 368 / `__const` 6 512. The difference is the core's DE441
   corrections of the Sun and Moon, their rows and evaluators ([sun-position.md](sun-position.md) §7,
@@ -198,8 +198,9 @@ rows above were timed with other jobs running on the machine. The worst search i
 - **The shared table:** it sits among the core's files so both other modules can use it, but no core
   function calls it. The dylib method keeps every symbol, so it counts the table; a static link or the
   WASM build drops it, and the core WASM is still 40 622 bytes (39 830 before the corrections).
-- **Planets:** almost all of its size is JPL data: 2 059 880 bytes of packed coefficients from DE441
-  for −2000…+3000 (_analysis/16 §22.2), and Chiron's 19 968 bytes for 1600–2500 (§23).
+- **Planets:** almost all of its size is JPL data: 2 085 328 bytes of packed coefficients from DE441
+  for −2000…+3000 (_analysis/16 §22.2; 2 059 880 at 3.2.0, before Saturn–Pluto were tightened for sign
+  changes, _analysis/17 §6), and Chiron's 19 968 bytes for 1600–2500 (§23).
 
 `tests/check_wasm_split.sh` gates the split: the core-only WASM build must be
 byte-identical with every module's sources linked in. It does not gate an absolute size, which
