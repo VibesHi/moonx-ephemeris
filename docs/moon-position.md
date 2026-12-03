@@ -276,7 +276,7 @@ Against USNO's 2020–2030 phases, minute-exact goes from 506 to 507 of 545 (93.
 
 | | before | now |
 |---|---|---|
-| type agreement, solar / lunar | 99.43 % / 99.09 % | **99.94 % / 99.96 %** |
+| type agreement, solar / lunar (eclipses both list) | 99.43 % / 99.09 % | **99.94 % / 99.96 %** |
 | greatest-eclipse timing at −2000…−1500, RMS | 5 700 s | **279 s** |
 
 NASA's canon is not the reference at −2000. On two −1990s lunar eclipses, DE441's own greatest

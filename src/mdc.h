@@ -71,7 +71,8 @@ extern "C"
      * This one runs a bounded search and costs several times more than the two
      * scalars above — it is a separate call so that callers pay for it only when they want it. */
     MDC_API int mdcMoonAge(double t, double* ageDays);
-    /* Illuminated fraction of Earth as seen from the Moon (cos^2(e/2)) — the physical earthshine
+    /* Illuminated fraction of Earth as seen from the Moon ((1 - cos i)/2, i the Sun-Moon-Earth
+     * angle; the exact complement of mdcPhaseInfo's illuminated fraction) — the physical earthshine
      * driver. v1's "planetshine" display curve is derivable as pow(illuminatedFraction, 1.25). */
     MDC_API int mdcEarthshine(double t, double* earthIlluminatedFraction);
 

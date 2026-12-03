@@ -642,7 +642,7 @@ lower minute-exact share than the phase instants (§2).
 |---|---|---|
 | 1900–2100 (complete) | lunar 4.0 / 15.8 s, solar 2.1 / 6.5 s | lunar 457/457, solar 451/452 (missing: a grazing partial, magnitude 0.0013); every type equal |
 | 500–2500 | lunar ≤ 5.1 / 17.7 s, solar ≤ 3.4 / 11.9 s per 500 years | |
-| −2000…−1500 | 278 / 365 s | type agreement over the whole domain: solar 99.94 %, lunar 99.96 % |
+| −2000…−1500 | 278 / 365 s | type agreement over the whole domain, of the eclipses both list: solar 99.94 %, lunar 99.96 % |
 
 - **The far-era difference is NASA's, not ours.** Before 500 AD NASA's instants run steadily early
   against ours: ~276 s on average over −2000…−1500, ~330 s at −1990. On two −1990s lunar eclipses, DE441's own greatest eclipse (the
