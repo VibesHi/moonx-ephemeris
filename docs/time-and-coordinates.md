@@ -15,12 +15,12 @@ that needs a UT-based scale subtracts it:
 
 | consumer | conversion |
 |---|---|
-| the vendored ephemeris (`Astronomy_TimeFromDays`, days since 2000-01-01 12:00 **UT**) | `ut = (t − 64) / 86400` — [moon-position.md](moon-position.md) §3 |
+| the ephemeris (`MoonPos` / `SunPos`, which count days since 2000-01-01 12:00 **UT**) | `ut = (t − 64) / 86400` — [moon-position.md](moon-position.md) §3 |
 | the IAU-1982 GMST polynomial (§2) | same 64 s shift, applied in `GlobalStellarTime` |
 | the local-civil-day anchor (below) | `kEpochFromUtcMidnight = 12·3600 − 64 = 43136 s` |
 
 The value **64 s, not 64.184** was settled by measurement over the 545 USNO phase goldens
-2020–2030: 0 s → 2.4 % minute-exact, **64 s → 92.8 %**, 64.184 s → 92.5 %, 69.184 s → 85.9 %.
+2020–2030 (2026-09-02, before 3.2.0): 0 s → 2.4 % minute-exact, **64 s → 92.8 %**, 64.184 s → 92.5 %, 69.184 s → 85.9 %.
 (Minute-exact is the **ROUNDED** statistic — the engine instant rounded to the nearest minute in
 absolute UT matching USNO's published minute — measured here on the v2 surface; v1 reads 94.5 % at
 the 64 s offset this library ships. See the README for the RAW/ROUNDED distinction.)
@@ -35,13 +35,14 @@ distinction matters.)*
 ### ΔT — applied by the ephemeris, and drifting
 
 The bridge hands the ephemeris **UT**; it converts to TT itself by adding
-ΔT from `Astronomy_DeltaT_EspenakMeeus` (Espenak/Meeus piecewise polynomials). ΔT must therefore
+ΔT from `DeltaTSeconds` in `src/math/deltat.cpp` (the Espenak/Meeus piecewise polynomials,
+transcribed from astronomy-engine's `Astronomy_DeltaT_EspenakMeeus`). ΔT must therefore
 **not** be pre-applied at the bridge — the 69.184 s row above is exactly that mistake, and it costs
 7 percentage points of minute-exact phase agreement.
 
 The model is honest about the past and wrong about the present, because it extrapolates a rotation
 slowdown that stalled after ~2005 while UTC has needed no leap second since 2017-01-01. Measured
-here 2026-09-02 by calling the vendored model directly, **sampled at (year − 2000) × 365.25 days
+here 2026-09-02 by calling the model directly, **sampled at (year − 2000) × 365.25 days
 from the epoch**, and compared against the TT−UTC actually in force today — **69.184 s**
 (TAI−UTC 37 s from the leap-second table, +32.184 s):
 
@@ -74,11 +75,11 @@ longitude, ~0.1 min of phase time — but it **grows**, and nothing in this libr
 same term is +23.78 s by 2050, four times today's. It is the dominant **long-term** error term of
 the library, and the one reason a build of this code ages.
 
-The ephemeris does carry a second model: `Astronomy_DeltaT_JplHorizons`, which is the same polynomial
+astronomy-engine also carries a second model, `Astronomy_DeltaT_JplHorizons`: the same polynomial
 **clamped at the year 2017** — its own comment says JPL "stop extrapolating the Earth's
 deceleration after the year 2017". Measured: it returns 69.99 s for every date from 2017 onward,
-i.e. +0.81 s against today's true TT−UTC where the default model gives +5.87 s. Switching is one
-call to `Astronomy_SetDeltaTFunction`. This library deliberately does **not** make it: whether it
+i.e. +0.81 s against today's true TT−UTC where the default model gives +5.87 s. The port carries
+only the default model. This library deliberately does **not** switch: whether it
 would improve the phase agreement has not been measured — the 92.8 % minute-exact figure was
 measured with the default model — and changing ΔT silently would move every instant the library
 has ever published. Recorded here so the option is known, not recommended.
@@ -134,13 +135,17 @@ midnight-`T0` (effect < 10⁻⁵ s).
 
 `LocalStellarTime = GMST + longitudeRad/(2π)·86400` — the longitude offset in sidereal seconds,
 exact by definition (verified +7200.000 s at 30°E). Hour angle is then formed as
-`τ = LMST/86400·2π − α` (`mcobject.cpp:279` (removed with v1) for v1,
-[core.cpp](../src/core.cpp) for v2).
+`τ = LMST/86400·2π − α` ([core.cpp](../src/core.cpp); v1's copy in `mcobject.cpp` was removed at
+3.0.0).
 
-**Mean, not apparent.** `mdcGmst` returns GMST and stays that way by owner decision (audit G3).
-Measured against the vendored engine's own GAST over 1068 samples, our GMST differs by **0.65 s** —
-which is the equation of the equinoxes, i.e. exactly the mean-vs-apparent difference that *should*
-remain. (Before D5 that same comparison read 63.84 s.)
+**Mean, not apparent.** `mdcGmst` returns GMST and stays that way by owner decision (audit G3);
+since 3.2.0 the astro module's `mdcGast` is the apparent value. Measured against astronomy-engine's
+GAST over 1068 samples (2026), our GMST differs by **0.65 s** — which is the equation of the
+equinoxes, i.e. exactly the mean-vs-apparent difference that *should* remain. (Before D5 that same
+comparison read 63.84 s.) Against **USNO's sidereal-time service** at 8 dates 1800–2050, `mdcGmst`
+reads −0.036 s (1800) … +0.0001 s (2006) … +0.0085 s (2050): the IAU 1982 formula drifts from the
+IAU 2006 one USNO uses by ≈ 0.018 s per century ([_analysis/16](../_analysis/16-astrology-extension.md)
+§0.4).
 
 ## 3. Obliquity — `EclipticInclination`
 
@@ -149,7 +154,7 @@ IAU 1980 mean obliquity: ε = 23.43929111° (= 23°26′21.448″) + sec(−46.8
 T = +1 century.
 
 The cubic sign was negative until 2026-09-02 (defect **D11**; effect ≤0.002″/century), corrected
-and corroborated against the vendored engine's own polynomial, whose cubic term is likewise
+and corroborated against astronomy-engine's polynomial, whose cubic term is likewise
 positive. There is still **no nutation in obliquity** here, and that is now a deliberate,
 measured choice rather than an oversight:
 
@@ -159,6 +164,9 @@ measured choice rather than an oversight:
 | declination δ | 8.88″ — the nutation-in-obliquity term, since `e2q` uses **mean** obliquity |
 | geometric altitude | 42.5″ (0.71′), worth ~7 s of rise/set time |
 | our GMST − its GAST | 0.65 s (the equation of the equinoxes) |
+
+Against JPL Horizons' apparent RA/Dec, the Moon's equatorial position reads δ RMS 4.3″, worst 9.8″
+and RA·cos δ RMS 1.4″, worst 4.7″, position error included ([accuracy.md](accuracy.md) §5.2).
 
 Decision, by measurement (audit G5): keep the mean-obliquity + mean-sidereal pairing. It is
 internally consistent — the two mean-vs-true terms are of the same family — and upgrading the

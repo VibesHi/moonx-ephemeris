@@ -23,16 +23,17 @@ transcription. See [references.md](references.md).
 ## 1. What computes it
 
 ```c++
-const double ut = (time * (86400.0 * 36525.0) - kEngineEpochToUtSeconds) / 86400.0;
-const astro_spherical_t moon = Astronomy_EclipticGeoMoon(Astronomy_TimeFromDays(ut));
+const double ut = (time * kJulianCenturySeconds - kEngineEpochToUtSeconds) / 86400.0;
+const MoonEcliptic moon = EclipticGeoMoon(TerrestrialTimeDays(ut));
 ```
 
-Everything else in the file is unit plumbing and a NaN guard. Inside the engine
-(`astronomy.c`, read 2026-09-02):
+Everything else in the file is unit plumbing. Inside the series
+([`src/moon/lunar_series.cpp`](../src/moon/lunar_series.cpp), transcribed from astronomy-engine's
+`CalcMoon`):
 
 | step | what happens |
 |---|---|
-| `CalcMoon(tt/36525)` | the ILE/Brown series: **104 `AddSol` rows** (λ, β, parallax coefficients together), 10 `SolarN` rows, a `Planetary()` perturbation block, and the eccentricity factor `E = 0.997504612 − 0.002495388·T` applied to every solar-argument term |
+| `CalcLunarSeries` | the ILE/Brown series: **104 `AddSol` rows** (λ, β, parallax coefficients together), 10 `SolarN` rows, a `Planetary()` perturbation block, and the eccentricity factor `E = 0.997504612 − 0.002495388·T` (plus, since 3.2.0, a fitted T² term, §7) applied to every solar-argument term |
 | ECM → EQM | rotate to equatorial, **mean** obliquity of date |
 | + nutation | to true equator of date (EQD) |
 | EQD → ECT | back to ecliptic, **true** obliquity → the returned λ, β |
@@ -42,12 +43,13 @@ The fundamental arguments are the same five mean elements as before, but with th
 solar mean-anomaly epoch: `LS = 2π·frac(0.99312619 + 99.99735956·T − 0.00000044·T²)` =
 357.52543°, where the old in-house copy had 357.32543° (§6).
 
-Our wrapper does three things to the engine's output: degrees → radians; `norm()` to the
-documented half-open [0, 2π) (the engine reports [0, 360] **inclusive**, and the zodiac boundary
-arithmetic depends on the half-open range); and AU → mean-distance ratio using **the engine's own**
-`KM_PER_AU = 1.4959787069098932e8`. That last choice is deliberate: the engine's Moon distance is
-*defined* through that constant (`EARTH_EQUATORIAL_RADIUS_AU = EARTH_EQUATORIAL_RADIUS_KM /
-KM_PER_AU`), so the round trip is exact. `mdc.cpp`'s IAU-2012 `kAstronomicalUnitKm` differs by 9 m
+Our wrapper does three things to the series' output: degrees → radians; `norm()` to the
+documented half-open [0, 2π) (the rotation reports [0, 360] **inclusive**, and the zodiac boundary
+arithmetic depends on the half-open range); and AU → mean-distance ratio using
+`kKmPerAu = 1.4959787069098932e8` (`math/utils.h`, astronomy-engine's `KM_PER_AU`). That choice is
+deliberate: the series' Moon distance is *defined* through that constant (the sine parallax is
+converted with the Earth's equatorial radius, 6378.1366 km, divided by it), so the round trip is
+exact. `mdc.cpp`'s IAU-2012 `kAstronomicalUnitKm` differs by 9 m
 and is used only for the Sun's public distance.
 
 Cost: a single ephemeris evaluation, hundreds of nanoseconds — the current figure, like every
@@ -88,10 +90,10 @@ ut = (t_seconds − 64) / 86400
 
 The 64 s is `kEngineEpochToUtSeconds`: this library's t = 0 is the consumer epoch
 2000-01-01T11:58:56Z, exactly 64 s before the 2000-01-01T12:00:00 UT origin
-`Astronomy_TimeFromDays` expects. The constant was **settled by measurement**, not derivation —
+the ephemeris's day count expects. The constant was **settled by measurement**, not derivation —
 over the 545 USNO phase goldens 2020–2030 (minute-exact is the **ROUNDED** statistic: the engine
 instant rounded to the nearest minute in absolute UT matching USNO's published minute; measured on
-the v2 surface):
+the v2 surface, 2026-09-02, before 3.2.0):
 
 | bridge offset | minute-exact phases |
 |---|---|
@@ -100,21 +102,21 @@ the v2 surface):
 | 64.184 s | 92.5 % |
 | 69.184 s (pre-applying today's ΔT) | 85.9 % |
 
-So ΔT must **not** be pre-applied here: the engine adds it internally (Espenak/Meeus). Full
+So ΔT must **not** be pre-applied here: `TerrestrialTimeDays` adds it (Espenak/Meeus). Full
 discussion, including ΔT's own measured drift, in [time-and-coordinates.md](time-and-coordinates.md)
 §1–§2.
 
 ## 4. Accuracy, and what is still not modelled
 
-What the engine gives us that the old series did not: the complete periodic series with the E
-factor, precession, nutation, and the true ecliptic of date. The measured outcome across the
-library (phase instants 92.8 % minute-exact 2020–2030 on the v2 surface — minute-exact is the
-**ROUNDED** statistic, and the v1 surface reads 94.5 % on the same rows — Moon–Sun elongation
+What the transcribed series gives us that the old one did not: the complete periodic series with
+the E factor, precession, nutation, and the true ecliptic of date. The measured outcome across the
+library (phase instants 93.0 % minute-exact 2020–2030 since 3.2.0, 92.8 % before it — minute-exact
+is the **ROUNDED** statistic, and the removed v1 surface read 94.5 % on the same rows — Moon–Sun elongation
 worst 0.00495° at USNO new moons, itself oracle-limited) is in [accuracy.md](accuracy.md).
 
 Still not modelled, each measured rather than asserted:
 
-- **No light-time / aberration for the Moon.** The engine retards the *Sun* by one light time but
+- **No light-time / aberration for the Moon.** The ephemeris retards the *Sun* by one light time but
   returns the Moon geometrically. One light time at mean distance is 1.282 s; measured, evaluating
   λ one light time earlier moves it by at most **0.762″** (2020–2030, 3-hourly).
 - **Not topocentric.** λ, β, distance are geocentric. Consumers that need altitude subtract an
@@ -124,10 +126,12 @@ Still not modelled, each measured rather than asserted:
   ignores entirely, is **≤ 0.21′** on-sky.
 - **The equatorial conversion downstream uses MEAN obliquity.** `e2q(λ, β, EclipticInclination(T))`
   receives an ECT longitude but a mean obliquity, so equatorial outputs carry up to **8.88″** in δ
-  and 2.54″ in α of pure frame difference (measured against the engine's own rigorous chain, 1068
-  samples). Ecliptic outputs are arcsecond-class; equatorial ones are not. Kept deliberately —
+  and 2.54″ in α of pure frame difference (measured against astronomy-engine's rigorous chain on the
+  same positions, 1068 samples). Against JPL Horizons' apparent RA/Dec, position error included, δ
+  is RMS 4.3″, worst 9.8″ ([accuracy.md](accuracy.md) §5.2). Ecliptic outputs are arcsecond-class;
+  equatorial ones are not. Kept deliberately —
   the reasoning and the numbers are in [time-and-coordinates.md](time-and-coordinates.md) §3.
-- **ΔT drift.** The engine's Espenak/Meeus ΔT model reads 75.05 s for 2026 where the true
+- **ΔT drift.** The ephemeris's Espenak/Meeus ΔT model reads 75.05 s for 2026 where the true
   TT−UTC is 69.184 s (+5.87 s, growing). This is the dominant *long-term* error term of the whole
   library — [time-and-coordinates.md](time-and-coordinates.md) §1.
 - **Measured against JPL Horizons since 2026-09-03** (TT-pinned; an earlier revision of this
@@ -213,7 +217,8 @@ DE441, which put eclipses hours off there. Since 3.2.0, `EclipticGeoMoon` passes
   matches what the library publishes. Nothing else in the series changes.
 - **Generator:** [`tests/gen_de441_moon.sh`](../tests/gen_de441_moon.sh), which pins the JPL files.
 - **Test:** [`tests/moon_jpl_tests.cpp`](../tests/moon_jpl_tests.cpp), per era, bands that may only
-  tighten.
+  tighten, on 2 442 of the fitted epochs (every 6th of 2020–2030, every 20th of the other spans).
+  The independent check is the Horizons comparison below, on its own epochs.
 - **The transcription gate is untouched:** with zero offsets the series is still bit-identical to the
   engine ([`tests/oracle_tests.cpp`](../tests/oracle_tests.cpp)).
 

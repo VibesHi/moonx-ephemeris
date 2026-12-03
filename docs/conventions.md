@@ -38,7 +38,7 @@ Since 2026-10-20 the owner's rule is that another library's output is never evid
 |---|---|---|
 | nutation | IAU 2000B (McCarthy & Luzum 2003), checked against IAU SOFA `iauNut00b` | `tests/goldens/sofa_astro.h` |
 | apparent sidereal time | IAU 2006 / IERS Conventions 2010 (GAST = ERA − EO), checked against IAU SOFA `iauGst06a` and USNO's sidereal-time service | `tests/goldens/sofa_astro.h`, `tests/goldens/usno_sidereal.h` |
-| chart angles, houses | the spherical definitions (no authority publishes cusp tables); checked as defining properties, and against Swiss Ephemeris, the community standard for house systems | `tests/goldens/swe_houses.h` |
+| chart angles, houses | the spherical definitions (no authority publishes cusp tables); checked as defining properties. Swiss Ephemeris, the community standard for house systems, is a cross-check of the house math (owner's decision, 2026-10-20), not the evidence | `tests/goldens/swe_houses.h` |
 | Lahiri ayanamsa | the Indian Astronomical Ephemeris's definition (p_A with SOFA's coefficients) | `tests/goldens/iae_ayanamsa.h` |
 | lunar node | mean: IERS 2010 (SOFA `iauFaom03`); true: JPL DE441's osculating node | `tests/goldens/sofa_astro.h`, `tests/goldens/de441_moon_node.h` |
 | equinoxes, solstices (Sun crossings) | USNO, like the phases | `tests/goldens/usno_seasons.h` |
@@ -132,15 +132,17 @@ fraction (`sin²(e/2)`) and a quadrant-ambiguous bright-limb angle — was **rem
 rather than carried to a 3.0.0 boundary. Nothing in this library now computes a quantity by a
 formula it does not stand behind.
 
-**Three published outputs reproduce no external authority at all**: the traditional lunar day
+**Three published outputs reproduce no astronomical authority**: the traditional lunar day
 (day 1 at the new moon, +1 at each moonrise, location-dependent), the zodiac ingress (tropical,
 30° boundaries, no ayanamsa), and — since 3.1.0 — the **8-phase octant**: eight half-open
 45°-sectors of elongation **starting at the quarter events**, numbered 0 new, 1 waxing crescent,
 2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent,
 so that a quarter event of kind k begins octant 2k and the even octant boundaries are the same
 instants the phase machinery publishes (bit-identical by construction). USNO defines only the
-four quarters; the octant partition is fixed *here, by choice*, like the other two — and for all
-three, **no accuracy claim against an external oracle exists or is possible**: their solvers are
+four quarters. The same eight 45° sectors, beginning at the new moon, are Dane Rudhyar's eight
+lunation types (*A New Type of Lunation Guidance*, Horoscope, November 1951), so the partition has
+an astrological source; the numbering and the names above are this library's. For all three, **no
+accuracy claim against an external oracle exists or is possible**: their solvers are
 verified for self-consistency and against independent in-repo scans instead
 ([phases-and-new-moon.md](phases-and-new-moon.md) §4,
 [moon-days-and-zodiac.md](moon-days-and-zodiac.md)).
@@ -152,8 +154,9 @@ against JPL Horizons, which embeds the identical radii ([accuracy.md](accuracy.m
 rise/set condition keeps its fixed 16′ by USNO's published definition regardless. And
 `mdcNextMoonLongitude` deliberately takes the target longitude as an argument: a *sidereal*
 boundary is the caller's target plus the caller's ayanamsa — the ayanamsa model is policy with
-several published variants and none is encoded here, which is the same stance as the tropical
-ingress above, restated for the generic solver.
+several published variants and the core encodes none, which is the same stance as the tropical
+ingress above, restated for the generic solver. (Since 3.2.0 the astro module offers one, Lahiri
+as the Indian Astronomical Ephemeris defines it, with sidereal searches built on it: §1.)
 
 ## 3. Conventions this library fixes
 

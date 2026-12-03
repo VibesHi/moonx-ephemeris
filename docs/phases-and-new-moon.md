@@ -1,8 +1,7 @@
 # Phase quantities, phase-event enumeration, and the new-moon solver
 
 All phase *timing* reduces to one scalar: **elongation** e = λ_moon − λ_sun (mod 2π), computed in
-`GetElongation` and `ElongationAt`
-([core.cpp:108](../src/core.cpp)). e = 0 new moon, 90° first quarter, 180° full, 270° last quarter.
+`ElongationAt` ([core.cpp](../src/core.cpp)). e = 0 new moon, 90° first quarter, 180° full, 270° last quarter.
 That core is unchanged by the 2026-09-02 accuracy phase — but every number it produces moved, because
 both position series were replaced (see [moon-position.md](moon-position.md),
 [sun-position.md](sun-position.md)). Measured at USNO's own new moons, the Moon–Sun elongation error
@@ -28,10 +27,10 @@ The deprecated `mc*` surface published four of these with different formulas —
 the Moon's own illumination rather than the Earth's. It was removed on 2026-09-03; only the forms
 above remain.
 
-**What changed, measured.** Against the vendored engine's independent `Astronomy_Illumination`
-(NOVAS-derived, a different code path entirely), the illuminated fraction's maximum deviation drops
-from **0.228 pp** to **0.00513 pp** (mean 0.00317 pp) — and the residual is the formula-vs-oracle
-agreement floor, not our error. The longitude-only sin²(e/2) ignored the Moon's ecliptic latitude and
+**What changed, measured.** Against an independent computation of the same quantity
+(astronomy-engine's `Astronomy_Illumination`), the illuminated fraction's worst deviation dropped
+from **0.228 pp** to **0.00513 pp** with the fix. Against **JPL Horizons** it is RMS **0.0017 pp**,
+worst **0.0031 pp** over 1700–2300 ([accuracy.md](accuracy.md) §4). The longitude-only sin²(e/2) ignored the Moon's ecliptic latitude and
 the Sun's finite distance, and reported a full moon as exactly 1.000 where the truth is ≈0.9981.
 `ageDays` was a rescaled elongation, which diverges from *elapsed time since the new moon* by up to
 **18.46 h** across a single lunation — **22.64 h** when the divergence is sampled hourly across
@@ -94,7 +93,7 @@ endpoints passed every comparison and produced a cursor whose range check never 
 Kinds: 0 = new, 1 = first quarter, 2 = full, 3 = last quarter, cycling in order (re-measured
 2026-09-02 across the 545 events of 2020–2030: zero kind-cycle breaks, spacing 6.59–8.23 d).
 
-v2 has no cursor to skip: `mdcNextPhaseAfter` ([core.cpp:320](../src/core.cpp)) is stateless — it
+v2 has no cursor to skip: `mdcNextPhaseAfter` (`NextPhaseAfter`, [core.cpp](../src/core.cpp)) is stateless — it
 seeds two mean-grid quarter slots *before* `from`, refines each in turn and returns the first
 converged event after `from`, under a 16-iteration guard that exists only so a pathological input
 cannot spin. `mdcPhasesInRange` fills a caller-sized array and, when it returns `*count == capacity`,
@@ -175,8 +174,9 @@ Behavioral notes (verified):
 The octant partitions the lunation into eight half-open 45°-sectors of elongation **starting at
 the quarter events**: octant(t) = floor(elongation/45°) — 0 new, 1 waxing crescent, 2 first
 quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent. No
-external authority publishes octants (USNO defines the four quarters only): the convention is
-fixed by this library, normatively in [conventions.md](conventions.md) §2, chosen event-anchored
+astronomical authority publishes octants (USNO defines the four quarters only); the same eight 45°
+sectors are Dane Rudhyar's eight lunation types (1951). The convention is fixed normatively in
+[conventions.md](conventions.md) §2, event-anchored
 so that **a quarter event of kind k begins octant 2k** and the identity is exact:
 `mdcNextOctantAfter` *composes* `mdcNextPhaseAfter` for the even boundaries — the same instants,
 bit-identical — and finds the odd boundaries (45° + 90°k) with the same mean-grid-seeded Newton
@@ -199,8 +199,8 @@ the quarter.
 
 ## 5. Where phase times feed other features
 
-`GetNextMoonDayStart` and `GetRiseCount` consume `GetNewMoon`, and `mdcPhaseInfo`'s `ageDays` now
-does too; zodiac ingresses and rise/set use the same positions. Everything time-like inherits the
-same budget, whose one term that grows without any code change is the ephemeris ΔT model — the
-vendored engine's Espenak/Meeus default is +5.87 s off in 2026 and drifts to +23.78 s by 2050. The
+The lunar-day functions (`mdcLunarDayNumber`, `mdcNextLunarDayStart`) and `mdcMoonAge` consume the
+most-recent-new-moon solver; zodiac ingresses and rise/set use the same positions. Everything
+time-like inherits the same budget, whose one term that grows without any code change is the
+ephemeris ΔT model — Espenak/Meeus, +5.87 s off in 2026 and drifting to +23.78 s by 2050. The
 full picture is in [accuracy.md](accuracy.md).

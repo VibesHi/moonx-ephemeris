@@ -13,8 +13,8 @@ A client links only what it calls. The legacy `mc*` object API was **removed on 
 is a transcription of parts of astronomy-engine and its full IAU 2000B nutation table comes from
 USNO's NOVAS, both under the notices in [LICENSE](LICENSE) — see the contract below.
 
-**Accuracy status (USNO figures measured 2026-09-02, after the accuracy phase, and unchanged by
-the 2026-09-03 port, which moved no number; JPL figures measured 2026-09-03).** Positions come
+**Accuracy status (USNO figures first measured 2026-09-02 and JPL figures 2026-09-03; both
+re-measured 2026-10-20 with 3.2.0's DE441 corrections, as each figure says).** Positions come
 from the series in `src/math/`, `src/moon/` and
 `src/sun/` — transcribed from astronomy-engine and verified bit-for-bit against it at 3.0.0; since
 3.2.0 the published Sun and Moon are those series plus DE441-fitted corrections — and the derived
@@ -30,8 +30,8 @@ RMS 0.2641, every event within ±1 min.
 Also: **rise/set worst 35 s** across 5 locations × 8 dates including 70 °N, with zero presence
 disagreements, where they were ±5–23 min with three; Sun longitude at the 2026 cardinal instants worst
 **1.57″** (was −15…+75″). Illuminated fraction and earthshine are now computed from the true
-phase angle (max 0.00513 pp against an independent oracle) and `ageDays` is elapsed time since
-the actual new moon. **Measured against JPL Horizons on 2026-09-03** (TT-pinned, so ΔT stays out
+phase angle (against JPL Horizons, 1700–2300: RMS 0.0017, worst 0.0031 percentage points) and
+`ageDays` is elapsed time since the actual new moon. **Measured against JPL Horizons on 2026-09-03** (TT-pinned, so ΔT stays out
 of the residual; method and full tables in
 [_analysis/11-jpl-horizons.md](_analysis/11-jpl-horizons.md)): Moon ecliptic longitude RMS
 **0.84″** over 2020–2030 — a parabola by era (14.1″ at 1700, 7.3″ at 2200), so no arcsecond claim
@@ -48,7 +48,9 @@ extrapolations diverge — −88.7 s by 2100, none of it the ephemeris
 every accepted approximation, is [docs/accuracy.md](docs/accuracy.md).
 
 **The modules (3.2.0; sign changes 3.3.0): accuracy and limits.** Every figure is a test against the named authority's
-published data; no other library is used as evidence. Full tables:
+published data, and no other library is used as evidence. The one comparison with software, Swiss
+Ephemeris for the houses, is a cross-check: no authority publishes house cusps, so the evidence is
+each house system's own definition. Full tables:
 [docs/accuracy.md](docs/accuracy.md) §11 (astro) and §12 (planets).
 
 | what | checked against | result |
@@ -59,7 +61,7 @@ published data; no other library is used as evidence. Full tables:
 | stations, whole domain | the same solver on exact JPL DE441 | 2.6–7 s RMS, worst 87 s (Mars, at a data-segment join) |
 | Mercury stations | NAOJ almanac, 2026 | −11…+24 s (NAOJ prints minutes) |
 | Chiron | JPL Horizons, 1600–2500 | 0.011″ RMS; stations worst 25 s |
-| planet sign changes (3.3.0) | JPL Horizons, 1990–2050 | the same 2 276 crossings, signs and directions; longitude 0.003–0.04″ RMS after Horizons' frame offset |
+| planet sign changes (3.3.0) | JPL Horizons, 1990–2050 | the same 2 276 crossings, signs and directions; longitude 0.003–0.026″ RMS after Horizons' frame offset |
 | planet sign changes, whole domain | the same solver on exact JPL DE441 | 188 911 crossings, one to one; p90 0.8–6.5 s for every body |
 | eclipses | NASA Five Millennium Canons, 1900–2100 | all 457 lunar and 451 of 452 solar found, types equal, greatest eclipse RMS 2–4 s |
 | houses | their definitions; Swiss Ephemeris cross-check 1800–2100 | ≤ 0.034″ |
@@ -251,9 +253,10 @@ defensive armor, accounted side by side in
 coordinates, the Sun/Moon series with their book provenance, phases, rise/set, lunar days &
 zodiac, measured accuracy, references.
 
-Analysis and planning documents live in [_analysis/](_analysis/) — current-state survey with the
-defect register (D1–D16), the phase-accuracy fix handoff, the line-by-line calculation audit, and
-the two phase plans.
+Analysis and planning documents live in [_analysis/](_analysis/) — dated records, one per phase:
+the current-state survey with the defect register (D1–D16), the calculation audit, the JPL Horizons
+campaign, the astrology extension (16), planet sign changes (17) and the Moon-phase-type analysis
+(18). They record how each decision was reached; the pages in `docs/` state what is current.
 
 ## Repository layout
 

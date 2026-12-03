@@ -13,8 +13,8 @@ page. Design: [_analysis/16](../_analysis/16-astrology-extension.md) §11.
 
 - **Pure functions**: no objects, no lifecycle, no hidden state, no caching. Any thread, any time.
   The thread-safety claim is **proved, not asserted**: `tests/run_tsan.sh` runs this surface on
-  four concurrent threads under ThreadSanitizer and fails on any race, ours or a vendored
-  dependency's ([architecture.md](architecture.md) §6).
+  four concurrent threads under ThreadSanitizer, every source in the binary instrumented, and fails
+  on any race ([architecture.md](architecture.md) §6).
 - **Units, uniformly** (owner decision V3 — one lossless native unit per dimension):
   **radians** for every angle in and out; **kilometers** for every distance; **engine-seconds**
   for time (seconds since the consumer J2000 epoch 2000-01-01T11:58:56Z —
@@ -55,13 +55,13 @@ page. Design: [_analysis/16](../_analysis/16-astrology-extension.md) §11.
 |---|---|
 | `mdcVersion(&maj, &min, &pat)` | compiled-library version; assert against `MDC_VERSION_*` header macros to catch a header/binary mismatch (sqlite idiom) |
 | `mdcMoonEcliptic(t, &lon, &lat, &distKm)` | geocentric, **true ecliptic and equinox of date**, from the unabridged Brown/ILE theory transcribed into `src/moon/`; distance = ratio × 384 400 km. Arcsecond-class near J2000, era-dependent ([accuracy.md](accuracy.md) §1) |
-| `mdcMoonEquatorial(t, &ra, &dec, &distKm)` | converted with **mean** obliquity, so it pairs a true-ecliptic longitude with a mean-obliquity rotation: α 2.54″ and δ 8.88″ from the vendored engine's own rigorous chain (the nutation-in-obliquity term). Accepted and documented, not series error |
+| `mdcMoonEquatorial(t, &ra, &dec, &distKm)` | converted with **mean** obliquity, so it pairs a true-ecliptic longitude with a mean-obliquity rotation: α 2.54″ and δ 8.88″ from astronomy-engine's rigorous chain (the nutation-in-obliquity term). Accepted and documented, not series error. Against JPL Horizons' apparent RA/Dec, position error included: RA·cos δ RMS 1.4″, δ RMS 4.3″, worst 9.8″ (2020–2030) |
 | `mdcSunEcliptic(t, &lon, &distKm)` | **apparent** geocentric longitude (light-time, precession and nutation applied inside the engine); distance = AU × 149 597 870.7 km. No latitude out-param: the model treats solar β ≡ 0 (≤1.2″ physically) |
 | `mdcMoonSemidiameter(t, &sd)` (3.1.0) | geocentric semidiameter, asin(1737.4 km / distance) on the same true-of-date, no-light-time distance `mdcMoonEcliptic` publishes (G11 — "apparent" deliberately not claimed); one shared expression with the rise/set limb condition. 14.7′–16.8′ over the distance extremes; Horizons-verified, the residual being the known distance error at predicted size ([accuracy.md](accuracy.md) §1 owns the figures) |
 | `mdcSunSemidiameter(t, &sd)` (3.1.0) | same with the IAU 2015 B3 nominal radius 695 700 km on the Sun's apparent (light-time-retarded) distance; 15.7′–16.3′ over the year, Horizons-verified ([accuracy.md](accuracy.md) §1). The rise/set convention keeps its FIXED 16′ by USNO's definition — this is the true instantaneous value |
 | `mdcElongation(t, &e)` | λ_moon − λ_sun mod 2π |
 | `mdcElongationPrecise(t, &e)` | great-circle separation, folded to the waning half |
-| `mdcPhaseInfo(t, &phase, &illum)` | The two instantaneous phase scalars, from ONE ephemeris evaluation. phase = e/2π (position in the cycle, exact by definition). **`illum` is `(1 + cos i)/2` from the true phase angle `i`** (`tan i = R sin ψ / (D − R cos ψ)`), not `sin²(e/2)`: agreement with the engine's independent `Astronomy_Illumination` is 0.00513 pp worst, 0.00317 pp mean (was 0.228 pp; changed 2026-09-02). Measured **0.71 µs/call** (clang −O2, arm64, best-of-7) |
+| `mdcPhaseInfo(t, &phase, &illum)` | The two instantaneous phase scalars, from ONE ephemeris evaluation. phase = e/2π (position in the cycle, exact by definition). **`illum` is `(1 + cos i)/2` from the true phase angle `i`** (`tan i = R sin ψ / (D − R cos ψ)`), not `sin²(e/2)`: against JPL Horizons RMS 0.0017 pp, worst 0.0031 pp over 1700–2300 (against astronomy-engine's `Astronomy_Illumination` the worst was 0.228 pp before the 2026-09-02 change, 0.00513 pp after). Measured **0.71 µs/call** (clang −O2, arm64, best-of-7) |
 | `mdcPhaseOctant(t, &octant)` (3.1.0) | the 8-phase octant, a convention fixed by this library ([conventions.md](conventions.md) §2): floor(elongation/45°), half-open sectors starting AT the quarter events — 0 new, 1 waxing crescent, … 7 waning crescent; a quarter event of kind k begins octant 2k. One elongation evaluation |
 | `mdcMoonAge(t, &ageDays)` | Days since the **actual** preceding new moon — USNO's own definition — not `phase·29.53`, which drifts from it by up to 18.46 h across a single lunation (22.64 h sampled hourly over 2020–2030). Carries the new-moon solver's accuracy: worst 35.29 s vs USNO, of which ±30 s is USNO's rounding. **This is a search, not a getter**: ~4.6 µs/call, about 6× `mdcPhaseInfo` since the solver pass ([performance.md](performance.md)). Split out of `mdcPhaseInfo` on 2026-09-03 (design note [_analysis/08](../_analysis/08-v2-phase-scalars-split.md)) precisely so callers who want only phase and illumination do not pay for it |
 | `mdcEarthshine(t, &frac)` | the physical quantity that v1's "planetshine" display curve stood in for: illuminated fraction of Earth seen from the Moon = `(1 − cos i)/2`, maximal at new moon. Exact complement — `earthshine + illum == 1.0` bit-for-bit (verified). The v1 display curve is `pow(illum, 1.25)` if a caller wants it |
@@ -76,10 +76,10 @@ page. Design: [_analysis/16](../_analysis/16-astrology-extension.md) §11.
 | `mdcMostRecentNewMoon(t, &when)` | new moon at/before t. The solver now exits on the **residual** (elongation under 0.1″) instead of on step size, which used to stop ~50 s short of its own root (D14), and is bounded at 60 iterations. Measured on the bit-equal v1 path: worst \|engine − USNO\| **35.29 s** over 2020–2030, probed at four offsets past each new moon (+1 h, +2 d, +14 d, +28 d), of which ±30 s is USNO's minute rounding |
 | `mdcNextOctantAfter(from, &when, &octant)` (3.1.0) | next octant boundary. **Even boundaries ARE the quarter events** — the same instants `mdcNextPhaseAfter` returns, bit-identically, by construction — and odd boundaries (elongation 45°+90°k) come from the same mean-grid Newton at the same 60 s tolerance; the returned instant carries that tolerance, so read `mdcPhaseOctant` a few minutes past it (or continue from `when + 60`). Verified against an independent whole-domain fine-scan ([accuracy.md](accuracy.md) §4). On the never-observed solver-exhaustion path: `when` NaN, `octant` −1 — loud, never a substituted boundary |
 | `mdcNextZodiacIngress(from, &when, &boundary)` | next tropical 30°-multiple crossing; boundary is the exact multiple in radians |
-| `mdcNextMoonLongitude(from, targetLonRad, &when)` (3.1.0) | next instant the Moon's **ecliptic longitude of date** — the same true-of-date, no-light-time longitude `mdcMoonEcliptic` publishes (G11) — reaches the target (accepted [−π, 2π] like every longitude, reduced mod 2π). Strictly next — a target equal to the current longitude answers one revolution (~27.3 d) out; a target within one ulp has two faithful answers (essentially at `from` — the returned instant may equal `from` by rounding, the internal offset being strictly positive — or one revolution out, depending on whether the ulp survives the internal degree conversion). Near the domain top the answer may lie up to a synodic month past it (the window-overshoot rule at month scale); NaN only on a never-observed rate-envelope violation. The tropical ingress is the k·30° special case; a **sidereal** boundary is this call with the caller's ayanamsa added (the ayanamsa model is deliberately the caller's — [conventions.md](conventions.md) §2). Measured: residual worst 4.2e-8° and agreement with `mdcNextZodiacIngress` at its boundaries worst 4.4 ms over 4 000 whole-domain probes; the suite pins ≤ 1e-5° and ≤ 0.5 s |
+| `mdcNextMoonLongitude(from, targetLonRad, &when)` (3.1.0) | next instant the Moon's **ecliptic longitude of date** — the same true-of-date, no-light-time longitude `mdcMoonEcliptic` publishes (G11) — reaches the target (accepted [−π, 2π] like every longitude, reduced mod 2π). Strictly next — a target equal to the current longitude answers one revolution (~27.3 d) out; a target within one ulp has two faithful answers (essentially at `from` — the returned instant may equal `from` by rounding, the internal offset being strictly positive — or one revolution out, depending on whether the ulp survives the internal degree conversion). Near the domain top the answer may lie up to a synodic month past it (the window-overshoot rule at month scale); NaN only on a never-observed rate-envelope violation. The tropical ingress is the k·30° special case; a **sidereal** boundary is this call with the caller's ayanamsa added, or, for Lahiri, the astro module's `mdcNextMoonLongitudeSidereal` (the core encodes no ayanamsa — [conventions.md](conventions.md) §2). Measured: residual worst 4.2e-8° and agreement with `mdcNextZodiacIngress` at its boundaries worst 4.4 ms over 4 000 whole-domain probes; the suite pins ≤ 1e-5° and ≤ 0.5 s |
 | `mdcLunarDayNumber(t, lon, lat, &day)` | traditional lunar day: 1 at the new moon, +1 per moonrise, counted on the same upper-limb definition as rise/set. The heaviest call in the library — ~700 hourly grid points, ~55 % evaluated, ≈0.12 ms ([performance.md](performance.md)) |
 | `mdcNextLunarDayStart(from, lon, lat, &when)` | earlier of next new moon / next moonrise; NaN propagates in polar night |
-| `mdcGmst(t, &seconds)` | GMST seconds in [0, 86400). The +64.18 s bias (D5) is gone: verified GMST(2000-01-01 12:00:00 UTC) = 67310.548 s, the published value exactly. It stays **mean** sidereal time by owner decision — the equation of the equinoxes, measured at 0.65 s against the vendored engine's apparent sidereal time (1068 samples), is not applied |
+| `mdcGmst(t, &seconds)` | GMST seconds in [0, 86400). The +64.18 s bias (D5) is gone: verified GMST(2000-01-01 12:00:00 UTC) = 67310.548 s, the published value exactly. It stays **mean** sidereal time by owner decision — the equation of the equinoxes (up to about 1.1 s; 0.65 s at most over the 1068 samples measured against astronomy-engine's apparent sidereal time) is not applied; apparent sidereal time is `mdcGast` in the astro module. Against USNO's sidereal-time service at 8 dates 1800–2050: −0.036 s … +0.0085 s |
 | `mdcLmst(t, lon, &seconds)` | local **mean** sidereal time at the east-positive longitude `lon`, seconds in [0, 86400): GMST plus the longitude, no equation of the equinoxes, exactly as `mdcGmst` (added 2026-09-03 with the v1 removal) |
 
 ## Astro module (`src/mdc_astro.h`, 3.2.0)
@@ -133,7 +133,9 @@ checked on NAOJ's own definition too ([accuracy.md](accuracy.md) §12).
 
 ## Accuracy
 
-Measured 2026-09-02 on this surface; the full budget is in [accuracy.md](accuracy.md).
+Measured on this surface: first 2026-09-02; the phase-instant rows re-measured 2026-10-20 with
+3.2.0's DE441 corrections; illumination against JPL Horizons on 2026-12-03. The full budget is in
+[accuracy.md](accuracy.md).
 
 | quantity | measured |
 |---|---|
@@ -142,7 +144,8 @@ Measured 2026-09-02 on this surface; the full budget is in [accuracy.md](accurac
 | Sun longitude at USNO 2026 equinox/solstice instants | worst 1.57″ — about 1″ of that is USNO's own minute rounding (the Sun moves ≈2.5″/min) |
 | Moon–Sun elongation at USNO new moons | worst 0.00495°, which is **oracle-limited**: ±0.5 min of USNO rounding is ±0.0042° at 12.19°/day |
 | rise/set vs the USNO grid (5 locations × 8 dates 2024–2027, incl. 70°N) | sun rise mean +0.04 (worst +0.58) min, sun set +0.08 (+0.52), moon rise −0.05 (−0.50), moon set +0.11 (+0.48); worst case anywhere 35 s; **presence disagreements with USNO: 0** |
-| illuminated fraction vs the engine's independent `Astronomy_Illumination` | 0.00513 pp worst, 0.00317 pp mean |
+| illuminated fraction vs JPL Horizons 1700–2300 (n=19 923) | RMS 0.0017 pp, worst 0.0031 pp |
+| Moon RA·cos δ / δ vs JPL Horizons apparent, 2020–2030 (n=3 654) | RMS 1.4″ / 4.3″, worst 4.7″ / 9.8″ (frame difference and position error together) |
 
 **Two comparison methods, always labelled.** **RAW** is the engine instant minus USNO's published
 instant; USNO publishes rounded minutes, so ±0.5 min of any RAW spread is the oracle's own
@@ -162,12 +165,14 @@ Per-output honesty — different outputs sit in different accuracy classes, and 
 difference, not series error:
 
 - **Ecliptic** positions (`mdcMoonEcliptic`, `mdcSunEcliptic`) are arcsecond-class.
-- **Equatorial** outputs carry up to ~9″ of pure frame difference (α 2.54″, δ 8.88″), because
-  `e2q` rotates by the **mean** obliquity while the ephemeris returns true-of-date coordinates.
+- **Equatorial** outputs carry up to ~9″ of pure frame difference (α 2.54″, δ 8.88″ against
+  astronomy-engine's rigorous chain), because `e2q` rotates by the **mean** obliquity while the
+  ephemeris returns true-of-date coordinates. Against JPL Horizons, frame and position error
+  together: δ RMS 4.3″, worst 9.8″.
 - **Horizontal** altitude carries 42.5″ (0.71′) of the same, worth about 7 s of rise/set time; our
-  GMST minus the engine's apparent sidereal time is 0.65 s. Keeping the mean-obliquity +
+  GMST minus astronomy-engine's apparent sidereal time is 0.65 s at most over those samples. Keeping the mean-obliquity +
   mean-sidereal pairing is a decision taken **by measurement**, not by inheritance.
-- **ΔT is the dominant long-term error term and it grows.** The engine's default Espenak/Meeus
+- **ΔT is the dominant long-term error term and it grows.** The ephemeris's Espenak/Meeus
   model returns 75.05 s for 2026 where the actual TT−UTC is 69.184 s: +5.87 s, and +8.41 s by
   2030, +15.54 s by 2040, +23.78 s by 2050 (it was −5.34 s in 2000 and crossed zero around 2017,
   where it is +0.81 s). The
@@ -199,7 +204,7 @@ difference, not series error:
   JPL Horizons' hourly longitudes, every sign and direction equal. Their longitudes differ by Horizons'
   frame (ours − Horizons: +0.047″ at the equinox; once its Earth-orientation predictions end, IAU 1976
   precession's −0.29″/century and IAU 1980 nutation's 18.6-year error as well) plus the
-  data's own 0.003–0.04″ RMS. Against the same solver on exact DE441 over the whole domain, all 188 911
+  data's own 0.003–0.026″ RMS. Against the same solver on exact DE441 over the whole domain, all 188 911
   crossings match one to one.
 
 ## Usage (C or C++)

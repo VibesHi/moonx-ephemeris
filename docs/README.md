@@ -10,13 +10,13 @@ instant) — the two are different statistics and are never mixed unlabelled.
 
 | doc | contents |
 |---|---|
-| [conventions.md](conventions.md) | **NORMATIVE, read first.** Which published authority this library reproduces (USNO Astronomical Applications), the event definitions quoted in USNO's own words, the time scales stated exactly, the deliberate ΔT-convention decision and its ninety-year measurement, what the library explicitly does *not* claim, and the rules any accuracy claim in this repository must follow |
+| [conventions.md](conventions.md) | **NORMATIVE, read first.** Which published authorities this library reproduces (USNO Astronomical Applications for the core's events; IAU SOFA/IERS, the Indian Astronomical Ephemeris, NASA and JPL for the modules), the event definitions quoted in USNO's own words, the time scales stated exactly, the deliberate ΔT-convention decision and its ninety-year measurement, what the library explicitly does *not* claim, and the rules any accuracy claim in this repository must follow |
 | [architecture.md](architecture.md) | layering (public surface → core → the two position funnels → this repo's own ephemeris), status-bit cache, the internal-iteration pattern, build, and the machine-checked gates |
 | [performance.md](performance.md) | **all performance figures**, one reproducible harness (`tests/bench/`): per entry point at `-O2` and `-Os`, code size, and the cost/accuracy trade the ephemeris swap made |
 | [api.md](api.md) | **the API** (the only one since 3.0.0): stateless `mdc*` surface — the core (`mdc.h`) and, since 3.2.0, the astro module (`mdc_astro.h`) and the planets module (`mdc_planets.h`, JPL DE441 and Chiron) — radians/kilometers/engine-seconds, input validation and the supported time domain, per-function notes, measured accuracy, equivalence to v1 |
 | [time-and-coordinates.md](time-and-coordinates.md) | the J2000 epoch convention and the 64 s engine-time → UT bridge, the ephemeris's Espenak/Meeus ΔT model and its measured drift, the supported time domain, sidereal time, obliquity, rotations, angle utilities |
-| [sun-position.md](sun-position.md) | `SunPos` on the vendored engine's VSOP-derived **apparent** solar longitude (light time, precession, nutation); measured error, what is still not modelled, and the MiniSun series it replaced (kept as history) |
-| [moon-position.md](moon-position.md) | `MoonPos` on the vendored engine's **unabridged** Brown/ILE lunar theory, true ecliptic of date; the UT bridge, what is still not modelled, and the 14-term truncation it replaced (kept as history) |
+| [sun-position.md](sun-position.md) | `SunPos`: the **apparent** solar longitude from this repo's VSOP87-derived series (light time, precession, nutation) and its JPL DE441-fitted corrections; measured error, what is still not modelled, and the MiniSun series it replaced (kept as history) |
+| [moon-position.md](moon-position.md) | `MoonPos`: this repo's **unabridged** Brown/ILE lunar series and its JPL DE441-fitted corrections, true ecliptic of date; the UT bridge, what is still not modelled, and the 14-term truncation it replaced (kept as history) |
 | [phases-and-new-moon.md](phases-and-new-moon.md) | elongation-derived scalars, phase-event enumeration (`mdcNextPhaseAfter`/`mdcPhasesInRange`), the grid-seeded most-recent-new-moon solver, and the 3.1.0 octant convention |
 | [rise-set.md](rise-set.md) | horizontal positions; the **local civil day** window, taken explicitly; the scan + bisection; USNO's apparent-upper-limb event definition; the flat 30 h next-rise horizon; measured errors |
 | [moon-days-and-zodiac.md](moon-days-and-zodiac.md) | lunar-day numbering and boundaries, zodiac ingresses |
@@ -26,8 +26,8 @@ instant) — the two are different statistics and are never mixed unlabelled.
 Related, outside `docs/`:
 
 - [`../README.md`](../README.md) — the front page: what the library computes, the current accuracy
-  status, and the **engineering contract** (normative — language/ABI, the single vendored
-  dependency, the rules a change may not break).
+  status, and the **engineering contract** (normative — language/ABI, no dependencies, the rules a
+  change may not break).
 - [`../tests/third_party/astronomy/README.md`](../tests/third_party/astronomy/README.md) — the
   **test-only oracle**: astronomy-engine v2.1.19, which this library's ephemeris was transcribed
   from and is verified against. Checksums, the one recorded patch, licence and upgrade procedure.
@@ -55,9 +55,25 @@ Related, outside `docs/`:
 - [`_analysis/07-calculation-audit.md`](../_analysis/07-calculation-audit.md) — the calculation
   audit and its gap register **G#** (closed; its pass 5 is what found the `mcGetNextMoonDayStart`
   hang that [accuracy.md](accuracy.md) §5.4 records).
+- [`_analysis/08`](../_analysis/08-v2-phase-scalars-split.md) — why `mdcMoonAge` is its own entry point.
+- [`_analysis/09`](../_analysis/09-port-vs-vendor.md) — the port of the ephemeris out of the vendored
+  astronomy-engine into this repo's own files.
+- [`_analysis/10`](../_analysis/10-delta-t.md) — the ΔT measurement behind the convention in
+  [conventions.md](conventions.md) §3.
 - [`_analysis/11-jpl-horizons.md`](../_analysis/11-jpl-horizons.md) — the JPL Horizons comparison:
   method, both spans, the era parabola, G11's cancelling pair, the whole-domain measurement, the
   USNO-range ΔT boundary, and the topocentric run.
 - [`_analysis/12-solver-efficiency.md`](../_analysis/12-solver-efficiency.md) — the solver audit:
   which searches were re-seeded or replaced (with A/B evidence), and which were audited and
   deliberately left alone.
+- [`_analysis/13`](../_analysis/13-untested-defensive-branches.md) — the census of the solvers'
+  untested defensive branches, behind the coverage figures.
+
+  
+- [`_analysis/15`](../_analysis/15-octant-semidiameter-longitude-api.md) — the 3.1.0 octant,
+  semidiameter and longitude-crossing design and its verification.
+- [`_analysis/16`](../_analysis/16-astrology-extension.md) — the 3.2.0 astrology extension: the astro
+  and planets modules and the core's DE441 corrections, with every measurement behind them.
+- [`_analysis/17`](../_analysis/17-planet-ingress.md) — 3.3.0 planet sign changes.
+- [`_analysis/18`](../_analysis/18-one-phase-type.md) — the Moon-phase-type analysis (open: awaiting
+  the owner's decision).

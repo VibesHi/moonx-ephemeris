@@ -20,11 +20,12 @@ the truncation lacks (§7). See [references.md](references.md).
 ## 1. What computes it
 
 ```c++
-const double ut = (time * (86400.0 * 36525.0) - kEngineEpochToUtSeconds) / 86400.0;
-const astro_ecliptic_t sun = Astronomy_SunPosition(Astronomy_TimeFromDays(ut));
+const double ut = (time * kJulianCenturySeconds - kEngineEpochToUtSeconds) / 86400.0;
+const SolarEcliptic sun = ApparentSunEcliptic(ut);
 ```
 
-`Astronomy_SunPosition` (read in `astronomy.c`, 2026-09-02) does, in order:
+`ApparentSunEcliptic` ([`src/sun/solar_series.cpp`](../src/sun/solar_series.cpp), transcribed from
+astronomy-engine's `Astronomy_SunPosition`) does, in order:
 
 1. steps back one light travel time — `AddDays(time, −1/C_AUDAY)`, ≈499 s — before evaluating the
    Earth's position, which is how the *apparent* direction is obtained (the engine's own comment
@@ -34,8 +35,8 @@ const astro_ecliptic_t sun = Astronomy_SunPosition(Astronomy_TimeFromDays(ut));
 3. applies **precession** and **nutation** to reach the true equator of date;
 4. rotates to ecliptic coordinates with the **true** obliquity.
 
-Measured size of the apparent-vs-geometric shift, using the engine's own `ABERRATION` /
-`NO_ABERRATION` switch on a geocentric Sun vector, 2000–2050 at 6 h steps: **−20.85″ … −20.14″** —
+Measured size of the apparent-vs-geometric shift, using astronomy-engine's `ABERRATION` /
+`NO_ABERRATION` switch (the test-only copy) on a geocentric Sun vector, 2000–2050 at 6 h steps: **−20.85″ … −20.14″** —
 the annual aberration the old series was missing.
 
 Our wrapper normalizes to [0, 2π) and takes the distance as the length of the returned vector.
@@ -148,8 +149,10 @@ rows of the series' own form A·tˢ·cos(B + C·t), in its own frame.
   §19.3, §20).
 - **Generator:** [`tests/gen_de441_earth.py`](../tests/gen_de441_earth.py). It reads the truncation from
   the source, pins the JPL files' checksums and prints the rows.
-- **Test:** [`tests/sun_jpl_tests.cpp`](../tests/sun_jpl_tests.cpp), 2 191 of those epochs, with
-  per-era bands that may only tighten.
+- **Test:** [`tests/sun_jpl_tests.cpp`](../tests/sun_jpl_tests.cpp), 2 191 of those epochs (every
+  100th, and every one of 2020–2030), with per-era bands that may only tighten. The independent
+  checks are USNO's equinoxes and solstices and Horizons' apparent positions
+  ([accuracy.md](accuracy.md) §1, §11).
 
 Against DE441, in Terrestrial Time (RMS / worst, arcsec). Latitude and longitude are in the series'
 ecliptic of J2000; direction is the whole angle between the two vectors:

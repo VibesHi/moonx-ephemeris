@@ -16,11 +16,14 @@ mechanical rather than sentimental:
 
 1. **It verifies the port.** [tests/oracle_tests.cpp](../../oracle_tests.cpp) links this engine and
    compares it against our own code over 80 000 samples spanning years −2000…+3000, at matched
-   Terrestrial Time. The Moon's whole chain and ΔT come out **bit-identical**; the Sun agrees to
-   2.0e−10 arcsec and 9.2e−05 m, the residual being this engine's own auto-vectorized `VsopCoords`
-   (the test's header comment explains why bit-identity to the engine *binary* is not a property any
-   transcription can have — a verbatim copy of that function in another TU already disagrees with
-   it). A transcription that is only *believed* correct is worth much less than one a gate rechecks
+   Terrestrial Time. Since 3.2.0 the library adds corrections fitted to JPL DE441 to the Moon and
+   the Sun, which this engine does not have, so the test checks the transcribed series underneath
+   them: the Moon's chain with those corrections set to zero, ΔT, and the Sun's light time and
+   frames (run on the library's own Earth) come out **bit-identical**; the Earth series agrees within
+   the 1-metre gate (6.1e−05 m measured), the residual being this engine's own auto-vectorized
+   `VsopCoords` (the test's header comment explains why bit-identity to the engine *binary* is not a
+   property any transcription can have — a verbatim copy of that function in another TU already
+   disagrees with it). The corrections themselves are checked against JPL, not against this engine. A transcription that is only *believed* correct is worth much less than one a gate rechecks
    on every run, and the cost of keeping it is one cached `.o` in the test build.
 2. **It re-checks against upstream on demand.** When a newer upstream tag lands, replacing these two
    files and re-running the suite says immediately whether upstream changed any number we depend on

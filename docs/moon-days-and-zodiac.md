@@ -7,7 +7,7 @@ can be minutes long.
 
 ## 1. Current lunar-day number — `mdcLunarDayNumber`
 
-([core.cpp:382](../src/core.cpp)) Takes time and location.
+(`LunarDayNumber`, [core.cpp](../src/core.cpp)) Takes time and location.
 
 1. `GetNewMoon` → start of the current lunation (see
    [phases-and-new-moon.md](phases-and-new-moon.md) §3).
@@ -45,7 +45,7 @@ subsequent moonrises).
 
 ## 2. Next lunar-day boundary — `mdcNextLunarDayStart`
 
-([core.cpp:401](../src/core.cpp)) Takes location and works entirely from `dateFrom`. A non-finite or out-of-domain `dateFrom` now
+(`NextLunarDayStart`, [core.cpp](../src/core.cpp)) Takes location and works entirely from `dateFrom`. A non-finite or out-of-domain `dateFrom` now
 returns `ArgumentRange` instead of being accepted (D16/G47).
 
 Returns `min(next new moon ≥ dateFrom, next moonrise after dateFrom)`:
@@ -78,7 +78,7 @@ offsets, +1 h, +2 d, +14 d, +28 d — of which ±30 s is USNO's own minute round
 
 ## 3. Next zodiac ingress — `mdcNextZodiacIngress`
 
-([core.cpp:355](../src/core.cpp)) Geocentric, so it needs no location and nothing configured
+(`NextZodiacIngress`, [core.cpp](../src/core.cpp)) Geocentric, so it needs no location and nothing configured
 beforehand; it sets its own probe times internally.
 
 1. λ_moon(dateFrom) → the next multiple of 30° ahead (360° folded to 0°: the Pisces→Aries wrap is
@@ -99,7 +99,7 @@ the next one, ~2.3 days late**. `norm` now clamps both ends.
 
 Why 3.5 days is safe: measured 2026-09-02, hourly over 2020–2040, the Moon's ecliptic-longitude rate
 stays within **11.76–15.39°/day**, so a 30° arc takes 1.95–2.55 days — one and only one ingress lies
-in the window, and the bisection precondition (the boundary is crossed exactly once) holds.
+in the window, and the bracket precondition (the boundary is crossed exactly once) holds.
 
 **Solver tolerance — the bound and the sample, kept apart.** Since 2026-09-03 the search is a
 **bracketed secant** (_analysis/12): the signed gap to the boundary is monotone in t (the Moon
@@ -114,7 +114,7 @@ the bisection it replaced (4.0 evaluations against 17.0) *and* ~400× tighter.
 was returned, which discarded one bisection step for free; that state measured max **36.91 s** /
 **0.006354°**. Tightening cost about four more `MoonPos` evaluations per call and improved the worst
 case ~16×. Both surfaces carried their own copy of this loop and **both** were changed, so v1 and v2
-resolve an ingress identically.
+resolved an ingress identically until v1's removal at 3.0.0.
 
 On top of that tolerance the ingress *time* inherits the lunar-longitude error of the position
 series, measured against JPL Horizons ([accuracy.md](accuracy.md) §1): 0.81″ RMS over 2020–2030
@@ -145,14 +145,17 @@ Western/tropical zodiac. Since the position swap the longitude is the *true* ecl
 equinox of date rather than a truncated series, which is why the ingress instants moved;
 the convention did not.
 
-**Sidereal zodiacs stay downstream, correctly.** A sidereal boundary is a tropical longitude
-target — boundary + ayanamsa(t) — and `mdcNextMoonLongitude` solves exactly that for whichever
-ayanamsa model the caller adopts. Ayanamsas drift at precession-class rates (~50.3″/yr), so even across the longest
-search span this call supports — a full revolution, ~27.3 d — the target moves ≤ ~3.8″ ≈ 7 s of
-event time at the mean lunar rate; evaluating the ayanamsa once at `from` therefore suffices at
-the solver's seconds scale. (An earlier revision asserted "≈0.4″ ≈ 3 s", which fails both its
-own factors — a review-pass correction.) The model itself is
-deliberately not encoded here: ayanamsas are a family of published conventions, not one
+**Sidereal zodiacs: the astro module since 3.2.0; the core encodes none.** A sidereal boundary is
+a tropical longitude target — boundary + ayanamsa(t). Since 3.2.0 the astro module solves it
+directly: `mdcNextMoonLongitudeSidereal` with the Lahiri ayanamsa of `mdcAyanamsa` (as the Indian
+Astronomical Ephemeris defines it), the ayanamsa's own motion included in the solve. For any other
+ayanamsa, `mdcNextMoonLongitude` solves boundary + ayanamsa for whichever model the caller adopts.
+Ayanamsas drift at precession-class rates (~50.3″/yr, the IAU 2006 general precession in
+longitude), so even across the longest search span this call supports — a full revolution,
+~27.3 d — the target moves ≤ ~3.8″ ≈ 7 s of event time at the mean lunar rate; evaluating the
+ayanamsa once at `from` therefore suffices at the solver's seconds scale. (An earlier revision
+asserted "≈0.4″ ≈ 3 s", which fails both its own factors — a review-pass correction.) The core
+deliberately encodes no ayanamsa: ayanamsas are a family of published conventions, not one
 authority, and choosing one is product policy ([conventions.md](conventions.md) §2). What the
 engine guarantees is that the *instant* for any chosen target is solved correctly — labelling a
 tropical crossing time with a sidereal sign name is off by

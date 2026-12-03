@@ -59,7 +59,7 @@ def stats(name, vals, unit):
 
 def evaluate(jds):
     """Run our engine at these JD(TT); returns jd -> (mlon, mlat, mdist, slon, slat, sdist)."""
-    proc = subprocess.run([os.path.join(SP, "hz_eval")],
+    proc = subprocess.run([os.path.join(SP, "horizons_eval")],
                           input="\n".join(f"{j:.9f}" for j in jds),
                           capture_output=True, text=True, check=True)
     out = {}

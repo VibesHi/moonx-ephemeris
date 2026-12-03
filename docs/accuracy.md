@@ -48,7 +48,7 @@ epoch, the UT bridge and the transform chain in
 | phase instants minute-exact vs USNO, 2020–2030 | 12.8 % (70/545) | **93.0 %** (507/545), 100 % within ±1 min (§2; 92.8 % before 3.2.0's DE441 corrections) |
 | worst rise/set error vs USNO grid | 23 min (70°N) | **35 s** |
 | GMST at J2000 | +64.18 s constant bias | published value **exactly** |
-| illuminated fraction vs an independent oracle | max 0.228 pp | **0.00513 pp** |
+| illuminated fraction | max 0.228 pp off an independent computation (astronomy-engine) | **RMS 0.0017 pp, worst 0.0031 pp against JPL Horizons**, 1700–2300 (§4) |
 | **Moon ecliptic λ vs JPL Horizons** | mean −15″, RMS 74″, extremes ±4.5′ | **RMS 0.81″** (2020–2030); ≤ 1.3″ in every century 1700–2300 since 3.2.0 (§1) |
 | **Moon distance vs JPL DE441** | ~540 km RMS | **RMS 10.6 km** (mean −10.5 km), every era since 3.2.0 |
 | **topocentric alt/az vs JPL Horizons** | never measured | **RMS 0.45′–1.45′** (§7) |
@@ -79,7 +79,7 @@ non-reproducing.)
 | Sun distance | not measured | **RMS 607.6 km**, mean −25.8 km | JPL Horizons, same run |
 | Sun (Earth) latitude, 3.2.0 | +288″ at −2000; RMS 0.48″ (2020–2030) | **RMS 0.19″** (2020–2030); worst **1.17″** over the whole domain | **JPL DE441** heliocentric Earth, TT, 2 191 epochs ([sun-position.md](sun-position.md) §7) |
 | Sun (Earth) longitude, J2000 frame, 3.2.0 | RMS 33.5″ / worst 77″ at −2000…−1000; RMS 0.63″ (2020–2030) | **RMS 2.4″ / worst 6.0″** at −2000…−1000; RMS 0.64″ (2020–2030), unchanged | JPL DE441, same run |
-| GMST | +64.18 s constant (= +0.267° of hour angle on every horizontal position and rise/set scan) | GMST(2000-01-01 12:00:00 UTC) = **67310.548 s**, the published value to the millisecond | published GMST at J2000 |
+| GMST | +64.18 s constant (= +0.267° of hour angle on every horizontal position and rise/set scan) | GMST(2000-01-01 12:00:00 UTC) = **67310.548 s**, the published value to the millisecond; against USNO's sidereal-time service at 8 dates 1800–2050, −0.036 s (1800) … +0.0085 s (2050), the IAU 1982 formula drifting from USNO's IAU 2006 one by ≈ 0.018 s per century ([_analysis/16](../_analysis/16-astrology-extension.md) §0.4) | published GMST at J2000; USNO |
 | Moon angular diameter (3.1.0, `mdcMoonSemidiameter`×2) | not published | mean +0.051″, **RMS 0.141″**, worst +0.253″ (2020–2030 daily, n=3654) — the 29.3 km difference from Horizons' light-time-aberrated range at its predicted size (2·SD·Δd/d ≈ 0.142″; an earlier revision printed 0.148″, a mis-evaluation of this very formula), so mostly that convention: against DE441's geometric range the distance is 10.6 km RMS; Horizons embeds the identical 1737.4 km radius, so no constant term | **JPL Horizons** `QUANTITIES='13'`, TT-pinned |
 | Sun angular diameter (3.1.0, `mdcSunSemidiameter`×2) | not published | mean +0.0003″, **RMS 0.0078″**, worst +0.021″ — the 607 km distance error at predicted size; identical 695 700 km radius both sides | JPL Horizons, same run |
 
@@ -117,8 +117,9 @@ Two things to read carefully:
   1-arcminute bound its truncated VSOP87 series is designed to.
 
 - The Moon's longitude residual **includes the light-time correction this library does not apply**
-  (audit G11). Applying it in isolation makes the modern era *worse* — RMS 0.84″ → 1.27″ — because
-  the lunar series carries a ≈ +0.70″ bias that currently cancels it. See
+  (audit G11). Measured before 3.2.0, applying it in isolation makes the modern era *worse* — RMS
+  0.84″ → 1.27″ — because the lunar series carries a ≈ +0.70″ bias that currently cancels it. The
+  DE441 correction has no constant term, so that offset remains ([moon-position.md](moon-position.md) §7). See
   [_analysis/11](../_analysis/11-jpl-horizons.md) §4 before touching either.
 
 `mdcGmst` remains **mean** sidereal time by owner decision (2026-09-02); see the frame note in
@@ -239,7 +240,7 @@ the Moon can stay below the horizon longest (G23).
 
 | quantity | before | after |
 |---|---|---|
-| illuminated fraction (v2/core) | `sin²(e/2)` on the ecliptic-**longitude** difference: max **0.228 pp** deviation from an independent oracle, and it reported a full moon as exactly 1.000 where the truth is ~0.9981 | true phase angle *i*: `(1 + cos i)/2` with `tan i = R sin ψ / (D − R cos ψ)`. Max deviation **0.00513 pp**, mean 0.00317 pp |
+| illuminated fraction (v2/core) | `sin²(e/2)` on the ecliptic-**longitude** difference: max **0.228 pp** deviation from an independent oracle, and it reported a full moon as exactly 1.000 where the truth is ~0.9981 | true phase angle *i*: `(1 + cos i)/2` with `tan i = R sin ψ / (D − R cos ψ)`. Against JPL Horizons' illuminated fraction: RMS **0.0017 pp**, worst **0.0031 pp**, 1700–2300, the same in every century |
 | earthshine (`mdcEarthshine`) | `cos²(e/2)`, up to **0.232 pp** off | `(1 − cos i)/2`. `earthshine + illuminated == 1.0` **exactly**, verified at bit level |
 | age (`mdcMoonAge`, split out of `mdcPhaseInfo` 2026-09-03) | `phaseFraction × 29.53` mean days — a rescaled elongation, diverging from elapsed time by up to **18.46 h** within a single lunation, and by **22.64 h** when the divergence is sampled hourly across 2020–2030 (the two scopes are different measurements — §6) | elapsed time since the **actual** new moon (USNO's own definition). Carries the new-moon solver's accuracy: worst **35.29 s** vs USNO, of which ±30 s is USNO's rounding |
 | phase fraction | elongation / 360° | unchanged — exact by definition; carries only the position residual |
@@ -255,17 +256,20 @@ the Moon can stay below the horizon longest (G23).
 Formulas and call contracts for this table: [phases-and-new-moon.md](phases-and-new-moon.md),
 [moon-days-and-zodiac.md](moon-days-and-zodiac.md), [api.md](api.md).
 
-The illuminated-fraction and earthshine figures are agreement with the vendored engine's
-independent, NOVAS-derived `Astronomy_Illumination` over 3 946 samples — an oracle that shares no
-code with our formula. 0.00513 pp is the formula-vs-oracle agreement floor itself, not a residual
-we could reduce.
+The illuminated-fraction figure is against **JPL Horizons** (quantity 10, the illuminated
+percentage, printed to 0.00001 pp; source DE441; TT-pinned, so ΔT stays out), measured 2026-12-03
+with the rig in [`tests/horizons/`](../tests/horizons/): daily over 2020–2030, 3 654 epochs, mean
+−0.00002 pp, RMS 0.00171, worst 0.00288; every 11 days over 1700–2300, 19 923 epochs, RMS 0.00169
+in every century, worst 0.00309. Earthshine is its exact complement. (The first check, against
+astronomy-engine's `Astronomy_Illumination` over 3 946 samples, read worst 0.00513 pp, mean
+0.00317 pp.)
 
 **Two claims on this page were previously false and are corrected here:**
 
 1. The old "illuminated fraction is good: ~0.03 pp" line was a statement about *position* error
    only. It said nothing about the formula, and the formula was measured up to **0.213 pp** away
    from the standard phase-angle relation. Both the position and the formula are now right, and
-   the honest number is 0.00513 pp against an independent oracle.
+   the honest number is 0.0031 pp worst against JPL Horizons.
 2. The old "age differs from time since the actual new moon by up to ~±14 h (by design)" line
    understated the divergence, and the design changed: v2's `ageDays` *is* the elapsed time now.
    State the divergence with its scope, because three different ones are in circulation and they
@@ -315,11 +319,11 @@ and extrapolations legitimately differ. This library deliberately does **not** c
 extrapolation — that would mean encoding a guess about an undocumented model into the engine —
 and instead states the boundary here.
 
-The vendored ephemeris applies the **Espenak/Meeus** ΔT model internally. That model extrapolates
+The ephemeris applies the **Espenak/Meeus** ΔT model internally (`src/math/deltat.cpp`). That model extrapolates
 a rotation slowdown that stalled after about 2005, so it now runs high against reality, and the
 gap grows:
 
-| year (sampled at (year − 2000) × 365.25 days from the epoch) | model ΔT, measured from the vendored engine | model − 69.184 s (TT−UTC in force today) |
+| year (sampled at (year − 2000) × 365.25 days from the epoch) | model ΔT (`mdc::DeltaTSeconds`) | model − 69.184 s (TT−UTC in force today) |
 |---|---|---|
 | 2000 | 63.85 s | −5.34 s |
 | 2010 | 66.68 s | −2.50 s |
@@ -349,8 +353,9 @@ new-moon instants of a year by
 
 Six seconds sits comfortably inside the ±1 min agreement §2 reports, so this is **not** a present
 defect. It is the one error term in this library that gets worse with nothing but the passage of
-time, and by the 2040s it is the largest one. Fixing it means upgrading the ΔT model at the next
-release, not changing anything here.
+time, and by the 2040s it is the largest one. Changing it means changing the model in
+`src/math/deltat.cpp`, which moves every published instant: a deliberate decision under
+[conventions.md](conventions.md) §3, not a fix.
 
 Related and deliberate: the engine time → UT bridge is `ut = (t − 64)/86400`, settled by
 measurement over 545 phases (0 s → 2.4 % exact; **64 s → 92.8 %**; 64.184 s →
@@ -362,8 +367,9 @@ enumerated on, and the two surfaces do not score identically (§2).
 ### 5.2 The frame pairing — arcseconds on equatorial outputs
 
 The ephemeris returns true-equinox-of-date positions; our `e2q` uses **mean** obliquity and
-`mdcGmst` is **mean** sidereal time. Measured against the vendored engine's own rigorous chain over
-1 068 samples (2026, latitudes 0/45/53.9/66.5):
+`mdcGmst` is **mean** sidereal time. Measured against astronomy-engine's rigorous chain (the
+test-only copy), which isolates the pairing from any position error, over 1 068 samples (2026,
+latitudes 0/45/53.9/66.5):
 
 | pairing residual | measured |
 |---|---|
@@ -379,6 +385,18 @@ justified. Read the honesty per output: **ecliptic** positions are arcsecond-cla
 and horizontal** outputs carry up to ~9″ of pure frame difference on top of whatever position
 error exists.
 
+Against **JPL Horizons'** apparent right ascension and declination of date (source DE441,
+TT-pinned, measured 2026-12-03 with the rig in [`tests/horizons/`](../tests/horizons/)),
+`mdcMoonEquatorial` reads, position error included:
+
+| span | RA × cos δ, RMS / worst | δ, RMS / worst |
+|---|---|---|
+| 2020–2030, daily (3 654) | 1.37″ / 4.66″ | 4.31″ / 9.77″ |
+| 1700–2300, every 11 days (19 923) | 1.38″ / 5.43″ | 4.47″ / 9.91″ |
+
+The declination term is the pairing above, the nutation in obliquity (up to ~9.2″) that the
+mean-obliquity rotation leaves out, plus the Moon's own ~1″. It does not grow with the era.
+
 ### 5.3 Topocentric approximations
 
 Measured against the same rigorous chain (which uses a flattened Earth):
@@ -391,9 +409,8 @@ Measured against the same rigorous chain (which uses a flattened Earth):
 - **Nutation is IAU 2000B truncated to its five largest lunisolar terms**, not the model's full 77
   (`src/math/nutation.h`). This was inherited from the ephemeris the port replaced and is kept
   deliberately; it is now our own approximation rather than a vendored one, so it is listed here.
-  Its effect is bounded by the omitted terms' amplitudes, which are small against the 9.2″
-  leading term — and the whole nutation enters our published outputs only through the frame
-  chain, whose measured residual is the 8.88″ declination row in §4.
+  Measured against the full IAU 2000B, it moves the core Sun's and Moon's longitudes by RMS 0.08″,
+  worst 0.27″ ([conventions.md](conventions.md) §4).
 - Both bounds were re-measured 2026-09-03 on a dense grid — 98 910 samples, 35 latitudes from
   −85° to +85° every 5°, a full year at 3.1 h — against the oracle's rigorous topocentric chain:
   worst 0.5720′ above the horizon (0.7576′ including below-horizon geometry) and 0.2059′ on-sky.
@@ -402,7 +419,7 @@ Measured against the same rigorous chain (which uses a flattened Earth):
 - **Solar parallax (8.8″) is not applied at all.**
 - The Earth radius used is 6378.0 km where the engine's own constant is 6378.1366 km.
 
-All four are accepted-and-documented limitations, not oversights.
+All of these are accepted-and-documented limitations, not oversights.
 
 ### 5.4 Solver and scan tolerances
 
@@ -461,7 +478,9 @@ Against **JPL Horizons**: **done, 2026-09-03** — acceptance criterion 2 of
 [`_analysis/02-fix-plan.md`](../_analysis/02-fix-plan.md) §4.2 is discharged. Method, spans and
 full tables are in [_analysis/11-jpl-horizons.md](../_analysis/11-jpl-horizons.md); the headline
 figures are in §1 above. The run covers the **whole declared domain** (years −2000…+3000,
-20 069 epochs at TT), so the era table in §8 is measured rather than extrapolated.
+20 069 epochs at TT), so the era table in §1 is measured rather than extrapolated. The Moon's
+illuminated fraction and equatorial coordinates joined the JPL-measured list on 2026-12-03 (§4,
+§5.2).
 
 The angular diameters joined the measured list on 2026-09-07 with the 3.1.0 semidiameter entry
 points (§1 owns the figures; radius constants identical on both sides of the Horizons
@@ -516,9 +535,9 @@ one compares a percentage to an almanac.
   table constructors, the current function coverage.)
 - **Phases and rise/set**: run `tests/run_tests.sh`. It measures against the checked-in USNO
   goldens and prints the current statistics (`phase_current_accuracy_documented` WARNs mean, RMS
-  and the beyond-5-min count). That test measured **RAW** error through v1's `mcEnumeratePhases`
-  and reads mean +0.0580 min / RMS 0.2925 min; the same RAW comparison on the v2 surface is
-  +0.0793 / 0.2987 (§2). The **ROUNDED** pairs — +0.0440 / 0.2346 on v1 and +0.0642 / 0.2675 on v2
+  and the beyond-5-min count). That test measures **RAW** error on the `mdc*` surface and prints
+  mean +0.07 min / RMS 0.30 min (3.2.0: +0.0749 / 0.2975, §2). Until 3.0.0 it ran through v1's
+  `mcEnumeratePhases` and read +0.0580 / 0.2925; v2 read +0.0793 / 0.2987 then. The **ROUNDED** pairs — +0.0440 / 0.2346 on v1 and +0.0642 / 0.2675 on v2
   — are a different statistic, not the same one re-run: earlier revisions of this page quoted the
   v2 ROUNDED pair where the sentence said raw.
 - **Regenerating the goldens**: `tests/gen_usno_goldens.py` fetches
@@ -533,12 +552,13 @@ one compares a percentage to an almanac.
   which is how this page once carried inconsistent ones. For the shift table,
   install a constant ΔT with `Astronomy_SetDeltaTFunction` and diff the `Astronomy_SearchMoonPhase(0.0, …)`
   results year by year.
-- **Frame pairing (§5.2) and topocentric approximations (§5.3)**: compile the vendored engine as an
-  independent oracle and compare our `e2q`/`q2h`/`GlobalStellarTime` chain against
+- **Frame pairing (§5.2) and topocentric approximations (§5.3)**: compile the test-only
+  astronomy-engine copy as an independent oracle and compare our `e2q`/`q2h`/`GlobalStellarTime` chain against
   `Astronomy_Equator`/`Astronomy_Horizon`/`Astronomy_SiderealTime`. The probe recipes are in the
   appendix of [`_analysis/07-calculation-audit.md`](../_analysis/07-calculation-audit.md).
-- **Illumination (§4)**: compare `mdcPhaseInfo`'s illuminated fraction against
-  `Astronomy_Illumination` from the same vendored source — no shared code between the two.
+- **Illumination (§4) and equatorial positions (§5.2) vs JPL Horizons**:
+  `tests/horizons/horizons_illum_eq_eval.cpp` and `horizons_illum_eq_compare.py`, against Horizons'
+  `QUANTITIES='2,10'` ([tests/horizons/README.md](../tests/horizons/README.md)).
 - **Positions vs JPL Horizons (§1, §7)**: the rig is committed at
   [`tests/horizons/`](../tests/horizons/) and ran 2026-09-03
   ([_analysis/11](../_analysis/11-jpl-horizons.md)). Horizons is TLS-blocked from the development
@@ -577,7 +597,7 @@ spherical geometry on the frame above (RAMC = LAST, true obliquity). They are ve
 | Ascendant on the horizon | sin(altitude) ≤ 1.5e−15, 38 700 frames |
 | Ascendant on the eastern (rising) half | every frame, polar circles included |
 | Midheaven on the meridian | hour angle < 1e−14 rad |
-| Placidus semi-arc fractions 1/3, 2/3 | worst 1.1e−13, 39 950 frames |
+| Placidus semi-arc fractions 1/3, 2/3 | worst 4.2e−14, 39 950 frames |
 | Porphyry equal thirds | < 1e−14 rad |
 
 **Ayanamsa and nodes** (`mdcAyanamsa`, `mdcMoonNode`; [_analysis/16](../_analysis/16-astrology-extension.md) §15):
@@ -608,7 +628,7 @@ lower minute-exact share than the phase instants (§2).
 
 | span | greatest eclipse, RMS / worst | eclipses and types |
 |---|---|---|
-| 1900–2100 (complete) | lunar 4.0 / 15.9 s, solar 2.1 / 6.4 s | lunar 457/457, solar 451/452 (missing: a grazing partial, magnitude 0.0013); every type equal |
+| 1900–2100 (complete) | lunar 4.0 / 15.8 s, solar 2.1 / 6.5 s | lunar 457/457, solar 451/452 (missing: a grazing partial, magnitude 0.0013); every type equal |
 | 500–2500 | lunar ≤ 5.1 / 17.7 s, solar ≤ 3.4 / 11.9 s per 500 years | |
 | −2000…−1500 | 278 / 365 s | type agreement over the whole domain: solar 99.94 %, lunar 99.96 % |
 
@@ -762,7 +782,7 @@ With that frame removed, what is left is the data's own error:
 | Pluto | 0.007″ | 0.015″ | 3.4 / 14.5 s |
 | Chiron | 0.003″ | 0.008″ | 0.7 / 2.1 s |
 
-So a catalogue built on Horizons, or on any IAU 1976 frame, differs from ours by 0.047″ ÷ rate: a
+So a catalogue built on Horizons, or on any IAU 1976 frame, differs from ours by 0.047″ ÷ rate:
 under a second for Mercury (median 0.7 s), about a minute for Pluto (median 45 s). That is the
 frame, not an error.
 

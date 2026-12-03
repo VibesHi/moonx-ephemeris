@@ -261,7 +261,7 @@ reproduce.)
 ### The Sun is the headline, and `-Os` is where it hurts
 
 - **The Sun costs ~24× more.** The old solar series was a two-term
-  centre computation — 21 ns, essentially free. It is now a 51-term VSOP87 evaluation plus the full
+  centre computation — about 12 ns, essentially free. It is now a 51-term VSOP87 evaluation plus the full
   precession/nutation/obliquity chain and a light-time retardation. That bought the largest single
   accuracy gain in the library: solar longitude went from −15…+75″ to 1.57″ at the USNO cardinal
   instants, and it is what made phase instants land on the published minute.

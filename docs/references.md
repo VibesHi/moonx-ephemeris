@@ -1,10 +1,10 @@
 # References and provenance
 
 Where each number the library computes with comes from. This page was rewritten on 2026-09-02,
-when the accuracy phase replaced both position series with a vendored ephemeris: most of the
-astronomy is now **third-party code with its own cited provenance**, and what this repo still
-writes by hand is a short list of standard formulas, identified — as before — by exact coefficient
-match against the published source.
+when the accuracy phase replaced both position series with astronomy-engine's, and updated as that
+code was ported into this repo (2026-09-03) and the modules arrived (3.2.0). The ephemeris is this
+repo's own transcription of published models (§1); beyond it, this repo writes a short list of
+standard formulas, identified by exact coefficient match against the published source (§2).
 
 The previous edition of this page certified the old in-house series "coefficient by coefficient".
 That certification was wrong in one digit, and the error survived it. §5 says what happened; it is
@@ -47,18 +47,18 @@ domain — [time-and-coordinates.md](time-and-coordinates.md) §1.
 | where | formula | source, and how it was identified |
 |---|---|---|
 | `math/transform.cpp: GlobalStellarTime` | 24110.54841 + 8640184.812866·T₀ + 1.0027379093·UT + 0.093104·T² − 6.2·10⁻⁶·T³, +43200 s for the noon-based day origin | **IAU 1982 GMST** (Aoki et al. 1982) — exact coefficient match. Fed **UT** since 2026-09-02 (defect D5); verified GMST(2000-01-01 12:00:00 UTC) = 67310.548 s = the published value |
-| `math/transform.cpp: EclipticInclination` | 23.43929111° − 46.8150″T − 0.00059″T² **+** 0.001813″T³ | **IAU 1980 mean obliquity** (Lieske et al.) — exact coefficient match. The cubic sign was negative here until 2026-09-02 (defect D11, ≤0.002″/century); corrected, and cross-checked against the vendored engine's own polynomial, whose cubic term is likewise positive |
+| `math/transform.cpp: EclipticInclination` | 23.43929111° − 46.8150″T − 0.00059″T² **+** 0.001813″T³ | **IAU 1980 mean obliquity** (Lieske et al.) — exact coefficient match. The cubic sign was negative here until 2026-09-02 (defect D11, ≤0.002″/century); corrected, and cross-checked against astronomy-engine's own polynomial, whose cubic term is likewise positive |
 | `math/transform.cpp: e2q/q2e/q2h/h2q` | standard spherical rotations; azimuth from South, shifted 180° to read from North | Montenbruck & Pfleger, coordinate-systems chapter — convention match |
 | `core.cpp` rise/set event condition | Sun centre at −50′ = 34′ refraction + 16′ mean semidiameter; Moon topocentric centre at −(34′ + asin(1737.4 km / d)) | **USNO's own published definitions** (<https://aa.usno.navy.mil/faq/RST_defs>). Adopted 2026-09-02 (defect D10); 1737.4 km is the IAU mean lunar radius |
-| `core.cpp: PhaseAngleAt` | tan i = R·sin ψ / (D − R·cos ψ); illuminated fraction (1 + cos i)/2 | plane-triangle relation for the Sun–Moon–Earth angle (the Meeus ch. 48 family; derivable from first principles). **Numerically validated** against the engine's independent `Astronomy_Illumination`: max deviation 0.00513 pp, mean 0.00317 pp |
+| `core.cpp: PhaseAngleAt` | tan i = R·sin ψ / (D − R·cos ψ); illuminated fraction (1 + cos i)/2 | plane-triangle relation for the Sun–Moon–Earth angle (the Meeus ch. 48 family; derivable from first principles). **Measured against JPL Horizons** (DE441 illuminated fraction, TT-pinned, 2026-12-03): RMS 0.0017, worst 0.0031 percentage points over 1700–2300, the same in every century; rig in `tests/horizons/`. (The first check, against astronomy-engine's `Astronomy_Illumination`, read worst 0.00513 pp) |
 | `core.cpp: EarthshineAt` | (1 − cos i)/2 | complement of the above by construction; verified bit-level that earthshine + illuminated = 1.0 |
 | `core.cpp: PhaseInfoAt` | age = elapsed time since the **actual** preceding new moon | USNO's definition of the Moon's age. Replaced phaseFraction × 29.53 mean days on 2026-09-02. The two diverge by up to **18.46 h** across a single lunation; the figure grows with the sample, to **22.50 h** sampled hourly through 2026 and **22.64 h** sampled hourly over 2020–2030 — quote whichever scope the sentence means, since a per-lunation claim of ~22.6 h is not what a single lunation shows |
 | `mdc.cpp` | astronomical unit 149 597 870.7 km | IAU 2012 definition. Used only for the Sun's public distance; the Moon's uses the engine's own `KM_PER_AU`, because the engine's Moon distance is defined through it |
 | `core.cpp: NextMoonLongitudeAfter` (3.1.0) | rate-envelope constants 11.76–15.39 °/day bounding the crossing bracket and first step | measured in-repo: 2026-09-02 hourly over 2020–2040 (the ingress solver's provenance), re-measured across the whole domain 2026-09-07 at 1 h differences — 11.758–15.402 °/day, extremes near the −2000 edge; the coded modern-era values stand because the bracket's +0.5 d slack covers the domain-wide excess ~100× over (`_analysis/15` §7) |
-| `core.cpp: MoonSemidiameterAt / SunSemidiameterAt` (3.1.0) | geocentric semidiameter = asin(R/d) on the published distances | R_moon = 1737.4 km, the IAU mean lunar radius already fixed by the rise/set row above; R_sun = **695 700 km**, the IAU 2015 Resolution B3 *nominal* solar radius (6.957×10⁸ m; Mamajek et al., arXiv:1510.07674 — read via Wikipedia "Solar radius" 2026-09-07). JPL Horizons' result headers state the **identical** radii, so the Horizons verification of these outputs carries no radius-constant term ([accuracy.md](accuracy.md)) |
-| `sun/solar_series.cpp: EarthLatitudeCorrection` (3.2.0) | seven rows A·tˢ·cos(B + C·t) added to the truncated series' latitude: C = 0, the Earth's mean motion n and 2n (the series' own values), and the Moon's argument of latitude F | **JPL DE441** (Horizons heliocentric Earth, 399 from 500@10, ICRF, every 10 days over −2000…+3002; checksums and fit in `tests/gen_de441_earth.py`): A and B by linear least squares, C fixed in advance. F's rate, 1739527262.8478″/century: IERS Conventions 2010 eq. 5.43 (Simon et al. 1994). Verified against 2 191 DE441 epochs by `tests/sun_jpl_tests.cpp` ([sun-position.md](sun-position.md) §7) |
+| `core.cpp: MoonSemidiameterAt / SunSemidiameterAt` (3.1.0) | geocentric semidiameter = asin(R/d) on the published distances | R_moon = 1737.4 km, the IAU mean lunar radius already fixed by the rise/set row above; R_sun = **695 700 km**, the IAU 2015 Resolution B3 *nominal* solar radius (6.957×10⁸ m, exact by definition; the resolution's text read at arXiv:1510.07674, Mamajek et al., 2026-12-03). JPL Horizons' result headers state the **identical** radii, so the Horizons verification of these outputs carries no radius-constant term ([accuracy.md](accuracy.md)) |
+| `sun/solar_series.cpp: EarthLatitudeCorrection` (3.2.0) | seven rows A·tˢ·cos(B + C·t) added to the truncated series' latitude: C = 0, the Earth's mean motion n and 2n (the series' own values), and the Moon's argument of latitude F | **JPL DE441** (Horizons heliocentric Earth, 399 from 500@10, ICRF, every 10 days over −2000…+3002; checksums and fit in `tests/gen_de441_earth.py`): A and B by linear least squares, C fixed in advance. F's rate, 1739527262.8478″/century: IERS Conventions 2010 eq. 5.43 (Simon et al. 1994). Verified against 2 191 of the fitted DE441 epochs (every 100th, and every one of 2020–2030) by `tests/sun_jpl_tests.cpp` ([sun-position.md](sun-position.md) §7); independently of the fit, against USNO's equinoxes and solstices and Horizons' apparent positions |
 | `sun/solar_series.cpp: EarthLongitudeCorrection` (3.2.0) | four rows of the same form added to the series' longitude: C = 0, n and 2n | **JPL DE441**, the same data, fit and test as the row above |
-| `moon/lunar_series.cpp: LunarArgumentCorrection` (3.2.0) | offsets to the series' mean arguments l0, l, F, D (c₁T … c₄T⁴ arcseconds) and a T² term on its eccentricity factor | **JPL DE441** (Horizons geocentric Moon, ICRF, TT; the three files of `tests/gen_de441_node.sh`, checksums pinned in `tests/gen_de441_moon.sh`): Gauss–Newton in the library's own frame of date, by `tests/gen_de441_moon.cpp`. Verified against 2 442 DE441 epochs by `tests/moon_jpl_tests.cpp` and against Horizons' apparent positions 1700–2300 ([moon-position.md](moon-position.md) §7) |
+| `moon/lunar_series.cpp: LunarArgumentCorrection` (3.2.0) | offsets to the series' mean arguments l0, l, F, D (c₁T … c₄T⁴ arcseconds) and a T² term on its eccentricity factor | **JPL DE441** (Horizons geocentric Moon, ICRF, TT; the three files of `tests/gen_de441_node.sh`, checksums pinned in `tests/gen_de441_moon.sh`): Gauss–Newton in the library's own frame of date, by `tests/gen_de441_moon.cpp`. Verified against 2 442 of the fitted DE441 epochs (every 6th of 2020–2030, every 20th of the other spans) by `tests/moon_jpl_tests.cpp` and, independently of the fit, against Horizons' apparent positions 1700–2300 ([moon-position.md](moon-position.md) §7) |
 
 Removed and not replaced: `TimeEquationRad`, intended as the standard two-term equation of time
 but 15× under-scaled by the `HMS` trap, dead code, deleted in the 2026-09 refactor (A9). If an
@@ -75,23 +75,28 @@ equation of time is ever wanted, write it fresh against a source.
 - **USNO rise/set definitions page** (`aa.usno.navy.mil/faq/RST_defs`) — a *convention* source, not
   data: it is where the upper-limb/−50′ definition in §2 comes from, and its published lunar
   parallax range (54′–61′) is the check that our rigorous-parallax probe (60.7′) was right.
-- **The vendored engine's own rigorous chain**, used as an *internal* oracle for our approximations
-  — `Astronomy_Illumination`, its topocentric equator/horizon path, its GAST. This is independent
-  of our transform code and our approximations, but **not** of the ephemeris: it cannot detect an
-  error in the engine itself. Everything it produced is labelled as such where quoted
-  ([time-and-coordinates.md](time-and-coordinates.md) §3, [accuracy.md](accuracy.md)).
+- **astronomy-engine's own rigorous chain** (the test-only copy), used as an *internal* oracle for
+  our approximations — `Astronomy_Illumination`, its topocentric equator/horizon path, its GAST.
+  This is independent of our transform code and our approximations, but **not** of the ephemeris:
+  it cannot detect an error in the engine itself, and it is not evidence about reality. Everything it
+  produced is labelled as such where quoted
+  ([time-and-coordinates.md](time-and-coordinates.md) §3, [accuracy.md](accuracy.md)). Where JPL
+  Horizons has since measured the same output (illuminated fraction, equatorial and horizontal
+  positions), the JPL figure is the one the docs quote.
 - **JPL Horizons** — **fetched and measured, 2026-09-03** (an earlier revision of this bullet
   said "outstanding"; the campaign is [_analysis/11](../_analysis/11-jpl-horizons.md), rig at
   [tests/horizons/](../tests/horizons/), TT-pinned so ΔT stays out of the residuals): geocentric
   longitude/latitude/distance over 1700–2300 and the whole declared domain, topocentric alt/az at
   three sites, and — 2026-09-07, for the 3.1.0 semidiameters — angular diameters
   (`QUANTITIES='13'`, whose result header shows Horizons embedding the same radius constants we
-  use: 1737.4 km, 695 700 km). Headline results live in [accuracy.md](accuracy.md). The DE441
+  use: 1737.4 km, 695 700 km), and — 2026-12-03 — the Moon's illuminated fraction and apparent
+  right ascension and declination (`QUANTITIES='2,10'`; the result header names DE441 as the source).
+  Headline results live in [accuracy.md](accuracy.md). The DE441
   numbers describing the **old** series (Moon λ RMS 74″/±4.5′, ~540 km) remain historical
   baselines and must not be read forward.
 - **Phase instants** — on the USNO
-  phase oracle, this repo measures 92.8 %
-  over 2020–2030 (n = 545). (The removed v1 surface scored 94.5 % on the same rows; it was
+  phase oracle, this repo measured 92.8 %
+  over 2020–2030 (n = 545) before 3.2.0, and 93.0 % since (the figures below are the pre-3.2.0 ones). (The removed v1 surface scored 94.5 % on the same rows; it was
   the better scorer here, and the two differed only in solver seeding.) Minute-exact throughout is
   the **ROUNDED** statistic (engine instant rounded to the nearest minute in absolute UT vs USNO's
   published minute); the corresponding **RAW** residuals, unrounded against the same published
@@ -104,7 +109,7 @@ Each is measured and documented where it bites, not hidden here:
 | omission | measured size | documented in |
 |---|---|---|
 | ΔT model divergence from true TT−UTC | +5.87 s in 2026, growing (+23.78 s by 2050) | [time-and-coordinates.md](time-and-coordinates.md) §1 |
-| mean obliquity + mean sidereal time against true-of-date positions | α 2.54″, δ 8.88″, altitude 0.71′ | [time-and-coordinates.md](time-and-coordinates.md) §3 |
+| mean obliquity + mean sidereal time against true-of-date positions | α 2.54″, δ 8.88″, altitude 0.71′ (against a rigorous reduction of the same positions); the Moon's RA/Dec against JPL Horizons, position error included: δ RMS 4.3″, worst 9.8″ | [time-and-coordinates.md](time-and-coordinates.md) §3 |
 | Moon light time / aberration | ≤0.762″ in λ | [moon-position.md](moon-position.md) §4 |
 | solar parallax | 8.8″, not applied | [sun-position.md](sun-position.md) §4 |
 | topocentric azimuth shift for the Moon | ≤0.21′ on-sky, ignored | [moon-position.md](moon-position.md) §4 |
