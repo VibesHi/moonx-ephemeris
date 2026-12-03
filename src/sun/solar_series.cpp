@@ -30,10 +30,11 @@ constexpr double kTwoPi = 2.0 * kPi;
 // the lunar theory and the precession/nutation polynomials use.
 constexpr double kDaysPerMillennium = 365250.0;
 
-// The speed of light in au per day, c = 173.144 632 684 669 3 au/d — IAU 2009: the au and the
-// speed of light are both defining constants, so this ratio is exact to the digits given. Its
-// reciprocal is one light travel time over 1 au, ≈ 499 s, which is the retardation
-// ApparentSunEcliptic applies.
+// The speed of light in au per day, c = 173.144 632 684 669 3 au/d = 86 400 s / 499.0047838061 s,
+// the light time for 1 au of IERS Conventions 2003 (Table 1.1, DE405's au; astronomy-engine's
+// C_AUDAY). DE441's au (149 597 870.7 km) would give 173.1446326742, 6e-11 apart, far below any
+// visible effect. Its reciprocal is one light travel time over 1 au, ≈ 499 s, which is the
+// retardation ApparentSunEcliptic applies.
 constexpr double kSpeedOfLightAuPerDay = 173.1446326846693;
 
 // ---------------------------------------------------------------------------------------------

@@ -14,8 +14,8 @@ namespace
 constexpr double kPi = 3.14159265358979323846;
 // Half-step of the central difference for the longitude rate, days. Both points are evaluated on the
 // same segments (apparent.h, ApparentEclipticPair), so no segment join enters. The truncation error is
-// ~0.01"/day away from the Sun; near conjunction, where the light deflection changes steeply, it
-// reaches ~1.5"/day (mdc_planets.h). A station is never there (stations sit at large elongation), and
+// ~0.02"/day away from the Sun (Mercury 0.022", Venus 0.015", Mars-Pluto within 0.005"); near
+// conjunction, where the light deflection changes steeply, it reaches ~1.5"/day (mdc_planets.h). A station is never there (stations sit at large elongation), and
 // there its effect on the instant is <= 2 s.
 constexpr double kRateHalfStepDays = 1.0 / 24.0;
 // Iteration cap of the Illinois refinement: from a bracket of at most a scan step (<= 20 d) to 1 s

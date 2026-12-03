@@ -22,9 +22,9 @@ static double Cy(double engSeconds) {
 TEST_CASE("position_sun_longitude_at_usno_cardinal_instants", "[position]") {
     // USNO 2026: equinoxes/solstices (UT). True λ is exactly k·90° there. TIGHTENED 2026-09-02
     // with the position swap: the old band −15″…+75″ documented the missing-aberration bias of
-    // the truncated MiniSun series (audit G9); the apparent longitude from astronomy-engine
-    // measures −1.57″…+0.99″ here, and ±1″ of that is USNO's own minute-rounded instant
-    // (the Sun moves ~2.5″ per minute).
+    // the truncated MiniSun series (audit G9); the apparent longitude measures −1.58″…+0.99″
+    // here (re-measured 2026-12-03; −1.57″ before 3.2.0), and ±1″ of that is USNO's own
+    // minute-rounded instant (the Sun moves ~2.5″ per minute).
     struct {
         double t, targetDeg;
     } cases[] = {
@@ -37,7 +37,7 @@ TEST_CASE("position_sun_longitude_at_usno_cardinal_instants", "[position]") {
         double lon, dist;
         SunPos(Cy(c.t), lon, dist);
         const double errArcsec = std::remainder(lon / kDeg - c.targetDeg, 360.0) * 3600.0;
-        CHECK_THAT(errArcsec, InRange(-2.5, 2.5)); // measured worst 1.57″
+        CHECK_THAT(errArcsec, InRange(-2.5, 2.5)); // measured worst 1.58″
     }
 }
 
@@ -58,7 +58,7 @@ TEST_CASE("position_core_sun_ecliptic_is_the_sunpos_layer_verbatim", "[position]
         CHECK_THAT(auCore, InRange(0.98, 1.02));      // AU here, not kilometres — the core's unit
     }
     // Truth band on the core itself, not only on the public wrapper: the same four USNO 2026
-    // cardinal instants and the same ±2.5″ band as the test above (measured worst 1.57″).
+    // cardinal instants and the same ±2.5″ band as the test above (measured worst 1.58″).
     struct {
         double t, targetDeg;
     } cases[] = {
@@ -98,7 +98,8 @@ TEST_CASE("position_sun_distance_annual_sweep", "[position]") {
 TEST_CASE("position_moon_elongation_at_usno_new_moons", "[position]") {
     // At a true new-moon instant the true elongation is 0; the engine's residual is its
     // combined series error. TIGHTENED 2026-09-02 with the position swap: was ±0.07°
-    // (≈ ±8 min of phase time), measured worst 0.00495° across the sampled years. That residual
+    // (≈ ±8 min of phase time), measured worst 0.00492° across the sampled years (0.00495° before
+    // 3.2.0; re-measured 2026-12-03). That residual
     // is dominated by the oracle, not the engine: USNO publishes the instant rounded to the
     // minute, and ±0.5 min of elongation is ±0.0042° at the mean rate of 12.19°/day.
     int checked = 0;
@@ -108,7 +109,7 @@ TEST_CASE("position_moon_elongation_at_usno_new_moons", "[position]") {
         if (p.year != 2020 && p.year != 2023 && p.year != 2026 && p.year != 2030) continue;
         const double t = Eng(p.year, p.month, p.day, p.hour, p.minute);
         const double err = std::remainder(ElongationDegAt(t), 360.0);
-        CHECK_THAT(err, InRange(-0.006, 0.006)); // measured worst 0.00495 (USNO rounding-limited)
+        CHECK_THAT(err, InRange(-0.006, 0.006)); // measured worst 0.00492 (USNO rounding-limited)
         ++checked;
     }
     CHECK(checked >= 45);

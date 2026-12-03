@@ -31,11 +31,12 @@ TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
             double lo, hi;
         } evs[] = {
             // TIGHTENED 2026-09-02 (D10/G20 fixed). Was +0.5..+18.5 / -20..-2 / -0.5..+23 /
-            // -25.5..-2 min, documenting the missing 50' upper-limb convention. Measured now:
-            // sun rise +0.04 mean (worst +0.58), sun set +0.08 (+0.52), moon rise -0.05 (-0.50),
-            // moon set +0.11 (+0.48) — worst case 35 s across the whole grid INCLUDING the 70°N
-            // rows that previously ran to 23 min. One band for all four; USNO's own minute
-            // rounding contributes +-0.5 of it.
+            // -25.5..-2 min, documenting the missing 50' upper-limb convention. Re-measured
+            // 2026-12-03 (docs/rise-set.md): sun rise +0.05 mean (worst +0.49), sun set +0.09
+            // (+0.53), moon rise -0.05 (-0.50), moon set +0.10 (+0.49) — worst case 32 s (35 s
+            // when first measured) across the whole grid INCLUDING the 70°N rows that previously
+            // ran to 23 min. One band for all four; USNO's own minute rounding contributes +-0.5
+            // of it.
             {"sunRise", sr, r.sunRise, -1.0, +1.0},
             {"sunSet", ss, r.sunSet, -1.0, +1.0},
             {"moonRise", mr, r.moonRise, -1.0, +1.0},

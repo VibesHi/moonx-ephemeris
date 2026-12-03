@@ -27,7 +27,8 @@ TEST_CASE("newmoon_most_recent_at_or_before", "[newmoon]") {
     // Probe +1h, +2d, +14d, +28d after a sample of USNO new moons: the engine must return
     // THAT new moon, and never a time after the probe. TIGHTENED 2026-09-02: the ±8 min band
     // covered the truncated series (worst +6.4 min) plus the D14 solver slop; with both fixed the
-    // worst measured deviation from USNO is 35.29 s — measured over the whole 2020-2030 golden
+    // worst measured deviation from USNO is 34.88 s (35.29 s before 3.2.0; re-measured
+    // 2026-12-03) — measured over the whole 2020-2030 golden
     // set at all four probe offsets below, of which ±30 s is USNO's own minute rounding. (An
     // earlier 32.6 s here came from a narrower 2024-2026 sample; the post-phase audit caught it.)
     const auto nms = UsnoNewMoons(2020, 2030);

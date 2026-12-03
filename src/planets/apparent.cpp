@@ -23,8 +23,10 @@ constexpr double kJ2000Jd = 2451545.0;
 // DE441's constants (header.441, GROUP 1041): the astronomical unit and the Earth/Moon mass ratio.
 constexpr double kAuKm = 149597870.7;
 constexpr double kEarthMoonMassRatio = 81.3005682214972154;
-// The speed of light, au/day (IAU 2009 defining constants), and the Sun's Schwarzschild radius,
-// 2 GM / c^2, au — IAU SOFA's SRS, used by iauLd / iauAb.
+// The speed of light, au/day: 86 400 s over the light time for 1 au, 499.0047838061 s (IERS
+// Conventions 2003 Table 1.1, DE405's au), the value solar_series.cpp uses. With DE441's au above it
+// would be 173.1446326742, 6e-11 apart: under a microsecond of light time, no visible effect.
+// The Sun's Schwarzschild radius, 2 GM / c^2, au — IAU SOFA's SRS, used by iauLd / iauAb.
 constexpr double kSpeedOfLightAuPerDay = 173.1446326846693;
 constexpr double kSunSchwarzschildAu = 1.97412574336e-8;
 // SOFA's deflection limiter for the Sun as seen from the Earth (iauLdn's documentation: bm = 1,

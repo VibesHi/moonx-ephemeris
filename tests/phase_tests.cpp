@@ -40,8 +40,9 @@ static const Event* Match(const UsnoPhase& p) {
 
 TEST_CASE("phase_every_usno_2020_2030_matched_within_1min", "[phase]") {
     // TIGHTENED 2026-09-02 with the position swap: the ±8 min band documented the truncated
-    // series; every one of the 545 events now lands within ±1 min of USNO (raw, unrounded —
-    // and ±0.5 min of that is USNO publishing rounded minutes).
+    // series; every one of the 545 events now lands within ±1 min of USNO (raw, unrounded:
+    // −0.58…+0.63 min, re-measured 2026-12-03 — and ±0.5 min of that is USNO publishing rounded
+    // minutes). The band below is ±1.5 min, a margin over that.
     int matched = 0;
     for (int i = 0; i < kUsnoPhaseCount; ++i) {
         const UsnoPhase& p = kUsnoPhases[i];
@@ -297,8 +298,8 @@ TEST_CASE("phase_enumerate_rejects_empty_range", "[phase]") {
 // Our ΔT comes from the Espenak/Meeus canon. USNO's published times follow it closely through the
 // mid-2050s and then diverge — measured 2026-09-03, USNO's implied ΔT flattens toward ~114 s while
 // the canon's parabola climbs to 202.7 s by 2100. That is NOT an ephemeris error: our Moon
-// longitude at 2100 is 2.096" (JPL Horizons, note 11 §3), worth about 4 s of event time against an
-// observed 88.7 s.
+// longitude at 2100 is 1.10" from JPL Horizons (2.096" before 3.2.0, note 11 §3), worth about 2 s
+// of event time against an observed 87.3 s (88.7 s before 3.2.0; docs/accuracy.md §4).
 //
 // This test exists so the boundary is machine-checked instead of remembered. It is a
 // CURRENT-STATE assertion: the bands encode today's measured divergence so that silent WORSENING

@@ -118,7 +118,8 @@ TEST_CASE("astro_sidereal_crossings_land_on_their_target", "[astro]") {
     INFO(Str("residuals: Sun %.3e rad, Moon %.3e rad; vs the tropical Moon search %.3f s", worstSun,
              worstMoon, worstAgree));
     // Measured 2026-10-20 over a denser grid (42 880 searches): Sun 1.8e-11 rad, Moon 1.4e-8 rad — the
-    // Moon's final linear polish, 5 ms of its motion.
+    // Moon's final linear polish, 5 ms of its motion. Another grid (43 776 searches, 2026-12-03) gave
+    // Sun 4.1e-10 rad and, once, Moon 9.4e-8 rad (median 1.5e-11): the Moon's worst depends on the grid.
     CHECK(violations == 0);
     CHECK(worstSun < 1e-9);
     CHECK(worstMoon < 1e-7);

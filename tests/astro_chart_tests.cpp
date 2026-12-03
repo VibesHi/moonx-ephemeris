@@ -351,10 +351,12 @@ TEST_CASE("astro_house_math_matches_swiss_ephemeris_on_its_own_frame", "[astro]"
     CHECK(mismatchedFallback == 0);
 }
 
-TEST_CASE("astro_chart_frame_matches_swiss_ephemeris_1800_2100", "[astro]") {
+TEST_CASE("astro_chart_frame_matches_swiss_ephemeris_1850_2050", "[astro]") {
     // Current state, through the API (our RAMC = LAST and true obliquity of date): where both follow
-    // the IAU 2006 models, 1800-2100, cusps and angles agree to 0.034" (measured 2026-10-20). Far from
-    // 2000 Swiss Ephemeris's long-term sidereal time leaves the IAU 2006 definition (82" at 2950,
+    // the IAU 2006 models, 1850-2050 (the five test instants 1899-2049), cusps and angles agree to
+    // 0.034" (measured 2026-10-20). Outside 1850-2050 Swiss Ephemeris switches to its long-term
+    // sidereal time (0.7-0.9" off in 1790-1820, 3.5-3.7" in 2051-2100, measured 2026-12-03); far from
+    // 2000 that leaves the IAU 2006 definition (82" at 2950,
     // 1049" at -1499, while ours stays within 0.84" of SOFA's iauGst06a, astro_tests.cpp) — reported,
     // not asserted.
     double worstCusp = 0, worstArmc = 0, farArmc = 0;
@@ -364,7 +366,7 @@ TEST_CASE("astro_chart_frame_matches_swiss_ephemeris_1800_2100", "[astro]") {
         double ramc, asc, mc;
         REQUIRE(mdcChartAngles(t, lon, lat, &ramc, &asc, &mc) == 0);
         const double dArmc = std::fabs(Diff(ramc, r.armc * kDeg)) / kDeg * 3600.0;
-        if (year < 1800 || year > 2100) {
+        if (year < 1850 || year > 2050) {
             farArmc = std::fmax(farArmc, dArmc);
             continue;
         }
@@ -380,7 +382,7 @@ TEST_CASE("astro_chart_frame_matches_swiss_ephemeris_1800_2100", "[astro]") {
             std::fmax(std::fabs(Diff(asc, r.asc * kDeg)), std::fabs(Diff(mc, r.mc * kDeg))) / kDeg * 3600.0);
         worstArmc = std::fmax(worstArmc, dArmc);
     }
-    WARN(Str("vs Swiss Ephemeris 1800-2100: cusps/angles worst %.4f\", ARMC worst %.4f\"; outside it ARMC "
+    WARN(Str("vs Swiss Ephemeris 1850-2050: cusps/angles worst %.4f\", ARMC worst %.4f\"; outside it ARMC "
              "differs by up to %.0f\" (Swiss Ephemeris's long-term sidereal time)",
              worstCusp, worstArmc, farArmc));
     CHECK(worstCusp < 0.05);

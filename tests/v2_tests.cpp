@@ -206,8 +206,8 @@ TEST_CASE("v2_sun_ecliptic_truth_at_usno_cardinal_instants", "[v2]") {
     // the suite never called once, hidden by a coverage report that was not reading it. Truth
     // oracle and band are the same ones position_tests.cpp uses for the v1/internal path: at USNO's
     // 2026 equinox/solstice instants the Sun's apparent longitude is exactly k·90°, and the
-    // measured residual over the four is −1.57″…+0.99″ (2026-09-02), of which ±1″ is USNO's own
-    // minute-rounded instant — the Sun moves ~2.5″ per minute.
+    // measured residual over the four is −1.58″…+0.99″ (2026-12-03; −1.57″ before 3.2.0), of
+    // which ±1″ is USNO's own minute-rounded instant — the Sun moves ~2.5″ per minute.
     struct {
         double t, targetDeg;
         const char* name;
@@ -222,7 +222,7 @@ TEST_CASE("v2_sun_ecliptic_truth_at_usno_cardinal_instants", "[v2]") {
         CHECK(mdcSunEcliptic(c.t, &lonRad, &distKm) == 0);
         const double errArcsec = std::remainder(lonRad / kDeg - c.targetDeg, 360.0) * 3600.0;
         INFO(Str("%s: lon=%.9f deg err=%+.4f arcsec dist=%.1f km", c.name, lonRad / kDeg, errArcsec, distKm));
-        CHECK_THAT(errArcsec, InRange(-2.5, 2.5));   // measured worst 1.57″
+        CHECK_THAT(errArcsec, InRange(-2.5, 2.5));   // measured worst 1.58″
         CHECK_THAT(lonRad, InRange(0.0, 2 * kPi));   // documented half-open range
         // and the distance is a real Sun distance at every one of them, not a stray AU value
         CHECK_THAT(distKm, InRange(147.0e6, 152.2e6));

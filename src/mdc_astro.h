@@ -17,7 +17,8 @@ extern "C"
 #endif
 
     /* Nutation and obliquity of date, radians: dpsi/deps by the full IAU 2000B model (McCarthy &
-     * Luzum 2003, 77 terms; within 1 mas of IAU 2000A over 1995-2050), mean obliquity IAU 2006,
+     * Luzum 2003, 77 terms; within 1 mas of IAU 2000A over 1995-2050 by IERS 2010 section 5.5.1,
+     * at most 1.001 mas per SOFA's iauNut00b, which this matches), mean obliquity IAU 2006,
      * true obliquity = mean + deps. (The core keeps its own 5-term truncation for its positions.) */
     MDC_API int mdcNutation(double t, double* dpsiRad, double* depsRad, double* meanOblRad,
                             double* trueOblRad);
