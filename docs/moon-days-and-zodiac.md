@@ -73,7 +73,7 @@ NaN then loses the `min` comparison and **NaN is returned** — callers must han
 Tromsø (69.65°N), 8 743 probe times across 2026: **45.0 %** of them have no moonrise within the
 horizon. Error carried by the boundary: the moonrise branch inherits the rise/set accuracy (mean
 −0.05 min, worst −0.50 min against the USNO grid), the new-moon branch the phase-time accuracy
-(worst **35.29 s** against USNO — the largest \|engine − USNO\| over 2020–2030 at four probe
+(worst **34.88 s** against USNO — the largest \|engine − USNO\| over 2020–2030 at four probe
 offsets, +1 h, +2 d, +14 d, +28 d — of which ±30 s is USNO's own minute rounding).
 
 ## 3. Next zodiac ingress — `mdcNextZodiacIngress`

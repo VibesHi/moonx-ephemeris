@@ -5,7 +5,7 @@ All phase *timing* reduces to one scalar: **elongation** e = λ_moon − λ_sun 
 That core is unchanged by the 2026-09-02 accuracy phase — but every number it produces moved, because
 both position series were replaced (see [moon-position.md](moon-position.md),
 [sun-position.md](sun-position.md)). Measured at USNO's own new moons, the Moon–Sun elongation error
-went from ±0.07° to a worst of **0.00495°**, which is oracle-limited: USNO publishes minute-rounded
+went from ±0.07° to a worst of **0.00492°** (0.00495° before 3.2.0), which is oracle-limited: USNO publishes minute-rounded
 instants and ±0.5 min is ±0.0042° at 12.19°/day.
 
 ## 1. Instantaneous quantities
@@ -153,7 +153,7 @@ difference was 0.42 s over 21 000 probes, inside the exit tolerance.
 Behavioral notes (verified):
 
 - Agreement with the phase enumerator's new moons improved from ~90 s to **8.7 s** worst case over
-  37 new moons; the worst \|engine − USNO\| is **35.29 s**, measured across 2020–2030 at four probe
+  37 new moons; the worst \|engine − USNO\| is **34.88 s** (35.29 s before 3.2.0), measured across 2020–2030 at four probe
   offsets past each new moon (+1 h, +2 d, +14 d, +28 d), of which ±30 s is USNO's own minute
   rounding. (The 32.6 s quoted here before came from a narrower 2024–2026 sample.)
   Independently re-measured 2026-09-02 over 40 lunations from 2026-01: worst disagreement with the
@@ -174,8 +174,9 @@ Behavioral notes (verified):
 The octant partitions the lunation into eight half-open 45°-sectors of elongation **starting at
 the quarter events**: octant(t) = floor(elongation/45°) — 0 new, 1 waxing crescent, 2 first
 quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent. No
-astronomical authority publishes octants (USNO defines the four quarters only); the same eight 45°
-sectors are Dane Rudhyar's eight lunation types (1951). The convention is fixed normatively in
+astronomical authority publishes octant boundaries: USNO names the same eight phases but times and
+defines by angle only the four quarters, describing the other four by how much of the disc is lit.
+The eight 45° sectors are Dane Rudhyar's eight lunation types (1951). The convention is fixed normatively in
 [conventions.md](conventions.md) §2, event-anchored
 so that **a quarter event of kind k begins octant 2k** and the identity is exact:
 `mdcNextOctantAfter` *composes* `mdcNextPhaseAfter` for the even boundaries — the same instants,

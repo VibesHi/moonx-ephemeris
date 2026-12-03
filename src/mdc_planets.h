@@ -32,7 +32,8 @@ extern "C"
     MDC_API int mdcPlanetEcliptic(double t, int body, double* lonRad, double* latRad, double* distKm);
 
     /* d(lonRad)/dt of mdcPlanetEcliptic's longitude, radians per day; negative while retrograde. A
-     * +-1 h difference: within ~0.01"/day, except within a few degrees of the Sun, where the light
+     * +-1 h difference: within ~0.02"/day (Mercury; Mars-Pluto within 0.005"), except within a few
+     * degrees of the Sun, where the light
      * deflection changes steeply and the error reaches ~1.5"/day. */
     MDC_API int mdcPlanetLongitudeRate(double t, int body, double* rateRadPerDay);
 

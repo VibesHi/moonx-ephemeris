@@ -11,8 +11,8 @@ aberration at all, which is what made every phase instant systematically late �
 Provenance: [`src/sun/solar_series.cpp`](../src/sun/solar_series.cpp) — this repo's own code since
 2026-09-03, transcribed from [astronomy-engine](../tests/third_party/astronomy/README.md) v2.1.19
 (MIT, Don Cross) and verified against it. The solar position is the geocentric inverse of a
-**VSOP87-derived** heliocentric Earth series, truncated to 51 terms, which upstream states is
-calibrated against JPL DE405 — a claim this repo has not re-derived. The transcription itself *is*
+**VSOP87-derived** heliocentric Earth series, truncated to 51 terms (VSOP87 itself was fitted to
+JPL's DE200; how close the truncation is was measured here against JPL, §7). The transcription itself *is*
 re-checked, on every test run, by [`tests/oracle_tests.cpp`](../tests/oracle_tests.cpp).
 Since 3.2.0 the Earth also carries **latitude and longitude rows fitted to JPL DE441** for the drift
 the truncation lacks (§7). See [references.md](references.md).
@@ -76,7 +76,7 @@ eclipses do use it: they take the whole solar vector.
 
 ## 4. Accuracy, and what is still not modelled
 
-- **Measured against USNO's 2026 equinox and solstice instants: worst 1.57″** (was −15″…+75″ with
+- **Measured against USNO's 2026 equinox and solstice instants: worst 1.58″** (1.57″ before 3.2.0) (was −15″…+75″ with
   the old series). About 1″ of that residual is the oracle's own minute rounding — the Sun moves
   ~2.5″ per minute of time. Details in [accuracy.md](accuracy.md).
 - **Solar parallax is not applied.** Sun positions are geocentric; the topocentric shift, up to

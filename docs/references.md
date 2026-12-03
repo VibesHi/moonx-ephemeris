@@ -36,8 +36,9 @@ What it uses internally, read from `astronomy.c` on 2026-09-02:
 | precession (inside both) | four-angle ψ_A/ω_A/χ_A rotation with ε₀ = 84 381.406″ | the IAU 2006 obliquity constant, as carried in the engine's `mean_obliq` |
 | nutation (inside both) | `iau2000b`, described in its own comment as a truncated, hand-optimized model | IAU 2000B |
 
-Upstream states that it is calibrated against JPL DE405. We have **not** re-derived that claim;
-see §3 for what this repo has actually measured.
+VSOP87 itself was fitted to JPL's DE200 (its own README, Bretagnon & Francou, BDL-9502). How close
+the truncated series and the lunar series are is not taken from upstream: see §3 and
+[accuracy.md](accuracy.md) for what this repo has measured against JPL and USNO.
 
 The ΔT model's published coverage (−1999…+3000) is what sets this library's supported time
 domain — [time-and-coordinates.md](time-and-coordinates.md) §1.
@@ -58,7 +59,7 @@ domain — [time-and-coordinates.md](time-and-coordinates.md) §1.
 | `core.cpp: MoonSemidiameterAt / SunSemidiameterAt` (3.1.0) | geocentric semidiameter = asin(R/d) on the published distances | R_moon = 1737.4 km, the IAU mean lunar radius already fixed by the rise/set row above; R_sun = **695 700 km**, the IAU 2015 Resolution B3 *nominal* solar radius (6.957×10⁸ m, exact by definition; the resolution's text read at arXiv:1510.07674, Mamajek et al., 2026-12-03). JPL Horizons' result headers state the **identical** radii, so the Horizons verification of these outputs carries no radius-constant term ([accuracy.md](accuracy.md)) |
 | `sun/solar_series.cpp: EarthLatitudeCorrection` (3.2.0) | seven rows A·tˢ·cos(B + C·t) added to the truncated series' latitude: C = 0, the Earth's mean motion n and 2n (the series' own values), and the Moon's argument of latitude F | **JPL DE441** (Horizons heliocentric Earth, 399 from 500@10, ICRF, every 10 days over −2000…+3002; checksums and fit in `tests/gen_de441_earth.py`): A and B by linear least squares, C fixed in advance. F's rate, 1739527262.8478″/century: IERS Conventions 2010 eq. 5.43 (Simon et al. 1994). Verified against 2 191 of the fitted DE441 epochs (every 100th, and every one of 2020–2030) by `tests/sun_jpl_tests.cpp` ([sun-position.md](sun-position.md) §7); independently of the fit, against USNO's equinoxes and solstices and Horizons' apparent positions |
 | `sun/solar_series.cpp: EarthLongitudeCorrection` (3.2.0) | four rows of the same form added to the series' longitude: C = 0, n and 2n | **JPL DE441**, the same data, fit and test as the row above |
-| `moon/lunar_series.cpp: LunarArgumentCorrection` (3.2.0) | offsets to the series' mean arguments l0, l, F, D (c₁T … c₄T⁴ arcseconds) and a T² term on its eccentricity factor | **JPL DE441** (Horizons geocentric Moon, ICRF, TT; the three files of `tests/gen_de441_node.sh`, checksums pinned in `tests/gen_de441_moon.sh`): Gauss–Newton in the library's own frame of date, by `tests/gen_de441_moon.cpp`. Verified against 2 442 of the fitted DE441 epochs (every 6th of 2020–2030, every 20th of the other spans) by `tests/moon_jpl_tests.cpp` and, independently of the fit, against Horizons' apparent positions 1700–2300 ([moon-position.md](moon-position.md) §7) |
+| `moon/lunar_series.cpp: LunarArgumentCorrection` (3.2.0) | offsets to the series' mean arguments l0, l, F, D (c₁T … c₄T⁴ arcseconds) and a T² term on its eccentricity factor | **JPL DE441** (Horizons geocentric Moon, ICRF, TT; the three files of `tests/gen_de441_node.sh`, checksums pinned in `tests/gen_de441_moon.sh`): Gauss–Newton in the library's own frame of date, by `tests/gen_de441_moon.cpp`. Fitted on the whole-domain set alone (19 987 epochs, −2000…+2997). Verified by `tests/moon_jpl_tests.cpp` on 2 442 DE441 epochs: 1 000 of the fitted ones (every 20th) and 1 442 the fit never saw (every 6th of 2020–2030, every 20th of 1700–2300); and, independently of the fit, against Horizons' apparent positions 1700–2300 ([moon-position.md](moon-position.md) §7) |
 
 Removed and not replaced: `TimeEquationRad`, intended as the standard two-term equation of time
 but 15× under-scaled by the `HMS` trap, dead code, deleted in the 2026-09 refactor (A9). If an
@@ -70,8 +71,8 @@ equation of time is ever wanted, write it fresh against a source.
   Fetched and stored as goldens: moon phases (`/moon/phases/year`, 595 rows incl. 1997 and
   2020–2030) and one-day rise/set (`/rstt/oneday`, 5 locations × 8 dates 2024–2027 incl. 70°N).
   USNO publishes **UT minutes, rounded**, and that rounding is now the limiting factor in two of
-  our comparisons: the Moon–Sun elongation residual at new moons (0.00495° worst, against ±0.0042°
-  of pure oracle rounding at 12.19°/day) and ~1″ of the 1.57″ solar-longitude residual.
+  our comparisons: the Moon–Sun elongation residual at new moons (0.00492° worst, against ±0.0042°
+  of pure oracle rounding at 12.19°/day) and ~1″ of the 1.58″ solar-longitude residual.
 - **USNO rise/set definitions page** (`aa.usno.navy.mil/faq/RST_defs`) — a *convention* source, not
   data: it is where the upper-limb/−50′ definition in §2 comes from, and its published lunar
   parallax range (54′–61′) is the check that our rigorous-parallax probe (60.7′) was right.
@@ -158,7 +159,7 @@ named, never retyped. Design and measurements: [_analysis/16](../_analysis/16-as
 | `astro/lunar_node.cpp: MeanNodeLongitude` | Ω, mean longitude of the Moon's ascending node | IERS Conventions 2010 eq. 5.43 (Simon et al. 1994); bit-identical to SOFA `iauFaom03` |
 | `astro/lunar_node.cpp: OsculatingNode` | node of h = r × v; rate from ḣ = r × a | the definition of the osculating node; verified against JPL DE441 state vectors |
 | `astro/crossings.h` | next crossing of a non-retrograde longitude | the core's `NextMoonLongitudeAfter` (3.1.0, _analysis/15), generalised; the Sun's rate envelope measured over the domain |
-| `astro/eclipses.cpp` | greatest eclipse; Danjon's lunar shadow; solar umbra/penumbra cones, central / non-central, hybrid along the path | NASA's definitions and constants (Five Millennium Canons: k = 0.2725076 lunar, 0.2724880 / 0.272281 solar, Sun 959.63″ at 1 au, Danjon 1.01); mean lunations Meeus eq. 49.1 as the search seed |
+| `astro/eclipses.cpp` | greatest eclipse; Danjon's lunar shadow; solar umbra/penumbra cones, central / non-central, hybrid along the path | NASA's definitions and constants (Five Millennium Canons: k = 0.2724880 for the lunar canon and the solar canon's penumbral contacts, 0.272281 for the solar canon's umbral contacts, Sun 959.63″ at 1 au, Danjon 1.01). The lunar eclipse kinds use 0.2725076, the IAU 1982 value the solar canon also names, instead of the lunar canon's 0.2724880: a difference of 2e−5 Earth radii (about 0.13 km); mean lunations Meeus eq. 49.1 as the search seed |
 | `astro/aspects.cpp` | \|separation − angle\| ≤ orb, separation the shorter arc of ecliptic longitude | the definition of an orb (owner 2026-10-20: the published definition over a whole-degree variant); default rule set: the owner's (_analysis/16 §12) |
 | `astro/chart.cpp: MidheavenLongitude` | tan λ = tan RAMC / cos ε, same quadrant as RAMC | spherical astronomy (the ecliptic point at the meridian's right ascension); verified as hour angle 0 |
 | `astro/chart.cpp: AscendantLongitude` | the east-pointing end of the horizon-plane ∩ ecliptic-plane line | the definition (the ecliptic point rising on the eastern horizon). Equals the textbook tan λ = −cos θ / (sin ε tan φ + cos ε sin θ) outside the polar circles (Meeus, *Astronomical Algorithms*, ch. 14; not re-fetched); verified as altitude 0, eastern half, at every latitude |
@@ -177,9 +178,9 @@ Oracles — fetched, checksummed, values stored as goldens:
 - **JPL Horizons, DE441**: geocentric Moon state vectors at TT over 2020–2030, 1700–2300 and the whole
   domain (queries and checksums in `tests/gen_de441_node.sh`), reduced with SOFA to the osculating node
   in the ecliptic of date: [`tests/goldens/de441_moon_node.h`](../tests/goldens/de441_moon_node.h).
-- **JPL Horizons, DE441**, for the core's Moon: the same geocentric vectors, which fit the Moon's
-  correction and, 2 442 of them, test it: [`tests/goldens/de441_moon.h`](../tests/goldens/de441_moon.h)
-  by `tests/gen_de441_moon.sh`.
+- **JPL Horizons, DE441**, for the core's Moon: the same geocentric vectors. The whole-domain set fits
+  the Moon's correction; 2 442 epochs of all three sets (1 442 of them never fitted) test it:
+  [`tests/goldens/de441_moon.h`](../tests/goldens/de441_moon.h) by `tests/gen_de441_moon.sh`.
 - **JPL Horizons, DE441**, for the core: the heliocentric Earth every 10 days over the whole domain
   (query and checksums in `tests/gen_de441_earth.py`), which fits the core Sun's corrections and,
   2 191 of its epochs, tests it: [`tests/goldens/de441_earth.h`](../tests/goldens/de441_earth.h).

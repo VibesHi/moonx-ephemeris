@@ -80,7 +80,8 @@ Conventions it fixes (normative):
 - The planets' **station, cycle and sign-change searches never answer outside the domain** (or Chiron's
   span): they return `ArgumentRange` where the core's and astro's searches may answer past the domain top.
 - A **station** is where the apparent **ecliptic longitude** stops and reverses: what astrology means.
-  Almanacs use right ascension, a slightly different instant; the solver is checked on that
+  Almanacs use right ascension, a different instant (up to about a day apart for Mercury in 2026);
+  the solver is checked on that
   definition too.
 - A retrograde cycle's **pre-shadow** begins when the planet, still direct, first reaches the
   longitude of its direct station. The **post-shadow** ends when, direct again, it passes the
@@ -138,10 +139,12 @@ formula it does not stand behind.
 45°-sectors of elongation **starting at the quarter events**, numbered 0 new, 1 waxing crescent,
 2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent,
 so that a quarter event of kind k begins octant 2k and the even octant boundaries are the same
-instants the phase machinery publishes (bit-identical by construction). USNO defines only the
-four quarters. The same eight 45° sectors, beginning at the new moon, are Dane Rudhyar's eight
-lunation types (*A New Type of Lunation Guidance*, Horoscope, November 1951), so the partition has
-an astrological source; the numbering and the names above are this library's. For all three, **no
+instants the phase machinery publishes (bit-identical by construction). USNO names the same eight
+phases ("eight distinct, traditionally recognized stages", its Phases of the Moon page) but
+describes the four between the quarters only by how much of the disc is lit; it times and defines
+by angle only the four quarters. The eight 45° sectors, beginning at the new moon, are Dane
+Rudhyar's eight lunation types (*A New Type of Lunation Guidance*, Horoscope, November 1951), so
+the partition has an astrological source; the names are USNO's, the numbering is this library's. For all three, **no
 accuracy claim against an external oracle exists or is possible**: their solvers are
 verified for self-consistency and against independent in-repo scans instead
 ([phases-and-new-moon.md](phases-and-new-moon.md) §4,
@@ -186,8 +189,8 @@ centuries taken from the ΔT model's published coverage (−1999 … +3000). Out
 model does not reproduce it — it reads about +6 s high today, growing to about +24 s by 2050.
 Substituting the exact value is the obvious "fix", **and it makes agreement with published almanacs
 worse**: measured across ninety years of USNO data, the model keeps our bias trendless while the
-exact value diverges monotonically after ~2005. USNO's published times evidently embed the same
-model. The measurement, its method and its uncertainties are in
+exact value diverges monotonically after ~2005. Through about 2055, USNO's published times evidently
+embed the same model (its measured limit follows). The measurement, its method and its uncertainties are in
 [_analysis/10-delta-t.md](../_analysis/10-delta-t.md); it is not repeated here.
 
 **MEASURED LIMIT OF THAT CLAIM (2026-09-03).** The agreement above was measured across ninety
@@ -197,7 +200,7 @@ of USNO from 1700 through about **2055** — inside the oracle's own minute roun
 degrade: −14.3 s at 2060, −35.5 s at 2070, **−88.7 s at 2100**, where none of it can come from the
 ephemeris (whose contribution there is ≈4 s). USNO's implied ΔT flattens toward ~114 s while the
 Espenak/Meeus parabola climbs to 202.7 s, so USNO evidently does *not* follow that canon past the
-mid-2050s. The statement below therefore holds for roughly **1700–2055** and is false at the top of
+mid-2050s. That statement, and the convention below, therefore hold for roughly **1700–2055** and is false at the top of
 the published range. The boundary is pinned by
 `phase_usno_agreement_boundary_is_the_deltat_model_G57`, and this library deliberately does not
 chase USNO's extrapolation: ΔT is observed, not computed, and matching an undocumented model would

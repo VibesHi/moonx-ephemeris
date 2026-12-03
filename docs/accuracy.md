@@ -46,7 +46,7 @@ epoch, the UT bridge and the transform chain in
 | headline | before | after |
 |---|---|---|
 | phase instants minute-exact vs USNO, 2020–2030 | 12.8 % (70/545) | **93.0 %** (507/545), 100 % within ±1 min (§2; 92.8 % before 3.2.0's DE441 corrections) |
-| worst rise/set error vs USNO grid | 23 min (70°N) | **35 s** |
+| worst rise/set error vs USNO grid | 23 min (70°N) | **32 s** (35 s when first measured) |
 | GMST at J2000 | +64.18 s constant bias | published value **exactly** |
 | illuminated fraction | max 0.228 pp off an independent computation (astronomy-engine) | **RMS 0.0017 pp, worst 0.0031 pp against JPL Horizons**, 1700–2300 (§4) |
 | **Moon ecliptic λ vs JPL Horizons** | mean −15″, RMS 74″, extremes ±4.5′ | **RMS 0.81″** (2020–2030); ≤ 1.3″ in every century 1700–2300 since 3.2.0 (§1) |
@@ -70,8 +70,8 @@ non-reproducing.)
 
 | quantity | before | after | oracle |
 |---|---|---|---|
-| Sun ecliptic λ | −15…+75″ (missing aberration + truncated centre) | worst **1.57″** | USNO 2026 equinox/solstice instants |
-| Moon−Sun elongation | ±0.07° | worst **0.00495°** — *oracle-limited* | USNO new-moon instants |
+| Sun ecliptic λ | −15…+75″ (missing aberration + truncated centre) | worst **1.58″** (1.57″ before 3.2.0) | USNO 2026 equinox/solstice instants |
+| Moon−Sun elongation | ±0.07° | worst **0.00492°** (0.00495° before 3.2.0) — *oracle-limited* | USNO new-moon instants |
 | Moon ecliptic λ | mean −15″, RMS 74″, extremes ±270″ (±4.5′) | **RMS 0.81″** (2020–2030); ≤ 1.3″ every century 1700–2300 (3.2.0; before it, 0.84″ and a parabola by era, see below) | **JPL Horizons**, TT-pinned, 3 654 + 19 923 epochs |
 | Moon ecliptic β | not measured | **RMS 0.32″** (2020–2030; 0.38″ before 3.2.0) | JPL Horizons, same run |
 | Moon, whole domain, 3.2.0 | λ RMS 3 089″ at −2000…−1500 (the published series) | λ RMS **≤ 2.3″** and β **≤ 4.0″** in every 500 years ([moon-position.md](moon-position.md) §7) | **JPL DE441** geocentric Moon, TT, 2 442 epochs |
@@ -86,7 +86,7 @@ non-reproducing.)
 Two things to read carefully:
 
 - The elongation residual is **the oracle's, not ours**. USNO publishes minute-rounded instants,
-  and ±0.5 min is ±0.0042° at the mean elongation rate of 12.19°/day — i.e. 0.00495° is what a
+  and ±0.5 min is ±0.0042° at the mean elongation rate of 12.19°/day — i.e. 0.00492° is what a
   perfect engine would measure against this oracle.
 - **The Moon rows are no longer blank.** They were measured against JPL Horizons on 2026-09-03
   (method and full tables: [_analysis/11-jpl-horizons.md](../_analysis/11-jpl-horizons.md)). Two
@@ -114,12 +114,15 @@ Two things to read carefully:
   Moon **distance** reads 29.2 km RMS against Horizons at every century sampled, but that is mostly
   Horizons' light-time-aberrated "delta" (~27 km RMS from the geometric range); against DE441's
   geometric range it is 10.6 km RMS with a −10.5 km mean, in every era since 3.2.0. The Sun's longitude is likewise era-stable and stays ~55× inside the
-  1-arcminute bound its truncated VSOP87 series is designed to.
+  1-arcminute bound astronomy-engine states for its truncated VSOP87 series (an upstream design
+  target, not an authority's figure).
 
 - The Moon's longitude residual **includes the light-time correction this library does not apply**
   (audit G11). Measured before 3.2.0, applying it in isolation makes the modern era *worse* — RMS
-  0.84″ → 1.27″ — because the lunar series carries a ≈ +0.70″ bias that currently cancels it. The
-  DE441 correction has no constant term, so that offset remains ([moon-position.md](moon-position.md) §7). See
+  0.84″ → 1.27″ — because the lunar series sits a near-constant ≈ 0.85″ behind DE441's geometric
+  Moon (mean −0.91″ over 2020–2030, re-measured 2026-12-03), about the 0.70″ that the light-time
+  correction would take off, so the two largely cancel. The DE441 correction has no constant term,
+  so that offset remains ([moon-position.md](moon-position.md) §7). See
   [_analysis/11](../_analysis/11-jpl-horizons.md) §4 before touching either.
 
 `mdcGmst` remains **mean** sidereal time by owner decision (2026-09-02); see the frame note in
@@ -193,17 +196,20 @@ same day: the `n == 4` seed skip that silently dropped up to three events (D7 �
 Vs USNO one-day data, 5 locations (51°N…70°N, equator, 34°S) × 8 dates 2024–2027, minutes, **RAW**
 (every per-event worst below is a fraction of a minute, which a rounded comparison cannot produce):
 
-| event | before mean | before worst | after mean | after worst |
+| event | before mean | before worst | now mean | now worst |
 |---|---|---|---|---|
-| Sun rise | +5.11 | +16.13 | **+0.04** | **+0.58** |
-| Sun set | −7.01 | −17.76 | **+0.08** | **+0.52** |
+| Sun rise | +5.11 | +16.13 | **+0.05** | **+0.49** |
+| Sun set | −7.01 | −17.76 | **+0.09** | **+0.53** |
 | Moon rise | +5.12 | +20.87 | **−0.05** | **−0.50** |
-| Moon set | −7.40 | −23.05 | **+0.11** | **+0.48** |
+| Moon set | −7.40 | −23.05 | **+0.10** | **+0.49** |
 | presence disagreements with USNO | 3 | | **0** | |
 
-Worst case overall, including the 70°N rows that used to run to 23 min: **35 s** — that is the
-+0.58 min sun-rise row of this table, a different quantity from the 35.29 s most-recent-new-moon
-figure in §4, which happens to land on the same round number. Acceptance criterion 3 (§4.3: within
+"Now" is re-measured 2026-12-03 (the first measurement, 2026-09-02, before the Illinois refinement,
+read +0.04/+0.58, +0.08/+0.52, −0.05/−0.50, +0.11/+0.48; 3.2.0 moved no minute). Worst case overall,
+including the 70°N rows that used to run to 23 min: **32 s** (Tromsø sunset; 35 s at first). A wider
+USNO sample taken 2026-12-03 and not committed (1 049 events, 11 places up to 78.2°N, 1850–2090):
+RMS 17 s, worst 38 s at 78.2°N, no presence disagreement. This is a different quantity from the
+34.88 s most-recent-new-moon figure in §4. Acceptance criterion 3 (§4.3: within
 ±2 min at mid-latitudes) is met with about 4× margin.
 
 The old error decomposed exactly as the pre-fix audit predicted, and the fixes landed in that
@@ -242,10 +248,10 @@ the Moon can stay below the horizon longest (G23).
 |---|---|---|
 | illuminated fraction (v2/core) | `sin²(e/2)` on the ecliptic-**longitude** difference: max **0.228 pp** deviation from an independent oracle, and it reported a full moon as exactly 1.000 where the truth is ~0.9981 | true phase angle *i*: `(1 + cos i)/2` with `tan i = R sin ψ / (D − R cos ψ)`. Against JPL Horizons' illuminated fraction: RMS **0.0017 pp**, worst **0.0031 pp**, 1700–2300, the same in every century |
 | earthshine (`mdcEarthshine`) | `cos²(e/2)`, up to **0.232 pp** off | `(1 − cos i)/2`. `earthshine + illuminated == 1.0` **exactly**, verified at bit level |
-| age (`mdcMoonAge`, split out of `mdcPhaseInfo` 2026-09-03) | `phaseFraction × 29.53` mean days — a rescaled elongation, diverging from elapsed time by up to **18.46 h** within a single lunation, and by **22.64 h** when the divergence is sampled hourly across 2020–2030 (the two scopes are different measurements — §6) | elapsed time since the **actual** new moon (USNO's own definition). Carries the new-moon solver's accuracy: worst **35.29 s** vs USNO, of which ±30 s is USNO's rounding |
+| age (`mdcMoonAge`, split out of `mdcPhaseInfo` 2026-09-03) | `phaseFraction × 29.53` mean days — a rescaled elongation, diverging from elapsed time by up to **18.46 h** within a single lunation, and by **22.64 h** when the divergence is sampled hourly across 2020–2030 (the two scopes are different measurements — §6) | elapsed time since the **actual** new moon (USNO's own definition). Carries the new-moon solver's accuracy: worst **34.88 s** vs USNO (35.29 s before 3.2.0), of which ±30 s is USNO's rounding |
 | phase fraction | elongation / 360° | unchanged — exact by definition; carries only the position residual |
-| most-recent new moon (`mdcMostRecentNewMoon`) | exited on **step size** (<60 s), stopping systematically ~50 s short of its own root (D14); worst disagreement with the enumerator ~90 s | exits on the **residual** (elongation < 0.1″), and since 2026-09-03 is seeded on the mean-lunation grid instead of walking backward damped (6.5 evaluations against 20, same root to 0.42 s — _analysis/12): worst disagreement with the enumerator **8.7 s** over 37 new moons, worst deviation from USNO **35.29 s** — measured over 2020–2030 at four probe offsets (+1 h, +2 d, +14 d, +28 d), 544 probes |
-| lunar day number (`mdcLunarDayNumber`) | boundary events carried ±3–7 min of error | boundaries are now new-moon-class (≤35.29 s) or moonrise-class (≤0.58 min); the day *number* is wrong only within those seconds around a boundary. Still an hourly probe scan |
+| most-recent new moon (`mdcMostRecentNewMoon`) | exited on **step size** (<60 s), stopping systematically ~50 s short of its own root (D14); worst disagreement with the enumerator ~90 s | exits on the **residual** (elongation < 0.1″), and since 2026-09-03 is seeded on the mean-lunation grid instead of walking backward damped (6.5 evaluations against 20, same root to 0.42 s — _analysis/12): worst disagreement with the enumerator **8.7 s** over 37 new moons, worst deviation from USNO **34.88 s** (35.29 s before 3.2.0) — measured over 2020–2030 at four probe offsets (+1 h, +2 d, +14 d, +28 d), 544 probes |
+| lunar day number (`mdcLunarDayNumber`) | boundary events carried ±3–7 min of error | boundaries are now new-moon-class (≤34.88 s) or moonrise-class (≤0.53 min); the day *number* is wrong only within those seconds around a boundary. Still an hourly probe scan |
 | lunar-day boundary (`mdcNextLunarDayStart`) | inherited new-moon (±4 min-class) or moonrise (+5 min bias) error | inherits the two rows above. Still NaN when no moonrise falls in the 30 h horizon (polar day/night). The equivalent v1 call once **hung** on valid input near the top of the supported domain; that surface is gone, and the same exposure was found and fixed in this core on 2026-09-03 — §5.4 |
 | zodiac ingress (`mdcNextZodiacIngress`) | series error at lunar rates: ±minutes, worst ~±9 min, plus the solver tolerance | the series error is gone; the solver is a bracketed secant since 2026-09-03 (_analysis/12; it replaced G26's 5 s bisection, which had replaced a 60 s one): measured over 643 ingresses the longitude residual is **below 1e-6°** (was 0.000397°, originally 0.006354°), at 4 ephemeris evaluations per call instead of 17. The returned longitude is exact by construction. Not separately measured against an external oracle |
 | bright-limb angle | v1's `posAngle` is quadrant-ambiguous with an unidentified formula (D9) | **unchanged in v1** — still not trustworthy. v2's `mdcMoonBrightLimbAngle` is the corrected replacement: full-quadrant `atan2`, zenith-referenced, documented convention |
@@ -298,8 +304,8 @@ against USNO, one full year of events per row:
 
 | year | mean (ours − USNO) | minute-exact | our ΔT | USNO's ΔT, implied |
 |---|---|---|---|---|
-| 2020 | +1.8 s | 94.0 % | 34.8 s | 36.6 s |
-| 2045 | +4.6 s | 100.0 % | 82.9 s | 87.5 s |
+| 2020 | +1.8 s | 94.0 % | 71.6 s | 73.4 s |
+| 2045 | +4.6 s | 100.0 % | 88.7 s | 93.3 s |
 | 2050 | +0.2 s | 89.8 % | 93.0 s | 93.2 s |
 | 2055 | −3.4 s | 87.8 % | 103.3 s | 99.8 s |
 | 2060 | −14.3 s | 78.0 % | 113.7 s | 99.4 s |
@@ -308,8 +314,12 @@ against USNO, one full year of events per row:
 | 2100 | −88.7 s | 0.0 % | 202.7 s | 114.1 s |
 
 **Agreement holds through about 2055 and degrades quickly after it.** The last column is the ΔT the
-offset implies USNO is using; it flattens toward ~114 s while the canon's parabola keeps climbing.
-The implied values carry roughly ±4 s of noise (USNO's ±30 s minute rounding over ~50 events).
+offset implies USNO is using (our ΔT plus the mean); it flattens toward ~114 s while the canon's
+parabola keeps climbing. The implied values carry roughly ±4 s of noise (USNO's ±30 s minute
+rounding over ~50 events). The 2020 and 2055/2070/2100 rows are re-checked by the tests against the
+committed USNO goldens (re-measured 2026-12-03, after 3.2.0: −3.5 s, −35.2 s, −87.3 s for the last
+three); the 2045, 2050, 2060 and 2090 rows come from USNO fetches made for this table and not
+committed.
 
 **None of this is an ephemeris error.** At 2100 our Moon longitude is 1.10″ against JPL Horizons
 (§1; 2.10″ before 3.2.0), worth about 2 s of event time — far too small to produce 88.7 s. It is the time
@@ -341,8 +351,9 @@ and has run high since the mid-2000s, crossing today's TT−UTC in the mid-2010s
 column holds today's leap-second count constant; true ΔT is TT − UT1, so it also carries
 |DUT1| ≤ 0.9 s of definitional slack.
 
-Measured consequence, not derived: replacing the model with a constant 69.184 s moves the computed
-new-moon instants of a year by
+Measured consequence, not derived: the computed new-moon instants of a year with the model, minus
+the same instants with a constant 69.184 s (negative: the model's higher ΔT makes every event
+earlier in UT):
 
 | year | mean shift | worst |
 |---|---|---|
@@ -382,8 +393,8 @@ The decision to keep this pairing was made **by that measurement**, not by prefe
 probe showed the altitude error collapsing from 983.97″ (16.4′) to 42.48″ when the sidereal feed
 was fixed, which is small enough that upgrading the chain to true obliquity + GAST is not
 justified. Read the honesty per output: **ecliptic** positions are arcsecond-class; **equatorial
-and horizontal** outputs carry up to ~9″ of pure frame difference on top of whatever position
-error exists.
+and horizontal** outputs carry up to ~10″ of pure frame difference on top of whatever position
+error exists (8.88″ in the 2026 sample above).
 
 Against **JPL Horizons'** apparent right ascension and declination of date (source DE441,
 TT-pinned, measured 2026-12-03 with the rig in [`tests/horizons/`](../tests/horizons/)),
@@ -394,8 +405,9 @@ TT-pinned, measured 2026-12-03 with the rig in [`tests/horizons/`](../tests/hori
 | 2020–2030, daily (3 654) | 1.37″ / 4.66″ | 4.31″ / 9.77″ |
 | 1700–2300, every 11 days (19 923) | 1.38″ / 5.43″ | 4.47″ / 9.91″ |
 
-The declination term is the pairing above, the nutation in obliquity (up to ~9.2″) that the
-mean-obliquity rotation leaves out, plus the Moon's own ~1″. It does not grow with the era.
+The declination term is the pairing above, the nutation in obliquity (up to about 10″: 9.2″ from
+its main 18.6-year term, 9.97″ with all terms over the domain) that the mean-obliquity rotation
+leaves out, plus the Moon's own ~1″. It does not grow with the era.
 
 ### 5.3 Topocentric approximations
 
@@ -448,7 +460,7 @@ where its own correction step fell below one ulp (audit G53).
 
 USNO publishes phase and rise/set times **rounded to the minute**, so ±30 s of every comparison
 above is the oracle, not the library. At the 12.19°/day mean elongation rate that is ±0.0042° —
-which is most of the 0.00495° elongation residual in §1. Where a measured number is
+which is most of the 0.00492° elongation residual in §1. Where a measured number is
 oracle-limited, this page says so.
 
 ## 6. Three quantities that used to have two answers
@@ -493,7 +505,7 @@ measured: JPL Horizons, airless apparent alt/az at three sites through 2026
 ([_analysis/11](../_analysis/11-jpl-horizons.md) §9). Altitude RMS **0.45′–1.45′**, and two
 documented approximations appear at exactly their predicted size — the Sun's altitude mean of
 +0.10′…+0.14′ **is** the 8.8″ = 0.147′ solar parallax we do not apply (G56), and the Moon's
-−0.14′…−0.17′ sits inside G17's ≤0.54′ bound. Azimuth RMS is 1.7′–3.2′, but it is **ill-conditioned
+−0.001′ (Quito) to −0.17′ sits inside G17's ≤0.54′ bound. Azimuth RMS is 1.7′–3.2′, but it is **ill-conditioned
 near the zenith**: at Quito the worst case is 50.0′ at altitude 88.2°, and excluding the four
 samples above 85° the RMS is 2.06′. A consumer drawing a compass bearing on a near-zenith body
 should expect that. (§5.2's arcseconds remain a *frame* difference against the oracle's internal
@@ -594,7 +606,7 @@ spherical geometry on the frame above (RAMC = LAST, true obliquity). They are ve
 
 | property | measured |
 |---|---|
-| Ascendant on the horizon | sin(altitude) ≤ 1.5e−15, 38 700 frames |
+| Ascendant on the horizon | sin(altitude) ≤ 1.5e−15, 38 850 frames |
 | Ascendant on the eastern (rising) half | every frame, polar circles included |
 | Midheaven on the meridian | hour angle < 1e−14 rad |
 | Placidus semi-arc fractions 1/3, 2/3 | worst 4.2e−14, 39 950 frames |
@@ -608,7 +620,7 @@ spherical geometry on the frame above (RAMC = LAST, true obliquity). They are ve
 | Lahiri mean | IAE printed values (J2000.0, 2026.0, 2027.0) | ≤ 0.007″ (0.01″ printed) |
 | general precession p_A | SOFA `iauP06e`, whole domain | ≤ 1.5e−11″ |
 | mean node Ω | SOFA `iauFaom03`, whole domain | bit-identical |
-| true node | JPL DE441 (Horizons state vectors, SOFA frame of date), 42 577 epochs | RMS **5.3″** / worst 12.6″ over 2020–2030; RMS 3.6–6.1″ in every era, worst **20.3″** over the whole domain (3.2.0; 882″ at −2000 before the core Moon's DE441 correction) |
+| true node | JPL DE441 (Horizons state vectors, SOFA frame of date), 42 577 epochs | RMS **5.3″** / worst 12.6″ over 2020–2030 (the 445 epochs committed as goldens); RMS 3.6–6.1″ in every era, worst **20.3″** over the whole domain (3.2.0; 882″ at −2000 before the core Moon's DE441 correction) |
 
 The true node inherits the core Moon's error, enlarged about 11× (1/sin of the 5.1° inclination). Since
 3.2.0's DE441 correction ([moon-position.md](moon-position.md) §7) it no longer depends on the era. Its rate, and the mean node's, are checked as the
@@ -619,7 +631,7 @@ derivatives of the returned longitudes, not against DE441.
 | quantity | reference | measured |
 |---|---|---|
 | Sun crossings at k·90° | USNO seasons 1700–2100, 1 604 events (UT, printed to the minute) | **RAW** mean −0.046 min, RMS 0.47 min; **ROUNDED** minute-exact 74.3 % (3.2.0, after the Sun's DE441 corrections; −0.065 / 74.5 % before). Every 25-year era to 2050 within ±1.35 min RAW; 2075–2100 RAW mean −0.92 min (the ΔT boundary of §5.1) |
-| residual at the answer | definition | Sun 3.2e−11 rad; sidereal Moon 1.4e−8 rad (5 ms) |
+| residual at the answer | definition | Sun, tropical and sidereal, below 1e−9 rad (a few ms of time); sidereal Moon typically ~1e−11 rad, worst up to the tests' bound of 1e−7 rad (about 40 ms): 1.4e−8 rad on one 42 880-search grid, 9.4e−8 rad once on another (2026-12-03) |
 
 A solar crossing is slower to pin than a lunar one: 1″ of the Sun's longitude is 24 s of time. Hence a
 lower minute-exact share than the phase instants (§2).
@@ -650,7 +662,8 @@ Cross-checked against **Swiss Ephemeris 2.10.03**, the community standard for ho
 - on Swiss Ephemeris's own frame, our house math reproduces its cusps to ≤ 0.0042″ in every era;
 - through the API, 1800–2100, cusps and angles agree to ≤ 0.034″;
 - outside that span Swiss Ephemeris's long-term sidereal time leaves the IAU 2006 definition (up to
-  1 049″ at −1499). Ours follows SOFA.
+  1 049″ at −1499), and the cusps and angles through the API move apart with it (up to about 3.9° at
+  −1499, measured 2026-12-03). Ours follows SOFA.
 
 ## 12. Planets module (`mdc_planets.h`, 3.2.0; sign changes 3.3.0)
 
@@ -694,8 +707,9 @@ Moon use a 5-term truncation of the same nutation (_analysis/16 §12), so a plan
 the Sun's or Moon's differ by up to 0.27″ of frame (RMS 0.08″), the same for every planet. Angles
 between planets carry none of it.
 
-**Behind the Sun's disk** (elongation < 0.3°): up to 2.2″ from Horizons. Horizons applies no light
-deflection there; this library applies IAU SOFA's formula (`iauLd`), which peaks at 2.3″ near 0.2°.
+**Behind the Sun's disk** (elongation < 0.3°): up to 2.2″ from Horizons, about the size of the light
+deflection this library applies there (IAU SOFA's formula, `iauLd`, which peaks at 2.3″ near 0.2°).
+So Horizons evidently treats deflection differently inside the disk; its manual does not say how.
 The planet is not visible then.
 
 **Distances** are light-time distances, as Horizons' "delta": RMS 13–119 km (above), the radial share
@@ -719,7 +733,7 @@ arcsecond. The data for Jupiter is fitted 4× tighter than its position budget f
 changes need too (_analysis/17 §6).
 
 **Against JPL Horizons' own stations**, timed from its hourly apparent longitudes over 2019–2026 (137
-stations): worst |Δt| Mercury 4.9 s, Venus 7.6 s, Mars 9.8 s, Jupiter 12.7 s, Saturn 9.1 s, Uranus
+stations): worst |Δt| Mercury 4.9 s, Venus 7.7 s, Mars 9.8 s, Jupiter 12.7 s, Saturn 9.1 s, Uranus
 14.0 s, Neptune 21.5 s, Pluto 36.4 s. A station is just as sensitive to the frame's rate. The core's
 5-term nutation would have moved the outer planets' stations by up to 37 minutes against Horizons,
 which is why the planets use the full IAU 2000B (_analysis/16 §22.7).
@@ -756,7 +770,8 @@ Against **JPL Horizons**, every sign change of 1990–2050 taken from its hourly
 Horizons' frame of date, which is not IAU 2006:
 - the equinox: ours − Horizons is +0.047″ while Horizons corrects its frame from measured Earth
   orientation (to the present, then about 78 days of predictions);
-- after those end (2027-01-15, the date its tables state), its frozen frame lets two known errors
+- after those end (2027-01-15 in the tables measured here; the date moves forward with each fetch,
+  2027-02-27 on 2026-12-03, and the per-year offsets below move with it), its frozen frame lets two known errors
   return. IAU 1976 precession, 0.3″/century fast, carries Horizons ahead: −0.0029″/year, the IERS
   Conventions' −0.29965″/century. IAU 1980 nutation's 18.6-year error drifts too: the IAU 2000A −
   1980 term −0.0068161″ sin Ω + 0.0033386″ cos Ω (SOFA), from its value at the freeze.
@@ -787,7 +802,9 @@ under a second for Mercury (median 0.7 s), about a minute for Pluto (median 45 s
 frame, not an error.
 
 Against the **same solver on exact DE441** over the whole domain, −1999…2999: all 188 911 crossings
-match one to one in sign and direction. What the compression costs, by percentile of |dt|:
+match one to one in sign and direction. (The public API, enumerated over its supported domain on
+2026-12-03, returns 188 627 sign changes, 91 055 stations and 45 521 cycles: the two windows differ
+slightly.) What the compression costs, by percentile of |dt|:
 
 | body | crossings | p50 | p90 | p99 | worst |
 |---|---|---|---|---|---|
@@ -813,6 +830,9 @@ misses); the contract. Bands may only tighten.
 
 Not modelled:
 - **Planet centres.** Bodies 4–9 are DE441's system barycentres: at most about 0.1″ from the planet
-  itself (Pluto: Charon holds the barycentre 2 100 km from Pluto's centre; Jupiter ≤ 0.08″).
+  itself (Pluto: Charon holds the barycentre 2 100 km from Pluto's centre; Jupiter ≤ 0.08″). Horizons'
+  own Uranus centre (body 799) reads RMS 0.24″, worst 0.37″ from DE441's Uranus barycentre
+  (2026-12-03), more than Uranus's moons can move the centre (about 0.003″); the cause has not been
+  identified.
 - **TDB − TT** (< 1.7 ms).
 - The **core's ΔT** carries into event times in UT, as for every other event (§5.1).

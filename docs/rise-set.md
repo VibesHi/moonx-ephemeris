@@ -50,7 +50,7 @@ computes the same quantities without these shortcuts):
 The frame pairing was **kept by measurement, not preference**: 42.5″ of altitude is worth ≈7 s of
 rise/set time, far inside the ±2 min acceptance target, so upgrading to true obliquity + GAST buys
 nothing here. The honest per-output statement is that ecliptic positions are arcsecond-class while
-the equatorial and horizontal outputs carry up to ~9″ of pure frame difference on top of the
+the equatorial and horizontal outputs carry up to ~10″ of pure frame difference on top of the
 position error. Against JPL Horizons' apparent declination (2026-12-03), the Moon's δ reads RMS
 4.3″, worst 9.8″, position error included ([accuracy.md](accuracy.md) §5.2).
 
@@ -149,23 +149,26 @@ Before this the engine's event was "geometric altitude of the body's **centre** 
 ignored ~50′ of convention, rose late and set early.
 
 Measured against the checked-in USNO one-day grid, 5 locations × 8 dates in 2024–2027 (the same
-rows before and after):
+rows before and after; "now" re-measured 2026-12-03, with the Illinois refinement of 2026-09-03 —
+3.2.0's position corrections moved no rise/set minute):
 
-| event | before (geometric centre) | after (upper limb) |
-|---|---|---|
-| Sun rise | mean **+5.11 min**, worst +16.13 | mean **+0.04 min**, worst **+0.58** |
-| Sun set | mean **−7.01 min**, worst −17.76 | mean **+0.08 min**, worst **+0.52** |
-| Moon rise | mean **+5.12 min**, worst +20.87 | mean **−0.05 min**, worst **−0.50** |
-| Moon set | mean **−7.40 min**, worst −23.05 | mean **+0.11 min**, worst **+0.48** |
-| presence disagreements with USNO | **3** | **0** |
+| event | before (geometric centre) | after (upper limb, 2026-09-02) | now (2026-12-03) |
+|---|---|---|---|
+| Sun rise | mean **+5.11 min**, worst +16.13 | mean +0.04 min, worst +0.58 | mean **+0.05 min**, worst **+0.49** |
+| Sun set | mean **−7.01 min**, worst −17.76 | mean +0.08 min, worst +0.52 | mean **+0.09 min**, worst **+0.53** |
+| Moon rise | mean **+5.12 min**, worst +20.87 | mean −0.05 min, worst −0.50 | mean **−0.05 min**, worst **−0.50** |
+| Moon set | mean **−7.40 min**, worst −23.05 | mean +0.11 min, worst +0.48 | mean **+0.10 min**, worst **+0.49** |
+| presence disagreements with USNO | **3** | **0** | **0** |
 
-Worst case over the whole grid is now **35 seconds**, including the 70°N rows that previously ran to
-23 min — and USNO's own published times are rounded to the minute, so ±30 s of that residual is the
-oracle's. The three pinned presence exceptions (Minsk 2026-03-10, Tromsø 2025-08-15 ×2) were
+Worst case over the whole grid is now **32 seconds** (Tromsø sunset; 35 s when first measured),
+including the 70°N rows that previously ran to 23 min — and USNO's own published times are rounded
+to the minute, so ±30 s of that residual is the oracle's. A wider USNO sample taken 2026-12-03 and
+not committed (1 049 events, 11 places from 54.8°S to 78.2°N, 1850–2090) reads RMS 17 s, worst 38 s
+(a moonrise at 78.2°N), with no presence disagreement. The three pinned presence exceptions (Minsk 2026-03-10, Tromsø 2025-08-15 ×2) were
 **deleted** from the test suite rather than adjusted: the engine now agrees with USNO on whether
 every event in the grid happens at all.
 
-What is left in the budget, all of it inside the measured 35 s today: ≈7 s from the mean-frame
+What is left in the budget, all of it inside the measured 32 s today: ≈7 s from the mean-frame
 pairing (§1); ≲1 s from the Illinois refinement (was ≤7.5 s from the 15 s bisection); the ≤0.58′ parallax approximation; and the
 time scale itself — the ephemeris's ΔT model (Espenak/Meeus) returns 75.05 s for
 2026 where the actual TT−UTC is 69.184 s, i.e. **+5.87 s and growing** (+8.41 s by 2030, +15.54 s
@@ -175,7 +178,7 @@ reason this page's numbers carry a date. The positional side has been measured a
 Horizons since 2026-09-03 — including topocentric altitude at 0.45′–1.45′ RMS, worth ≈8–9 s of
 event time at mid-latitudes (1.45′ against the vertical rate 15′/min·cos φ ≈ 9–11′/min there;
 0.25°/min is the equatorial ceiling, and an earlier revision derived ≈5.8 s from it while
-saying "mid-latitude"), comfortably inside the 35 s above. The full picture is in
+saying "mid-latitude"), comfortably inside the 32 s above. The full picture is in
 [accuracy.md](accuracy.md).
 
 

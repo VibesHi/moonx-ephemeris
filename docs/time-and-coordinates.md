@@ -170,9 +170,9 @@ and RA·cos δ RMS 1.4″, worst 4.7″, position error included ([accuracy.md](
 
 Decision, by measurement (audit G5): keep the mean-obliquity + mean-sidereal pairing. It is
 internally consistent — the two mean-vs-true terms are of the same family — and upgrading the
-chain to true obliquity + GAST would move rise/set by ~7 s against a measured worst case of 35 s.
+chain to true obliquity + GAST would move rise/set by ~7 s against a measured worst case of 32 s.
 The honest per-output statement is therefore: **ecliptic positions are arcsecond-class; equatorial
-and horizontal outputs carry up to ~9″ of pure frame difference on top**, because the ephemeris
+and horizontal outputs carry up to ~10″ of pure frame difference on top**, because the ephemeris
 hands us true-of-date longitudes ([moon-position.md](moon-position.md) §1) which this transform
 then pairs with a mean obliquity. A related, smaller mismatch: our IAU-1980 epoch constant is
 84 381.448″ where the engine's internal chain uses the IAU-2006 value 84 381.406″ — 0.042″.

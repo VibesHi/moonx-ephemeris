@@ -27,9 +27,9 @@ engine instant rounded to the nearest minute in absolute UT − the same publish
 the "does a reader see the same printed minute?" statistic every minute-exact percentage counts.
 Over those rows: RAW mean +0.0749, RMS 0.2975, range −0.58…+0.63 min; ROUNDED mean +0.0624,
 RMS 0.2641, every event within ±1 min.
-Also: **rise/set worst 35 s** across 5 locations × 8 dates including 70 °N, with zero presence
+Also: **rise/set worst 32 s** across 5 locations × 8 dates including 70 °N, with zero presence
 disagreements, where they were ±5–23 min with three; Sun longitude at the 2026 cardinal instants worst
-**1.57″** (was −15…+75″). Illuminated fraction and earthshine are now computed from the true
+**1.58″** (was −15…+75″). Illuminated fraction and earthshine are now computed from the true
 phase angle (against JPL Horizons, 1700–2300: RMS 0.0017, worst 0.0031 percentage points) and
 `ageDays` is elapsed time since the actual new moon. **Measured against JPL Horizons on 2026-09-03** (TT-pinned, so ΔT stays out
 of the residual; method and full tables in
@@ -55,7 +55,7 @@ each house system's own definition. Full tables:
 
 | what | checked against | result |
 |---|---|---|
-| planets, astrometric direction | JPL Horizons, −2000…+3000 | 0.002–0.039″ RMS per planet, every millennium |
+| planets, astrometric direction | JPL Horizons, −2000…+3000 | 0.002–0.039″ RMS per planet over the whole domain, within 0.01″ of that in every millennium |
 | planets, apparent place | JPL Horizons, 1962–2026 | 0.055–0.069″ RMS (0.03″ is the data; the rest is Horizons' older frame) |
 | stations | timed from Horizons' longitudes, 2019–2026 | worst 5–36 s per body |
 | stations, whole domain | the same solver on exact JPL DE441 | 2.6–7 s RMS, worst 87 s (Mars, at a data-segment join) |

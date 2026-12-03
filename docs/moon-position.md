@@ -112,7 +112,7 @@ What the transcribed series gives us that the old one did not: the complete peri
 the E factor, precession, nutation, and the true ecliptic of date. The measured outcome across the
 library (phase instants 93.0 % minute-exact 2020–2030 since 3.2.0, 92.8 % before it — minute-exact
 is the **ROUNDED** statistic, and the removed v1 surface read 94.5 % on the same rows — Moon–Sun elongation
-worst 0.00495° at USNO new moons, itself oracle-limited) is in [accuracy.md](accuracy.md).
+worst 0.00492° at USNO new moons, itself oracle-limited) is in [accuracy.md](accuracy.md).
 
 Still not modelled, each measured rather than asserted:
 
@@ -217,8 +217,9 @@ DE441, which put eclipses hours off there. Since 3.2.0, `EclipticGeoMoon` passes
   matches what the library publishes. Nothing else in the series changes.
 - **Generator:** [`tests/gen_de441_moon.sh`](../tests/gen_de441_moon.sh), which pins the JPL files.
 - **Test:** [`tests/moon_jpl_tests.cpp`](../tests/moon_jpl_tests.cpp), per era, bands that may only
-  tighten, on 2 442 of the fitted epochs (every 6th of 2020–2030, every 20th of the other spans).
-  The independent check is the Horizons comparison below, on its own epochs.
+  tighten, on 2 442 DE441 epochs: 1 000 of the fitted ones (every 20th of the whole-domain set) and
+  1 442 the fit never saw (every 6th of 2020–2030, every 20th of 1700–2300). A further independent
+  check is the Horizons comparison below, on its own epochs.
 - **The transcription gate is untouched:** with zero offsets the series is still bit-identical to the
   engine ([`tests/oracle_tests.cpp`](../tests/oracle_tests.cpp)).
 
