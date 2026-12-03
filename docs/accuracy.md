@@ -660,10 +660,11 @@ MC by about as much.
 Cross-checked against **Swiss Ephemeris 2.10.03**, the community standard for house systems (576 charts,
 `tests/goldens/swe_houses.h`):
 - on Swiss Ephemeris's own frame, our house math reproduces its cusps to ≤ 0.0042″ in every era;
-- through the API, 1800–2100, cusps and angles agree to ≤ 0.034″;
+- through the API, 1850–2050 (the five test instants 1899–2049), cusps and angles agree to ≤ 0.034″;
 - outside that span Swiss Ephemeris's long-term sidereal time leaves the IAU 2006 definition (up to
-  1 049″ at −1499), and the cusps and angles through the API move apart with it (up to about 3.9° at
-  −1499, measured 2026-12-03). Ours follows SOFA.
+  1 049″ at −1499), and the cusps and angles through the API move apart with it: the angles at
+  42–52°N already by 0.7–0.9″ in 1790–1820 and 3.5–3.7″ in 2051–2100, up to about 3.9° at −1499
+  (measured 2026-12-03). Ours follows SOFA.
 
 ## 12. Planets module (`mdc_planets.h`, 3.2.0; sign changes 3.3.0)
 

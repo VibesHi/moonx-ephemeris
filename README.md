@@ -64,7 +64,7 @@ each house system's own definition. Full tables:
 | planet sign changes (3.3.0) | JPL Horizons, 1990–2050 | the same 2 276 crossings, signs and directions; longitude 0.003–0.026″ RMS after Horizons' frame offset |
 | planet sign changes, whole domain | the same solver on exact JPL DE441 | 188 911 crossings, one to one; p90 0.8–6.5 s for every body |
 | eclipses | NASA Five Millennium Canons, 1900–2100 | all 457 lunar and 451 of 452 solar found, types equal, greatest eclipse RMS 2–4 s |
-| houses | their definitions; Swiss Ephemeris cross-check 1800–2100 | ≤ 0.034″ |
+| houses | their definitions; Swiss Ephemeris cross-check 1850–2050 | ≤ 0.034″ |
 | Lahiri ayanamsa | Indian Astronomical Ephemeris 2026 | 0.029″ RMS (printed to 0.1″) |
 | true lunar node | JPL DE441, 2020–2030 | 5.3″ RMS |
 | apparent sidereal time | IAU SOFA; USNO | SOFA's procedure to < 2e−6″; USNO within 0.00017 s |

@@ -190,7 +190,7 @@ difference, not series error:
   ([accuracy.md](accuracy.md) §5.1).
 - **Astro** (3.2.0, [accuracy.md](accuracy.md) §11): nutation equals SOFA's `iauNut00b` to rounding;
   apparent sidereal time is SOFA's procedure to < 2e−6″ and within 0.00017 s of USNO; houses meet
-  their definitions to ~1e−13 rad and Swiss Ephemeris to ≤ 0.034″ over 1800–2100; the Lahiri
+  their definitions to ~1e−13 rad and Swiss Ephemeris to ≤ 0.034″ over 1850–2050; the Lahiri
   ayanamsa matches the IAE 2026 table to 0.029″ RMS; the true node is 5.3″ RMS from DE441 over
   2020–2030; eclipses match NASA's canons over 1900–2100 (every lunar eclipse, all but one grazing
   solar partial, types equal, greatest eclipse within 2–4 s RMS).
