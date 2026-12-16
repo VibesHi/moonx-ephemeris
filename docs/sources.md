@@ -23,7 +23,7 @@ authority's own output:
 | quantity | computed from | authority |
 |---|---|---|
 | planets Mercury–Pluto, Chiron | **NASA JPL's data** (DE441; JPL's orbit solution for Chiron), compressed | NASA JPL |
-| Moon and Sun positions | classical theories (the Improved Lunar Ephemeris of 1954, from Brown's lunar theory; VSOP87), **corrected with constants fitted to NASA JPL's DE441** | U.S. Naval Observatory's Nautical Almanac Office; Bureau des Longitudes, Paris; NASA JPL for the corrections |
+| Moon and Sun positions | published theories of motion (the Improved Lunar Ephemeris of 1954, from Brown's lunar theory; VSOP87), **with their constants fitted to NASA JPL's DE441** | U.S. Naval Observatory's Nautical Almanac Office; Bureau des Longitudes, Paris; NASA JPL's DE441 for the fit |
 | Earth-rotation clock correction (ΔT) | **NASA's formula** (Espenak and Meeus) | NASA Goddard |
 | eclipses | **NASA's definitions** (Five Millennium Canons) | NASA Goddard |
 | Earth's orientation: precession, nutation, sidereal time | IAU standards | International Astronomical Union, IERS |
@@ -39,7 +39,7 @@ Five different relations, kept apart because they are easy to blur:
 |---|---|---|
 | **computed from NASA data** | the numbers are evaluated from JPL's ephemeris data | planet and Chiron positions, and everything built on them (stations, retrograde cycles, planet sign changes) |
 | **NASA's formula or definition** | NASA published the formula or definition; this library implements it | ΔT; greatest eclipse and eclipse type |
-| **corrected against NASA data** | a non-NASA theory whose long-term drift is largely removed by constants fitted to JPL DE441 | Moon and Sun positions, and everything built on them: phases, rise and set, lit fraction, Moon sign changes, eclipses, the true node |
+| **published theory, fitted to NASA data** | an established theory of motion from another institution, with its constants fitted to JPL DE441 (§5 explains why this is standard practice) | Moon and Sun positions, and everything built on them: phases, rise and set, lit fraction, Moon sign changes, eclipses, the true node |
 | **checked against NASA** | NASA's output is the test. This makes nothing NASA's method | Moon and Sun positions, sizes, lit fraction and elongation (JPL Horizons); eclipses (NASA canons); planets (Horizons) |
 | **not NASA** | another authority's standard, or a convention | Earth orientation (IAU); event definitions (USNO); Lahiri (India); astrology conventions |
 
@@ -53,8 +53,8 @@ time (`mdcGmst`, `mdcLmst`), which uses the clock time directly.
 1. "Planet and Chiron positions are computed from NASA JPL data (the DE441 ephemeris; JPL's orbit
    solution for Chiron)." — §4.6. The data file names its JPL source file and the SHA-256 of the
    record range extracted from it (`src/planets/planet_data.cpp`).
-2. "The Moon's and the Sun's ecliptic longitudes are corrected against NASA JPL's DE441 and agree
-   with NASA JPL Horizons to about one arcsecond RMS: 0.8″ and 0.6″ over 2020–2030, at most 1.3″ RMS
+2. "The Moon's and the Sun's positions come from established theories of motion fitted to NASA
+   JPL's DE441; their ecliptic longitudes agree with NASA JPL Horizons to about one arcsecond RMS: 0.8″ and 0.6″ over 2020–2030, at most 1.3″ RMS
    in any century 1700–2300, compared at the same Terrestrial Time." — §4.1. At a clock time, ΔT adds
    to this (§7).
 3. "The Earth-rotation correction (ΔT) and the eclipse definitions are NASA's." — §4.2, §4.5.
@@ -70,8 +70,8 @@ time (`mdcGmst`, `mdcLmst`), which uses the clock time directly.
 
 - "Everything is calculated from NASA data or with NASA's algorithms." Only the planets and Chiron
   are computed from NASA data, and only ΔT and the eclipse definitions are NASA's formulas. The Moon
-  and Sun are theories from other institutions, corrected against JPL data; the Earth's orientation
-  is IAU; the event definitions are USNO's.
+  and Sun are established theories from other institutions, fitted to JPL data; the Earth's
+  orientation is IAU; the event definitions are USNO's.
 - "The Moon and Sun are computed from NASA JPL data" or "interpolated from JPL tables". They are
   not. §5 explains why, with the measured cost.
 - "Uses NASA's Moon formula." NASA has no Moon formula of its own: JPL's Moon is its DE tables, and
@@ -93,14 +93,14 @@ time, so ΔT is left out and the figure describes the position alone.
 
 | result (functions) | computed from | NASA's part | checked against: how close |
 |---|---|---|---|
-| Moon's ecliptic longitude, latitude, distance (`mdcMoonEcliptic`) | the Improved Lunar Ephemeris (1954), derived from E. W. Brown's lunar theory ([NASA's account of the lineage](https://eclipse.gsfc.nasa.gov/SEhelp/limb.html)), in the compact form of Montenbruck and Pfleger as the code's upstream states; plus 17 constants fitted to DE441 | corrected against JPL DE441 | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html), same Terrestrial Time: longitude RMS 0.8″ (2020–2030), worst 4.4″ (1700–2300). Distance against [DE441](https://ssd.jpl.nasa.gov/planets/eph_export.html): RMS 10.6 km in every era −2000…+3000 |
-| Sun's ecliptic longitude and distance (`mdcSunEcliptic`) | [VSOP87](https://vizier.cfa.harvard.edu/ftp/cats/6/81/vsop87.txt) (Bretagnon and Francou, Bureau des Longitudes, Paris, 1988; itself fitted to JPL's DE200), Earth series shortened to 51 terms; plus 11 rows fitted to DE441; light time applied | corrected against JPL DE441 | Horizons, same Terrestrial Time: RMS 0.6″ (2020–2030), worst 3.4″ (1700–2300). [USNO](https://aa.usno.navy.mil/data/api) 2026 equinoxes and solstices: within 1.6″ |
+| Moon's ecliptic longitude, latitude, distance (`mdcMoonEcliptic`) | the Improved Lunar Ephemeris (1954), derived from E. W. Brown's lunar theory ([NASA's account of the lineage](https://eclipse.gsfc.nasa.gov/SEhelp/limb.html)), in the compact form of Montenbruck and Pfleger as the code's upstream states; plus 17 constants fitted to DE441 | fitted to JPL DE441 | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html), same Terrestrial Time: longitude RMS 0.8″ (2020–2030), worst 4.4″ (1700–2300). Distance against [DE441](https://ssd.jpl.nasa.gov/planets/eph_export.html): RMS 10.6 km in every era −2000…+3000 |
+| Sun's ecliptic longitude and distance (`mdcSunEcliptic`) | [VSOP87](https://vizier.cfa.harvard.edu/ftp/cats/6/81/vsop87.txt) (Bretagnon and Francou, Bureau des Longitudes, Paris, 1988; itself fitted to JPL's DE200), Earth series shortened to 51 terms; plus 11 rows fitted to DE441; light time applied | fitted to JPL DE441 | Horizons, same Terrestrial Time: RMS 0.6″ (2020–2030), worst 3.4″ (1700–2300). [USNO](https://aa.usno.navy.mil/data/api) 2026 equinoxes and solstices: within 1.6″ |
 | Moon's right ascension and declination (`mdcMoonEquatorial`) | the ecliptic position (true of date), turned to the equator with the mean obliquity (IAU 1980), so without the nutation in obliquity | through the position | Horizons, 1700–2300: RMS 1.4″ and 4.5″, worst 9.9″, mostly the nutation in obliquity left out ([accuracy.md](accuracy.md) §5.2) |
 | apparent sizes (`mdcMoonSemidiameter`, `mdcSunSemidiameter`) | the radii JPL Horizons also uses (Moon 1737.4 km; Sun 695 700 km, [IAU 2015 Resolution B3](https://arxiv.org/html/1510.07674v1)) at the distances above | through the distances | Horizons angular diameters, daily 2020–2030: RMS 0.14″ (Moon), 0.008″ (Sun) |
 | height and compass direction (`mdcMoonHorizontal`, `mdcSunHorizontal`) | the positions above, sidereal time, and for the Moon a spherical-Earth parallax correction (the Sun's 8.8″ parallax is not applied) | through the positions and ΔT | Horizons, three places from the equator to 70° N, 2026: height RMS 0.45′–1.45′, direction 1.7′–3.2′ |
 | Moon–Sun angle (`mdcElongation`, `mdcElongationPrecise`) | the two positions; USNO's definition of elongation | through the positions | Horizons, daily 2020–2030: RMS 1.0″, worst 5.4″ |
 
-The corrections are this repository's own least-squares fits to DE441 (`tests/gen_de441_moon.cpp`,
+The fitted constants come from this repository's own least-squares fits to DE441 (`tests/gen_de441_moon.cpp`,
 `tests/gen_de441_earth.py`; [references.md](references.md) §2). Checked on 1 442 DE441 dates the
 fit never saw, 1700–2300: Moon longitude RMS 0.9–1.3″ depending on the era. Over the whole domain
 the drift is reduced, not gone: at most 2.3″ RMS for the Moon in any 500 years, 2.4″ for the Sun in
@@ -164,8 +164,14 @@ checked against DE441's own greatest eclipse, this library is within 10 s and th
   computed the Sun with VSOP87 (its complete version D) and the Moon with ELP-2000/82, both
   theories of the Bureau des Longitudes in Paris
   ([the canons' ephemeris page](https://eclipse.gsfc.nasa.gov/SEcat5/ephemeris.html)). This library's
-  Sun is a 51-term VSOP87 series; its Moon is the older theory derived from Brown's. Both are
-  corrected against DE441, which largely removes their drift away from the present (§4.1).
+  Sun is a 51-term VSOP87 series; its Moon is the older theory derived from Brown's, which NASA's
+  eclipse pages describe as having "a similar precision" to Newcomb's solar theory, about 0.5″, for
+  modern-day eclipse predictions ([Espenak](https://eclipse.gsfc.nasa.gov/SEhelp/limb.html)).
+- **Fitting such a theory to JPL's ephemeris is standard practice, not a repair.** A theory of
+  motion is a published series whose constants are fitted to the best numerical ephemeris of its
+  day: VSOP87's authors fitted it to JPL's DE200. Away from the era it was fitted for, a theory
+  slowly drifts. This library refits the constants to JPL's current DE441 (17 for the Moon, 11 rows
+  for the Sun), which largely removes that drift over −2000…+3000 (§4.1).
 - **What JPL tables would cost**, measured on 2026-12-16 with the same method that builds the planet
   data ([`_analysis/21`](../_analysis/21-nasa-sources.md)): at a 0.1″ budget the Moon needs about
   0.42 MB for 1900–2100 or 10.6 MB for −2000…+3000, the Sun about 11 KB or 0.32 MB. Today's Moon
@@ -217,7 +223,7 @@ for at a clock (UTC) instant: about 3″ for the Moon and 0.24″ for the Sun in
   [`tests/third_party/astronomy/`](../tests/third_party/astronomy/) only to check, on every test
   run, that the transcription is faithful; nothing in `src/` links it. That check is not evidence
   of accuracy; accuracy is measured against the authorities above.
-- **The DE441 corrections to the Moon and Sun** are this repository's own fits (§4.1).
+- **The DE441 fits of the Moon and Sun** are this repository's own (§4.1).
 - **The full IAU 2000B nutation table** comes from USNO's NOVAS.
 - **The planet and Chiron data** are generated by [`tools/planets/`](../tools/planets/README.md) from
   JPL's files; each generated file names its source and the SHA-256 of what was read.
