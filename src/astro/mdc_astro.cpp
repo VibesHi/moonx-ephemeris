@@ -11,6 +11,7 @@
 #include "aspects.h"
 #include "ayanamsa.h"
 #include "chart.h"
+#include "constellations.h"
 #include "crossings.h"
 #include "eclipses.h"
 #include "lunar_node.h"
@@ -117,6 +118,22 @@ double MoonLongitude(double t)
 // 11.758-15.402 (core.cpp NextMoonLongitudeAfter), widened for the same reason.
 constexpr double kSunRateMin = 0.94, kSunRateMax = 1.03;
 constexpr double kMoonRateMin = 11.70, kMoonRateMax = 15.45;
+
+// The constellation frame at t: mean ecliptic of date to B1875.0, and the nutation in longitude
+// (mdcNutation's) that turns this library's true-of-date longitudes into mean ones.
+struct ZodiacFrame
+{
+    mdc::astro::Frame1875 frame;
+    double dpsiRad;
+};
+
+ZodiacFrame ZodiacFrameAt(double t)
+{
+    const double tt = mdc::TerrestrialTimeDays(UtDays(t));
+    double dpsi, deps;
+    mdc::Nutation2000BFull(tt, dpsi, deps);
+    return {mdc::astro::MeanEclipticToB1875(tt), dpsi * kArcsecToRad};
+}
 
 double RadToSeconds(double rad)
 {
@@ -281,6 +298,49 @@ extern "C"
         const MdcAspectRule* use = rules ? rules : mdc::astro::kDefaultAspectRules.data();
         const int useCount = rules ? ruleCount : static_cast<int>(mdc::astro::kDefaultAspectRules.size());
         *found = mdc::astro::FindAspects(lonRad, count, use, useCount, out, capacity);
+        return Ok();
+    }
+
+    int mdcConstellation(double t, double lonRad, double latRad, int* index)
+    {
+        if (!ValidTime(t) || !ValidLongitude(lonRad) || !std::isfinite(latRad) || latRad < -kPi / 2 ||
+            latRad > kPi / 2 || !index)
+            return Bad();
+        const ZodiacFrame z = ZodiacFrameAt(t);
+        *index = mdc::astro::ConstellationOfMeanEcliptic(z.frame, lonRad - z.dpsiRad, latRad);
+        return Ok();
+    }
+
+    int mdcZodiacConstellation(double t, double lonRad, int* sign, double* offsetRad)
+    {
+        if (!ValidTime(t) || !ValidLongitude(lonRad) || !sign || !offsetRad) return Bad();
+        const ZodiacFrame z = ZodiacFrameAt(t);
+        double starts[mdc::astro::kZodiacSignCount];
+        mdc::astro::ZodiacStartsMean(z.frame, starts);
+        // The sign whose start lies least far behind the longitude.
+        const double meanLon = lonRad - z.dpsiRad;
+        int best = 0;
+        double bestOffset = 2 * kPi;
+        for (int k = 0; k < mdc::astro::kZodiacSignCount; ++k)
+        {
+            const double offset = WrapRad(meanLon - starts[k]);
+            if (offset < bestOffset)
+            {
+                best = k;
+                bestOffset = offset;
+            }
+        }
+        *sign = best;
+        *offsetRad = bestOffset;
+        return Ok();
+    }
+
+    int mdcZodiacConstellationStarts(double t, double* starts)
+    {
+        if (!ValidTime(t) || !starts) return Bad();
+        const ZodiacFrame z = ZodiacFrameAt(t);
+        mdc::astro::ZodiacStartsMean(z.frame, starts);
+        for (int k = 0; k < mdc::astro::kZodiacSignCount; ++k) starts[k] = WrapRad(starts[k] + z.dpsiRad);
         return Ok();
     }
 

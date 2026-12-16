@@ -1,7 +1,7 @@
 # 22 · Constellations: one IAU method for the 13-sign zodiac and for the real constellation
 
-Plan for the owner's review, 2026-12-16. Nothing is built yet, and no boundary data has been
-downloaded (§8 lists the files and needs the owner's OK).
+Plan and downloads (§8) approved on 2026-12-16. Built the same day. Sections 1–8 are the plan as
+reviewed. Section 9 records what the measurements settled and what changed from the plan.
 
 ## 1. The request
 
@@ -100,3 +100,104 @@ From CDS through its Harvard mirror (`vizier.cfa.harvard.edu`), into a temporary
 
 The terms for embedding Roman's table (CDS's, and the catalogue's own) are to be read and recorded
 in `LICENSE` before anything ships.
+
+## 9. Results (2026-12-16)
+
+**Downloads.** All from the Harvard mirror; sizes and SHA-256s in
+[tools/constellations/README.md](../tools/constellations/README.md). VI/42: `ReadMe`, `data.dat`
+(10 710 B, 357 rows), `program.c` (5 455 B). VI/49: `ReadMe`, `bound_18.dat` (40 690 B, 1 565 rows),
+`bound_20.dat.gz` (121 254 B; 12 948 rows; the uncompressed name returned 404). Also read, not used:
+VI/49's `constell.txt`, and `constbnd.dat` and `constbnd.txt` (added in 2007, prepared by
+Bill J. Gray, with each boundary's neighbour). The `bound_20.dat` now served is **sorted by right
+ascension**, not by constellation polygon as its 1989 description says, so its points cannot be
+joined in file order.
+
+**What changed from the plan, and why.**
+1. **Exact boundary values.** Roman prints 0.0001 h and 0.0001°. Every one of his 237 right ascensions
+   lies within 0.12 s of a whole second of time, and every one of his 200 declinations within 0.002′ of
+   a whole arcminute; each such value is also one of VI/49's 1875 vertices. Delporte's boundaries are
+   therefore whole seconds and arcminutes, and the library stores those. Roman's rounding would have
+   moved a boundary by up to about 2″.
+2. **Precession: IAU 2006 straight to B1875.0** (R4 candidate c). R2 and R3 could not choose: no
+   example lies near a boundary, and R3 involves no precession. VI/49's year-2000 boundaries did choose
+   (below). Candidate (b), FK5 to FK4 and then Newcomb, was not built: it needs SOFA's `iauFk524`, not
+   downloaded, for a residual already within 0.64″.
+3. **Closed-form sign starts.** A scan along the ecliptic took about 170 µs a call. R1 found that each
+   sign is entered across one boundary over the whole domain, so each start is an exact intersection
+   of the ecliptic with one meridian or parallel of 1875 (`constellations.cpp`, `kZodiacStartEdges`),
+   checked against the scan by the tests.
+4. **Signs and offsets in radians** (`offsetRad`), the library's unit, rather than the plan's
+   "degInSign".
+
+**R1. The ecliptic's constellations** (probe `r1_r4_ecliptic.cpp`). Every year −2000…+3000 the mean
+ecliptic of date crosses exactly 13 boundaries, never into a constellation outside the 13. A 0.001°
+scan at six epochs finds the same 13. Each sign is entered across the same boundary all along: right
+ascension 1h40m (Aries), 3h17m (Taurus), 5h53m (Gemini), 7h53m (Cancer), 9h15m (Leo), 11h31m (Virgo),
+14h15m (Libra), 16h16m (Ophiuchus), 17h36m (Sagittarius), 20h00m (Capricornus), 21h52m (Aquarius);
+declination −20° (Scorpius) and −4° (Pisces). Widths 6.017° (Scorpius, +3000) to 44.107° (Virgo, −2000).
+So `mdcZodiacConstellation` never meets a non-zodiac constellation, the open point of §5. The J2000
+mean starts: Aries 28.6868°, Taurus 53.4171, Gemini 90.1399, Cancer 117.9879, Leo 138.0383, Virgo
+173.8506, Libra 217.8100, Scorpius 241.0472, Ophiuchus 247.6376, Sagittarius 266.2375, Capricornus
+299.6560, Aquarius 327.4875, Pisces 351.6500. The preliminary J2000 crossings (§4 R1) agree with
+these to 0.001°.
+
+**R2.** Roman's eight examples, through the library's chain from B1950.0: 8 of 8 (test).
+
+**R3.** With the exact values, along all 1 563 boundary segments of VI/49's `bound_18.dat` the search
+gives the constellation on exactly one side, 0.01″ off the line. The generator runs this check every
+time. (With Roman's rounded values and `constbnd.dat`'s neighbours, all 1 562 segments also gave the
+listed neighbour on the other side, 3e−3° off the line; scratch probe, not kept.)
+
+**R4. Precession** (probes `r4_vi49.cpp`, `j2000_vs_vi49.cpp`, `r1_r4_ecliptic.cpp`):
+
+| chain to 1875 | against VI/49's year-2000 boundaries, 1 533 original vertices |
+|---|---|
+| IAU 2006 (chosen) | RMS 0.340″, worst 0.514″; VI/49 minus ours: +0.292″ in RA·cos Dec, +0.009″ in Dec |
+| Roman's Herget/Newcomb | RMS 1.200″, worst 1.614″ |
+
+The two chains, crossing by crossing along the ecliptic: 0.07″ apart at 1875, 0.64″ at 1950, 1.12″ at
+2000, 2.05″ at 2100, 9.3″ at 3000, 24″ at year 0, 82″ at −2000. The steady +0.29″ is most likely the
+FK4 system of the 1875 coordinates (its equinox and E-terms), which the library does not model.
+
+**The J2000 starts against VI/49.** Where VI/49's year-2000 boundaries cross the J2000 mean ecliptic.
+The points on each boundary are selected by carrying them back to 1875 with our precession (within
+20″ of the boundary). The crossing is interpolated between VI/49's own points either side of the
+ecliptic. For the two parallels, whose year-2000 image is a small circle, the chord's own error on
+that pair (3.96″ for Scorpius, −0.65″ for Pisces, from our image of the same curve) is removed. Ours
+is 0.23″ to 0.64″ short of every one of the 13. These are the test's goldens, at 0.7″.
+
+**R5. A fixed table of 13 sign starts** (probe `r5_apps.cpp`; daily at 12:00 UT 1900–2030; this library's Sun, Moon
+and Mercury…Pluto; the sign from the table's 13 starts on the tropical longitude):
+
+| decade | circle in a different sign | days with ≥ 1 of the 10 bodies in a different sign |
+|---|---|---|
+| 1900s | 5.33 % | 40.3 % |
+| 1950s | 2.79 % | 25.1 % |
+| 1980s | 1.29 % | 14.8 % |
+| 2010s | 0.54 % | 4.0 % |
+| 2030 | 1.03 % | 6.3 % |
+| 1900–2030 | | 22.2 % |
+
+The table fits no year: at its best, in the 2010s, 0.54 % of the circle is still in a different sign,
+its mixed epochs (§2). The brief's 3.1 % (1950) and 1.6 % (1980) are not reproduced. For the fixed
+table the circle measure is 2.79 % and 1.29 %. For an exact J2000 table it would be about 2.5 % and
+1.0 % (13 starts each moved by the precession since 2000: an estimate, not run).
+
+**Speed and size.** `-O2`: 494 ns (`mdcConstellation`), 599 ns (`mdcZodiacConstellation`), 598 ns
+(`mdcZodiacConstellationStarts`), within the 1 µs target; about half of each is the full IAU 2000B
+nutation. Data 6.8 KB (the bands 5.7 KB), code 1.1 KB; WASM of all three modules +7 838 B
+([performance.md](../docs/performance.md)).
+
+**Gates, 2026-12-16.** `tests/run_tests.sh`: 165 cases, 168 209 assertions, 0 failures (six new).
+The same suite under emscripten/node: 165 cases, 0 failures. `check_exports.sh` OK, and
+`check_wasm_split.sh` OK (core byte-identical, 40 622 B). NDK: both ABIs link `-shared` and the
+Android test binary links.
+
+**Open.**
+- **The CDS licence of VI/42 and VI/49 is not confirmed.** CDS's general terms (`cds.unistra.fr/legals/`,
+  read 2026-12-16) say each dataset carries its own licence (an open licence, ODbL or CC BY), stated
+  on the dataset's page. That page, and VizieR's licence page, returned 404 during a CDS cybersecurity
+  incident. `LICENSE` carries the acknowledgement VizieR asks for. Confirm the dataset licence before
+  release.
+- **Not released**: no version number assigned; the docs say "not yet released".
+- Whether a "next constellation change" search is wanted (§5) is still open.

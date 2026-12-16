@@ -223,6 +223,7 @@ clang++ -std=c++17 -O2 -I. demo.cpp src/core.cpp src/mdc.cpp \
 # the astro module (mdc_astro.h), if you call it, adds:
 #   src/astro/mdc_astro.cpp src/astro/sidereal.cpp src/astro/chart.cpp
 #   src/astro/ayanamsa.cpp src/astro/lunar_node.cpp src/astro/aspects.cpp src/astro/eclipses.cpp
+#   src/astro/constellations.cpp src/astro/constellation_data.cpp
 # the planets module (mdc_planets.h; ~2.1 MB of JPL data), if you call it, adds:
 #   src/planets/mdc_planets.cpp src/planets/ephemeris.cpp src/planets/apparent.cpp
 #   src/planets/stations.cpp src/planets/planet_data.cpp src/planets/chiron_data.cpp

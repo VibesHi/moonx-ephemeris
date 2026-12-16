@@ -100,9 +100,39 @@ units, statuses and argument rules as the core; time `t` in engine-seconds, TT f
 | `mdcNextLunarEclipse`, `mdcNextSolarEclipse(from, &peak, &kind)` | the first eclipse whose greatest eclipse is strictly after `from`; `kind` 1 penumbral (lunar), 2 partial, 3 annular, 4 total, 5 hybrid (solar). NASA's definitions on this library's Sun and Moon. Against NASA's Five Millennium Canons, 1900–2100: every lunar eclipse and all but one grazing solar partial, types equal, greatest eclipse within seconds (TD) from 500 AD on; before 500 AD NASA's instants run early, ~276 s on average over −2000…−1500 and ~330 s at −1990, which is NASA's ephemeris against DE441, not ours ([accuracy.md](accuracy.md) §11). Enumerate from `peak + 60` |
 | `mdcAspects(lon[], count, rules, ruleCount, out[], capacity, &found)` | aspects among `count` ecliptic longitudes: in aspect when the shorter arc between two of them is within a rule's orb of its angle, \|separation − angle\| ≤ orb; the closest rule wins (the first on a tie); `out` gets pairs in index order with the rule index and the signed orb, `found` the total (may exceed `capacity`). `rules = NULL`, `ruleCount = 0`: the default set — 0 conjunction 0°/10, 1 opposition 180°/10, 2 trine 120°/8, 3 square 90°/5, 4 sextile 60°/6, 5 quintile 72°/1. Pure geometry; no ephemeris |
 | `mdcHouseCusps(t, lon, lat, system, signOrigin, cusps, &used)` | 12 cusps into `cusps[0..11]`, radians `[0, 2π)`; `system` 0 Placidus, 1 Porphyry, 2 Whole Sign. Cusp 1 = Ascendant and cusp 10 = MC exactly (Placidus, Porphyry). Whole Sign starts its signs at `signOrigin` (0 tropical, the ayanamsa for sidereal); the others ignore it, but it is validated like any longitude. **Placidus is undefined for \|lat\| ≥ π/2 − ε** (some ecliptic degrees never rise or set): Porphyry is used there and `used` reports 1 |
+| `mdcConstellation(t, lon, lat, &index)` | *(not yet released)* the IAU constellation containing a direction given as **true ecliptic longitude and latitude of date** (the frame of `mdcSunEcliptic`, `mdcMoonEcliptic`, `mdcPlanetEcliptic`); `lon` on `[−π, 2π]`, `lat` on `[−π/2, π/2]`; `index` 0–87, the table below. The IAU boundaries (Delporte 1930, equinox B1875.0) by Roman's (1987) method: the direction precessed to B1875.0 (IAU 2006) and looked up in the boundaries, each at Delporte's exact second of time or arcminute ([conventions.md](conventions.md) §2) |
+| `mdcZodiacConstellation(t, lon, &sign, &offset)` | *(not yet released)* the **13-sign zodiac by constellation**: the constellation containing the ecliptic point at `lon`, latitude ignored by definition. `sign` 0 Aries, 1 Taurus, 2 Gemini, 3 Cancer, 4 Leo, 5 Virgo, 6 Libra, 7 Scorpius, 8 Ophiuchus, 9 Sagittarius, 10 Capricornus, 11 Aquarius, 12 Pisces; `offset` radians past the sign's start, `[0, 2π)`. The ecliptic crosses no other constellation from −2000 to +3000. Not the tropical zodiac: the signs are fixed to the stars, so their longitudes move about 1.4° a century, and they are 6° to 44° wide. For the Moon or a planet off the ecliptic the constellation actually behind it may differ (Orion, Cetus, …): that is `mdcConstellation` |
+| `mdcZodiacConstellationStarts(t, starts)` | *(not yet released)* the 13 signs' starts at `t` into `starts[0..12]`, numbered as above: true longitude of date, radians `[0, 2π)`, ascending in sign order except for one wrap through 0. `mdcZodiacConstellation` is exactly "the start least far behind `lon`". Within 0.64″ of Davenhall and Leggett's independent J2000 boundaries ([accuracy.md](accuracy.md) §11) |
 
 `mdcGmst` stays the IAU 1982 **mean** sidereal time it has always been; `mdcGast` is the separate
 apparent one, so no existing number changes.
+
+**Constellation indices** (`mdcConstellation`): the IAU abbreviations in case-insensitive alphabetical
+order. `Ser` is Serpens, both halves (Caput and Cauda), one of the IAU's 88. The 13-sign zodiac's
+signs are these constellations: Aries 6, Taurus 77, Gemini 37, Cancer 21, Leo 45, Virgo 85, Libra 47,
+Scorpius 71, Ophiuchus 58, Sagittarius 76, Capricornus 11, Aquarius 4, Pisces 66.
+
+|  |  |  |  |  |  |  |  |
+|---|---|---|---|---|---|---|---|
+| 0 And | 1 Ant | 2 Aps | 3 Aql | 4 Aqr | 5 Ara | 6 Ari | 7 Aur |
+| 8 Boo | 9 Cae | 10 Cam | 11 Cap | 12 Car | 13 Cas | 14 Cen | 15 Cep |
+| 16 Cet | 17 Cha | 18 Cir | 19 CMa | 20 CMi | 21 Cnc | 22 Col | 23 Com |
+| 24 CrA | 25 CrB | 26 Crt | 27 Cru | 28 Crv | 29 CVn | 30 Cyg | 31 Del |
+| 32 Dor | 33 Dra | 34 Equ | 35 Eri | 36 For | 37 Gem | 38 Gru | 39 Her |
+| 40 Hor | 41 Hya | 42 Hyi | 43 Ind | 44 Lac | 45 Leo | 46 Lep | 47 Lib |
+| 48 LMi | 49 Lup | 50 Lyn | 51 Lyr | 52 Men | 53 Mic | 54 Mon | 55 Mus |
+| 56 Nor | 57 Oct | 58 Oph | 59 Ori | 60 Pav | 61 Peg | 62 Per | 63 Phe |
+| 64 Pic | 65 PsA | 66 Psc | 67 Pup | 68 Pyx | 69 Ret | 70 Scl | 71 Sco |
+| 72 Sct | 73 Ser | 74 Sex | 75 Sge | 76 Sgr | 77 Tau | 78 Tel | 79 TrA |
+| 80 Tri | 81 Tuc | 82 UMa | 83 UMi | 84 Vel | 85 Vir | 86 Vol | 87 Vul |
+
+**Replacing a fixed table of sign starts**:
+those are 13 tropical longitudes used for every date. The boundaries are fixed to the
+stars, so such a table is right for one year only (these 13 numbers fit no single year: they mix
+epochs). Call `mdcZodiacConstellation` with the body's longitude instead. Measured with this library's
+Sun, Moon and planets, daily 1900–2030: the fixed table puts at least one of the ten in a different
+sign on 25 % of days in the 1950s, 15 % in the 1980s, 4 % in the 2010s, 22 % over the whole span
+([_analysis/22](../_analysis/22-constellations.md) §9).
 
 ## Planets module (`src/mdc_planets.h`, 3.2.0; sign changes 3.3.0)
 

@@ -128,6 +128,21 @@ int main()
          [&](double t) { mdcNextSunLongitudeSidereal(t, 0, 2.1, &a); Sink(a); });
     Time("mdcNextMoonLongitudeSidereal (search)",
          [&](double t) { mdcNextMoonLongitudeSidereal(t, 0, 2.1, &a); Sink(a); });
+    Time("mdcConstellation", [&](double t) {
+        int i = 0;
+        mdcConstellation(t, 4.0, 0.05, &i);
+        Sink(i);
+    });
+    Time("mdcZodiacConstellation", [&](double t) {
+        int s = 0;
+        mdcZodiacConstellation(t, 4.0, &s, &a);
+        Sink(a);
+    });
+    Time("mdcZodiacConstellationStarts", [&](double t) {
+        double starts[13];
+        mdcZodiacConstellationStarts(t, starts);
+        Sink(starts[7]);
+    });
     Time("mdcNextLunarEclipse (search)", [&](double t) {
         int k = 0;
         mdcNextLunarEclipse(t, &a, &k);

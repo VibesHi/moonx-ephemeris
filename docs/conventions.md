@@ -161,6 +161,30 @@ several published variants and the core encodes none, which is the same stance a
 ingress above, restated for the generic solver. (Since 3.2.0 the astro module offers one, Lahiri
 as the Indian Astronomical Ephemeris defines it, with sidereal searches built on it: §1.)
 
+**Constellations** (astro module, not yet released). The authority is the IAU: the boundaries it
+adopted in 1928, published by E. Delporte (*Délimitation scientifique des constellations*, 1930) as
+arcs of constant right ascension and declination of the equinox **B1875.0**, every one a whole second
+of time or a whole arcminute. The method is N. G. Roman's (PASP 99, 695, 1987; CDS catalogue VI/42),
+the published way to find the constellation of a position: precess it to B1875.0, then search the
+boundaries in her table's order. The library embeds that table with each value restored to Delporte's
+exact second or arcminute (Roman prints 0.0001 h and 0.0001°). **Ours:** the precession to B1875.0 is
+the library's IAU 2006 model, not the older Newcomb-based precession in Roman's program. The two agree
+to 0.07″ for positions of 1875 and differ by 1.1″ at 2000 and 82″ at −2000. IAU 2006 is also the one
+that reproduces Davenhall and Leggett's independent J2000 boundaries (CDS VI/49): 0.34″ RMS, against
+1.2″. The FK4 reference frame of the 1875 coordinates is not modelled; what it leaves is within 0.64″
+([accuracy.md](accuracy.md) §11). Two outputs:
+
+- **The constellation of a position** (`mdcConstellation`): the one containing the direction given by
+  ecliptic longitude and latitude.
+- **The 13-sign zodiac by constellation** (`mdcZodiacConstellation`): the constellation containing
+  the **ecliptic point** at the given longitude, latitude ignored. This is our definition. For the
+  Sun, which stays within about 1″ of the ecliptic, it is the Sun's constellation. The Moon (up to
+  about 5° off the ecliptic) and the planets can lie in a different constellation from that point,
+  such as Orion or Cetus; `mdcConstellation` gives that one. Over the whole supported domain the
+  ecliptic passes through exactly these 13 constellations (measured; [accuracy.md](accuracy.md) §11),
+  so the band has 13 signs. Unlike the tropical zodiac its signs are fixed to the stars: their
+  longitudes move about 1.4° a century, and their widths are unequal, 6° to 44°.
+
 ## 3. Conventions this library fixes
 
 **Units.** Radians, kilometres and engine-seconds throughout, in and out — uniformly, with no

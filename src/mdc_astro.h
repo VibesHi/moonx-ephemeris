@@ -128,6 +128,28 @@ extern "C"
     MDC_API int mdcAspects(const double* lonRad, int count, const MdcAspectRule* rules, int ruleCount,
                            MdcAspect* out, int capacity, int* found);
 
+    /* Constellations: the IAU boundaries (Delporte 1930, adopted 1928), drawn along lines of constant
+     * right ascension and declination of the equinox B1875.0, found by Roman's (1987) method: the
+     * direction is precessed to B1875.0 (IAU 2006 precession) and looked up in the boundaries. Inputs
+     * are true ecliptic longitude and latitude of date, the frame of mdcSunEcliptic and mdcMoonEcliptic;
+     * the nutation of mdcNutation turns them to the mean equinox. Precession is why a fixed table of
+     * boundary longitudes is wrong away from its own year: the boundaries move about 1.4 deg a century
+     * in longitude. docs/conventions.md section 2 and docs/api.md list the indices.
+     *
+     * The constellation (0..87, the IAU abbreviations in case-insensitive alphabetical order: 0 And,
+     * 1 Ant, ... 87 Vul) containing the direction lonRad ([-pi, 2pi]), latRad ([-pi/2, pi/2]). */
+    MDC_API int mdcConstellation(double t, double lonRad, double latRad, int* index);
+    /* The 13-sign zodiac by constellation: the constellation containing the ECLIPTIC point at longitude
+     * lonRad, latitude ignored by definition. *sign: 0 Aries, 1 Taurus, 2 Gemini, 3 Cancer, 4 Leo,
+     * 5 Virgo, 6 Libra, 7 Scorpius, 8 Ophiuchus, 9 Sagittarius, 10 Capricornus, 11 Aquarius, 12 Pisces
+     * (the ecliptic crosses no other constellation from -2000 to +3000). *offsetRad: how far past the
+     * sign's start, radians, [0, 2pi). Signs are 6.0 to 44.1 deg wide. */
+    MDC_API int mdcZodiacConstellation(double t, double lonRad, int* sign, double* offsetRad);
+    /* The 13 signs' starts at t: starts[k] is the true ecliptic longitude of date, radians in [0, 2pi),
+     * where the ecliptic enters sign k (numbered as mdcZodiacConstellation). In zodiac order, so
+     * ascending except for one wrap through 0. */
+    MDC_API int mdcZodiacConstellationStarts(double t, double* starts);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

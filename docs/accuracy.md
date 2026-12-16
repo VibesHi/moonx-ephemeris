@@ -667,6 +667,24 @@ Cross-checked against **Swiss Ephemeris 2.10.03**, the community standard for ho
   42–52°N already by 0.7–0.9″ in 1790–1820 and 3.5–3.7″ in 2051–2100, up to about 3.9° at −1499
   (measured 2026-12-03). Ours follows SOFA.
 
+**Constellations** (`mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellationStarts`; not
+yet released; [_analysis/22](../_analysis/22-constellations.md) §9, measured 2026-12-16). The
+boundaries are the IAU's; what can be wrong is the table, the precession to 1875, and the closed-form
+sign starts:
+
+| quantity | reference | measured |
+|---|---|---|
+| the table | Davenhall and Leggett's 1875 boundary vertices (CDS VI/49 `bound_18.dat`), an independent digitization of Delporte | every value of Roman's table, restored to the whole second or arcminute, is one of their vertices; along all 1 563 of their boundary segments the search gives the constellation on exactly one side, 0.01″ off the line (checked by the generator at every regeneration) |
+| the method | Roman's eight worked examples (CDS VI/42 ReadMe) | 8 of 8 |
+| the precession to 1875 | VI/49's year-2000 boundaries (`bound_20.dat`, converted from 1875 with the SCAR/Starlink software), 1 533 original vertices | IAU 2006 (ours): RMS **0.34″**, worst 0.51″, a steady +0.29″ in right ascension (the FK4 frame of 1875, not modelled). The Newcomb-based precession in Roman's program: RMS 1.20″, worst 1.61″. The two differ by 0.07″ at 1875, 1.1″ at 2000, 9.3″ at 3000, 82″ at −2000 |
+| the 13 sign starts at J2000.0 | where VI/49's year-2000 boundaries cross the ecliptic | ours **0.23″ to 0.64″** short of every one (the same FK4 offset) |
+| the closed-form starts | Roman's search walked along the ecliptic, every 25 years −2000…+3000 | the search changes sign within 1e−9 rad of every start, and agrees with the starts at every 0.1° between them |
+| the 13 signs | the search, every year −2000…+3000, and every 0.001° at six epochs | the ecliptic crosses exactly 13 boundaries, always into the 13 zodiac constellations, each sign always entered across the same boundary (11 of constant right ascension, 2 of constant declination: Scorpius at −20°, Pisces at −4°); widths 6.0° (Scorpius, +3000) to 44.1° (Virgo, −2000) |
+
+0.64″ is about 15 s of the Sun's motion and 1.2 s of the Moon's: the time a body near a boundary
+could be given the neighbouring constellation. The input longitude is the caller's; the library's
+own positions carry their own errors (§1, §12).
+
 ## 12. Planets module (`mdc_planets.h`, 3.2.0; sign changes 3.3.0)
 
 Measured 2026-10-20 against JPL DE441 (JPL's binary file) and JPL Horizons; Saturn–Pluto re-measured
