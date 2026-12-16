@@ -166,8 +166,13 @@ ecliptic. For the two parallels, whose year-2000 image is a small circle, the ch
 that pair (3.96″ for Scorpius, −0.65″ for Pisces, from our image of the same curve) is removed. Ours
 is 0.23″ to 0.64″ short of every one of the 13. These are the test's goldens, at 0.7″.
 
-**R5. A fixed table of 13 sign starts** (probe `r5_apps.cpp`; daily at 12:00 UT 1900–2030; this library's Sun, Moon
-and Mercury…Pluto; the sign from the table's 13 starts on the tropical longitude):
+**R5. A fixed table of 13 sign starts, not this library.** A 13-sign mode that uses one does not call
+this library: it looks the tropical longitude up in a fixed table of 13 starts (§2). This
+measures that table: the same positions (this library's Sun, Moon and
+Mercury…Pluto, daily at 12:00 UT 1900–2030) put through the fixed table and through
+`mdcZodiacConstellation`, counting where the two give different signs. The difference is entirely
+the fixed table. The library's own boundaries agree with the independent VI/49 boundaries within
+0.64″ (R4). Probe `r5_apps.cpp`.
 
 | decade | circle in a different sign | days with ≥ 1 of the 10 bodies in a different sign |
 |---|---|---|
@@ -178,8 +183,8 @@ and Mercury…Pluto; the sign from the table's 13 starts on the tropical longitu
 | 2030 | 1.03 % | 6.3 % |
 | 1900–2030 | | 22.2 % |
 
-The table fits no year: at its best, in the 2010s, 0.54 % of the circle is still in a different sign,
-its mixed epochs (§2). The brief's 3.1 % (1950) and 1.6 % (1980) are not reproduced. For the fixed
+The fixed table fits no year: at its best, in the 2010s, 0.54 % of the circle is still in a different
+sign, its mixed epochs (§2). The brief's 3.1 % (1950) and 1.6 % (1980) are not reproduced. For the fixed
 table the circle measure is 2.79 % and 1.29 %. For an exact J2000 table it would be about 2.5 % and
 1.0 % (13 starts each moved by the precession since 2000: an estimate, not run).
 
