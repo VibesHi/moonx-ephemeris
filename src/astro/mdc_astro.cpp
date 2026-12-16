@@ -135,6 +135,33 @@ ZodiacFrame ZodiacFrameAt(double t)
     return {mdc::astro::MeanEclipticToB1875(tt), dpsi * kArcsecToRad};
 }
 
+// The next instant strictly after `from` at which the body (its true-of-date longitude lonAt, never
+// retrograde, rate inside the envelope) enters a new sign of the 13-sign zodiac by constellation, and that
+// sign. The target is the start of the sign after the current one, solved with the start's own motion
+// (precession and nutation) inside the search, as the sidereal searches solve the ayanamsa's. A body
+// within kSameLongitudeRad of that start has reached it (NextLongitudeCrossing's rule), so the answer is
+// the start after, never one revolution out.
+template <typename Longitude>
+double NextZodiacConstellation(double from, Longitude lonAt, double rateMin, double rateMax, int* signEntered)
+{
+    const ZodiacFrame z = ZodiacFrameAt(from);
+    double starts[mdc::astro::kZodiacSignCount];
+    mdc::astro::ZodiacStartsMean(z.frame, starts);
+    const double meanLon = lonAt(from) - z.dpsiRad;
+    double offset;
+    int next = (mdc::astro::ZodiacSignOf(starts, meanLon, &offset) + 1) % mdc::astro::kZodiacSignCount;
+    if (WrapRad(starts[next] - meanLon) <= mdc::astro::kSameLongitudeRad)
+        next = (next + 1) % mdc::astro::kZodiacSignCount;
+    *signEntered = next;
+    return mdc::astro::NextLongitudeCrossing(from, 0.0, rateMin, rateMax,
+                                             [&](double t)
+                                             {
+                                                 const ZodiacFrame zt = ZodiacFrameAt(t);
+                                                 return lonAt(t) - zt.dpsiRad -
+                                                        mdc::astro::ZodiacStartMean(zt.frame, next);
+                                             });
+}
+
 double RadToSeconds(double rad)
 {
     double s = std::fmod(rad / (2 * kPi) * 86400.0, 86400.0);
@@ -317,21 +344,7 @@ extern "C"
         const ZodiacFrame z = ZodiacFrameAt(t);
         double starts[mdc::astro::kZodiacSignCount];
         mdc::astro::ZodiacStartsMean(z.frame, starts);
-        // The sign whose start lies least far behind the longitude.
-        const double meanLon = lonRad - z.dpsiRad;
-        int best = 0;
-        double bestOffset = 2 * kPi;
-        for (int k = 0; k < mdc::astro::kZodiacSignCount; ++k)
-        {
-            const double offset = WrapRad(meanLon - starts[k]);
-            if (offset < bestOffset)
-            {
-                best = k;
-                bestOffset = offset;
-            }
-        }
-        *sign = best;
-        *offsetRad = bestOffset;
+        *sign = mdc::astro::ZodiacSignOf(starts, lonRad - z.dpsiRad, offsetRad);
         return Ok();
     }
 
@@ -341,6 +354,20 @@ extern "C"
         const ZodiacFrame z = ZodiacFrameAt(t);
         mdc::astro::ZodiacStartsMean(z.frame, starts);
         for (int k = 0; k < mdc::astro::kZodiacSignCount; ++k) starts[k] = WrapRad(starts[k] + z.dpsiRad);
+        return Ok();
+    }
+
+    int mdcNextSunZodiacConstellation(double from, double* when, int* signEntered)
+    {
+        if (!ValidTime(from) || !when || !signEntered) return Bad();
+        *when = NextZodiacConstellation(from, SunLongitude, kSunRateMin, kSunRateMax, signEntered);
+        return Ok();
+    }
+
+    int mdcNextMoonZodiacConstellation(double from, double* when, int* signEntered)
+    {
+        if (!ValidTime(from) || !when || !signEntered) return Bad();
+        *when = NextZodiacConstellation(from, MoonLongitude, kMoonRateMin, kMoonRateMax, signEntered);
         return Ok();
     }
 

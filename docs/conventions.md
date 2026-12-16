@@ -185,6 +185,12 @@ that reproduces Davenhall and Leggett's independent J2000 boundaries (CDS VI/49)
   so the band has 13 signs. Unlike the tropical zodiac its signs are fixed to the stars: their
   longitudes move about 1.4° a century, and their widths are unequal, 6° to 44°.
 
+A **change of sign** in this zodiac (`mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation`)
+is the instant the body's longitude equals the start of the next sign at that same instant: the
+start's own motion is part of the definition, so the change is exactly where
+`mdcZodiacConstellation` changes. As with the tropical sign changes, no authority publishes these
+instants.
+
 ## 3. Conventions this library fixes
 
 **Units.** Radians, kilometres and engine-seconds throughout, in and out — uniformly, with no

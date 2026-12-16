@@ -143,6 +143,16 @@ int main()
         mdcZodiacConstellationStarts(t, starts);
         Sink(starts[7]);
     });
+    Time("mdcNextSunZodiacConstellation (search)", [&](double t) {
+        int s = 0;
+        mdcNextSunZodiacConstellation(t, &a, &s);
+        Sink(a);
+    });
+    Time("mdcNextMoonZodiacConstellation (search)", [&](double t) {
+        int s = 0;
+        mdcNextMoonZodiacConstellation(t, &a, &s);
+        Sink(a);
+    });
     Time("mdcNextLunarEclipse (search)", [&](double t) {
         int k = 0;
         mdcNextLunarEclipse(t, &a, &k);

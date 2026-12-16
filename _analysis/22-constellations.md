@@ -200,4 +200,29 @@ Android test binary links.
   incident. `LICENSE` carries the acknowledgement VizieR asks for. Confirm the dataset licence before
   release.
 - **Not released**: no version number assigned; the docs say "not yet released".
-- Whether a "next constellation change" search is wanted (§5) is still open.
+- ~~Whether a "next constellation change" search is wanted (§5)~~: built, §10.
+
+## 10. The next-change searches (2026-12-16)
+
+**Scope.** The next-change searches cover the Sun and the Moon only.
+
+**What.** `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation(from, &when, &signEntered)`:
+the instant the longitude (the Sun's apparent, the Moon's true-of-date, as the other searches) equals the
+next sign's start at that instant. The library's longitude search (`astro/crossings.h`, already used
+by the sidereal searches for their moving ayanamsa) solves longitude − start(t) = 0, with the start's
+precession and nutation inside the solve. A body within 1e−12 rad of a start counts as entered,
+the library's existing rule.
+
+**Why the search updates the starts.** A 1900–2100 probe combined `mdcZodiacConstellationStarts`
+with a longitude crossing. Freezing the starts at the beginning of each search put the Moon's change
+up to 1.5 s off. Using the starts on 1 January for the whole year put the Sun's change up to
+21.1 min off, enough to move a sign date across midnight.
+
+**Measured.** Residual at the answer over 20 000 searches each, whole domain: Sun RMS 2.2e−12 rad,
+worst 1.5e−11 rad (under 0.1 ms); Moon RMS 4.6e−11 rad, worst 1.5e−9 rad (about 0.6 ms). Against a scan
+of `mdcZodiacConstellation` in six eras: every change found, in order, nothing extra. Speed `-O2` 4.60 µs
+(Sun), 4.87 µs (Moon). The Sun's 2026 entries: Ophiuchus 2026-11-30 05:37 UTC, Sagittarius 2026-12-18
+13:04 UTC (the commonly quoted "about 29/30 November to 17/18 December").
+
+**Gates, again.** 168 cases, 246 969 assertions, 0 failures; emscripten 168 cases, 0 failures; exports,
+WASM split (core byte-identical; all three modules 2 186 562 B) and the NDK link all pass.

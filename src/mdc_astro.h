@@ -149,6 +149,17 @@ extern "C"
      * where the ecliptic enters sign k (numbered as mdcZodiacConstellation). In zodiac order, so
      * ascending except for one wrap through 0. */
     MDC_API int mdcZodiacConstellationStarts(double t, double* starts);
+    /* The next instant strictly after `from` at which the Sun's apparent longitude (mdcSunEcliptic's) /
+     * the Moon's true-of-date longitude (mdcMoonEcliptic's) enters a new sign of the 13-sign zodiac by
+     * constellation, and that sign (*signEntered, numbered as mdcZodiacConstellation): the instant the
+     * longitude equals the sign's start, the start's own motion included in the solve. Neither body
+     * moves backward, so the sign entered is always the next one. A body already at a start (within
+     * 1e-12 rad) has entered that sign, and the answer is the start after it. As with
+     * mdcNextSunLongitude, the answer is always strictly after `from` and may sit a fraction of a
+     * millisecond before the exact crossing, so enumerate by continuing from when + 60. Near the domain
+     * top the answer may lie past it; NaN only on a never-observed rate-envelope violation. */
+    MDC_API int mdcNextSunZodiacConstellation(double from, double* when, int* signEntered);
+    MDC_API int mdcNextMoonZodiacConstellation(double from, double* when, int* signEntered);
 
 #ifdef __cplusplus
 } /* extern "C" */

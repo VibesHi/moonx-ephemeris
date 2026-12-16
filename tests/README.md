@@ -99,13 +99,14 @@ triple, Pluto's 2023–2024 quintuple, the Saturn tangent pair of 2905, three ne
 crossing) and `characterization_planet_ingress_match_snapshot`, a new snapshot table (no existing value
 changed).
 The API contract case gained the call's checks.
-Constellations (not yet released, _analysis/22) added six `[astro]` cases in
+Constellations (not yet released, _analysis/22) added nine `[astro]` cases in
 `astro_constellations_tests.cpp`: Roman's eight worked examples, every band of the table and the poles,
 the J2000 zodiac starts against Davenhall and Leggett's year-2000 boundaries (CDS VI/49), the
 closed-form starts against Roman's search along the ecliptic every 25 years over the whole domain,
-the three public functions against each other and the nutation, and the API contract. No existing
-number changed. State on 2026-12-16: **165 cases, 168 209 assertions, 0 failures** natively, 165 cases
-(168 198 assertions) under emscripten.
+the three lookup functions against each other and the nutation, the Sun's and Moon's next-change
+searches against their definition, against a scan in six eras and at a start, and the API contract. No
+existing number changed. State on 2026-12-16: **168 cases, 246 969 assertions, 0 failures** natively,
+168 cases (246 958 assertions) under emscripten.
 
 **Run on a second libm, 2026-09-07 — the first time.** The whole suite was compiled to
 WebAssembly (emscripten 6.0.3) and run under node: **96 cases, 0 failures on musl's libm**,

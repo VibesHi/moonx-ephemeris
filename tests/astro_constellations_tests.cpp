@@ -1,8 +1,9 @@
-// ASTRO module constellations (mdcConstellation, mdcZodiacConstellation, mdcZodiacConstellationStarts;
-// src/astro/constellations.h): the IAU boundaries (Delporte 1930) found by Roman's (1987) method.
-// Oracles: Roman's eight worked examples (CDS VI/42 ReadMe); Davenhall & Leggett's J2000 boundaries
-// (CDS VI/49 bound_20.dat), an independent digitization precessed with other software; and, for the
-// closed-form zodiac starts, the method itself: Roman's search along the ecliptic.
+// ASTRO module constellations (mdcConstellation, mdcZodiacConstellation, mdcZodiacConstellationStarts,
+// mdcNextSunZodiacConstellation, mdcNextMoonZodiacConstellation; src/astro/constellations.h): the IAU
+// boundaries (Delporte 1930) found by Roman's (1987) method. Oracles: Roman's eight worked examples
+// (CDS VI/42 ReadMe); Davenhall & Leggett's J2000 boundaries (CDS VI/49 bound_20.dat), an independent
+// digitization precessed with other software; for the closed-form zodiac starts, the method itself:
+// Roman's search along the ecliptic; and for the next-change searches, their definition and a scan.
 // Design and measurements: _analysis/22-constellations.md.
 #include "testing.h"
 #include "../src/mdc_astro.h"
@@ -13,6 +14,8 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 // kPi, kDeg: test_helpers.h
@@ -208,4 +211,135 @@ TEST_CASE("astro_constellation_argument_validation", "[astro]") {
     CHECK(mdcZodiacConstellation(t, 0, &i, nullptr) == 5);
     CHECK(mdcZodiacConstellationStarts(nan, starts) == 5);
     CHECK(mdcZodiacConstellationStarts(t, nullptr) == 5);
+    for (auto search : {mdcNextSunZodiacConstellation, mdcNextMoonZodiacConstellation}) {
+        CHECK(search(nan, &d, &i) == 5);
+        CHECK(search(mdc::kMaxSupportedTimeSeconds + 1, &d, &i) == 5);
+        CHECK(search(t, nullptr, &i) == 5);
+        CHECK(search(t, &d, nullptr) == 5);
+        // At the domain top the answer may lie past it, but it is an answer.
+        REQUIRE(search(mdc::kMaxSupportedTimeSeconds, &d, &i) == 0);
+        CHECK(d > mdc::kMaxSupportedTimeSeconds);
+        CHECK(std::isfinite(d));
+    }
+}
+
+namespace {
+// The two searchable bodies: the search, the longitude it follows, its worst residual at the answer
+// (the bounds of the library's other longitude searches, docs/accuracy.md section 11), and a scan step.
+struct Body {
+    const char* name;
+    int (*search)(double, double*, int*);
+    double (*lon)(double);
+    double residualRad;
+    double scanStepSec;
+};
+double SunLon(double t) {
+    double lon, au;
+    mdcSunEcliptic(t, &lon, &au);
+    return lon;
+}
+double MoonLon(double t) {
+    double lon, lat, km;
+    mdcMoonEcliptic(t, &lon, &lat, &km);
+    return lon;
+}
+const Body kBodies[] = {{"Sun", mdcNextSunZodiacConstellation, SunLon, 1e-9, 6 * 3600.0},
+                        {"Moon", mdcNextMoonZodiacConstellation, MoonLon, 1e-7, 600.0}};
+
+int SignAt(const Body& b, double t) {
+    int sign = -1;
+    double offset;
+    REQUIRE(mdcZodiacConstellation(t, b.lon(t), &sign, &offset) == 0);
+    return sign;
+}
+} // namespace
+
+TEST_CASE("astro_zodiac_constellation_searches_land_on_the_next_start", "[astro]") {
+    // TRUTH: the definition. At the answer the longitude equals the entered sign's start at that instant;
+    // a second before, the body is in the sign before; a second after, in the entered one, which is the
+    // sign after the one it was in at `from`.
+    for (const Body& b : kBodies) {
+        Lcg rng;
+        for (int i = 0; i < 400; ++i) {
+            const double from = mdc::kMinSupportedTimeSeconds +
+                                rng.Next() * (mdc::kMaxSupportedTimeSeconds - 2e7 - mdc::kMinSupportedTimeSeconds);
+            INFO(Str("%s from %.0f", b.name, from));
+            double when = 0;
+            int sign = -1;
+            REQUIRE(b.search(from, &when, &sign) == 0);
+            REQUIRE(when > from);
+            double starts[kZodiacSignCount];
+            REQUIRE(mdcZodiacConstellationStarts(when, starts) == 0);
+            CHECK(std::fabs(std::remainder(b.lon(when) - starts[sign], 2 * kPi)) < b.residualRad);
+            CHECK(SignAt(b, when - 1.0) == (sign + kZodiacSignCount - 1) % kZodiacSignCount);
+            CHECK(SignAt(b, when + 1.0) == sign);
+            CHECK(SignAt(b, from) == (sign + kZodiacSignCount - 1) % kZodiacSignCount);
+        }
+    }
+}
+
+TEST_CASE("astro_zodiac_constellation_searches_match_a_scan", "[astro]") {
+    // TRUTH: an independent scan of mdcZodiacConstellation along the body's longitude (the Sun every 6 h
+    // for two years, the Moon every 10 min for 60 days) in six eras. Enumerating the search from the
+    // scan's start (from when + 60) finds every change the scan finds, in order, each inside the scan
+    // step that brackets it, and nothing else.
+    for (const Body& b : kBodies) {
+        for (int year : {-1990, -500, 1000, 1950, 2026, 2990}) {
+            const double t0 = Eng(year, 1, 1);
+            const double span = b.scanStepSec > 3600 ? 2 * 365.25 * 86400 : 60 * 86400.0;
+            std::vector<std::pair<double, int>> scanned; // (end of the bracketing step, sign entered)
+            int prev = SignAt(b, t0);
+            for (double t = t0 + b.scanStepSec; t <= t0 + span; t += b.scanStepSec) {
+                const int s = SignAt(b, t);
+                if (s != prev) scanned.push_back({t, s});
+                prev = s;
+            }
+            INFO(Str("%s, year %d: %zu changes scanned", b.name, year, scanned.size()));
+            REQUIRE(scanned.size() > 10);
+            double from = t0;
+            for (const auto& [end, sign] : scanned) {
+                double when = 0;
+                int entered = -1;
+                REQUIRE(b.search(from, &when, &entered) == 0);
+                CHECK(entered == sign);
+                CHECK(when > end - b.scanStepSec);
+                CHECK(when <= end);
+                from = when + 60;
+            }
+            double when = 0;
+            int entered = -1;
+            REQUIRE(b.search(from, &when, &entered) == 0);
+            CHECK(when > t0 + span - b.scanStepSec); // no change the scan missed
+        }
+    }
+}
+
+TEST_CASE("astro_zodiac_constellation_searches_at_a_start", "[astro]") {
+    // TRUTH: the documented rule. Continuing from when + 60 gives the following sign's start, never a
+    // revolution later (no sign lasts 50 days for the Sun or 4 for the Moon). From the answer itself, the
+    // answer is strictly later: the same crossing a fraction of a millisecond on (the answer may sit that
+    // far before it), or the next start. From a millisecond before the answer, the same answer.
+    for (const Body& b : kBodies) {
+        INFO(b.name);
+        double when = 0;
+        int sign = -1;
+        REQUIRE(b.search(Eng(2026, 12, 16), &when, &sign) == 0);
+        double next = 0;
+        int nextSign = -1;
+        REQUIRE(b.search(when + 60, &next, &nextSign) == 0);
+        CHECK(nextSign == (sign + 1) % kZodiacSignCount);
+        CHECK(next > when + 3600);
+        CHECK(next < when + (b.scanStepSec > 3600 ? 50.0 : 4.0) * 86400);
+        double again = 0;
+        int againSign = -1;
+        REQUIRE(b.search(when, &again, &againSign) == 0);
+        CHECK(again > when);
+        CHECK(((againSign == sign && again - when < 1e-3) ||
+               (againSign == nextSign && std::fabs(again - next) < 0.01)));
+        double before = 0;
+        int same = -1;
+        REQUIRE(b.search(when - 0.001, &before, &same) == 0);
+        CHECK(same == sign);
+        CHECK(std::fabs(before - when) < 0.01);
+    }
 }

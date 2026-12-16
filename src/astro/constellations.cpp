@@ -101,36 +101,55 @@ int ConstellationOfMeanEcliptic(const Frame1875& f, double meanLonRad, double la
     return ConstellationB1875(ra * (12.0 / kPi), dec * (180.0 / kPi));
 }
 
-void ZodiacStartsMean(const Frame1875& f, double starts[kZodiacSignCount])
+double ZodiacStartMean(const Frame1875& f, int k)
 {
     // The ecliptic point at mean longitude L is P(L) = cos L c1 + sin L c2, c1 and c2 the images of the
     // ecliptic frame's x and y axes in B1875.0 equatorial coordinates.
     const double c1[3] = {f.m[0][0], f.m[1][0], f.m[2][0]};
     const double c2[3] = {f.m[0][1], f.m[1][1], f.m[2][1]};
+    const StartEdge& e = kZodiacStartEdges[k];
+    double lon;
+    if (e.kind == Edge::Meridian)
+    {
+        // P(L) on the half-plane of RA a: P . (-sin a, cos a, 0) = 0 and P . (cos a, sin a, 0) > 0.
+        const double a = e.value * (kTwoPi / 86400.0);
+        const double sa = std::sin(a), ca = std::cos(a);
+        const double p = -c1[0] * sa + c1[1] * ca, q = -c2[0] * sa + c2[1] * ca;
+        lon = std::atan2(-p, q);
+        const double cl = std::cos(lon), sl = std::sin(lon);
+        if ((cl * c1[0] + sl * c2[0]) * ca + (cl * c1[1] + sl * c2[1]) * sa < 0) lon += kPi;
+    }
+    else
+    {
+        // P(L).z = R cos(L - phi) = sin(dec): two solutions, the southward crossing at phi + acos,
+        // where P.z decreases with L, the northward at phi - acos.
+        const double r = std::hypot(c1[2], c2[2]), phi = std::atan2(c2[2], c1[2]);
+        const double w = std::acos(std::sin(e.value * (kPi / 10800.0)) / r);
+        lon = e.kind == Edge::ParallelSouthward ? phi + w : phi - w;
+    }
+    return Wrap(lon);
+}
+
+void ZodiacStartsMean(const Frame1875& f, double starts[kZodiacSignCount])
+{
+    for (int k = 0; k < kZodiacSignCount; ++k) starts[k] = ZodiacStartMean(f, k);
+}
+
+int ZodiacSignOf(const double starts[kZodiacSignCount], double meanLonRad, double* offsetRad)
+{
+    int best = 0;
+    double bestOffset = kTwoPi;
     for (int k = 0; k < kZodiacSignCount; ++k)
     {
-        const StartEdge& e = kZodiacStartEdges[k];
-        double lon;
-        if (e.kind == Edge::Meridian)
+        const double offset = Wrap(meanLonRad - starts[k]);
+        if (offset < bestOffset)
         {
-            // P(L) on the half-plane of RA a: P . (-sin a, cos a, 0) = 0 and P . (cos a, sin a, 0) > 0.
-            const double a = e.value * (kTwoPi / 86400.0);
-            const double sa = std::sin(a), ca = std::cos(a);
-            const double p = -c1[0] * sa + c1[1] * ca, q = -c2[0] * sa + c2[1] * ca;
-            lon = std::atan2(-p, q);
-            const double cl = std::cos(lon), sl = std::sin(lon);
-            if ((cl * c1[0] + sl * c2[0]) * ca + (cl * c1[1] + sl * c2[1]) * sa < 0) lon += kPi;
+            best = k;
+            bestOffset = offset;
         }
-        else
-        {
-            // P(L).z = R cos(L - phi) = sin(dec): two solutions, the southward crossing at phi + acos,
-            // where P.z decreases with L, the northward at phi - acos.
-            const double r = std::hypot(c1[2], c2[2]), phi = std::atan2(c2[2], c1[2]);
-            const double w = std::acos(std::sin(e.value * (kPi / 10800.0)) / r);
-            lon = e.kind == Edge::ParallelSouthward ? phi + w : phi - w;
-        }
-        starts[k] = Wrap(lon);
     }
+    *offsetRad = bestOffset;
+    return best;
 }
 
 } // namespace mdc::astro

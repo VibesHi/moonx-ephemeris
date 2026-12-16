@@ -34,10 +34,16 @@ Frame1875 MeanEclipticToB1875(double tt);
 // Constellation of a direction given on the MEAN ecliptic and equinox of date, radians.
 int ConstellationOfMeanEcliptic(const Frame1875& frame, double meanLonRad, double latRad);
 
-// The 13-sign zodiac's starts, mean longitude of date in [0, 2pi), radians: starts[k] is where the
-// ecliptic of date enters sign k (0 Aries ... 8 Ophiuchus ... 12 Pisces, kZodiacConstellation), in
-// closed form on the boundary it crosses there (constellations.cpp kZodiacStartEdges).
+// The 13-sign zodiac's starts, mean longitude of date in [0, 2pi), radians: ZodiacStartMean(frame, k)
+// is where the ecliptic of date enters sign k (0 Aries ... 8 Ophiuchus ... 12 Pisces,
+// kZodiacConstellation), in closed form on the boundary it crosses there (constellations.cpp
+// kZodiacStartEdges); ZodiacStartsMean writes all 13.
+double ZodiacStartMean(const Frame1875& frame, int k);
 void ZodiacStartsMean(const Frame1875& frame, double starts[kZodiacSignCount]);
+
+// The sign holding mean longitude meanLonRad, given the 13 mean starts: the start least far behind it,
+// and how far behind, radians in [0, 2pi).
+int ZodiacSignOf(const double starts[kZodiacSignCount], double meanLonRad, double* offsetRad);
 
 } // namespace mdc::astro
 

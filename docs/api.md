@@ -103,6 +103,7 @@ units, statuses and argument rules as the core; time `t` in engine-seconds, TT f
 | `mdcConstellation(t, lon, lat, &index)` | *(not yet released)* the IAU constellation containing a direction given as **true ecliptic longitude and latitude of date** (the frame of `mdcSunEcliptic`, `mdcMoonEcliptic`, `mdcPlanetEcliptic`); `lon` on `[−π, 2π]`, `lat` on `[−π/2, π/2]`; `index` 0–87, the table below. The IAU boundaries (Delporte 1930, equinox B1875.0) by Roman's (1987) method: the direction precessed to B1875.0 (IAU 2006) and looked up in the boundaries, each at Delporte's exact second of time or arcminute ([conventions.md](conventions.md) §2) |
 | `mdcZodiacConstellation(t, lon, &sign, &offset)` | *(not yet released)* the **13-sign zodiac by constellation**: the constellation containing the ecliptic point at `lon`, latitude ignored by definition. `sign` 0 Aries, 1 Taurus, 2 Gemini, 3 Cancer, 4 Leo, 5 Virgo, 6 Libra, 7 Scorpius, 8 Ophiuchus, 9 Sagittarius, 10 Capricornus, 11 Aquarius, 12 Pisces; `offset` radians past the sign's start, `[0, 2π)`. The ecliptic crosses no other constellation from −2000 to +3000. Not the tropical zodiac: the signs are fixed to the stars, so their longitudes move about 1.4° a century, and they are 6° to 44° wide. For the Moon or a planet off the ecliptic the constellation actually behind it may differ (Orion, Cetus, …): that is `mdcConstellation` |
 | `mdcZodiacConstellationStarts(t, starts)` | *(not yet released)* the 13 signs' starts at `t` into `starts[0..12]`, numbered as above: true longitude of date, radians `[0, 2π)`, ascending in sign order except for one wrap through 0. `mdcZodiacConstellation` is exactly "the start least far behind `lon`". Within 0.64″ of Davenhall and Leggett's independent J2000 boundaries ([accuracy.md](accuracy.md) §11) |
+| `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation(from, &when, &signEntered)` | *(not yet released)* the next instant strictly after `from` at which the Sun's apparent longitude (`mdcSunEcliptic`'s) / the Moon's true-of-date longitude (`mdcMoonEcliptic`'s) reaches the start of the next 13-sign zodiac sign, and that sign (numbered as above). The start's own motion (precession, nutation) is inside the solve, so the answer is where `mdcZodiacConstellation` changes, not where a start frozen at `from` would be crossed (measured 1900–2100: up to 21 min for the Sun with the starts taken on 1 January, 1.5 s for the Moon). A body within 1e−12 rad of a start has entered that sign. Same idiom as `mdcNextSunLongitude`: the answer may sit a fraction of a millisecond before the exact crossing; enumerate from `when + 60`. For the Moon's sign changes, the void-of-course end and the Sun's date ranges in the 13-sign system |
 
 `mdcGmst` stays the IAU 1982 **mean** sidereal time it has always been; `mdcGast` is the separate
 apparent one, so no existing number changes.
@@ -126,13 +127,10 @@ Scorpius 71, Ophiuchus 58, Sagittarius 76, Capricornus 11, Aquarius 4, Pisces 66
 | 72 Sct | 73 Ser | 74 Sex | 75 Sge | 76 Sgr | 77 Tau | 78 Tel | 79 TrA |
 | 80 Tri | 81 Tuc | 82 UMa | 83 UMi | 84 Vel | 85 Vir | 86 Vol | 87 Vul |
 
-**Replacing a fixed table of sign starts**:
-those are 13 tropical longitudes used for every date. The boundaries are fixed to the
-stars, so such a table is right for one year only (these 13 numbers fit no single year: they mix
-epochs). Call `mdcZodiacConstellation` with the body's longitude instead. Measured with this library's
-Sun, Moon and planets, daily 1900–2030: the fixed table puts at least one of the ten in a different
-sign on 25 % of days in the 1950s, 15 % in the 1980s, 4 % in the 2010s, 22 % over the whole span
-([_analysis/22](../_analysis/22-constellations.md) §9).
+**Do not use a fixed table of sign starts.** The constellation boundaries are fixed to the stars, so
+their tropical longitudes change with the date: a table of 13 start longitudes is right for one year
+only. Call `mdcZodiacConstellation` with the body's longitude, and for the time a sign changes, the two
+searches above.
 
 ## Planets module (`src/mdc_planets.h`, 3.2.0; sign changes 3.3.0)
 
