@@ -13,6 +13,12 @@ A client links only what it calls. The legacy `mc*` object API was **removed on 
 is a transcription of parts of astronomy-engine and its full IAU 2000B nutation table comes from
 USNO's NOVAS, both under the notices in [LICENSE](LICENSE) — see the contract below.
 
+**Where every result comes from, and which parts are NASA's:** [docs/sources.md](docs/sources.md).
+Planets come from NASA JPL's DE441; the Moon and Sun are classical theories corrected against DE441;
+ΔT and the eclipse definitions are NASA's; the Earth's orientation follows IAU standards; phase,
+rise and set definitions are the U.S. Naval Observatory's. That page links every source and lists
+which statements about the library are accurate.
+
 **Accuracy status (USNO figures first measured 2026-09-02 and JPL figures 2026-09-03; both
 re-measured 2026-10-20 with 3.2.0's DE441 corrections, as each figure says).** Positions come
 from the series in `src/math/`, `src/moon/` and

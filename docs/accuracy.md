@@ -107,9 +107,10 @@ Two things to read carefully:
   | **Sun λ RMS, 3.2.0** | **0.968″** | **0.723″** | **0.577″** | **0.659″** | **0.857″** | **1.140″** |
 
   - The Moon's latitude, flat now, is 0.05–0.09″ worse than before in 1700–1900.
-  - The Sun's 2100–2200 rise is this table's oracle, not the Sun. Horizons' quantity 31 is the IAU
-    1976/1980 ecliptic of date, which drifts from the library's IAU 2006 frame. Against DE441's own
-    vectors the Sun improved there ([sun-position.md](sun-position.md) §7).
+  - The Sun's 2100–2200 rise is most likely this table's oracle, not the Sun: an inference, not yet
+    tested by switching the frame. Horizons' quantity 31 is the IAU 1976/1980 ecliptic of date, which
+    drifts from the library's IAU 2006 frame. Against DE441's own vectors the Sun improved there
+    ([sun-position.md](sun-position.md) §7).
 
   Moon **distance** reads 29.2 km RMS against Horizons at every century sampled, but that is mostly
   Horizons' light-time-aberrated "delta" (~27 km RMS from the geometric range); against DE441's

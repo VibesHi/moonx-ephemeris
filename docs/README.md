@@ -10,6 +10,7 @@ instant) — the two are different statistics and are never mixed unlabelled.
 
 | doc | contents |
 |---|---|
+| [sources.md](sources.md) | **to check a claim about the library**: every result, what it is computed from, the authority behind it (linked), which part is NASA's and which is not, and the statements about the library that are and are not accurate |
 | [conventions.md](conventions.md) | **NORMATIVE, read first.** Which published authorities this library reproduces (USNO Astronomical Applications for the core's events; IAU SOFA/IERS, the Indian Astronomical Ephemeris, NASA and JPL for the modules), the event definitions quoted in USNO's own words, the time scales stated exactly, the deliberate ΔT-convention decision and its ninety-year measurement, what the library explicitly does *not* claim, and the rules any accuracy claim in this repository must follow |
 | [architecture.md](architecture.md) | layering (public surface → core → the two position funnels → this repo's own ephemeris), status-bit cache, the internal-iteration pattern, build, and the machine-checked gates |
 | [performance.md](performance.md) | **all performance figures**, one reproducible harness (`tests/bench/`): per entry point at `-O2` and `-Os`, code size, and the cost/accuracy trade the ephemeris swap made |
@@ -77,3 +78,7 @@ Related, outside `docs/`:
 - [`_analysis/17`](../_analysis/17-planet-ingress.md) — 3.3.0 planet sign changes.
 - [`_analysis/18`](../_analysis/18-one-phase-type.md) — the Moon-phase-type analysis (open: awaiting
   the owner's decision).
+- [`_analysis/21`](../_analysis/21-nasa-sources.md) — what JPL tables for the
+  Moon and Sun would cost (measured), and why [sources.md](sources.md) was written instead.
+- [`_analysis/22`](../_analysis/22-constellations.md) — the plan for constellations: one IAU method
+  for the 13-sign zodiac and the real constellation (open: awaiting the owner's review).
