@@ -13,15 +13,14 @@ constexpr double kEngineEpochToUtSeconds = 64.0;
 
 // Length of the astronomical unit in kilometres, as the ephemeris in this library expresses it.
 //
-// This is the au the lunar series' sine-parallax is converted through (moon/lunar_series.cpp) and
-// that VSOP87's radius vector is stated in (sun/solar_series.cpp), so it is also the au that
-// moon/moonpos.cpp must divide back out to report the Moon's distance as a fraction of 384 400 km.
-// One definition, used by all three, so the round trip is exact by construction.
+// This is the au the lunar series' sine-parallax is converted through (moon/lunar_series.cpp), so it
+// is also the au that moon/moonpos.cpp must divide back out to report the Moon's distance as a
+// fraction of 384 400 km. One definition, used by both, so the round trip is exact by construction.
 //
 // It is NOT the current defining value: IAU 2012 Resolution B2 fixes the au at exactly
 // 149 597 870.700 km, and mdc.cpp carries that value separately for the Sun's public distance. The
-// two differ by ~9 m — far below either series' accuracy — and the older value is kept here
-// because the series were fitted with it; changing it would move numbers this library has measured.
+// two differ by ~9 m — far below the lunar series' accuracy — and the older value is kept here
+// because the lunar series was fitted with it; changing it would move numbers this library has measured.
 constexpr double kKmPerAu = 1.4959787069098932e+8;
 
 // Supported time domain. The ephemeris this library computes on uses the Espenak/Meeus ΔT model,

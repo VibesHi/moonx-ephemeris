@@ -16,9 +16,8 @@ constexpr double kArcsecToRad = 4.848136811095359935899141e-6;
 // One lunisolar term: multipliers of (l, l', F, D, Omega), then the amplitudes in units of 0.1 uas:
 // psi sin, psi sin * t, psi cos, eps cos, eps cos * t, eps sin (McCarthy & Luzum 2003; NOVAS cls_t).
 // The model gives every amplitude as a whole number of 0.1 uas, so they are stored as int32 (exact,
-// and half the bytes of NOVAS's doubles). A constructor rather than an aggregate for the reason
-// given in sun/solar_series.cpp (VsopTerm): brace-initialized aggregate rows trip
-// modernize-use-designated-initializers, a C++20 fix.
+// and half the bytes of NOVAS's doubles). A constructor rather than an aggregate: brace-initialized
+// aggregate rows trip clang-tidy's modernize-use-designated-initializers, whose fix is C++20.
 struct Term
 {
     constexpr Term(std::array<signed char, 5> nIn, std::array<std::int32_t, 6> cIn) : c(cIn), n(nIn)

@@ -1,10 +1,10 @@
 // Compatibility with the test-only Astronomy Engine. At matched TT we can compare the
-// zero-offset lunar series and its rotations, the VSOP87 Earth and the time conversion.
+// zero-offset lunar series and its rotations, and the time conversion.
 // Pinning the engine's nutation cache keeps the rotation check independent of its five-term
-// nutation. Its vectorized VSOP sums can round differently, so Earth uses a distance bound.
+// nutation.
 //
-// The apparent Sun is a direct fit that already includes light time and aberration. The
-// engine's shifted, negated Earth cannot predict that fit. Use the engine for reception TT
+// The apparent Sun is a direct fit that already includes light time and aberration, which the
+// engine's own Sun cannot predict. Use the engine for reception TT
 // and check the transformation from the fitted mean axes to the true ecliptic of date.
 // These tests check transcription, conventions and units. Accuracy needs an external
 // ephemeris such as JPL DE441.
@@ -100,26 +100,11 @@ double LonDiffArcsec(double aDeg, double bDeg) {
     return std::fabs(d) * 3600.0;
 }
 
-// The Earth series' (L, B, R) to EQJ: VsopSphereToRect then VsopRotate (src/sun/solar_series.cpp),
-// written out with the same expressions and literals, so the series can be compared with the engine
-// on its own and the library's corrected Earth with the series plus the corrections.
-mdc::Vector3 SeriesToEqj(double lon, double lat, double radius) {
-    const double rCosLat = radius * std::cos(lat);
-    const double x = rCosLat * std::cos(lon), y = rCosLat * std::sin(lon), z = radius * std::sin(lat);
-    mdc::Vector3 equ;
-    equ.x = x + 0.000000440360 * y - 0.000000190919 * z;
-    equ.y = -0.000000479966 * x + 0.917482137087 * y - 0.397776982902 * z;
-    equ.z = 0.397776982902 * y + 0.917482137087 * z;
-    return equ;
-}
-
 // Everything the sweep measures, in one place so the loop stays readable.
 struct Suite {
     Stat moonLon{"moon longitude (ECT)", "arcsec"};
     Stat moonLat{"moon latitude (ECT)", "arcsec"};
     Stat moonDist{"moon distance (ECT)", "m"};
-    Stat earthEqj{"Earth series EQJ x,y,z", "m"};
-    Stat earthFixed{"Earth EQJ x,y,z, corrected", "m"};
     Stat sunLon{"sun apparent longitude (ECT)", "arcsec"};
     Stat sunLat{"sun apparent latitude (ECT)", "arcsec"};
     Stat sunDist{"sun apparent distance", "m"};
@@ -146,28 +131,6 @@ void Sample(Suite& s, double t) {
         s.moonLon.AddDiff(LonDiffArcsec(ours.lonDeg, theirs.lon), t);
         s.moonLat.Add(ours.latDeg * 3600.0, theirs.lat * 3600.0, t);
         s.moonDist.Add(ours.distAu * kMetresPerAu, theirs.dist * kMetresPerAu, t);
-    }
-
-    // --- the Earth's heliocentric position in EQJ, at pinned TT -------------------------------
-    // The engine has the uncorrected VSOP87 series. Check the corrected Earth
-    // separately against that series plus both angular corrections.
-    {
-        const astro_vector_t theirs = Astronomy_HelioVector(BODY_EARTH, PinnedTt(t));
-        if (theirs.status != ASTRO_SUCCESS) ++s.engineErrors;
-        const double millennia = t / 365250.0;
-        const mdc::SolarSeries series = mdc::CalcEarthSeries(millennia);
-        const mdc::Vector3 seriesOnly = SeriesToEqj(series.lonRad, series.latRad, series.radiusAu);
-        s.earthEqj.Add(seriesOnly.x * kMetresPerAu, theirs.x * kMetresPerAu, t);
-        s.earthEqj.Add(seriesOnly.y * kMetresPerAu, theirs.y * kMetresPerAu, t);
-        s.earthEqj.Add(seriesOnly.z * kMetresPerAu, theirs.z * kMetresPerAu, t);
-
-        const mdc::Vector3 ours = mdc::EarthHeliocentricEqj(t);
-        const mdc::Vector3 want = SeriesToEqj(series.lonRad + mdc::EarthLongitudeCorrection(millennia),
-                                              series.latRad + mdc::EarthLatitudeCorrection(millennia),
-                                              series.radiusAu);
-        s.earthFixed.Add(ours.x * kMetresPerAu, want.x * kMetresPerAu, t);
-        s.earthFixed.Add(ours.y * kMetresPerAu, want.y * kMetresPerAu, t);
-        s.earthFixed.Add(ours.z * kMetresPerAu, want.z * kMetresPerAu, t);
     }
 
     // Compare the derived TT at reception and at shifted UT, independent of the solar fit.
@@ -241,9 +204,6 @@ TEST_CASE("oracle_port_reproduces_the_reference_engine", "[oracle]") {
     CHECK(s.sunLat.notBitEqual == 0);
 #endif
 
-    // The engine's auto-vectorized VSOP series is checked to tolerance.
-    CheckDistance(s.earthEqj);
-    CheckDistance(s.earthFixed);
     CheckAngle(s.sunLon);
     CheckAngle(s.sunLat);
     CheckDistance(s.sunDist);

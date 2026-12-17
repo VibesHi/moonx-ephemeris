@@ -15,7 +15,7 @@
 # From the workflow (repo root):  . tests/sources.sh
 
 # The shipped library: every translation unit under src/, and nothing else. No vendored code —
-# the ephemeris (math/deltat, math/nutation, math/frames, moon/lunar_series, sun/solar_series) is
+# the ephemeris (math/deltat, math/nutation, math/frames, moon/lunar_series) is
 # this repo's own transcription, under astronomy-engine's notice in LICENSE, and astronomy-engine
 # itself survives only as a test-only oracle.
 #

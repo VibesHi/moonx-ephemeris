@@ -27,7 +27,7 @@ tests/gen_iae_ayanamsa.sh <IAE2026.zip>  # goldens/iae_ayanamsa.h from the offic
 tests/gen_de441_node.sh <sofa tarball> <horizons dir>  # goldens/de441_moon_node.h (queries in the script)
 VENV/bin/python -I tests/gen_swe_houses.py   # goldens/swe_houses.h (needs pyswisseph in VENV)
 python3 -I tests/gen_nasa_eclipses.py <dir>  # goldens/nasa_eclipses.h from NASA's two canon catalogues
-python3 -I tests/gen_de441_earth.py <dir>    # goldens/de441_earth.h + the core Sun's DE441 correction rows
+python3 -I tests/gen_de441_earth.py <dir>    # goldens/de441_earth.h (DE441's heliocentric Earth)
 tests/gen_de441_moon.sh <horizons dir>        # goldens/de441_moon.h + the core Moon's DE441 correction rows
 python3 -I tests/gen_horizons_planets.py <dir> 7 29  # goldens/horizons_planets.h (planets vs JPL Horizons)
 python3 -I tests/gen_horizons_stations.py <dir>      # goldens/horizons_stations.h (stations from Horizons)
@@ -69,14 +69,12 @@ added four cases in `astro_crossings_tests.cpp` (the Sun against USNO's equinoxe
 (§14) added two cases to `astro_chart_tests.cpp`. Aspects (§17) added five in
 `astro_aspects_tests.cpp`, against the definition of an orb. Eclipses (§18) added two in
 `astro_eclipses_tests.cpp` (NASA's canons in eight complete windows, the contract) and
-`characterization_astro_eclipses_match_snapshot`. The core Sun-latitude fix (§19) added
-`sun_earth_matches_de441_by_era` in `sun_jpl_tests.cpp` (the core Earth against JPL DE441, latitude and
-whole direction per era) and regenerated the characterization golden, a reviewed change of existing
-numbers; `oracle_tests.cpp` now checks the transcribed series against the engine and the correction
-separately. The Sun's longitude fix (§20) added longitude bands to that case and regenerated the
-golden again. The Moon's DE441 correction (§21) added `moon_matches_de441_by_era` in
+`characterization_astro_eclipses_match_snapshot`. `sun_jpl_tests.cpp` holds
+`planets_deflection_sun_matches_de441_by_era`: the Sun the planets' light deflection uses, from the
+core's DE441 Sun fit, against JPL DE441's geometric Sun per era. The Moon's DE441 correction (§21)
+added `moon_matches_de441_by_era` in
 `moon_jpl_tests.cpp`, ran the oracle's Moon rows with zero offsets (still bit-identical), tightened the
-true-node and eclipse bands, and regenerated the golden a third time. The planets module (§22) added
+true-node and eclipse bands, and regenerated the golden. The planets module (§22) added
 eight `[planets]` cases in `planets_tests.cpp`: the packed data against raw DE441, apparent and
 astrometric places against JPL Horizons, stations against those timed from Horizons' own longitudes,
 stations and cycles against the same solvers on exact DE441 (eleven windows, −1999…2999), NAOJ's
@@ -185,11 +183,10 @@ constants should show **exactly that missed set**; a different one means the sol
 re-run the census before touching the guards. (History of the triple: 98.13 / 98.23 / 96.52
 measured before the solver pass; 98.20 / 97.22 / 94.05 after it, when the pass's armor landed;
 the 3.1.0 dip is the new solvers' armor plus their odd-twin sampling shadows, with `mdc.cpp`
-back at 100 % on all four measures.) Three functions report 0 %: the `constexpr` constructors of
-the VSOP tables in `sun/solar_series.cpp`, which build compile-time tables and cannot execute at
-runtime. That is a coverage artifact, not a gap; do not "fix" it. The astro tables add three more
-of the same kind: the `Term` constructors in `math/nutation2000b.cpp` and `astro/sidereal.cpp`,
-and the latter's `constexpr` `Width`.
+back at 100 % on all four measures.) Three functions report 0 %: the `Term` constructors in
+`math/nutation2000b.cpp` and `astro/sidereal.cpp`, and the latter's `constexpr` `Width`, which
+build compile-time tables and cannot execute at runtime. That is a coverage artifact, not a gap;
+do not "fix" it.
 
 Vendored TUs — Catch2 and the astronomy-engine oracle — are compiled uninstrumented and are not in
 the report. Runtime ≈ 8 s (plus a one-time cached compile of the Catch2 and astronomy-engine TUs),
@@ -209,7 +206,7 @@ helpers and `CivilDayStart` via [test_helpers.h](test_helpers.h), a `PhasesInRan
 | External truth (planets) | `planets_tests` (tag `[planets]`) | **JPL DE441** ([goldens/de441_planets.h](goldens/de441_planets.h), [goldens/de441_stations.h](goldens/de441_stations.h), [goldens/de441_ingress.h](goldens/de441_ingress.h)), **JPL Horizons** ([goldens/horizons_planets.h](goldens/horizons_planets.h), [goldens/horizons_stations.h](goldens/horizons_stations.h), [goldens/horizons_chiron.h](goldens/horizons_chiron.h), [goldens/horizons_ingress.h](goldens/horizons_ingress.h)), **NAOJ** (in the file) | the packed data against raw DE441; apparent and astrometric places against Horizons; stations, shadows and sign changes against the module's own solvers on exact DE441, so the difference is the data's compression; sign changes against Horizons' own; bands are measured values |
 | Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | regression lock over the core, astro and planets: any output change beyond 1e-12 relative fails until deliberately regenerated (solver instants and finite-difference fields have a stated absolute band instead, `characterization_tests.cpp`) |
 | Surface | `v2_tests` | USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |
-| Port compatibility | `oracle_tests` (tag `[oracle]`) | [Astronomy Engine](third_party/astronomy/README.md), linked only into tests | 60 000 samples over −2000…+3000 check the zero-offset Moon at matched nutation, the VSOP87 Earth, ΔT and the apparent Sun’s conversion to true axes at the engine’s TT. Another 20 000 samples over 1900…2100 check the MoonPos and SunPos time and unit conversions. The engine cannot validate the DE441 fits. |
+| Port compatibility | `oracle_tests` (tag `[oracle]`) | [Astronomy Engine](third_party/astronomy/README.md), linked only into tests | 60 000 samples over −2000…+3000 check the zero-offset Moon at matched nutation, ΔT and the apparent Sun’s conversion to true axes at the engine’s TT. Another 20 000 samples over 1900…2100 check the MoonPos and SunPos time and unit conversions. The engine cannot validate the DE441 fits. |
 | Concurrency | `thread_safety_check.cpp` (via `run_tsan.sh`, not part of the Catch2 suite) | ThreadSanitizer | prove — not assert — that the surface is thread-safe by construction, with every source in the binary instrumented |
 
 **Position and clock conventions.** The constellation starts, true Lahiri ayanamsa and mean

@@ -15,6 +15,10 @@ namespace mdc::planets
 // earlier, seen from where the Earth is now — P(t - tau) - E(t), iterated to convergence. ICRF, au.
 bool Astrometric(int index, double tt, Vector3& out);
 
+// The Sun's position from the Earth's centre at `tt`, ICRF, au: the vector the light deflection below
+// uses, taken from the core's DE441 Sun fit with the aberration removed.
+bool SunFromEarth(double tt, Vector3& out);
+
 // The body's APPARENT geocentric position (IAU: astrometric, then light deflection by the Sun, then
 // annual aberration, then the frame bias, precession and nutation) in the true ecliptic and equinox of
 // date. Uses the shared position frame. Longitude in [0, 2pi), latitude in radians, distance

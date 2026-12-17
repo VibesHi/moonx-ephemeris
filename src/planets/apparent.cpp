@@ -23,7 +23,7 @@ constexpr double kJ2000Jd = 2451545.0;
 constexpr double kAuKm = 149597870.7;
 constexpr double kEarthMoonMassRatio = 81.3005682214972154;
 // The speed of light, au/day: 86 400 s over the light time for 1 au, 499.0047838061 s (IERS
-// Conventions 2003 Table 1.1, DE405's au), the value solar_series.cpp uses. With DE441's au above it
+// Conventions 2003 Table 1.1, DE405's au). With DE441's au above it
 // would be 173.1446326742, 6e-11 apart: under a microsecond of light time, no visible effect.
 // The Sun's Schwarzschild radius, 2 GM / c^2, au — IAU SOFA's SRS, used by iauLd / iauAb.
 constexpr double kSpeedOfLightAuPerDay = 173.1446326846693;
@@ -150,6 +150,46 @@ Vector3 MoonIcrf(double tt, const Frame& f)
     return Unbias(Rotate(Transpose(f.precession), EclipticToEquatorial(f.tilt.mobl, ecm)));
 }
 
+// Annual aberration (IAU SOFA iauAb, without its final normalization): p a unit direction, vc the
+// Earth's barycentric velocity in units of c, em the Sun-Earth distance in au.
+Vector3 Aberrate(Vector3 p, Vector3 vc, double em)
+{
+    const double bm1 = std::sqrt(1.0 - Dot(vc, vc));
+    const double pdv = Dot(p, vc);
+    const double w1 = 1.0 + pdv / (1.0 + bm1), w2 = kSunSchwarzschildAu / em;
+    return Vec(p.x * bm1 + w1 * vc.x + w2 * (vc.x - pdv * p.x),
+               p.y * bm1 + w1 * vc.y + w2 * (vc.y - pdv * p.y),
+               p.z * bm1 + w1 * vc.z + w2 * (vc.z - pdv * p.z));
+}
+
+// Steps that remove the aberration from the Sun's direction: each leaves about v/c (1e-4) of the
+// previous error, so after two less than a microarcsecond of the 20" remains.
+constexpr int kUnaberrateSteps = 2;
+
+// The Sun's position from the Earth's centre in the ICRF, au, for the light deflection. The core's
+// apparent Sun (fitted to DE441 on the mean ecliptic of date, sun/solar_series.h) is taken to the ICRF
+// the way MoonIcrf takes the Moon, and its aberration is removed by inverting Aberrate. Against DE441's
+// geometric Sun the result is within 0.013" RMS in direction and 7 km RMS in distance over
+// -2000...+3000; the distance difference is the Sun's own motion during the light time.
+Vector3 SunFromEarthIcrf(double tt, const Frame& f, Vector3 vc)
+{
+    const SolarSeries s = SunBeforeNutation(tt);
+    Vector3 ecm;
+    ecm.x = std::cos(s.latRad) * std::cos(s.lonRad);
+    ecm.y = std::cos(s.latRad) * std::sin(s.lonRad);
+    ecm.z = std::sin(s.latRad);
+    const Vector3 seen = Unbias(Rotate(Transpose(f.precession), EclipticToEquatorial(f.tilt.mobl, ecm)));
+    Vector3 u = seen;
+    for (int i = 0; i < kUnaberrateSteps; ++i)
+    {
+        const Vector3 a = Aberrate(u, vc, s.radiusAu);
+        const double an = Norm(a);
+        const Vector3 next = Vec(u.x + seen.x - a.x / an, u.y + seen.y - a.y / an, u.z + seen.z - a.z / an);
+        u = Scale(next, 1.0 / Norm(next));
+    }
+    return Scale(u, s.radiusAu);
+}
+
 // Half-step of the Moon's velocity by central difference, days. The truncation error is ~4e-6 of the
 // velocity, and keeping the frame of `tt` for both points (the precession moves 50"/year) ~1e-9.
 constexpr double kMoonVelocityHalfStepDays = 1.0 / 48.0;
@@ -202,8 +242,10 @@ bool Evaluate(int index, double tt, double shift, double& bodySegmentJd, Apparen
         return false;
     const double dist = Norm(astrometric);
 
-    // The Sun, for the deflection: the barycentric Earth minus the core's heliocentric Earth.
-    const Vector3 sun = Sub(earth, Unbias(EarthHeliocentricEqj(tt)));
+    // The Earth's barycentric velocity in units of c, for the aberration; and the Sun, for the deflection.
+    const Vector3 vc = Scale(v, 1.0 / kSpeedOfLightAuPerDay);
+    const Vector3 sunFromEarth = SunFromEarthIcrf(tt, f, vc);
+    const Vector3 sun = Vec(earth.x + sunFromEarth.x, earth.y + sunFromEarth.y, earth.z + sunFromEarth.z);
 
     // Light deflection by the Sun (IAU SOFA iauLd with bm = 1): p the body's direction from the
     // Earth, q from the Sun, e the Earth's from the Sun, em the Sun-Earth distance.
@@ -217,14 +259,7 @@ bool Evaluate(int index, double tt, double shift, double& bodySegmentJd, Apparen
     const Vector3 peq = Cross(p, Cross(e, q));
     const Vector3 deflected = Vec(p.x + w * peq.x, p.y + w * peq.y, p.z + w * peq.z);
 
-    // Annual aberration (IAU SOFA iauAb): the Earth's barycentric velocity in units of c.
-    const Vector3 vc = Scale(v, 1.0 / kSpeedOfLightAuPerDay);
-    const double bm1 = std::sqrt(1.0 - Dot(vc, vc));
-    const double pdv = Dot(deflected, vc);
-    const double w1 = 1.0 + pdv / (1.0 + bm1), w2 = kSunSchwarzschildAu / em;
-    const Vector3 aberrated = Vec(deflected.x * bm1 + w1 * vc.x + w2 * (vc.x - pdv * deflected.x),
-                                  deflected.y * bm1 + w1 * vc.y + w2 * (vc.y - pdv * deflected.y),
-                                  deflected.z * bm1 + w1 * vc.z + w2 * (vc.z - pdv * deflected.z));
+    const Vector3 aberrated = Aberrate(deflected, vc, em);
 
     // GCRS -> EQJ (frame bias) -> EQM -> EQD -> ECT.
     const Vector3 eqd = Rotate(f.nutation, Rotate(f.precession, Bias(aberrated)));
@@ -245,6 +280,15 @@ bool Astrometric(int index, double tt, Vector3& out)
     Vector3 earth, vel, body;
     double segmentJd = std::numeric_limits<double>::quiet_NaN();
     return EarthState(tt, 0.0, f, earth, vel) && LightTime(index, tt, 0.0, earth, out, body, segmentJd);
+}
+
+bool SunFromEarth(double tt, Vector3& out)
+{
+    const Frame f = FrameAt(tt);
+    Vector3 earth, vel;
+    if (!EarthState(tt, 0.0, f, earth, vel)) return false;
+    out = SunFromEarthIcrf(tt, f, Scale(vel, 1.0 / kSpeedOfLightAuPerDay));
+    return true;
 }
 
 bool ApparentEcliptic(int index, double tt, Apparent& out)
