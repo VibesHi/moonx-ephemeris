@@ -7,7 +7,7 @@ TIME SCALE. Horizons is queried with TIME_TYPE='TT', so both sides are evaluated
 Terrestrial Time and no DeltaT model enters the residual. The DeltaT convention is audit G57 and
 is measured separately -- mixing the two is what made an earlier analysis in this repo wrong.
 
-SPANS. Two, because conventions.md rule 3 forbids attributing a discrepancy without testing
+SPANS. Two, because CONTRIBUTING.md rule 3 forbids attributing a discrepancy without testing
 outside the goldens' span (1997 + 2020-2030):
   narrow  2020-2030, daily      -- the era the USNO goldens cover
   wide    1700-2300, every 11 d -- 11 days aliases poorly with both the 27.32 d anomalistic and
@@ -108,7 +108,7 @@ def report(title, moon_path, sun_path):
 
 
 def by_century(r, jds):
-    print("\n  Drift by century (RMS) -- the test conventions.md rule 3 demands:")
+    print("\n  Drift by century (RMS) -- the test CONTRIBUTING.md rule 3 demands:")
     print(f"    {'century':<10}{'n':>6}{'moon lon':>12}{'moon lat':>11}{'moon dist':>12}"
           f"{'sun lon':>11}{'sun dist':>11}")
     buckets = {}

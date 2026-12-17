@@ -1,50 +1,48 @@
-# Reference standard and conventions (NORMATIVE)
+# Conventions: what each result means
 
-Which published authority this library reproduces, the definitions it implements, the conventions
-it fixes, and where it deliberately stops. This page is normative: a change that breaks a statement
-here is a breaking change even if every test passes, and any claim elsewhere that contradicts it is
-a defect.
+For anyone using this library or checking a statement about it. For each result this page says
+which definition the library follows and who defines it, the units, time scales and frames, and
+what the library does not claim. When a result differs from another program's, this page tells you
+whether the two follow different definitions.
 
-**This page fixes conventions; it does not hold measurements.** Every number lives in
-[accuracy.md](accuracy.md) or in `_analysis/`, and is cited from here rather than copied, so a
-measurement can be re-run without editing a normative document. (The first version of this page
-froze figures and one of them was wrong within a day.)
+This page is the library's contract. A release that breaks a statement here is a breaking change,
+even if every test passes, and a statement elsewhere in this repository that contradicts this page,
+in the documentation, a header comment or a test, is an error there.
 
-It exists because of a specific failure. On 2026-09-03 an analysis concluded the engine carried a
-large positional systematic and recommended a change on that basis. It was wrong: the residual
-belonged to a *convention* embedded in the reference data, not to our positions. Nobody could tell,
-because the repository had never written down which convention it targets.
+Where else to look:
+- **How close** each result comes to its reference, with the era and method of every comparison:
+  [accuracy.md](accuracy.md). The few sizes on this page only explain what a choice means.
+- **Where each result comes from**, its data and formulas with links, and which parts are NASA's:
+  [sources.md](sources.md).
+- **Rules for contributors** who change a figure or a claim: [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## 1. The reference standard
+## 1. Whose definition each result follows
 
-**The United States Naval Observatory's Astronomical Applications data** (`aa.usno.navy.mil`) is the
-authority this library reproduces:
+For each result the library implements the definition of the authority that publishes it. Where
+that authority publishes values, the library is tested against them; the last two rows of the table
+have none.
 
-| quantity | endpoint | golden file |
-|---|---|---|
-| phase instants | `/api/moon/phases/year` | `tests/goldens/usno_phases.h` |
-| rise/set | `/api/rstt/oneday` | `tests/goldens/usno_riseset.h` |
+**Moon events.** Phase instants and rise and set times reproduce the **United States Naval
+Observatory's Astronomical Applications data** (`aa.usno.navy.mil`): its definitions (§2) and its
+published times. USNO publishes times in UT, rounded to the minute. The USNO pages this library
+cites do not state which ephemeris its services use, and this page does not assume one.
 
-USNO publishes times in UT, rounded to the minute. Their computations are more accurate than ours;
-**we do not know from a published source which ephemeris underlies the AA data services** — the FAQ
-pages, the API documentation and the ASA page we cite do not say, and this document will not assert
-it. What matters here is that USNO's published values are the reference and our agreement with them
-is measured, never assumed ([accuracy.md](accuracy.md)).
+| result | definition followed |
+|---|---|
+| phase instants | USNO |
+| rise and set | USNO |
+| equinoxes, solstices (the Sun's longitude crossings) | USNO, like the phases |
+| nutation | IAU 2000B (McCarthy & Luzum 2003), as in IAU SOFA |
+| apparent sidereal time | IAU 2006 / IERS Conventions 2010 (GAST = ERA − EO) |
+| Lahiri ayanamsa | the Indian Astronomical Ephemeris (p_A with SOFA's coefficients) |
+| lunar node | mean: IERS 2010 (SOFA `iauFaom03`); true: the osculating node of JPL DE441 |
+| eclipses | NASA's Five Millennium Canons: their definitions of greatest eclipse and of each type |
+| planet positions | JPL DE441, as the IAU apparent place (below) |
+| constellations (not yet released) | the IAU's boundaries (Delporte 1930), found by Roman's method (1987) (§2) |
+| chart angles, houses | the spherical definitions; no authority publishes cusp tables. Tested by their defining properties; Swiss Ephemeris, the usual reference for house systems, cross-checks the arithmetic only |
+| aspects, lunar days, the eight phase sectors, sign changes | written definitions with no published values (below and §2) |
 
-**The astro module (`mdc_astro.h`, 3.2.0)** reproduces the authorities that define its quantities.
-Since 2026-10-20 the owner's rule is that another library's output is never evidence:
-
-| quantity | authority (definition) | golden file |
-|---|---|---|
-| nutation | IAU 2000B (McCarthy & Luzum 2003), checked against IAU SOFA `iauNut00b` | `tests/goldens/sofa_astro.h` |
-| apparent sidereal time | IAU 2006 / IERS Conventions 2010 (GAST = ERA − EO), checked against IAU SOFA `iauGst06a` and USNO's sidereal-time service | `tests/goldens/sofa_astro.h`, `tests/goldens/usno_sidereal.h` |
-| chart angles, houses | the spherical definitions (no authority publishes cusp tables); checked as defining properties. Swiss Ephemeris, the community standard for house systems, is a cross-check of the house math (owner's decision, 2026-10-20), not the evidence | `tests/goldens/swe_houses.h` |
-| Lahiri ayanamsa | the Indian Astronomical Ephemeris's definition (p_A with SOFA's coefficients) | `tests/goldens/iae_ayanamsa.h` |
-| lunar node | mean: IERS 2010 (SOFA `iauFaom03`); true: JPL DE441's osculating node | `tests/goldens/sofa_astro.h`, `tests/goldens/de441_moon_node.h` |
-| equinoxes, solstices (Sun crossings) | USNO, like the phases | `tests/goldens/usno_seasons.h` |
-| eclipses | NASA's Five Millennium Canons: their definitions of greatest eclipse and of each type | `tests/goldens/nasa_eclipses.h` |
-
-Conventions the astro module fixes (normative):
+**Conventions of the astro module** (`mdc_astro.h`):
 - The **Ascendant** is the ecliptic point on the **eastern** horizon at every latitude, so
   (Ascendant − MC) mod 2π ∈ (0, π). Inside the polar circles some charting software reports the
   western point for part of each day; this library never does.
@@ -53,53 +51,42 @@ Conventions the astro module fixes (normative):
 - Chart quantities are on the **true ecliptic and equinox of date**, with apparent sidereal time.
 - The **ayanamsa is the true one** (nutation included, the full IAU 2000B). A sidereal longitude is a
   true-of-date longitude minus it. For the chart angles and the planets, which use the same nutation,
-  that equals the mean longitude minus the mean ayanamsa exactly; the core Sun and Moon carry the
-  core's 5-term nutation, so for them it holds to within the two models' difference (≤ 0.27″, RMS
-  0.08″).
+  that equals the mean longitude minus the mean ayanamsa exactly. The core Sun and Moon carry a
+  5-term nutation, so for them it holds to within the difference between the two nutation models
+  ([accuracy.md](accuracy.md) §12).
 - Node and ayanamsa **rates are the derivatives of the returned longitudes**.
 - A **sidereal crossing** is where (published longitude − `mdcAyanamsa`) reaches the target, the same
   subtraction a caller makes.
 - **Aspects** follow the definition of an orb: the shorter arc between two ecliptic longitudes is
   within the orb of the aspect angle, \|separation − angle\| ≤ orb. There is no whole-degree truncation.
-  The closest rule wins. The default set is the owner's (_analysis/16 §12), and clients may pass their
-  own.
+  The closest rule wins. The default aspects and orbs are listed in [api.md](api.md); callers may
+  pass their own.
 
-**The planets module (`mdc_planets.h`, 3.2.0)** takes its positions from **JPL DE441** only (owner
-decision, _analysis/16 §10). It is checked against JPL Horizons (`tests/goldens/horizons_planets.h`),
-against the same solvers on exact DE441 (`tests/goldens/de441_stations.h`) and against NAOJ's almanac.
-Conventions it fixes (normative):
+**Conventions of the planets module** (`mdc_planets.h`). Positions come from **JPL DE441** only,
+compressed ([sources.md](sources.md) §4.6).
 - A planet's position is its **apparent** place, in the IAU order: light time, the Sun's light
   deflection (IAU SOFA `iauLd`, applied behind the solar disk too), annual aberration (`iauAb`, the
   Earth's own velocity), then the IAU 2006 frame bias and precession and the **full IAU 2000B**
   nutation into the **true ecliptic and equinox of date**: the astro module's frame. The core Sun and
-  Moon use a 5-term truncation of that nutation, ≤ 0.27″ apart. A station depends on the frame's rate, and the
-  truncation would move a slow planet's station by up to tens of minutes (_analysis/16 §22.7).
-- Bodies are **NAIF codes**, and 4–9 are DE441's **system barycentres** (≤ ~0.1″ from the planet).
+  Moon use a 5-term truncation of that nutation (§4). The planets cannot: a station depends on the
+  frame's rate, and the truncation would move a slow planet's station by up to tens of minutes.
+- Bodies are **NAIF codes**, and 4–9 are DE441's **system barycentres**, a fraction of an arcsecond
+  from the planet ([accuracy.md](accuracy.md) §12).
 - **Chiron** (NAIF 2002060) is JPL's small-body solution and exists only over **JPL's integration span,
   1600–2500**. Outside it the answer is `ArgumentRange`, never an extrapolation.
 - The planets' **station, cycle and sign-change searches never answer outside the domain** (or Chiron's
   span): they return `ArgumentRange` where the core's and astro's searches may answer past the domain top.
 - A **station** is where the apparent **ecliptic longitude** stops and reverses: what astrology means.
-  Almanacs use right ascension, a different instant (up to about a day apart for Mercury in 2026);
-  the solver is checked on that
-  definition too.
+  Almanacs use right ascension, which gives a different instant.
 - A retrograde cycle's **pre-shadow** begins when the planet, still direct, first reaches the
   longitude of its direct station. The **post-shadow** ends when, direct again, it passes the
   longitude of its retrograde station.
-- A planet's **sign change** (3.3.0) is a crossing of a multiple of 30° by that same apparent
-  longitude, in the tropical zodiac of the true equinox of date (the Moon's `mdcNextZodiacIngress`
-  convention). Each crossing in either direction is its own event, so a retrograde loop can cross a
-  boundary three times (Pluto crossed 0° Aquarius five times in 2023–2024). A station that turns back
-  short of a boundary crosses nothing. No authority publishes a zodiac; the definition here uses
-  the IAU apparent place ([_analysis/17](../_analysis/17-planet-ingress.md)).
-
-Further rows join these tables as the modules grow (the plan: [_analysis/16](../_analysis/16-astrology-extension.md) §12).
-
-A second reference is used for verification only: the
-[astronomy-engine](https://github.com/cosinekitty/astronomy) sources, compiled as an oracle in the
-test suite. It bounds *our own transforms and approximations against the ephemeris we implement* —
-it cannot bound that ephemeris against reality, and no claim about agreement with reality may rest
-on it.
+- A planet's **sign change** is a crossing of a multiple of 30° by that same apparent longitude, in
+  the tropical zodiac of the true equinox of date (the Moon's `mdcNextZodiacIngress` convention).
+  Each crossing in either direction is its own event, so a retrograde loop can cross a boundary three
+  times (Pluto crossed 0° Aquarius five times in 2023–2024). A station that turns back short of a
+  boundary crosses nothing. No authority publishes planets' sign changes; this is the library's
+  definition, on the IAU apparent place.
 
 ## 2. The definitions we implement
 
@@ -112,8 +99,8 @@ Quoted from USNO, with our own reading marked as ours.
   **Ours:** we adopt the *geocentric* reading — USNO does not use that word on that page — which is
   what makes the instant exactly rather than practically location-independent. We solve the excess
   of the Sun's *apparent* longitude by the Moon's *true-of-date* longitude; the Moon's own
-  light-time displacement (≤0.8″, ≈1.5 s of event time) is not applied, an accepted omission
-  (audit G11). We do **not** use geometric, aberration-free longitudes, which land ~40 s late.
+  light-time displacement (under 1″, about 1.5 s of event time) is not applied. We do **not** use
+  geometric, aberration-free longitudes, which would put each phase about 40 s later.
 - **Rise/set.** USNO's stated criterion for the Sun is *"the geometric zenith distance of center of
   the Sun is 90.8333 degrees"* — 50′ below the horizon, being 34′ of mean horizontal refraction plus
   the 16′ mean solar semidiameter, i.e. the apparent **upper limb** at the horizon. For the Moon
@@ -127,39 +114,33 @@ Quoted from USNO, with our own reading marked as ours.
 - **Illuminated fraction.** The lit fraction of the apparent disc, from the phase angle, not from
   the ecliptic longitude difference.
 
-**These are the definitions the `mdc*` surface reproduces, and there is no other surface.** The
-deprecated `mc*` object API — which deliberately kept its own age (`phase × 29.53`), illuminated
-fraction (`sin²(e/2)`) and a quadrant-ambiguous bright-limb angle — was **removed on 2026-09-03**
-rather than carried to a 3.0.0 boundary. Nothing in this library now computes a quantity by a
-formula it does not stand behind.
+No function in the library computes these quantities any other way.
 
-**Three published outputs reproduce no astronomical authority**: the traditional lunar day
+**Three outputs of the core reproduce no astronomical authority**: the traditional lunar day
 (day 1 at the new moon, +1 at each moonrise, location-dependent), the zodiac ingress (tropical,
-30° boundaries, no ayanamsa), and — since 3.1.0 — the **8-phase octant**: eight half-open
-45°-sectors of elongation **starting at the quarter events**, numbered 0 new, 1 waxing crescent,
-2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent,
-so that a quarter event of kind k begins octant 2k and the even octant boundaries are the same
-instants the phase machinery publishes (bit-identical by construction). USNO names the same eight
-phases ("eight distinct, traditionally recognized stages", its Phases of the Moon page) but
-describes the four between the quarters only by how much of the disc is lit; it times and defines
-by angle only the four quarters. The eight 45° sectors, beginning at the new moon, are Dane
-Rudhyar's eight lunation types (*A New Type of Lunation Guidance*, Horoscope, November 1951), so
-the partition has an astrological source; the names are USNO's, the numbering is this library's. For all three, **no
-accuracy claim against an external oracle exists or is possible**: their solvers are
-verified for self-consistency and against independent in-repo scans instead
+30° boundaries, no ayanamsa), and the **8-phase octant**: eight half-open 45°-sectors of elongation
+**starting at the quarter events**, numbered 0 new, 1 waxing crescent, 2 first quarter, 3 waxing
+gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent, so that a quarter event of
+kind k begins octant 2k and the even octant boundaries are the same instants the phase machinery
+publishes (bit-identical by construction). USNO names the same eight phases ("eight distinct,
+traditionally recognized stages", its Phases of the Moon page) but describes the four between the
+quarters only by how much of the disc is lit; it times and defines by angle only the four quarters.
+The eight 45° sectors, beginning at the new moon, are Dane Rudhyar's eight lunation types (*A New
+Type of Lunation Guidance*, Horoscope, November 1951), so the partition has an astrological source;
+the names are USNO's, the numbering is this library's. No authority publishes these three, so there
+is no reference list to compare with: their searches are tested for consistency and against
+independent scans
 ([phases-and-new-moon.md](phases-and-new-moon.md) §4,
 [moon-days-and-zodiac.md](moon-days-and-zodiac.md)).
 
-Two neighbouring 3.1.0 conventions, for completeness: the **apparent semidiameter** is
-asin(R/d) on the same true-of-date distances the position surface publishes, with the IAU mean
-lunar radius (1737.4 km) and the IAU 2015 B3 nominal solar radius (695 700 km) — measured
-against JPL Horizons, which embeds the identical radii ([accuracy.md](accuracy.md)); the Sun's
-rise/set condition keeps its fixed 16′ by USNO's published definition regardless. And
-`mdcNextMoonLongitude` deliberately takes the target longitude as an argument: a *sidereal*
-boundary is the caller's target plus the caller's ayanamsa — the ayanamsa model is policy with
-several published variants and the core encodes none, which is the same stance as the tropical
-ingress above, restated for the generic solver. (Since 3.2.0 the astro module offers one, Lahiri
-as the Indian Astronomical Ephemeris defines it, with sidereal searches built on it: §1.)
+Two more conventions. The **apparent semidiameter** is asin(R/d) on the same true-of-date distances
+the position functions return, with the IAU mean lunar radius (1737.4 km) and the IAU 2015 B3
+nominal solar radius (695 700 km), the radii JPL Horizons also uses; the Sun's rise/set condition
+keeps its fixed 16′ by USNO's published definition regardless. And `mdcNextMoonLongitude` takes the
+target longitude as an argument: a *sidereal* boundary is the caller's target plus the caller's
+ayanamsa. The core encodes no ayanamsa, since several are published, as with the tropical ingress
+above; the astro module offers one, Lahiri as the Indian Astronomical Ephemeris defines it, with
+sidereal searches built on it (§1).
 
 **Constellations** (astro module, not yet released). The authority is the IAU: the boundaries it
 adopted in 1928, published by E. Delporte (*Délimitation scientifique des constellations*, 1930) as
@@ -168,11 +149,10 @@ of time or a whole arcminute. The method is N. G. Roman's (PASP 99, 695, 1987; C
 the published way to find the constellation of a position: precess it to B1875.0, then search the
 boundaries in her table's order. The library embeds that table with each value restored to Delporte's
 exact second or arcminute (Roman prints 0.0001 h and 0.0001°). **Ours:** the precession to B1875.0 is
-the library's IAU 2006 model, not the older Newcomb-based precession in Roman's program. The two agree
-to 0.07″ for positions of 1875 and differ by 1.1″ at 2000 and 82″ at −2000. IAU 2006 is also the one
-that reproduces Davenhall and Leggett's independent J2000 boundaries (CDS VI/49): 0.34″ RMS, against
-1.2″. The FK4 reference frame of the 1875 coordinates is not modelled; what it leaves is within 0.64″
-([accuracy.md](accuracy.md) §11). Two outputs:
+the library's IAU 2006 model, not the older Newcomb-based precession in Roman's program. The two
+agree for positions near 1875 and drift apart away from it; IAU 2006 is the one that reproduces
+Davenhall and Leggett's independent J2000 boundaries (CDS VI/49) more closely. The FK4 reference frame
+of the 1875 coordinates is not modelled ([accuracy.md](accuracy.md) §11). Two outputs:
 
 - **The constellation of a position** (`mdcConstellation`): the one containing the direction given by
   ecliptic longitude and latitude.
@@ -199,8 +179,7 @@ per-call exceptions. ([api.md](api.md).)
 **Time.** `t = 0` is 2000-01-01T11:58:56Z — J2000.0 TT expressed in the UTC of 1999–2005 (when
 `TT − UTC` was exactly 64.184 s) and **rounded to the whole second**, so the epoch is 0.184 s later
 than the unrounded instant. The engine-time → UT bridge is therefore exactly **64 s**
-(`kEngineEpochToUtSeconds`), a value settled by measurement over the alternatives
-([_analysis/07](../_analysis/07-calculation-audit.md) G2).
+(`kEngineEpochToUtSeconds`).
 
 **Positions** are evaluated at Terrestrial Time, reached with the **Espenak/Meeus ΔT model** (NASA's
 *Five Millennium Canon of Solar Eclipses*), which the ephemeris applies internally. ΔT must **never**
@@ -213,98 +192,59 @@ by ±0.9 s for as long as leap seconds exist; for its current value see IERS `fi
 centuries taken from the ΔT model's published coverage (−1999 … +3000). Outside it — and for NaN or
 ±infinity — every time-taking entry point returns `ArgumentRange` (5).
 
-### The ΔT convention: we target the published instant, not the physical one
+### The ΔT convention: the published instant, not the physical one
 
-`TT − UTC` is exactly knowable from the leap-second count (IERS Bulletin C), and the Espenak/Meeus
-model does not reproduce it — it reads about +6 s high today, growing to about +24 s by 2050.
-Substituting the exact value is the obvious "fix", **and it makes agreement with published almanacs
-worse**: measured across ninety years of USNO data, the model keeps our bias trendless while the
-exact value diverges monotonically after ~2005. Through about 2055, USNO's published times evidently
-embed the same model (its measured limit follows). The measurement, its method and its uncertainties are in
-[_analysis/10-delta-t.md](../_analysis/10-delta-t.md); it is not repeated here.
+`TT − UTC` is known exactly from the leap-second count (IERS Bulletin C), and the Espenak/Meeus
+model does not reproduce it: it reads several seconds high today, and the gap grows. Substituting
+the exact value would make agreement with published almanacs **worse**. From 1700, about where USNO's
+published phases begin, through about 2055, USNO's published times match this model (USNO does not
+say which ΔT it uses), so the model keeps our phase times within USNO's minute rounding, while the
+exact value drifts away from them.
 
-**MEASURED LIMIT OF THAT CLAIM (2026-09-03).** The agreement above was measured across ninety
-years of USNO data and does **not** extend to USNO's full published range. Tested year by year over
-1700–2100 ([_analysis/11](../_analysis/11-jpl-horizons.md) §8), our phase instants sit within ±25 s
-of USNO from 1700 through about **2055** — inside the oracle's own minute rounding — and then
-degrade: −14.3 s at 2060, −35.5 s at 2070, **−88.7 s at 2100**, where none of it can come from the
-ephemeris (whose contribution there is ≈4 s). USNO's implied ΔT flattens toward ~114 s while the
-Espenak/Meeus parabola climbs to 202.7 s, so USNO evidently does *not* follow that canon past the
-mid-2050s. That statement, and the convention below, therefore hold for roughly **1700–2055** and is false at the top of
-the published range. The boundary is pinned by
-`phase_usno_agreement_boundary_is_the_deltat_model_G57`, and this library deliberately does not
-chase USNO's extrapolation: ΔT is observed, not computed, and matching an undocumented model would
-be encoding a guess.
+After about 2055 USNO's published times no longer match the model, and ours drift away from USNO's.
+The library does not follow USNO there: ΔT is observed, not computed, so every future value is an
+extrapolation, and USNO does not publish the one it uses. Measured year by year against USNO:
+[accuracy.md](accuracy.md) §5.1 from 2020, [_analysis/11](../_analysis/11-jpl-horizons.md) §8 from
+1700.
 
-**Therefore this library targets the published-almanac instant, not the physical instant.** Before
-about 2005 the two agree to well under a second. They have since diverged with the model — by 2026
-the published instant already differs from the physical one by about 6 s — and that divergence is
-inherent to the almanac convention, not a defect in either engine. A consumer needing the physical
-instant needs a different contract; none has asked, and `_analysis/10` records how it would be
-offered.
+**Therefore this library targets the instant published almanacs print, not the physical instant**,
+for 1700 to about 2055. After about 2055 it gives the model's instant, which USNO no longer prints.
+Before about 2005 the almanac and physical instants agreed to well under a second; they now differ by
+several seconds, and the gap is part of the almanac convention, not an error in either engine. The
+library has no option for the physical instant.
 
 ## 4. What this library does not claim
 
-- **Not a positional ephemeris of record**, but no longer unmeasured. The JPL Horizons comparison
-  ran on 2026-09-03 against the current code, at pinned Terrestrial Time, over 1700–2300
-  ([_analysis/11-jpl-horizons.md](../_analysis/11-jpl-horizons.md)); acceptance criterion 2 of
-  [_analysis/02-fix-plan.md](../_analysis/02-fix-plan.md) is discharged. Geocentric positional
-  claims are now authorised **with their era attached**. Before 3.2.0 the Moon's longitude error
-  was a parabola centred near J2000 — 0.82″ RMS in the 2000s, 14.1″ at 1700, 7.3″ at 2200. Since
-  3.2.0's DE441 correction it is 0.8–1.3″ in every century 1700–2300 ([accuracy.md](accuracy.md) §1).
-  A bare arcsecond claim with no epoch is still a defect. Nothing is authorised for **topocentric**
-  positions (still oracle-bounded only) or for **event times** (the run pins TT and so says nothing
-  about ΔT — §3). (The *pre-swap* series was measured against DE441; that number describes the old
-  series and must not be read forward.)
-- **Before 3.2.0: not accurate across its own declared domain** (kept as the record). The domain
-  below is −2000…+3000, and the 3.1.0 ephemeris did not hold it: measured across all 20 069 epochs of
-  it, Moon longitude RMS was **1366″** and the worst case **1.223° — 2.3 lunar diameters**, which is
-  ≈2.4 hours on a phase instant. The declared range comes from the **ΔT model's** published coverage, not from any
-  property of the ephemeris, and until 2026-09-03 nobody had checked whether the ephemeris could
-  hold it. Accuracy was only within an arcsecond near J2000 and degraded quadratically away from it
-  (era table: [accuracy.md](accuracy.md) §1, full table:
-  [_analysis/11](../_analysis/11-jpl-horizons.md) §7). **Resolved in 3.2.0** (owner decision
-  2026-10-20). The lunar theory's drift is corrected from JPL DE441: Moon longitude now ≤ 2.3″ RMS in
-  every 500 years of the domain ([moon-position.md](moon-position.md) §7), and the Sun's likewise
-  ([sun-position.md](sun-position.md) §7).
-- **Not sub-second on event times.** The oracle is minute-rounded; our agreement is measured in
-  seconds, and single-era figures carry uncertainty of that order.
+- **Not an ephemeris of record.** The Moon and Sun come from published theories with constants
+  fitted to JPL DE441, and the planets from a compressed DE441 ([sources.md](sources.md)). Their
+  agreement with JPL is measured era by era ([accuracy.md](accuracy.md) §1, §12): the Moon's and
+  Sun's is best near the present, the planets' does not depend on the era. An accuracy figure holds
+  for the era it was measured in; a figure given without its era is not a claim this library makes.
+  These figures are at Terrestrial Time and say nothing about event times (next item).
+- **Event times carry the ΔT convention.** Every clock time the library returns goes through the ΔT
+  model (§3): from 1700 to about 2055 that is the instant USNO prints; after that it is the model's
+  own, which USNO no longer follows; never the physical instant.
+- **Not sub-second on event times.** The reference publishes to the minute; our agreement with it
+  is measured in seconds, and single-era figures carry uncertainty of that order.
 - **Not valid outside the declared domain**, by construction — see §3.
 - **Not a topocentric position service.** The Moon's parallax correction is altitude-only on a
-  spherical Earth, topocentric azimuth is not corrected, and solar parallax (8.8″) is not applied.
-  The measured sizes of all three are in [accuracy.md](accuracy.md) §5.
-- **The modules (3.2.0, 3.3.0) claim only what [accuracy.md](accuracy.md) §11–§12 measures**, and no more:
+  spherical Earth, topocentric azimuth is not corrected, and solar parallax (8.8″) is not applied
+  (their sizes: [accuracy.md](accuracy.md) §5.3). Height and compass direction are compared with JPL
+  Horizons for three places in 2026 ([accuracy.md](accuracy.md) §7); no topocentric accuracy is
+  claimed beyond that comparison.
+- **The modules claim only what [accuracy.md](accuracy.md) §11–§12 measures**, and no more:
   - **Planets are geocentric only**, Mercury–Pluto and Chiron. No topocentric or heliocentric
-    positions and no other asteroids. For Mars–Pluto the position is DE441's system barycentre,
-    at most ~0.1″ from the planet's centre.
+    positions and no other asteroids. For Mars–Pluto the position is DE441's system barycentre.
   - **Chiron exists only over JPL's integration span**, 1600-01-01…2500-01-01 TDB. Its orbit is
     chaotic over centuries and no trusted source extends it.
-  - **Stations are not exact to the second.** Against exact DE441 they are 2.6–7 s RMS, worst 87 s
-    (Mars) at a data-segment join, where two fits' slopes differ and a slow turn magnifies it.
+  - **Stations are not exact to the second.** The planet data are fitted in segments, and at a
+    segment join a slow turn magnifies the small difference between two fits' slopes.
   - **Eclipses give the greatest-eclipse instant and type only**: no contacts, magnitude, path or
-    local circumstances. Before 500 AD NASA's canon instants run several minutes earlier than ours,
-    which is NASA's ephemeris against DE441 (§11).
+    local circumstances. In early eras NASA's canon instants differ from ours by minutes; that comes
+    from the ephemeris NASA used, not from the definitions ([accuracy.md](accuracy.md) §11).
   - **Houses:** Placidus, Porphyry and Whole Sign only. Placidus is undefined where some ecliptic
     point never rises or sets (|latitude| ≥ 90° − ε), so Porphyry is used there and reported.
   - **Ayanamsa:** Lahiri only, as the Indian Astronomical Ephemeris defines it.
   - **Two nutation models:** the core Sun and Moon keep their 5-term series, while the planets and
     chart angles use the full IAU 2000B. Sidereal Sun and Moon longitudes can therefore differ from
-    the planets' frame by up to 0.27″ (RMS 0.08″).
-
-## 5. How accuracy claims must be made here
-
-Four rules. Each exists because it was broken.
-
-1. **Measure, or cite a source read at the time of writing.** Nothing rests on recollection. This
-   page's own first version asserted an ephemeris basis for USNO's services that no cited source
-   states; §1 now says plainly that we do not know it.
-2. **State the comparison method.** Phase-instant errors against USNO are either RAW (against the
-   published, minute-rounded instant) or ROUNDED (ours rounded to the minute first, which is what
-   decides "minute-exact"). The two differ by design; a figure without its method is not a figure.
-   This applies to every event-time comparison, rise/set included.
-3. **Do not attribute a discrepancy without testing the attribution outside the goldens' span.**
-   The goldens cover 1997 and 2020–2030 — enough to measure accuracy, far too narrow to locate its
-   cause, because hypotheses differing only in slope look identical over thirty years. The USNO API
-   answers for any year.
-4. **Another codebase's output is not evidence.** Not a fork of this engine, not a competing app.
-   Only a published authority, or a measurement made here.
+    the planets' frame by a fraction of an arcsecond ([accuracy.md](accuracy.md) §12).

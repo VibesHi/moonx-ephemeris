@@ -11,7 +11,7 @@ same TT. No ΔT model enters the residual. That separation is the whole point: �
 is measured on its own ([_analysis/10](../../_analysis/10-delta-t.md)) — conflating the two is what
 made note 10's first conclusion wrong.
 
-**Two spans, not one.** conventions.md rule 3 forbids attributing a discrepancy without testing
+**Two spans, not one.** CONTRIBUTING.md rule 3 forbids attributing a discrepancy without testing
 outside the goldens' span, and this rig is where that rule bites hardest: before 3.2.0 the narrow
 span alone reported a flattering 0.84″ for the Moon, while the wide span revealed the error was a
 parabola reaching 14″ at 1700 (3.2.0's DE441 correction removed it: ≤ 1.3″ in every century). Never

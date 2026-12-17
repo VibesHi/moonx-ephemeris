@@ -8,7 +8,7 @@ against.
 - **Version:** 3.3.0. **Sources read:** 2026-12-03, unless a line says otherwise.
 - **Figures** are copied from [accuracy.md](accuracy.md) and the provenance notes in
   [`_analysis/19-data-provenance/`](../_analysis/19-data-provenance/README.md), each with its era and
-  comparison method, as [conventions.md](conventions.md) §4–§5 require. accuracy.md holds the
+  comparison method, as [CONTRIBUTING.md](../CONTRIBUTING.md) requires. accuracy.md holds the
   measurements: if a figure here differs from it, this page is stale.
 - **"NASA"** here includes its centers: the Jet Propulsion Laboratory (JPL), which publishes the DE
   ephemerides and the Horizons service, and the Goddard Space Flight Center, which publishes the
@@ -138,7 +138,7 @@ the drift is reduced, not gone: at most 2.3″ RMS for the Moon in any 500 years
 | equinoxes, solstices, Sun sign changes (`mdcNextSunLongitude`) | the Sun's longitude reaching the target (USNO's definition for the seasons) | through the Sun and ΔT | [USNO seasons](https://aa.usno.navy.mil/data/api), 1 604 events 1700–2100: ROUNDED 74.3 % minute-exact; RAW RMS 28 s, worst 140 s (2097, where the ΔT predictions part, §7) |
 | sidereal sign changes (`mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal`) | the same searches minus the ayanamsa | through the positions and ΔT | the definition; the Indian ephemeris's printed times are not yet compared |
 | aspects (`mdcAspects`) | the definition of an orb | none | no authority publishes aspects |
-| constellation of a position, 13-sign zodiac by constellation, and the Sun's and Moon's changes of sign in it (`mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellationStarts`, `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation`; not yet released) | the IAU boundaries (Delporte 1930, equinox 1875) in [Roman's table and method](https://vizier.cfa.harvard.edu/ftp/cats/6/42/ReadMe) (1987, CDS VI/42), each value restored to Delporte's whole second or arcminute; IAU 2006 precession to 1875 | none | Roman's eight worked examples: all eight. [Davenhall and Leggett's boundaries](https://vizier.cfa.harvard.edu/VizieR/ftp/cats/VI/49/ReadMe) (CDS VI/49), an independent digitization: every 1875 boundary segment agrees; their year-2000 boundaries, converted with other software: the 13 zodiac starts within 0.64″ ([conventions.md](conventions.md) §2, [accuracy.md](accuracy.md) §11) |
+| constellation of a position, 13-sign zodiac by constellation, and the Sun's and Moon's changes of sign in it (`mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellationStarts`, `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation`; not yet released) | the IAU boundaries (Delporte 1930, equinox 1875) in [Roman's table and method](https://vizier.cfa.harvard.edu/ftp/cats/6/42/ReadMe) (1987, CDS VI/42), each value restored to Delporte's whole second or arcminute; IAU 2006 precession to 1875 | none | Roman's eight worked examples: all eight. [Davenhall and Leggett's boundaries](https://vizier.cfa.harvard.edu/VizieR/ftp/cats/VI/49/ReadMe) (CDS VI/49), an independent digitization: every 1875 boundary segment agrees; their year-2000 boundaries, converted with other software: the 13 zodiac starts within 0.64″ ([accuracy.md](accuracy.md) §11) |
 
 ### 4.5 Eclipses
 

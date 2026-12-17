@@ -423,7 +423,7 @@ Measured against the same rigorous chain (which uses a flattened Earth):
   (`src/math/nutation.h`). This was inherited from the ephemeris the port replaced and is kept
   deliberately; it is now our own approximation rather than a vendored one, so it is listed here.
   Measured against the full IAU 2000B, it moves the core Sun's and Moon's longitudes by RMS 0.08″,
-  worst 0.27″ ([conventions.md](conventions.md) §4).
+  worst 0.27″ (§12; the convention: [conventions.md](conventions.md) §4).
 - Both bounds were re-measured 2026-09-03 on a dense grid — 98 910 samples, 35 latitudes from
   −85° to +85° every 5°, a full year at 3.1 h — against the oracle's rigorous topocentric chain:
   worst 0.5720′ above the horizon (0.7576′ including below-horizon geometry) and 0.2059′ on-sky.

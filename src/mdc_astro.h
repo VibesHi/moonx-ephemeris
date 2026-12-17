@@ -134,7 +134,7 @@ extern "C"
      * are true ecliptic longitude and latitude of date, the frame of mdcSunEcliptic and mdcMoonEcliptic;
      * the nutation of mdcNutation turns them to the mean equinox. Precession is why a fixed table of
      * boundary longitudes is wrong away from its own year: the boundaries move about 1.4 deg a century
-     * in longitude. docs/conventions.md section 2 and docs/api.md list the indices.
+     * in longitude. docs/api.md lists the indices.
      *
      * The constellation (0..87, the IAU abbreviations in case-insensitive alphabetical order: 0 And,
      * 1 Ant, ... 87 Vul) containing the direction lonRad ([-pi, 2pi]), latRad ([-pi/2, pi/2]). */
