@@ -1,16 +1,76 @@
 # Contributing
 
-Rules for any change that adds or changes a figure, or a statement about what the library
-computes, in code comments, tests or documentation.
+Rules for any change to what the library computes, measures or says: code, generated data, tests
+and documentation. Coding agents follow the same rules ([AGENTS.md](AGENTS.md)).
+
+## Change checklist
+
+Work through it for every change that adds or changes a function, a result, a figure or a statement
+about the library. Skip only the steps that do not apply.
+
+1. **Source.**
+   - Take each definition, formula and data set from a published authority: JPL, IERS and the IAU
+     (including SOFA), USNO, NAOJ, IMCCE, the Indian Astronomical Ephemeris, or the original
+     publication of a definition. Read the publication or the authority's actual output while
+     working; never cite from memory.
+   - Where authorities differ, choose by measured agreement and record why.
+   - Where no authority defines a result, write the definition down and call it the library's own.
+   - Another program's output is never evidence ([Accuracy claims](#accuracy-claims), rule 4).
+2. **Contract.** Before coding, write down the definition, units, frame, time scale, supported date
+   range, edge cases and failure codes. They go in [docs/conventions.md](docs/conventions.md) and in
+   the function's header comment. Changing a statement already in conventions.md is a breaking change.
+3. **Code and data.**
+   - Every public function has a header comment (`src/mdc.h`, `src/mdc_astro.h`,
+     `src/mdc_planets.h`) that says what it returns and when it fails.
+   - Generated data comes only from a generator under `tools/` or `tests/gen_*`, with the checksums
+     of its inputs pinned. Never edit a generated file by hand; rerun its generator.
+   - A new source file goes into [tests/sources.sh](tests/sources.sh), the one source list every
+     build reads.
+4. **Tests.**
+   - Reference values (goldens) come from the authority, written by a script with pinned inputs,
+     over the widest range the authority covers. Limits are measured values rounded up; later they
+     may only tighten.
+   - The characterization snapshot changes only for an intended output change: run
+     `tests/regen_characterization.sh` and review the diff value by value.
+   - Run the gates: `tests/run_tests.sh`, `tests/check_exports.sh`, `tests/check_wasm_split.sh` and
+     the Android NDK build in [.github/workflows/tests.yml](.github/workflows/tests.yml). Add
+     `tests/run_tidy.sh` and `tests/run_tsan.sh` for changes to shared code.
+5. **Measure.**
+   - Accuracy: compare with the authority over the widest range it covers. Where the comparison is
+     narrower, say why; where it is a sample, extend it. Report N, RMS and worst, the era and the
+     method.
+   - Cost: give a new function a case in [tests/bench/bench.cpp](tests/bench/bench.cpp). Measure
+     size and speed before and after, with the method in [docs/performance.md](docs/performance.md).
+6. **Document.** Each fact has one home, listed below. A page that repeats a figure must match its
+   home; update both in the same change.
+7. **Wording.** Public files are written for outside readers: the README, `docs/`, this file,
+   LICENSE, code comments, and the test and tool guides.
+   - Say what the library does and how close it comes to its reference, with the purpose first.
+   - No history ("previously", "since 3.2.0", dates of past fixes), no internal notes, task or
+     audit IDs, and no links into `_analysis/`.
+   - Describe fitted models as fits ("fitted to JPL DE441"), not as "corrected".
+8. **Record.** Decisions, probes and raw measurements go in `_analysis/`, which is internal.
 
 ## Where each kind of statement goes
 
-- [docs/conventions.md](docs/conventions.md): definitions and conventions, the library's contract.
-  A change that breaks a statement there is a breaking change, even if every test passes.
-- [docs/accuracy.md](docs/accuracy.md): every measured figure, with its era and method.
-  conventions.md cites it rather than copying it. A page that repeats a figure (README.md,
-  sources.md) must match it, so a re-run measurement is updated there too.
-- [docs/sources.md](docs/sources.md): where each result's data and formulas come from.
+| Statement | Home |
+|---|---|
+| What a function does, its arguments and return codes | Its header comment and [docs/api.md](docs/api.md) |
+| Definition, units, frames, time scale, supported range, edge cases | [docs/conventions.md](docs/conventions.md) |
+| A measured figure, with era, N, RMS / worst and method | [docs/accuracy.md](docs/accuracy.md) |
+| Where a result's data and formulas come from, and its headline agreement | [docs/sources.md](docs/sources.md) |
+| A citation | [docs/references.md](docs/references.md) |
+| Size and speed | [docs/performance.md](docs/performance.md) |
+| Modules and what each links | [docs/architecture.md](docs/architecture.md) |
+| How a topic works (Sun, Moon, phases, rise and set, lunar days, time) | Its topic page in [docs/](docs/README.md) |
+| What is and is not included, and how to build | [README.md](README.md) |
+| Goldens, their scripts and how to regenerate them | [tests/README.md](tests/README.md) |
+| How to rebuild generated data | The generator's README under `tools/` |
+| Third-party code, data credits and licences | [LICENSE](LICENSE) |
+| A new page | [docs/README.md](docs/README.md), the page index |
+
+conventions.md cites accuracy.md rather than copying its figures. README.md and sources.md repeat a
+few headline figures, which must match accuracy.md.
 
 ## Accuracy claims
 

@@ -1,0 +1,14 @@
+# Instructions for coding agents
+
+Before changing code, generated data, tests or documentation, read
+[CONTRIBUTING.md](CONTRIBUTING.md) and follow its change checklist. In addition:
+
+- Never edit a generated file by hand. Find its generator (the file's header names it) and rerun it.
+- Do not regenerate goldens or the characterization snapshot to make a failing test pass. Regenerate
+  only for an intended change, and report what moved and by how much.
+- Report a figure only from a measurement you ran or a source you read during the task, with its
+  era, sample size and method.
+- Run the gates in the checklist before reporting a change as done. Report a failing gate with its
+  output; do not loosen a limit to make it pass.
+- Keep build outputs in `tests/.build/` or outside the repository.
+- `_analysis/` holds internal notes. Never link to it from a public file.
