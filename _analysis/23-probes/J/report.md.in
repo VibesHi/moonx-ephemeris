@@ -1,0 +1,155 @@
+# J · Combined Sun, Moon, frame and event precision
+
+2026-12-17 · [Complete candidate source](../23-probes/J/src/) · [Reproduction](#reproduction) · [Detailed results](#detailed-results)
+
+## What this means
+
+**I recommend the 216-frequency solar fit, Q304 Moon and all 77 lunisolar terms with polynomial arguments for review.** On the same TT clock the largest miss among 247,415 principal phases fell from 25.63 s to 1.85 s. The largest of 60,012 solar boundary errors fell from 188.59 s to 1.31 s or less. All five timed calls fit the limits in both native and Node measurements. The closest native limit was the Moon call at 1.911×. Use 144 solar frequencies and Q176 if that timing margin is too narrow. Both builds use the same frame, nutation and solvers.
+
+**This is a probe.** The current repository suite compiled and **22 of 168 cases failed** against this candidate. Some expectations explicitly encode the old models. There is also a lunar-eclipse comparison outside its existing NASA band. See [integration risks](#integration-risks) before adopting either build. Production sources, tests, documentation and the earlier probes were left in place.
+
+## Combined accuracy
+
+The two numbers in a cell give RMS and largest absolute error. Angular errors use arcseconds, ranges use km and event errors use seconds. Positions cover every Gregorian day at 12 h TT, −2000 through all of +3000. Event counts come from independent reference searches across that same calendar interval. The seasons are already in the solar 30° row. The site is 45° N, 0° E, sea level. The lunar-day check has a shorter upper limit explained below.
+
+{{ACCURACY}}
+
+The main gain for phases comes from improving both orbits and the search together. For sunrise and moonrise the old orientation of the sky was a larger error than either orbital fit alone. These are agreements with an idealized horizon at fixed refraction. Local terrain and weather can readily move an actual rise by much more. The tables make no claim about predictability of Earth's rotation thousands of years away.
+
+## Combined budget
+
+The byte gates apply to native **text plus all constants** and to the core WASM file. All other rows are ns per public call. Ratios use unrounded timings. The baseline was rebuilt from `21337aac4d523573d39427ce4d64e463f5de81be`, in the same checkout and toolchain. The fallback changes just the two fitted series.
+
+{{BUDGET}}
+
+- Native arm64, Apple clang 21.0.0. Used `MDC_CORE_SRCS`, C++17, `-Os -ffunction-sections -fdata-sections -Wl,-dead_strip -shared` and `size -m`. Counted `__text`, `__TEXT,__const` and `__DATA_CONST,__const`, including the latter's 304 B in every build. No segment padding, harness, SOFA or optional modules. Bytes for the rebuilt denominator differ from the historical README.
+- Used [PN's harness](../23-probes/PN/bench.cpp), direct linking at `-O2`, no LTO. Three passes in rotating order, each with 2,000 warmups and the best of seven batches of 20,000 varying calls. Reported the median of those three minima. Start 820454464, step 0.027321582 d, Minsk coordinates for scans. Performance is machine-specific. Small differences between runs are noise.
+- [Split gate](../../tests/check_wasm_split.sh) in isolated copies, Emscripten 6.0.3 `-Oz -fno-exceptions -fno-rtti` and a private copy of the supplied cache. All three builds passed byte identity with all sources linked and only core exports. [Node v24.13.0](../23-probes/J/web.cjs) used these same core binaries, schedule and coordinates, with a JS call and one output read per iteration. No comparison across different optimization levels enters a ratio.
+- [Builds](../23-probes/J/build.sh) used `-Wall -Wextra -Werror -pedantic-errors` on native C++17. NDK 28.0.13004108 compiled and linked all modules for `aarch64-linux-android21` and `x86_64-linux-android21` with `-O2 -fno-exceptions -shared -Wl,--no-undefined`. Both ELF targets passed for all three builds. No Android execution or phone timing is implied.
+
+### Other event searches
+
+[Search cost](../23-probes/J/search.cpp) in native ns for the entire call, including the changed positions. Median of three best-of-five passes, each batch 2,000 calls after 2,000 warmups, 13-day stride, same origin and site. Longitude targets were 0°, with model 0 for sidereal calls. The phase enumeration and age wrappers reuse the measured phase and previous-new-moon searches. Lunar-day numbering still counts the hourly grid.
+
+{{OTHER}}
+
+## Decisions
+
+### 1. Sun
+
+Use the [PS direct fit](PS-sun.md) on the mean ecliptic of date, after barycentric light time and aberration. Fit the retarded distance too. Preserve the existing heliocentric Earth series for planetary deflection. Fit the longitude residual after subtracting 4.895 + 6283.32 times TT millennia, the latitude and the range minus 1 au. Use common frequencies, Legendre polynomial amplitudes and PS's extended frequency selection. The selected 216 include two additional spectral peaks. Compute the terrestrial tilt at reception only.
+
+The PS training grid starts 0.371 d after midnight on −2000-01-01 and repeats every ten days (182,658 epochs). [Training](../23-probes/J/train.py) reuses the PS normal equations, ranks by weighted coefficient energy, refits the selected frequencies and retargets the range. PS C720's own compiled output with its five linear terms gives **0.27200″ RMS and 1.11806″ worst** against 06A on J's daily epochs. Removing its nutation residual leaves 0.003326″ RMS. Adding the chosen nutation instead gives 0.003431″ RMS. This last number is an angular substitution only. The original C720 executable is a comparison input, outside the three J builds.
+
+### 2. Moon
+
+[PM's Q family](PM-moon.md) corrects the existing fitted Improved Lunar Ephemeris. Train on 1,826,250 TT days at half-integer offsets from J2000, starting at −1460999.5 d. Fit slow terms, then demodulate residual peaks in 50 one-century blocks and revisit peaks after subtracting each batch. Use the first 304, or 176 in the fallback. Replace weak time dependence with the mean below PM's 0.005 weighted threshold. The correction targets apparent direction before nutation and **geometric reception range**. The series already accounts for the direction change from light time and aberration. Do not shift it a second time. The raw series with explicit offsets remains available. The planet observer still uses the geometric lunar series for the Moon's share of the barycentre.
+
+### 3. Shared nutation
+
+Use the full 77 rows already stored for the public 2000B function, with the IERS polynomial Delaunay arguments, constant planetary offsets and the IAU 2006 adjustment for positions. This is a compact approximation to 06A. The public `mdcNutation` continues to evaluate the original 77 linear-argument 2000B terms in the original order. Both of its nutation components agreed with SOFA 00B within 0.000001″ at every supported daily call.
+
+| Model | Daily Δψ RMS ″ | Daily Δε RMS ″ |
+| --- | --- | --- |
+| Linear 5 | 0.27203 | 0.14631 |
+| Linear 77 | {{LINEAR}} |
+| Polynomial 5 | 0.076295 | 0.026013 |
+| Polynomial 12 | 0.016655 | 0.005171 |
+| Polynomial 24 | 0.004940 | 0.001701 |
+| Polynomial 34 | 0.002524 | 0.000928 |
+| Polynomial 40 | 0.001755 | 0.000807 |
+| Polynomial 77 | 0.000608 | 0.000477 |
+
+The long-range error is chiefly in the arguments. The last terms also matter for rates. With 34 terms the 2019–2026 Horizons station regression missed Pluto by as much as 141.7 s in the existing 15 cases. With 77 the worst was 36.4 s, inside the 40 s band. All eight planetary Horizons station checks passed again. This is why the fallback keeps 77 terms too.
+
+[The generator](../23-probes/J/generate.py) builds 22 intermediate angle differences from five sine/cosine pairs and the identity. Each of the 77 arguments is then one more angle difference. Index tables reuse the original integer amplitudes. Direct summation of the polynomial arguments in [the audit](../23-probes/J/audit.py) agreed with both compiled outputs to under 0.0000001″ on all days. Each body evaluates nutation once per epoch. Phase and elongation subtract the two pre-nutation longitudes, so the common rotation cancels exactly. The same cancellation is used for sidereal and constellation searches.
+
+### 4. Frame, planets and astro
+
+Use Fukushima–Williams (FW) throughout for ecliptic-of-date positions. [The shared rotation](../23-probes/J/src/math/frames.cpp) uses the astro module's IAU 2006 angles. It removes the J2000 bias for inputs already in mean J2000. Across the daily grid, every element of the bias-precession matrix after rotation to the mean ecliptic agreed with `iauEcm06` to within 6.7 × 10⁻¹⁶. The direct fits already include this choice of axes.
+
+**Use the shared nutation for the planets too.** It drops out of Sun–planet longitude differences at a common TT. The table changes the frame and the nutation separately. Today and FW + shared are measured through the compiled paths. The two middle columns swap just Δψ at fixed TT, an additive rotation about the ecliptic pole. They preserve the observer calculation of the corresponding frame. Planet coordinates were identical between candidate and fallback on every day. Mercury through Pluto exclude Earth. Mars and the outer planets are system barycentres.
+
+{{PLANETS}}
+
+β also benefits. Jupiter's β RMS falls from 1.499″ to 0.00150″. The remaining errors include ephemeris compression, light-path and deflection differences. The reference keeps bending for rays behind the Sun, matching the library's continuous convention. Chiron has no DE441 body. For it, [R's cached Horizons comparison](R-chain.md#chiron-by-civil-century) covers {{CHN}} epochs every five days from JD 2305448.5 through 2634163.5 TT within the stored 1600–2500 orbit. Reprocessing Q1 and Q20 with the same bending rule and SOFA gives λ RMS / worst **{{CH0}}″ today and {{CH1}}″ with either fit**. Directly using Q45 gives {{CH2}}″ with the candidate, including rays for which Horizons suppresses bending.
+
+- **Ayanamsa.** Retain the Lahiri origin and published P03 general precession polynomial. This scalar has no matrix rotation. Moving only the axes changes it by zero. Replacing the added Δψ changes true Lahiri by 0.26111″ RMS and up to 0.95763″. Against the identical mean convention plus 06A, its RMS falls to 0.000608″. This tests the frame component only.
+- **Constellations.** Carry mean directions back to B1875 with FW at both ends and remove the position Δψ from true inputs. Keep the existing Roman boundaries. Over 13 starts × 1,826,578 dates, the change in mean start longitude is 2.5635″ RMS, largest 35.109″. With nutation included it is 2.5774″ RMS, largest 35.818″ at the Scorpius parallel. On **unchanged reference rays** the returned constellation differs on 11 solar and 19 lunar dates. These are sensitivities to the axes and boundary geometry. They do not establish which historical boundary convention is physically correct.
+- **Chart and clocks.** Chart angles, houses, node, ayanamsa and constellation paths follow the bodies. Standalone `mdcGast` and `mdcLast` retain their 2000B definition, as does `mdcNutation`. The chart meridian can therefore differ from standalone LAST. Mean GMST/LMST are unchanged.
+
+### 5. Searches and the horizon
+
+- The mean lunation grid still identifies the event. [Core](../23-probes/J/src/core.cpp) now uses the mean rate for one step and the local secant rate thereafter. New moons, quarters and odd octants share a 0.01 s step limit, including the final correction. Today the phase solver alone leaves 2.507 s RMS. Its candidate residual is below 0.000056 s at the measured principal roots.
+- Tropical and sidereal longitude searches, sign changes and the 13 moving constellation boundaries use a 0.01 s final step. Evaluating a sidereal return uses the same conversion to centuries and back as the published longitude. Small rounding differences in that conversion could otherwise cause an immediate return. The repository's 514 paired sidereal return cases now pass.
+- Rise/set and next-rise searches use a bracketed secant with a 0.0001 s step or bracket limit and midpoint fallback. A rounded endpoint is allowed. Discarding it for a midpoint caused sporadic second-scale misses during development. Lunar-day starts reuse this refinement and the new-moon solver. The hourly counting rule and polar NaN policy are unchanged.
+- True obliquity and apparent sidereal time are needed for meaningful horizon accuracy. Use the actual solar β. To keep the core independent of astro, [fit GAST minus ERA](../23-probes/J/rotation.cpp) from `iauGst06` with `iauPn06a` at the PS training epochs. Regress on a degree-10 polynomial in normalized TT and degree-5 polynomials multiplying Δψ, Δε, sin Ω and cos Ω. Add ERA at the actual UT. The daily GAST residual is 0.001525″ RMS, 0.01424″ worst, including position nutation. With exact 06A inputs the approximation alone gives 0.001427″ RMS.
+- Eclipse peak searches use a golden-section bracket down to 120 s and bounded parabolic corrections of **squared** shadow-axis distance with half-widths 120, 45 and, if needed, 30 s. A 0.001 s correction stops the polish. Distance is invariant under the common rotation, so only the classification and central-path calculations need the pole. Central-path endpoints are bisected to a 0.001 s bracket. An independent five-point derivative/curvature estimate at ±90 and ±180 s gave a largest remaining time correction below 0.00078 s across 11,893 solar and 12,071 lunar peaks returned by the candidate. This is a solver check on its own trajectories. It does not validate the list or physical peak times.
+
+### 6. Portability and selection
+
+Use only standard C++17 in the candidate. The large solar terms and slow lunar terms use double precision. For the other harmonics reduce angle in double, evaluate PM's sine and cosine polynomials over half a turn in float and group independent terms into ordinary arrays of eight. Each output in each group has its own power-of-two scale for signed 16-bit integers. All accuracy results use the rounded compiled code. No explicit vector types, half types, intrinsics, target-specific flags or fast math. No new shipping translation unit or runtime data file.
+
+The speed limits set the frequency counts. A trial with 232 solar frequencies and Q336 at 77 terms measured 731 ns for the Moon, already above twice the final 357 ns baseline. I left some margin and chose similar RMS for solar and lunar boundary times. The smaller build saves 4,808 native bytes and 4,871 WASM bytes. This is a measured choice among variants on this machine. A different CPU, compiler or choice of weights can give a different trade-off.
+
+## Method and coverage
+
+[Daily reference](../23-probes/J/daily.cpp) uses [R's reference chain](../23-probes/R/refchain.cpp). At geocentric TT use SOFA `iauDtdb` for the TDB argument of the DE Chebyshev polynomials. Earth is EMB less the geocentric Moon divided by 82.3005682214972154, including velocity. Hold the observer at reception, iterate target emission time until light time changes by less than 10⁻¹⁴ d, apply finite-distance solar light bending with `iauLd` where applicable, then `iauAb` and the true equator from `iauPn06a`. Rotate by true obliquity to get true ecliptic coordinates. This is equivalent to `iauEcm06` plus reception `iauNut06a` Δψ. Compare wrapped longitude without a cos β factor. Lunar range uses the geometric vector, solar range the retarded vector. PM's fit omits ray bending on the short lunar path. Validation uses R's full chain. The solar API discards β, so take it from `ApparentSunEcliptic`. Both training grids are disjoint from the daily validation times. They sample the same orbits, and selection used the validation results. This measures interpolation within the stated range.
+
+[Roots](../23-probes/J/roots.cpp) scan the full interval from −2000-01-01 inclusive to +3001-01-01 exclusive in TT. Unwrap each angular advance, checking that it is positive and less than one target interval at every daily step. Scan altitude every six hours at this non-grazing site. Refine sign changes by safeguarded secants, reevaluating DE states at trial times. Interpolate only the two 06A nutation angles and TDB−TT on ten adjacent days, following PM. Both the final residual divided by local slope at every root and direct SOFA checks every hundredth root were below 0.000068 s. Use a five-second forward difference for the reference slope.
+
+Reference horizon rotation uses `iauPn06` with 06A and `iauGst06`. For the Sun solve altitude −50′. For the Moon subtract asin(6378 km / range) times cos altitude and add 34′ and asin(1737.4 km / range). Both builds and reference use these same conventional thresholds. There is no separate WGS84 station vector, terrain, polar motion, diurnal aberration or weather model. The observed minima between consecutive rises were 0.9986 d for the Sun and 1.0101 d for the Moon. Results are specific to this site and search protocol.
+
+[Measurement](../23-probes/J/measure.cpp) calls the public searches 12 h before each phase and lunar ingress, 14 d before each solar crossing and 2 h before each rise or set. Solar starts at the end are capped at the public upper limit. Check status, phase kind and ingress boundary, finite answer and pairing within 500 s. All pairs passed. Measuring a targeted window for each event leaves open whether every arbitrary user window, especially a polar one, finds all events.
+
+Public engine time runs from −40 through +10 Julian centuries relative to the engine epoch. The end falls in early January 3000. Use the internal path for the last 357 of 1,826,578 daily positions and the search starts outside the public interval. Those data test the short extrapolation required to include the full calendar year. They do not extend the public contract.
+
+{{EXPOSURE}}
+
+[Additional checks](../23-probes/J/aux.cpp) compare the lunar-day API to the time-ordered union of new moons and moonrises through two days before the supported upper bound. This margin keeps its bounded next-rise and separate new-moon checks in range. Start 2 h before each boundary or halfway from the previous boundary if that is later. Also test the corresponding event explicitly. **Four of today's calls returned a different event more than a day later** when a new moon lay within 13 seconds after a moonrise. Its computed new moon had already passed the query. These four misses are included in the large API RMS. The two separate rows show the timing error without that choice. Neither new build had a day-scale miss on those starts.
+
+**Clock separation.** Invert TT = UT + model ΔT by five fixed-point steps and pass `86400 UT + 64` to the API. Compare at the same TT. The daily inversion differed by at most 0.000011 s. For events Earth rotation uses UT on both sides. Converting the paired differences between TT and model UT changed them by under 0.00016 s. This isolates orbit, frame, horizon and search errors from the choice of ΔT. A one-second increase in assumed ΔT moves the UT assigned to a fixed TT crossing about one second earlier. For a rise the Earth's rotation and the body's motion enter separately. No historical or future UTC accuracy is inferred.
+
+## Integration risks
+
+The [unchanged native suite](../../tests/run_tests.sh) in a scratch copy built with the repository flags. **146 of 168 cases passed.** Of 27,596 failed assertions, 25,974 check constellation starts against the public linear 2000B offset. Other failures cover the former chart/clock identity, mean node and ayanamsa offsets, lunar equatorial rotation, characterization values, transcription comparisons and planet goldens for the previous frame, rates, cycles and boundaries. The test-only astronomy-engine comparisons serve only as compatibility checks. No external accuracy estimate here uses that software.
+
+One failure needs separate physical review. In the repository's NASA lunar eclipse check for 1000–1020, all 50 events and kinds matched, but the largest peak difference was **14.17 s** against a **13 s** limit. Millisecond refinement did not fix that discrepancy. Keep the existing test intact until the sky and shadow conventions are reviewed. Adoption would also require an explicit decision about changing the lunar direction from the old simultaneous series to apparent and decoupling the position frame from the public 2000B and sidereal-clock identities.
+
+## Inputs and provenance
+
+- [JPL DE441](https://ssd.jpl.nasa.gov/ftp/eph/planets/Linux/de441/linux_m13000p17000.441), shared slice dated 2026-12-16, records 125225–182977, byte range 1019848688–1490189119, 470,340,432 B, SHA-256 `e2db998d8ae82ecc6e635011e77380a5e012aa2f1a8d35e4a5a0d7b671316f5b`. [Full range](https://ssd.jpl.nasa.gov/planets/eph_export.html) JD −3100015.5 to 8000016.5, approximately −13200…+17191. The slice covers the requested five millennia with padding. Going farther would extrapolate the series and the library's clock contract.
+- [IAU SOFA ANSI C, 2023-10-11](https://www.iausofa.org/2023-10-11c), shared zip fetched 2026-12-17, 3,686,708 B, SHA-256 `375729d8c0a254fd27c55484de5c8b83cccef351e1ef19d9cf7f26f5485e5538`. The supplied `t_sofa_c` passed before use. Software Routines from the IAU SOFA Collection were used. Copyright © International Astronomical Union Standards of Fundamental Astronomy. The long-term figures measure agreement with this realization of IAU conventions. They are not uncertainty limits for the physical axes.
+- [CDS VI/81, VSOP87B.ear](https://vizier.cfa.harvard.edu/ftp/cats/6/81/VSOP87B.ear), PS cache fetched 2026-12-17, 343,406 B, SHA-256 `30a05a74b8bf65aeffffea7d329934b648dfbe186a06f6cce12b0d9403f896bb`. Included [480 source rows](../23-probes/J/VSOP87B.subset) for PS frequency selection, 63,360 B, SHA-256 `67624a866042e3d167262df0390a21d6abb2646f56db1f0ba764485b8a1bb7ee`. These supply the initial frequencies only.
+- [JPL Horizons Chiron response](https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%272060%3B%27&EPHEM_TYPE=OBSERVER&CENTER=%27500%40399%27&TIME_TYPE=%27TT%27&REF_SYSTEM=ICRF&START_TIME=%27JD2305448.5%27&STOP_TIME=%27JD2634166.5%27&STEP_SIZE=%275%20d%27&QUANTITIES=%271%2C20%2C45%27&CSV_FORMAT=YES&CAL_FORMAT=JD&ANG_FORMAT=DEG&EXTRA_PREC=YES), R cache dated 2026-12-17, 7,897,861 B, SHA-256 `8d49b2c0665a17c202218aca9dfe3ce8b23582d80921812e482f8c3585af9fe3`. Existing [Horizons station](../../tests/planets_tests.cpp) and [NASA eclipse](../../tests/astro_eclipses_tests.cpp) results above are repository regression checks only.
+- PS's 2026-12-17 `C720.dylib`, 107,832 B, SHA-256 `3930f997c9c416d410584ac15871e2c6cd0e0f30e652533964f0f26a0b82ccc2`, is used only to remeasure the original PS result. No previous fit binary is needed to generate the candidate coefficients.
+
+## Reproduction
+
+From the repository root with the shared inputs in the README locations, Python 3.12.12, NumPy 2.4.2 and the compilers above, run `bash _analysis/23-probes/J/run.sh`. It expects a fresh `p23/J/replay` and puts all outputs there. The standalone [training script](../23-probes/J/train.sh) in that driver rebuilds the two training grids, frequency selections, amplitudes, rotation fit and nutation indices, then compares the four generated includes byte for byte. I verified those comparisons locally. Coefficients can differ in their last digits across math or BLAS libraries. The fallback is a copy with 144, 176 and 77 passed to `generate.py`. The [driver](../23-probes/J/run.sh) uses the read-only PS, PN, PM and R probes and the shared SOFA build. It reads two earlier artifacts for the supplementary PS and Chiron comparisons. The narrative records this run. Raw results are under `$TMPDIR/p23/J/`.
+
+Compare with `diff -ru src _analysis/23-probes/J/src`. No change has been applied to the library.
+
+## Detailed results
+
+Each line gives starting astronomical year and N, then **signed mean / RMS / signed largest absolute residual @ JD TT** for each named column. Dates are the reference epochs or the query epochs for the auxiliary solver grid. Signs are library minus reference, positive times late. Longitude differences take the shortest arc. Each era starts January 1 and excludes the next start. The last 500-year group includes all of +3000. In the century tables +3000 stands alone. Maxima are the largest values observed on these grids.
+
+{{DAILY}}
+
+{{DETAIL}}
+
+The first solver rows give the signed residual of the library's own event equation at its answer divided by the reference rate, in seconds. The five additional angular checks evaluate the target at the returned time, in arcseconds, for 182,584 starts ten days apart across the range ending early enough to allow a full solar revolution. The two peak rows give the independent local time corrections described above. The FW component is dimensionless.
+
+{{SOLVER}}
+
+{{PS}}
+
+{{NUT}}
+
+The constellation starts are indexed 0 Aries through 12 Pisces, with 8 Ophiuchus. Classification rows are indicators. Their means are fractions changed and the listed dates identify every difference.
+
+{{FRAME}}
+
+{{PD}}
+
+{{CLOCK}}
