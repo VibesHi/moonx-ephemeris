@@ -1,10 +1,9 @@
 #ifndef MDC_MDC_ASTRO_H
 #define MDC_MDC_ASTRO_H
 
-/* MoonDataCalculator — ASTRO module (3.2.0): chart math and astrology-oriented searches on top of
+/* MoonDataCalculator — ASTRO module: chart math and astrology-oriented searches on top of
  * the core. Same rules as mdc.h: stateless, C-valid, thread-safe; RADIANS / KILOMETERS /
- * engine-seconds; int status (0 Success, 3 InvalidDate, 5 ArgumentRange). Design and sources:
- * _analysis/16-astrology-extension.md (sections 11-12).
+ * engine-seconds; int status (0 Success, 3 InvalidDate, 5 ArgumentRange). See docs/api.md.
  *
  * Link this module only if you need it: the core (mdc.h) never depends on it.
  */
@@ -17,8 +16,7 @@ extern "C"
 #endif
 
     /* Nutation and obliquity of date, radians: dpsi/deps by the full IAU 2000B model (McCarthy &
-     * Luzum 2003, 77 terms; within 1 mas of IAU 2000A over 1995-2050 by IERS 2010 section 5.5.1,
-     * at most 1.001 mas per SOFA's iauNut00b, which this matches), mean obliquity IAU 2006,
+     * Luzum 2003, 77 terms with linear arguments as in SOFA iauNut00b), mean obliquity IAU 2006,
      * true obliquity = mean + deps. Positions use separate polynomial-argument nutation. */
     MDC_API int mdcNutation(double t, double* dpsiRad, double* depsRad, double* meanOblRad,
                             double* trueOblRad);
@@ -26,8 +24,8 @@ extern "C"
     /* Apparent sidereal time, seconds in [0, 86400): GAST = ERA - EO, the IAU 2006 definition
      * (IERS Conventions 2010 eq. 5.30), with the equation of the origins from the IAU 2006
      * precession and the nutation of mdcNutation (Wallace & Capitaine 2006 — SOFA's iauGst06a
-     * procedure, IAU 2000B in place of 2000A). UTC is taken for UT1 (|DUT1| <= 0.9 s), exactly as
-     * mdcGmst does. mdcGmst itself stays the IAU 1982 mean sidereal time it has always been. */
+     * procedure, IAU 2000B in place of 2000A). As in mdcGmst (IAU 1982), the input clock
+     * supplies UT1. Passing UTC leaves the UT1-UTC difference uncorrected. */
     MDC_API int mdcGast(double t, double* seconds);
     /* Local apparent sidereal time at east-positive longitude lonRad, seconds in [0, 86400). */
     MDC_API int mdcLast(double t, double lonRad, double* seconds);
@@ -55,7 +53,7 @@ extern "C"
     MDC_API int mdcHouseCusps(double t, double lonRad, double latRad, int system, double signOriginRad,
                               double* cusps, int* systemUsed);
 
-    /* Ayanamsa, radians (signed: negative before about 285 AD). model 0 = Lahiri, as the Indian
+    /* Ayanamsa, radians (signed, can be negative). model 0 = Lahiri, as the Indian
      * Astronomical Ephemeris defines it: 23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general
      * precession in longitude. Includes the nutation used for positions. Subtract this
      * value from a true longitude to obtain the sidereal longitude.
@@ -131,9 +129,8 @@ extern "C"
      * right ascension and declination of the equinox B1875.0, found by Roman's (1987) method: the
      * direction is precessed to B1875.0 (IAU 2006 precession) and looked up in the boundaries. Inputs
      * are true ecliptic longitude and latitude of date, the frame of mdcSunEcliptic and mdcMoonEcliptic;
-     * position nutation is removed before precession. A fixed table of
-     * boundary longitudes is wrong away from its own year: the boundaries move about 1.4 deg a century
-     * in longitude. docs/api.md lists the indices.
+     * position nutation is removed before precession. Boundary longitudes depend on the date.
+     * docs/api.md lists the indices.
      *
      * The constellation (0..87, the IAU abbreviations in case-insensitive alphabetical order: 0 And,
      * 1 Ant, ... 87 Vul) containing the direction lonRad ([-pi, 2pi]), latRad ([-pi/2, pi/2]). */
@@ -141,8 +138,8 @@ extern "C"
     /* The 13-sign zodiac by constellation: the constellation containing the ECLIPTIC point at longitude
      * lonRad, latitude ignored by definition. *sign: 0 Aries, 1 Taurus, 2 Gemini, 3 Cancer, 4 Leo,
      * 5 Virgo, 6 Libra, 7 Scorpius, 8 Ophiuchus, 9 Sagittarius, 10 Capricornus, 11 Aquarius, 12 Pisces
-     * (the ecliptic crosses no other constellation from -2000 to +3000). *offsetRad: how far past the
-     * sign's start, radians, [0, 2pi). Signs are 6.0 to 44.1 deg wide. */
+     * within the supported domain. *offsetRad: how far past the sign's start, radians, [0, 2pi).
+     * Signs have unequal widths. */
     MDC_API int mdcZodiacConstellation(double t, double lonRad, int* sign, double* offsetRad);
     /* The 13 signs' starts at t: starts[k] is the true ecliptic longitude of date, radians in [0, 2pi),
      * where the ecliptic enters sign k (numbered as mdcZodiacConstellation). In zodiac order, so
