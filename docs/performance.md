@@ -74,7 +74,7 @@ of the table above.
 | `mdcAspects` (12 points, default set) | 469 ns | 548 ns | — |
 | `mdcNextLunarEclipse` (search) | 34.8 µs | 50.2 µs | ≤ 100 µs |
 | `mdcNextSolarEclipse` (search) | 50.3 µs | 74.0 µs | ≤ 100 µs |
-| `mdcConstellation` (2026-12-16 run; not yet released) | 494 ns | 575 ns | ≤ 1 µs ([_analysis/22](../_analysis/22-constellations.md) §6) |
+| `mdcConstellation` (2026-12-16 run) | 494 ns | 575 ns | ≤ 1 µs ([_analysis/22](../_analysis/22-constellations.md) §6) |
 | `mdcZodiacConstellation` (same run) | 599 ns | 670 ns | ≤ 1 µs |
 | `mdcZodiacConstellationStarts` (same run) | 598 ns | 672 ns | ≤ 1 µs |
 | `mdcNextSunZodiacConstellation` (search; a later run that day) | 4.60 µs | 5.17 µs | — |
@@ -196,7 +196,7 @@ rows above were timed with other jobs running on the machine. The worst search i
 | core + astro (`+ $MDC_ASTRO_SRCS`) | 41 004 (+14 132) | 13 040 (+3 648) | 60 925 (+20 303) |
 | all three (`$MDC_SRCS`) | 48 184 (+7 180) | 2 093 800 (+2 080 760) | 2 149 740 |
 | all three at 3.3.0 (sign changes, tighter Saturn–Pluto data) | 50 624 (+2 440) | 2 119 352 (+25 552) | 2 177 481 (+27 741) |
-| all three with constellations and their searches (2026-12-16; not yet released) | 53 392 (+2 768) | 2 125 272 (+5 920) | 2 186 562 (+9 081) |
+| all three with constellations and their searches (2026-12-16) | 53 392 (+2 768) | 2 125 272 (+5 920) | 2 186 562 (+9 081) |
 
 - **Core:** at 3.1.0 it was `__text` 25 368 / `__const` 6 512. The difference is the core's DE441
   corrections of the Sun and Moon, their rows and evaluators ([sun-position.md](sun-position.md) §7,

@@ -99,7 +99,7 @@ triple, Pluto's 2023–2024 quintuple, the Saturn tangent pair of 2905, three ne
 crossing) and `characterization_planet_ingress_match_snapshot`, a new snapshot table (no existing value
 changed).
 The API contract case gained the call's checks.
-Constellations (not yet released, _analysis/22) added nine `[astro]` cases in
+Constellations (_analysis/22) added nine `[astro]` cases in
 `astro_constellations_tests.cpp`: Roman's eight worked examples, every band of the table and the poles,
 the J2000 zodiac starts against Davenhall and Leggett's year-2000 boundaries (CDS VI/49), the
 closed-form starts against Roman's search along the ecliptic every 25 years over the whole domain,

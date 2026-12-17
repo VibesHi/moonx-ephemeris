@@ -82,4 +82,4 @@ Related, outside `docs/`:
 - [`_analysis/21`](../_analysis/21-nasa-sources.md) — what JPL tables for the
   Moon and Sun would cost (measured), and why [sources.md](sources.md) was written instead.
 - [`_analysis/22`](../_analysis/22-constellations.md) — constellations: one IAU method for the 13-sign
-  zodiac and the real constellation; the plan, then what was built and measured (§9; not yet released).
+  zodiac and the real constellation; the plan, then what was built and measured (§9).
