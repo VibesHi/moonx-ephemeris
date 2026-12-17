@@ -79,27 +79,18 @@ WindowResult Compare(const nasa_eclipses::Window& w, const Rows& rows, Next next
 } // namespace
 
 TEST_CASE("astro_eclipses_match_the_nasa_canons", "[astro]") {
-    // Current state per window, measured 2026-10-20 (_analysis/16 sections 18, 19, 21): the worst |dt| (TD)
-    // of greatest eclipse, and the counts of missing, extra and differently-typed eclipses. With the core
-    // Moon's and Sun's DE441 corrections every window agrees with NASA in count and type, except two
-    // grazing partials missed (NASA "Pe" 1935-01-05, magnitude 0.0013; "Pb" 1512-04-16). Timing is seconds
-    // from 500 AD on. Before that NASA's instants run steadily early, to ~330 s at -1990: that is NASA's
-    // ephemeris (the canons' VSOP87 / ELP-2000/82) against DE441, not ours. Checked directly on two -1990s
-    // lunar eclipses, against DE441's own greatest eclipse: ours +5.6 s and +9.1 s, NASA -351 s and
-    // -338 s (_analysis/16-probes/eclipse_de441_check.cpp). Bands may only tighten.
+    // The canons use VSOP87 and ELP-2000/82. Their TT peaks can differ from DE441 by
+    // several minutes in antiquity. Require an exact event and kind match in each window.
+    // For the 50 lunar peaks in [1000, 1020), NASA differs from DE441 by at most
+    // 13.7904 s (1000-04-21). Add 1 s for our peak (0.825 s worst against
+    // DE441) and the six-decimal JD in the fixture (up to 0.0432 s).
     struct Band {
         int firstYear;
-        bool solar;
-        double worstSec;
-        int missing, extra, kinds;
+        double lunarSec, solarSec;
     };
     const Band bands[] = {
-        {-1990, false, 400, 0, 0, 0}, {-1990, true, 400, 0, 0, 0}, {-1000, false, 160, 0, 0, 0},
-        {-1000, true, 160, 0, 0, 0},  {0, false, 45, 0, 0, 0},     {0, true, 40, 0, 0, 0},
-        {1000, false, 13, 0, 0, 0},   {1000, true, 6, 0, 0, 0},    {1500, false, 12, 0, 0, 0},
-        {1500, true, 5.5, 1, 0, 0},   {1900, false, 18, 0, 0, 0},  {1900, true, 7.5, 1, 0, 0},
-        {2500, false, 15, 0, 0, 0},   {2500, true, 7.5, 0, 0, 0},  {2970, false, 33, 0, 0, 0},
-        {2970, true, 23, 0, 0, 0},
+        {-1990, 400, 400}, {-1000, 160, 160}, {0, 45, 40},     {1000, 13.8 + 1.0, 6},
+        {1500, 12, 5.5},   {1900, 18, 7.5},   {2500, 15, 7.5}, {2970, 33, 23},
     };
     for (const auto& w : nasa_eclipses::kWindows)
         for (int solar : {0, 1}) {
@@ -115,14 +106,45 @@ TEST_CASE("astro_eclipses_match_the_nasa_canons", "[astro]") {
             if (w.firstYear == 1900) WARN(summary);
             const Band* b = nullptr;
             for (const Band& c : bands)
-                if (c.firstYear == w.firstYear && c.solar == (solar == 1)) b = &c;
+                if (c.firstYear == w.firstYear) b = &c;
             REQUIRE(b != nullptr);
-            CHECK(r.worst <= b->worstSec);
-            CHECK(r.missing <= b->missing);
-            CHECK(r.extra <= b->extra);
-            CHECK(r.kindMismatches <= b->kinds);
-            CHECK(r.ours == r.nasa - r.missing + r.extra); // every eclipse we report is accounted for
+            CHECK(r.worst <= (solar ? b->solarSec : b->lunarSec));
+            CHECK(r.missing == 0);
+            CHECK(r.extra == 0);
+            CHECK(r.kindMismatches == 0);
+            CHECK(r.ours == r.nasa);
         }
+}
+
+TEST_CASE("astro_eclipses_grazing_contacts_and_peaks_match_de441", "[astro]") {
+    // JPL DE441 + SOFA apparent geocentric positions. Minimize squared distance to
+    // the shadow axis in TT. The solar cases use the canon's two lunar radii.
+    const auto check = [](auto next, double jdTt, int expectedKind) {
+        CAPTURE(jdTt);
+        double peak = 0;
+        int kind = 0;
+        REQUIRE(next(EngineOfJdTd(jdTt - 1), &peak, &kind) == 0);
+        CHECK(kind == expectedKind);
+        CHECK(std::fabs(JdTdOf(peak) - jdTt) * 86400.0 < 1.0);
+    };
+    check(mdcNextSolarEclipse, 1450374.264772264, 2); // -742-11-28, absent from the canon
+    check(mdcNextSolarEclipse, 2150515.165111555, 2); // 1175-10-16
+    check(mdcNextSolarEclipse, 2273421.765556703, 2); // 1512-04-16
+    check(mdcNextSolarEclipse, 2319695.705763959, 2); // 1639-01-04
+    check(mdcNextSolarEclipse, 2427807.733168141, 2); // 1935-01-05, NASA magnitude 0.0013
+    check(mdcNextSolarEclipse, 2629029.001356916, 3); // 2485-12-07, noncentral annular
+    check(mdcNextSolarEclipse, 2774289.429955187, 2); // 2883-08-23
+    check(mdcNextSolarEclipse, 2778069.779076269, 2); // 2893-12-29
+    // The two extremes in the lunar window [1000, 1020).
+    check(mdcNextLunarEclipse, 2086418.949597334, 1); // 1000-04-21, largest offset from NASA
+    check(mdcNextLunarEclipse, 2089519.968668137, 2); // 1008-10-17, largest offset from DE441
+
+    // 0050-10-04. The penumbra clears Earth by 1.04 km.
+    constexpr double miss = 1739597.339133178;
+    double peak = 0;
+    int kind = 0;
+    REQUIRE(mdcNextSolarEclipse(EngineOfJdTd(miss - 1), &peak, &kind) == 0);
+    CHECK(JdTdOf(peak) > miss + 1);
 }
 
 TEST_CASE("astro_eclipses_api_contract", "[astro]") {

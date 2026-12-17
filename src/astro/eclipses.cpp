@@ -18,6 +18,7 @@ using Vec = std::array<double, 3>;
 constexpr double kAuKm = 149597870.7;
 constexpr double kEarthEquatorialKm = 6378.137; // NASA's canons (WGS-84 / IERS)
 constexpr double kEarthFlattening = 1.0 / 298.257223563;
+constexpr double kEarthE2 = kEarthFlattening * (2.0 - kEarthFlattening);
 constexpr double kSunRadiusKm = 959.63 / 206264.80624709636 * kAuKm; // 959.63" at 1 au
 constexpr double kMoonLunarK = 0.2725076;     // Moon radius / Earth radius, the IAU 1982 value (NASA's lunar canon uses 0.2724880)
 constexpr double kMoonPenumbralK = 0.2724880; // NASA's solar canon, penumbral contacts
@@ -36,7 +37,7 @@ constexpr double kWindowDays = 1.0;
 // <= 0.7 deg over the <= 14 h between mean and true syzygy.
 constexpr double kLatitudeLimitRad = 2.6 * 3.14159265358979323846 / 180.0;
 constexpr int kMaxLunations = 30;     // eclipse seasons recur every ~5.9 lunations
-constexpr double kToleranceSec = 0.5; // greatest eclipse, golden section
+constexpr double kToleranceSec = .001; // peak correction and path endpoint bracket
 
 double Dot(const Vec& p, const Vec& q)
 {
@@ -64,17 +65,21 @@ double TtOf(double tSec)
     return TerrestrialTimeDays((tSec - kEngineEpochToUtSeconds) / 86400.0);
 }
 
-Geometry GeometryAt(double tSec)
+Geometry GeometryAt(double tSec, bool needPole = true)
 {
     const double ut = (tSec - kEngineEpochToUtSeconds) / 86400.0;
     const double tt = TerrestrialTimeDays(ut);
-    const MoonEcliptic m = EclipticGeoMoon(tt);
-    const double lm = m.lonDeg * Deg(), bm = m.latDeg * Deg(), dm = m.distAu * kAuKm;
-    const SolarEcliptic s = ApparentSunEcliptic(ut);
-    const double eps = EarthTiltAt(tt).tobl * Deg();
+    const auto m = MoonBeforeNutation(tt);
+    const auto s = SunBeforeNutation(tt);
+    // The peak uses only distances, invariant to a common rotation in longitude.
+    const auto tilt = needPole ? EarthTiltAt(tt) : EarthTilt{};
+    const double dp = tilt.dpsi * kArcsecToRad;
+    const double lm = m.lonRad + dp, bm = m.latRad, dm = m.distAu * kKmPerAu;
+    const double ls = s.lonRad + dp, bs = s.latRad, ds = s.radiusAu * kAuKm;
+    const double eps = tilt.tobl * Deg();
     Geometry g{};
     g.moon = {dm * std::cos(bm) * std::cos(lm), dm * std::cos(bm) * std::sin(lm), dm * std::sin(bm)};
-    g.sun = {s.vecAu.x * kAuKm, s.vecAu.y * kAuKm, s.vecAu.z * kAuKm};
+    g.sun = {ds * std::cos(bs) * std::cos(ls), ds * std::cos(bs) * std::sin(ls), ds * std::sin(bs)};
     g.pole = {0.0, std::sin(eps), std::cos(eps)};
     return g;
 }
@@ -107,13 +112,14 @@ double SolarAxisDistance(const Geometry& g)
     return AxisDistance(g.moon, SolarAxis(g), {0, 0, 0});
 }
 
-// Golden-section minimum of f on [a, b] (f unimodal there), to kToleranceSec.
+// Bracket by golden section. Polish on squared axis distance, nearly quadratic
+// near minimum. Sample over tens of seconds to suppress last-bit position noise.
 template <typename F> double Minimum(double a, double b, F f)
 {
     constexpr double kR = 0.6180339887498949;
     double c = b - kR * (b - a), d = a + kR * (b - a);
     double fc = f(c), fd = f(d);
-    while (b - a > kToleranceSec)
+    while (b - a > 120.0)
     {
         if (fc < fd)
         {
@@ -132,7 +138,18 @@ template <typename F> double Minimum(double a, double b, F f)
             fd = f(d);
         }
     }
-    return 0.5 * (a + b);
+    const auto square = [&](double t) { const double d0 = f(t); return d0 * d0; };
+    double t = 0.5 * (a + b);
+    for (const double h : {120.0, 45.0, 30.0})
+    {
+        const double left = square(t - h), centre = square(t), right = square(t + h);
+        const double curvature = right + left - 2 * centre;
+        if (!(curvature > 0)) break;
+        const double step = 0.5 * h * (left - right) / curvature;
+        t = std::fmax(a, std::fmin(b, t + step));
+        if (h < 120 && std::fabs(step) < kToleranceSec) break;
+    }
+    return t;
 }
 
 // Engine seconds of the mean syzygy of lunation k (new moon, or full moon with half = 0.5): its TT,
@@ -160,38 +177,70 @@ EclipseKind LunarKind(const Geometry& g)
     return umbral >= 1 ? EclipseKind::Total : EclipseKind::Partial;
 }
 
-// The Moon's shadow against the Earth, in the space where the ellipsoid is a sphere of the equatorial
-// radius a (stretched along the pole); the cones (Sun 959.63" at 1 au; Moon k = 0.2724880 penumbral,
-// 0.272281 umbral) follow the stretched Moon. Radii in km; the umbral one negative for an antumbra.
+// In the fundamental plane through Earth's centre normal to the shadow axis.
+// Distances in km, z positive sunward. The umbral radius is negative beyond the apex.
 struct SolarShadow
 {
-    double gamma;          // the axis's distance from the Earth's centre, units of a
-    double umbraAtPlane;   // umbral radius at the fundamental plane (the path's ends, at the limb)
-    double umbraAtSurface; // umbral radius where the axis meets the surface (gamma < 1 only)
-    double penumbraAtPlane;
+    Vec offset, pole; // projections of the Moon and the unit polar axis
+    double sinDec;
+    double gamma; // normalized axis offset in the projected ellipse (1 at the limb)
+    double penumbraAtPlane, umbraAtPlane, tanF1, tanF2;
+    double umbraAtLimb, umbraAtSurface;
 };
 
 SolarShadow ShadowAt(const Geometry& g)
 {
-    const double stretch = 1.0 / (1.0 - kEarthFlattening) - 1.0;
-    const Vec m = Axpy(g.moon, stretch * Dot(g.moon, g.pole), g.pole);
-    const Vec s = Axpy(g.sun, stretch * Dot(g.sun, g.pole), g.pole);
-    const Vec d = Axpy(m, -1.0, s);
+    const Vec d = Axpy(g.sun, -1.0, g.moon);
     const double sm = Norm(d);
     const Vec u = {d[0] / sm, d[1] / sm, d[2] / sm};
+    const double z = Dot(g.moon, u);
     const double a = kEarthEquatorialKm;
     const double sinF1 = (kSunRadiusKm + kMoonPenumbralK * a) / sm,
                  sinF2 = (kSunRadiusKm - kMoonUmbralK * a) / sm;
     const double cosF1 = std::sqrt(1 - sinF1 * sinF1), cosF2 = std::sqrt(1 - sinF2 * sinF2);
-    const auto umbra = [&](double lam) { return kMoonUmbralK * a / cosF2 - lam * sinF2 / cosF2; };
     SolarShadow sh{};
-    sh.gamma = AxisDistance(m, u, {0, 0, 0}) / a;
-    const double toPlane = -Dot(m, u); // from the Moon along the axis to the fundamental plane
-    sh.umbraAtPlane = umbra(toPlane);
-    sh.umbraAtSurface =
-        sh.gamma < 1.0 ? umbra(toPlane - a * std::sqrt(1.0 - sh.gamma * sh.gamma)) : sh.umbraAtPlane;
-    sh.penumbraAtPlane = kMoonPenumbralK * a / cosF1 + toPlane * sinF1 / cosF1;
+    sh.tanF1 = sinF1 / cosF1;
+    sh.tanF2 = sinF2 / cosF2;
+    sh.penumbraAtPlane = (kMoonPenumbralK * a + z * sinF1) / cosF1;
+    sh.umbraAtPlane = (kMoonUmbralK * a - z * sinF2) / cosF2;
+    sh.offset = Axpy(g.moon, -z, u);
+    sh.sinDec = Dot(g.pole, u);
+    sh.pole = Axpy(g.pole, -sh.sinDec, u);
+
+    // Intersect offset + z*u with the ellipsoid. The roots coincide at z0
+    // on the projected limb, which can lie above or below the fundamental plane.
+    const double b2 = 1.0 - kEarthE2 * Dot(sh.pole, sh.pole);
+    const double y = Dot(sh.offset, sh.pole);
+    const double z0 = -kEarthE2 * y * sh.sinDec / b2;
+    sh.gamma = std::sqrt(Dot(sh.offset, sh.offset) + kEarthE2 * y * y / b2) / a;
+    sh.umbraAtLimb = sh.umbraAtPlane + z0 * sh.tanF2;
+    sh.umbraAtSurface = sh.umbraAtLimb;
+    if (sh.gamma < 1.0)
+        sh.umbraAtSurface += a * sh.tanF2 * std::sqrt((1 - sh.gamma * sh.gamma) * (1 - kEarthE2) / b2);
     return sh;
+}
+
+// For a cone of radius b + c*z, the reach in each unit plane direction n is
+// b plus the ellipsoid's support in direction n + c*u. Minimize the excess
+// over dot(n, offset). At the minimum n is parallel to offset plus the polar
+// correction below. Start with the spherical normal and iterate (e² < .007).
+double Overlap(const SolarShadow& sh, EclipseKind kind)
+{
+    const double sign = kind == EclipseKind::Total ? 1.0 : -1.0;
+    const double b = kind == EclipseKind::Partial ? sh.penumbraAtPlane : sign * sh.umbraAtPlane;
+    const double c = kind == EclipseKind::Partial ? -sh.tanF1 : sign * sh.tanF2;
+    Vec n{};
+    double correction = 0, h = 0;
+    for (int i = 0; i < 3; ++i)
+    {
+        n = Axpy(sh.offset, correction, sh.pole);
+        const double length = Norm(n);
+        for (double& component : n) component /= length;
+        const double w = Dot(n, sh.pole) + c * sh.sinDec;
+        h = std::sqrt(1.0 + c * c - kEarthE2 * w * w);
+        correction = kEarthEquatorialKm * kEarthE2 * w / h;
+    }
+    return b + kEarthEquatorialKm * h - Dot(n, sh.offset);
 }
 
 // The instant between `inside` (gamma < 1) and `outside` (gamma >= 1) at which the axis grazes the
@@ -212,23 +261,32 @@ EclipseKind SolarKind(double peakSec)
     const double a = kEarthEquatorialKm;
     if (sh.gamma < 1.0)
     {
-        // Central: total where the umbral cone still has a radius at the surface under the axis, annular
-        // where it has closed before it. Hybrid when that differs along the path — tested at greatest
-        // eclipse and at both ends, where the axis grazes the limb (the shadow axis leaves the Earth
-        // within a few hours: +-6 h brackets each end).
+        // Compare the sunward intersection at greatest eclipse with the two
+        // tangencies. A change of sign along the central path gives a hybrid.
         const std::array<double, 2> ends = {PathEnd(peakSec, peakSec - 0.25 * 86400.0),
                                             PathEnd(peakSec, peakSec + 0.25 * 86400.0)};
         const bool totalMid = sh.umbraAtSurface > 0;
         bool sameEverywhere = true;
         for (const double t : ends)
-            sameEverywhere = sameEverywhere && ((ShadowAt(GeometryAt(t)).umbraAtPlane > 0) == totalMid);
+            sameEverywhere = sameEverywhere && ((ShadowAt(GeometryAt(t)).umbraAtLimb > 0) == totalMid);
         if (!sameEverywhere) return EclipseKind::Hybrid;
         return totalMid ? EclipseKind::Total : EclipseKind::Annular;
     }
-    // Non-central: part of the umbral (antumbral) cone, or only the penumbra, touches the Earth.
-    if (sh.gamma < 1.0 + std::fabs(sh.umbraAtPlane) / a)
-        return sh.umbraAtPlane > 0 ? EclipseKind::Total : EclipseKind::Annular;
-    return sh.gamma < 1.0 + sh.penumbraAtPlane / a ? EclipseKind::Partial : EclipseKind::None;
+    for (const auto kind : {EclipseKind::Total, EclipseKind::Annular, EclipseKind::Partial})
+    {
+        const double mid = Overlap(sh, kind);
+        if (mid > 0) return kind;
+        // At a graze the best contact can be seconds away from minimum axis
+        // distance. Within one equator-to-pole radius difference, refine the
+        // time with a local parabola and test the actual cone at its vertex.
+        if (mid < -a * kEarthFlattening) continue;
+        constexpr double h = 36.0;
+        const auto margin = [&](double dt) { return Overlap(ShadowAt(GeometryAt(peakSec + dt)), kind); };
+        const double left = margin(-h), right = margin(h);
+        const double curvature = left + right - 2 * mid;
+        if (curvature < 0 && margin(0.5 * h * (left - right) / curvature) > 0) return kind;
+    }
+    return EclipseKind::None;
 }
 
 EclipseKind LunarKindAt(double peakSec)
@@ -253,10 +311,9 @@ Eclipse NextEclipse(double fromSec, double half, Distance distance, Kind kind)
     {
         const double seed = MeanSyzygySec(k0 + i, half);
         if (seed + kWindowDays * 86400.0 <= fromSec) continue;
-        const MoonEcliptic m = EclipticGeoMoon(TtOf(seed));
-        if (std::fabs(m.latDeg * Deg()) > kLatitudeLimitRad) continue;
+        if (std::fabs(MoonBeforeNutation(TtOf(seed)).latRad) > kLatitudeLimitRad) continue;
         const double peak = Minimum(seed - kWindowDays * 86400.0, seed + kWindowDays * 86400.0,
-                                    [&](double t) { return distance(GeometryAt(t)); });
+                                    [&](double t) { return distance(GeometryAt(t, false)); });
         if (!(peak > fromSec)) continue;
         const EclipseKind k = kind(peak);
         if (k != EclipseKind::None) return Found(peak, k);

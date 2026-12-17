@@ -1,8 +1,8 @@
 #include "sidereal.h"
+#include "../math/frames.h"
 #include <array>
 #include <cmath>
 #include <cstddef>
-#include "../math/nutation.h"
 #include "../math/delaunay_multiples.h"
 #include "../math/nutation2000b.h"
 
@@ -189,30 +189,10 @@ double EquationOfOrigins(double tt)
 double EquationOfOrigins(double tt, double dpsi, double deps)
 {
     const double t = tt / 36525.0;
-    // IAU 2006 Fukushima-Williams angles (IERS 2010 eq. 5.40), arcseconds -> radians; the nutation
-    // is added to psi-bar and eps_A (IERS 2010 / Wallace & Capitaine 2006 section 2.1).
-    const double gb =
-        (-0.052928 +
-         t * (10.556378 + t * (0.4932044 + t * (-0.00031238 + t * (-0.000002788 + t * 0.0000000260))))) *
-        kArcsecToRad;
-    const double pb =
-        (84381.412819 +
-         t * (-46.811016 + t * (0.0511268 + t * (0.00053289 + t * (-0.000000440 + t * -0.0000000176))))) *
-        kArcsecToRad;
-    const double psi =
-        (-0.041775 +
-         t * (5038.481484 + t * (1.5584175 + t * (-0.00018522 + t * (-0.000026452 + t * -0.0000000148)))) +
-         dpsi) *
-        kArcsecToRad;
-    const double eps = mdc::MeanObliquityDeg(tt) * (kTwoPi / 360.0) + deps * kArcsecToRad;
-    const double cg = std::cos(gb), sg = std::sin(gb), cp = std::cos(pb), sp = std::sin(pb);
-    const double cs = std::cos(psi), ss = std::sin(psi), ce = std::cos(eps), se = std::sin(eps);
-    // Upsilon (equinox, top row) and y (middle row) of the classical NPB matrix — W&C 2006 eqs. 13-14.
-    const std::array<double, 3> u = {cs * cg + ss * cp * sg, cs * sg - ss * cp * cg, -ss * sp};
-    const double k = ce * cs * cp + se * sp;
-    const std::array<double, 3> y = {ce * ss * cg - k * sg, ce * ss * sg + k * cg, ce * cs * sp - se * cp};
-    // n = CIP = Upsilon x y (bottom row), then Sigma — eq. 15.
-    const double X = u[1] * y[2] - u[2] * y[1], Y = u[2] * y[0] - u[0] * y[2], Z = u[0] * y[1] - u[1] * y[0];
+    const auto r = BiasPrecession(tt, dpsi, deps);
+    const std::array<double, 3> u = {r.r0.x, r.r1.x, r.r2.x};
+    const std::array<double, 3> y = {r.r0.y, r.r1.y, r.r2.y};
+    const double X = r.r0.z, Y = r.r1.z, Z = r.r2.z;
     const std::array<double, 3> sig = {1.0 - X * X / (1.0 + Z), -X * Y / (1.0 + Z), -X};
     const double s = SPlusXYHalf(t) - X * Y / 2.0;
     const double num = y[0] * sig[0] + y[1] * sig[1] + y[2] * sig[2];

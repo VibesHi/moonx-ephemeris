@@ -29,9 +29,7 @@ double EarthRotationAngle(double ut);
 double EquationOfOrigins(double tt);
 double Gast2006(double ut, double tt); // ERA - EO, reduced to [0, 2pi)
 
-// The same, given the nutation at `tt` (arcseconds, Nutation2000BFull), for callers that also need
-// it — the chart angles take their true obliquity from the same evaluation. The one-argument forms
-// above call these, so both give bit-identical results.
+// Supply arcseconds explicitly to use the chart frame instead of the standalone clock model.
 double EquationOfOrigins(double tt, double dpsiArcsec, double depsArcsec);
 double Gast2006(double ut, double tt, double dpsiArcsec, double depsArcsec);
 

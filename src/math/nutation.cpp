@@ -82,7 +82,7 @@ EarthTilt EarthTiltAt(double tt)
 {
     EarthTilt et;
 
-    Nutation2000B(tt, et.dpsi, et.deps);
+    PositionNutation(tt, et.dpsi, et.deps);
     et.mobl = MeanObliquityDeg(tt);
     // True obliquity = mean obliquity + nutation in obliquity, the arcsecond Δε reduced to degrees.
     et.tobl = et.mobl + (et.deps / 3600.0);

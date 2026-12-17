@@ -8,6 +8,7 @@
 #include "../src/astro/sidereal.h"
 #include "../src/math/deltat.h"
 #include "../src/math/nutation.h"
+#include "../src/math/nutation2000b.h"
 #include "goldens/swe_houses.h"
 #include <array>
 #include <cmath>
@@ -260,14 +261,36 @@ TEST_CASE("astro_placidus_falls_back_to_porphyry_where_it_is_undefined", "[astro
 TEST_CASE("astro_chart_api_contract", "[astro]") {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const double t = 26.8 * 365.25 * 86400.0, lon = 27.559 * kDeg, lat = 53.9006 * kDeg;
-    double ramc, asc, mc, sec, dpsi, deps, mobl, tobl;
+    double ramc, asc, mc, dpsi, deps, mobl, tobl;
     REQUIRE(mdcChartAngles(t, lon, lat, &ramc, &asc, &mc) == 0);
-    // The frame is the module's own: RAMC is mdcLast's angle, the obliquity mdcNutation's true one.
-    REQUIRE(mdcLast(t, lon, &sec) == 0);
-    CHECK(std::fabs(Diff(ramc, sec / 86400.0 * kTwoPi)) < 1e-11);
+    // Local angle = ERA - equation of the origins + longitude. The chart uses position
+    // nutation and LAST uses mdcNutation's IAU 2000B. Only the two origin terms survive
+    // subtraction, with both nutation components entering the rotation.
+    const double ut = (t - 64.0) / 86400.0, tt = mdc::TerrestrialTimeDays(ut);
+    const double era = mdc::astro::EarthRotationAngle(ut);
     REQUIRE(mdcNutation(t, &dpsi, &deps, &mobl, &tobl) == 0);
-    CHECK(asc == mdc::astro::AscendantLongitude(ramc, tobl, lat));
-    CHECK(mc == mdc::astro::MidheavenLongitude(ramc, tobl));
+    double clockDpsi, clockDeps;
+    mdc::Nutation2000BFull(tt, clockDpsi, clockDeps);
+    CHECK(dpsi == clockDpsi * mdc::kArcsecToRad);
+    CHECK(deps == clockDeps * mdc::kArcsecToRad);
+    const double clockEo = mdc::astro::EquationOfOrigins(tt, clockDpsi, clockDeps);
+    double posDpsi, posDeps;
+    mdc::PositionNutation(tt, posDpsi, posDeps);
+    const double chartEo = mdc::astro::EquationOfOrigins(tt, posDpsi, posDeps);
+    // At 2026.8 the origins differ by 1.80e-10 rad, enough to distinguish the two models.
+    REQUIRE(std::fabs(clockEo - chartEo) > 1e-11);
+    const auto checkMeridian = [&](double longitude, double r) {
+        double sec;
+        REQUIRE(mdcLast(t, longitude, &sec) == 0);
+        const double last = sec / 86400.0 * kTwoPi;
+        CHECK(std::fabs(Diff(r, era - chartEo + longitude)) < 1e-11);
+        CHECK(std::fabs(Diff(last, era - clockEo + longitude)) < 1e-11);
+        CHECK(std::fabs(Diff(r - last, clockEo - chartEo)) < 1e-11);
+    };
+    checkMeridian(lon, ramc);
+    const double eps = mobl + posDeps * mdc::kArcsecToRad;
+    CHECK(asc == mdc::astro::AscendantLongitude(ramc, eps, lat));
+    CHECK(mc == mdc::astro::MidheavenLongitude(ramc, eps));
     for (double v : {ramc, asc, mc})
         CHECK_THAT(v, InRange(0.0, kTwoPi));
     // RAMC wraps like LAST: west longitudes, and a sum one ulp below 0 comes back as 0, never 2pi.
@@ -275,12 +298,10 @@ TEST_CASE("astro_chart_api_contract", "[astro]") {
         double r, a, m;
         for (double lonDeg : {-179.9, -73.5, 359.0}) {
             REQUIRE(mdcChartAngles(t, lonDeg * kDeg, lat, &r, &a, &m) == 0);
-            REQUIRE(mdcLast(t, lonDeg * kDeg, &sec) == 0);
-            CHECK(std::fabs(Diff(r, sec / 86400.0 * kTwoPi)) < 1e-11);
+            checkMeridian(lonDeg * kDeg, r);
             CHECK_THAT(r, InRange(0.0, kTwoPi));
         }
-        const double ut = (t - 64.0) / 86400.0;
-        const double g = mdc::astro::Gast2006(ut, mdc::TerrestrialTimeDays(ut));
+        const double g = mdc::astro::Gast2006(ut, tt, posDpsi, posDeps);
         REQUIRE(g < kPi);
         REQUIRE(mdcChartAngles(t, -std::nextafter(g, 4.0), lat, &r, &a, &m) == 0);
         CHECK(r == 0.0);
@@ -352,7 +373,7 @@ TEST_CASE("astro_house_math_matches_swiss_ephemeris_on_its_own_frame", "[astro]"
 }
 
 TEST_CASE("astro_chart_frame_matches_swiss_ephemeris_1850_2050", "[astro]") {
-    // Current state, through the API (our RAMC = LAST and true obliquity of date): where both follow
+    // Through the API (RAMC and true obliquity with position nutation): where both follow
     // the IAU 2006 models, 1850-2050 (the five test instants 1899-2049), cusps and angles agree to
     // 0.034" (measured 2026-10-20). Outside 1850-2050 Swiss Ephemeris switches to its long-term
     // sidereal time (0.7-0.9" off in 1790-1820, 3.5-3.7" in 2051-2100, measured 2026-12-03); far from

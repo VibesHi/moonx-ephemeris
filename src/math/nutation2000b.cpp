@@ -114,6 +114,42 @@ static_assert(MaxDelaunayMultiple(kTerms) <= DelaunayMultiples::kMax, "multiples
 
 } // namespace
 
+void PositionNutation(double tt, double& dpsiArcsec, double& depsArcsec)
+{
+#include "terms.inc"
+    const double t = tt / 36525.0;
+    // IERS 2010 section 5.7.2. Reduce the arguments before forming multiples.
+    const auto angle = [](double x) {
+        return (x - kArcsecPerTurn * std::nearbyint(x / kArcsecPerTurn)) * kArcsecToRad;
+    };
+    const double el = angle(485868.249036 + t*(1717915923.2178 + t*(31.8792 + t*(.051635 - .00024470*t))));
+    const double elp = angle(1287104.79305 + t*(129596581.0481 + t*(-.5532 + t*(.000136 - .00001149*t))));
+    const double f = angle(335779.526232 + t*(1739527262.8478 + t*(-12.7512 + t*(-.001037 + .00000417*t))));
+    const double d = angle(1072260.70369 + t*(1602961601.2090 + t*(-6.3706 + t*(.006593 - .00003169*t))));
+    const double om = angle(450160.398036 + t*(-6962890.5431 + t*(7.4722 + t*(.007702 - .00005939*t))));
+    // Each required angle is the difference of two of these short sums.
+    struct Wave { double c, s; };
+    const auto wave = [](double x) { return Wave{std::cos(x), std::sin(x)}; };
+    Wave z[6 + sizeof steps / sizeof steps[0]] = {{1, 0}, wave(el), wave(elp), wave(f + om), wave(d), wave(om)};
+    const auto difference = [&](const unsigned char* pair) {
+        const auto a = z[pair[0]], b = z[pair[1]];
+        return Wave{a.c * b.c + a.s * b.s, a.s * b.c - a.c * b.s};
+    };
+    int j = 6;
+    for (const auto& step : steps) z[j++] = difference(step);
+    double dp = 0.0, de = 0.0;
+    for (int i = kPositionTerms; i-- > 0;)
+    {
+        const Term& k = kTerms[i];
+        const auto [c, s] = difference(pairs[i]);
+        dp += (k.c[0] + k.c[1] * t) * s + k.c[2] * c;
+        de += (k.c[3] + k.c[4] * t) * c + k.c[5] * s;
+    }
+    const double j2 = -2.7774e-6 * t;
+    dpsiArcsec = (dp * 1.0e-7 - .000135) * (1.0 + .4697e-6 + j2);
+    depsArcsec = (de * 1.0e-7 + .000388) * (1.0 + j2);
+}
+
 void Nutation2000BFull(double tt, double& dpsiArcsec, double& depsArcsec)
 {
     const double t = tt / 36525.0;

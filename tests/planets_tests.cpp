@@ -19,7 +19,6 @@
 #include "../src/math/deltat.h"
 #include "../src/math/frames.h"
 #include "../src/math/nutation.h"
-#include "../src/math/nutation2000b.h"
 #include "../src/math/utils.h"
 #include "../src/mdc_planets.h"
 #include "../src/planets/apparent.h"
@@ -282,8 +281,8 @@ TEST_CASE("planets_right_ascension_stations_match_naoj", "[planets]") {
     const auto ra = [](const mdc::planets::Apparent& a, double tt) {
         const mdc::Vector3 ect{std::cos(a.latRad) * std::cos(a.lonRad), std::cos(a.latRad) * std::sin(a.lonRad),
                                std::sin(a.latRad)};
-        double dpsi = 0, deps = 0; // the module's frame: the full IAU 2000B (apparent.h)
-        mdc::Nutation2000BFull(tt, dpsi, deps);
+        double dpsi = 0, deps = 0; // the module's frame: the position nutation (apparent.h)
+        mdc::PositionNutation(tt, dpsi, deps);
         const mdc::Vector3 eqd = mdc::EclipticToEquatorial(mdc::MeanObliquityDeg(tt) + deps / 3600.0, ect);
         return std::atan2(eqd.y, eqd.x);
     };
@@ -396,10 +395,10 @@ TEST_CASE("planets_zodiac_ingress_matches_horizons", "[planets]") {
 
 TEST_CASE("planets_zodiac_ingress_matches_exact_de441", "[planets]") {
     // Every sign change in the golden windows (the eleven station windows, -1999..+2999, and the two
-    // stations nearest a boundary in the domain), enumerated through the API, against the same solver
+    // near-boundary stations), enumerated through the API, against the same solver
     // on exact DE441 (tools/planets/gen_ingresses.cpp): the same crossings, signs and directions. The
     // difference is compared in longitude, dt x rate: in seconds it is that over the rate, which near a
-    // station (the Saturn pair: 1.7"/day) is minutes for a hundredth of an arcsecond. It is what the
+    // station (the Saturn pair at 1.78"/day) is minutes for a hundredth of an arcsecond. It is what the
     // compression costs. Bands: measured + ~20 %, arcsec; the worst ones keep room for the solver's
     // +-0.5 s at the body's top speed.
     struct Band {
@@ -469,7 +468,7 @@ TEST_CASE("planets_zodiac_ingress_named_cases", "[planets]") {
             if (i > 0) CHECK(stationsBetween(9, c[i - 1].when, c[i].when) == 1);
         }
     }
-    SECTION("Saturn 2905: a station 0.26\" past 0 deg Pisces makes two crossings 14 h apart") {
+    SECTION("Saturn turns just past 0 deg Pisces in 2905 and crosses twice within a day") {
         const std::vector<Crossing> c = Ingresses(6, at(2905, 5, 1), at(2905, 7, 1));
         REQUIRE(c.size() == 2);
         CHECK((c[0].sign == 11 && c[0].retrograde == 0));

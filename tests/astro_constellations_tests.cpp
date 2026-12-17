@@ -160,7 +160,7 @@ TEST_CASE("astro_zodiac_constellation_starts_are_where_romans_search_changes", "
 
 TEST_CASE("astro_zodiac_constellation_public_functions_agree", "[astro]") {
     // TRUTH: the definitions. The sign is the constellation of the ecliptic point (latitude 0); the offset
-    // is the distance past that sign's start; the starts are the mean ones moved by mdcNutation's dpsi.
+    // is the distance past that sign's start. Position nutation carries mean starts to the true equinox.
     Lcg rng;
     for (int i = 0; i < 2000; ++i) {
         const double t = mdc::kMinSupportedTimeSeconds +
@@ -169,11 +169,12 @@ TEST_CASE("astro_zodiac_constellation_public_functions_agree", "[astro]") {
         INFO(Str("t %.0f, lon %.9f", t, lon));
         double starts[kZodiacSignCount], mean[kZodiacSignCount];
         REQUIRE(mdcZodiacConstellationStarts(t, starts) == 0);
-        mdc::astro::ZodiacStartsMean(mdc::astro::MeanEclipticToB1875(TtOf(t)), mean);
-        double dpsi, deps, mobl, tobl;
-        REQUIRE(mdcNutation(t, &dpsi, &deps, &mobl, &tobl) == 0);
+        const double tt = TtOf(t);
+        mdc::astro::ZodiacStartsMean(mdc::astro::MeanEclipticToB1875(tt), mean);
+        double dpsi, deps;
+        mdc::PositionNutation(tt, dpsi, deps);
         for (int k = 0; k < kZodiacSignCount; ++k)
-            CHECK(std::fabs(std::remainder(starts[k] - mean[k] - dpsi, 2 * kPi)) < 1e-12);
+            CHECK(std::fabs(std::remainder(starts[k] - mean[k] - dpsi * mdc::kArcsecToRad, 2 * kPi)) < 1e-12);
         int sign = -1, index = -1;
         double offset = -1;
         REQUIRE(mdcZodiacConstellation(t, lon, &sign, &offset) == 0);

@@ -17,9 +17,7 @@ bool Astrometric(int index, double tt, Vector3& out);
 
 // The body's APPARENT geocentric position (IAU: astrometric, then light deflection by the Sun, then
 // annual aberration, then the frame bias, precession and nutation) in the true ecliptic and equinox of
-// date: the IAU 2006 frame bias and precession with the full IAU 2000B nutation, the astro module's
-// frame. (The core Sun and Moon use its 5-term truncation, up to 0.27" away, the same for every
-// body.) Longitude in [0, 2pi), latitude, radians; the distance is the light-time distance
+// date. Uses the shared position frame. Longitude in [0, 2pi), latitude in radians, distance
 // |P(t - tau) - E(t)|, km.
 struct Apparent
 {

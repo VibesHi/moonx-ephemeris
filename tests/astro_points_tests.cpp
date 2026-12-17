@@ -7,6 +7,7 @@
 #include "../src/astro/ayanamsa.h"
 #include "../src/astro/lunar_node.h"
 #include "../src/math/deltat.h"
+#include "../src/math/nutation.h"
 #include "goldens/de441_moon_node.h"
 #include "goldens/iae_ayanamsa.h"
 #include "goldens/sofa_astro.h"
@@ -61,9 +62,8 @@ TEST_CASE("astro_lahiri_mean_ayanamsa_reproduces_the_iae_printed_values", "[astr
 }
 
 TEST_CASE("astro_true_ayanamsa_matches_the_iae_table", "[astro]") {
-    // Current state: the IAE 2026 true-ayanamsa table (0.1" printed), 136 entries. Measured
-    // 2026-10-20: see _analysis/16 section 15. The difference is the table's rounding plus 2000B vs the
-    // IAE's nutation.
+    // The IAE 2026 true-ayanamsa table has 136 entries printed to 0.1".
+    // The difference includes table rounding and the choice of nutation.
     double sum2 = 0, worst = 0;
     for (const auto& r : iae_ayanamsa::kTrue) {
         double rad = 0;
@@ -79,14 +79,14 @@ TEST_CASE("astro_true_ayanamsa_matches_the_iae_table", "[astro]") {
 }
 
 TEST_CASE("astro_true_ayanamsa_is_the_mean_plus_the_nutation_in_longitude", "[astro]") {
-    // TRUTH (the IAE's definition): true = mean + dpsi, with the module's own nutation.
+    // Subtracting the ayanamsa from an apparent longitude must cancel the position nutation.
     for (double years : {-1999.5, -500.0, 1500.0, 1956.2, 2026.8, 2999.0}) {
         const double t = (years - 2000.0) * 365.25 * 86400.0;
-        double rad, dpsi, deps, mobl, tobl;
+        double rad, dpsi, deps;
         REQUIRE(mdcAyanamsa(t, 0, &rad) == 0);
-        REQUIRE(mdcNutation(t, &dpsi, &deps, &mobl, &tobl) == 0);
         const double tt = mdc::TerrestrialTimeDays((t - 64.0) / 86400.0);
-        CHECK(std::fabs((rad - dpsi) * kAs - mdc::astro::LahiriMeanArcsec(tt)) < 1e-9);
+        mdc::PositionNutation(tt, dpsi, deps);
+        CHECK(std::fabs(rad * kAs - dpsi - mdc::astro::LahiriMeanArcsec(tt)) < 1e-9);
     }
 }
 
@@ -155,7 +155,7 @@ TEST_CASE("astro_true_node_tracks_de441", "[astro]") {
 TEST_CASE("astro_points_api_contract", "[astro]") {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const double t = 26.8 * 365.25 * 86400.0;
-    double a = -1, lon = -1, rate = 0, dpsi, deps, mobl, tobl;
+    double a = -1, lon = -1, rate = 0, dpsi, deps;
     REQUIRE(mdcAyanamsa(t, 0, &a) == 0);
     CHECK_THAT(a * kAs / 3600.0, InRange(24.2, 24.3)); // 2026.8: 24 deg 13-14'
     for (int kind : {0, 1}) {
@@ -163,12 +163,12 @@ TEST_CASE("astro_points_api_contract", "[astro]") {
         CHECK_THAT(lon, InRange(0.0, kTwoPiT - 1e-15));
         CHECK(std::isfinite(rate));
     }
-    // The mean node regresses at 19.35 deg/year; it is the mean plus the nutation in longitude.
+    // The mean node regresses at 19.35 deg/year. Its longitude includes position nutation.
     REQUIRE(mdcMoonNode(t, 0, &lon, &rate) == 0);
     CHECK_THAT(rate * 365.25 * 180.0 / 3.14159265358979323846, InRange(-19.36, -19.34));
-    REQUIRE(mdcNutation(t, &dpsi, &deps, &mobl, &tobl) == 0);
     const double tt = mdc::TerrestrialTimeDays((t - 64.0) / 86400.0);
-    CHECK(std::fabs(WrapPi(lon - mdc::astro::MeanNodeLongitude(tt) - dpsi)) < 1e-15);
+    mdc::PositionNutation(tt, dpsi, deps);
+    CHECK(std::fabs(WrapPi(lon - mdc::astro::MeanNodeLongitude(tt) - dpsi * mdc::kArcsecToRad)) < 1e-15);
     // validation: the surface rules of docs/api.md
     CHECK(mdcAyanamsa(nan, 0, &a) == 5);
     CHECK(mdcAyanamsa(1e30, 0, &a) == 5);

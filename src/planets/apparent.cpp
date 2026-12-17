@@ -1,7 +1,6 @@
 #include "apparent.h"
 #include "../math/frames.h"
 #include "../math/nutation.h"
-#include "../math/nutation2000b.h"
 #include "../moon/lunar_series.h"
 #include "../sun/solar_series.h"
 #include "ephemeris.h"
@@ -119,11 +118,7 @@ Vector3 Unbias(Vector3 v)
                b[0][2] * v.x + b[1][2] * v.y + b[2][2] * v.z);
 }
 
-// The frame of date at `tt`, computed once per position: the core's IAU 2006 precession and mean
-// obliquity, with the FULL IAU 2000B nutation (math/nutation2000b.h) rather than the core's 5-term
-// truncation. A station is where the longitude's rate changes sign, and the terms the truncation
-// leaves out change the rate by up to ~0.05"/day: tens of minutes of an outer planet's station
-// (_analysis/16 section 22.7).
+// The common true ecliptic of date, with the position model evaluated once.
 struct Frame
 {
     RotationMatrix precession; // EQJ -> EQM
@@ -134,9 +129,7 @@ struct Frame
 Frame FrameAt(double tt)
 {
     Frame f;
-    Nutation2000BFull(tt, f.tilt.dpsi, f.tilt.deps);
-    f.tilt.mobl = MeanObliquityDeg(tt);
-    f.tilt.tobl = f.tilt.mobl + f.tilt.deps / 3600.0;
+    f.tilt = EarthTiltAt(tt);
     f.precession = PrecessionRot(tt, PrecessDir::From2000);
     f.nutation = NutationRot(f.tilt, PrecessDir::From2000);
     return f;

@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 namespace mdc
 {
@@ -29,13 +30,6 @@ constexpr double kTwoPi = 2.0 * kPi;
 // Days in a Julian millennium. VSOP87's time argument is millennia from J2000, not the centuries
 // the lunar theory and the precession/nutation polynomials use.
 constexpr double kDaysPerMillennium = 365250.0;
-
-// The speed of light in au per day, c = 173.144 632 684 669 3 au/d = 86 400 s / 499.0047838061 s,
-// the light time for 1 au of IERS Conventions 2003 (Table 1.1, DE405's au; astronomy-engine's
-// C_AUDAY). DE441's au (149 597 870.7 km) would give 173.1446326742, 6e-11 apart, far below any
-// visible effect. Its reciprocal is one light travel time over 1 au, ≈ 499 s, which is the
-// retardation ApparentSunEcliptic applies.
-constexpr double kSpeedOfLightAuPerDay = 173.1446326846693;
 
 // ---------------------------------------------------------------------------------------------
 // VSOP87 table layout.
@@ -408,8 +402,8 @@ SolarEcliptic GeometricSunEcliptic(double tt)
 
     // EQJ -> EQM (precession) -> EQD (nutation) -> ECT (rotate by the TRUE obliquity).
     const Vector3 eqm = Precess(sunEqj, tt, PrecessDir::From2000);
-    const Vector3 eqd = Nutate(eqm, tt, PrecessDir::From2000);
     const EarthTilt tilt = EarthTiltAt(tt);
+    const Vector3 eqd = Rotate(NutationRot(tilt, PrecessDir::From2000), eqm);
     const EclipticCoords ect = EquatorialToEcliptic(eqd, tilt.tobl);
 
     SolarEcliptic out;
@@ -422,19 +416,27 @@ SolarEcliptic GeometricSunEcliptic(double tt)
     return out;
 }
 
+SolarSeries SunBeforeNutation(double tt)
+{
+    const double t = tt / kDaysPerMillennium, x = (t + 1.5) / 2.501;
+    double L = 0, B = 0, R = 0;
+#include "solar_fit.inc"
+    const double turns = (4.895 + 6283.32 * t + L * kArcsecToRad) / kTwoPi;
+    return {kTwoPi * (turns - std::floor(turns)), B * kArcsecToRad, 1 + R * kArcsecToRad};
+}
+
 SolarEcliptic ApparentSunEcliptic(double ut)
 {
-    // Light travel time. The Sun is seen where it was 1/c days ago, c in au/day: the correction
-    // that makes this position APPARENT rather than geometric, and the one whose absence was
-    // defect D2 / audit G9. Its size is the annual aberration, ≈20.5″.
-    //
-    // The subtraction happens in UT and Terrestrial Time is re-derived from the shifted UT, not
-    // subtracted from directly — see the note in solar_series.h on why the transcription keeps
-    // that structure rather than tidying it into a TT subtraction.
-    const double adjustedUt = ut - 1.0 / kSpeedOfLightAuPerDay;
-    const double adjustedTt = TerrestrialTimeDays(adjustedUt);
-
-    return GeometricSunEcliptic(adjustedTt);
+    const double tt = TerrestrialTimeDays(ut);
+    double dp, de;
+    PositionNutation(tt, dp, de);
+    auto sun = SunBeforeNutation(tt);
+    double lon = sun.lonRad + dp * kArcsecToRad;
+    if (lon < 0) lon += kTwoPi;
+    if (lon >= kTwoPi) lon -= kTwoPi;
+    const double r = sun.radiusAu, h = r * std::cos(sun.latRad);
+    return {lon * kRadToDeg, sun.latRad * kRadToDeg, r,
+            {h * std::cos(lon), h * std::sin(lon), r * std::sin(sun.latRad)}};
 }
 
 } // namespace mdc

@@ -83,22 +83,11 @@ struct SolarEcliptic
 // obliquity (ECT).
 SolarEcliptic GeometricSunEcliptic(double tt);
 
-// The Sun's APPARENT geocentric position, at Universal Time `ut` (days from 2000-01-01 12:00 UT —
-// the same day number math/deltat.h takes).
-//
-// "Apparent" is the whole point of this entry: it evaluates the Sun's position one light travel
-// time — 1/c in au/day, ≈499 s — EARLIER than `ut`, which is where the Sun is seen to be rather
-// than where it is. Omitting that step biases every derived instant (equinoxes, solstices, lunar
-// phases) early by about 8 minutes, and its absence in this library's previous solar series was
-// defect D2 / audit G9 (+29.8″ mean error, no aberration term at all).
-//
-// WHY THIS TAKES UT AND NOT TT. The retardation is subtracted from UT and Terrestrial Time is then
-// re-derived from the shifted UT — tt' = TerrestrialTimeDays(ut − 1/c) — rather than subtracted
-// from TT directly. That is what the ephemeris being transcribed does, and the two are not the
-// same: ΔT changes across those 499 s, and doing the subtraction in TT instead moves the Sun's
-// longitude by up to 1.7·10⁻⁵ arcsec (measured on the port's oracle harness, worst near −2000).
-// Tiny — but 17× the harness's own gate, and this is a transcription and not a re-derivation, so
-// the structure is preserved exactly.
+// Apparent geocentric λ, β and retarded distance (radians, au) on the mean ecliptic
+// of date. The DE441 fit includes aberration and light travel. TT days from J2000.
+SolarSeries SunBeforeNutation(double tt);
+
+// Same place on true axes, including the Cartesian vector. UT days from J2000.
 SolarEcliptic ApparentSunEcliptic(double ut);
 
 } // namespace mdc

@@ -1,60 +1,16 @@
-// THE PORT'S GATE. This library's ephemeris used to BE astronomy-engine, vendored into src/. It is
-// now this repo's own code (src/math/, src/moon/, src/sun/), transcribed from that engine term for
-// term. This file is what makes that transcription a checked fact rather than a claim: it links the
-// vendored engine — retained under tests/third_party/astronomy/ as a TEST-ONLY ORACLE, never
-// compiled into the library — and compares the two over a dense sweep of the supported time domain.
+// Compatibility with the test-only Astronomy Engine. At matched TT we can compare the
+// zero-offset lunar series and its rotations, the VSOP87 Earth and the time conversion.
+// Pinning the engine's nutation cache keeps the rotation check independent of its five-term
+// nutation. Its vectorized VSOP sums can round differently, so Earth uses a distance bound.
 //
-// WHY TT AND NOT UT. Every position below is compared at the SAME TERRESTRIAL TIME, never at the
-// same UT. The port must stay checkable independently of the DeltaT model, because DeltaT is the
-// one piece this project may deliberately change later (_analysis/09-port-vs-vendor.md, "Open
-// question"); driving both sides from UT would fold that future decision into every residual and
-// make this gate useless the day it lands. DeltaT is compared separately, on its own input (UT),
-// which is where it belongs. The one exception is the Sun's APPARENT position: the engine applies
-// its light-time step in UT and re-derives TT from the shifted UT, so reproducing it necessarily
-// reproduces that dependence — that row is driven by UT, and the TT the step lands on gets its own
-// row so a future DeltaT change surfaces there instead of as a mystery.
-//
-// THRESHOLDS, and the measured worst case behind them. Angles must agree within 1e-6 arcsec and
-// distances within 1 metre. The full 400 000-sample harness this test was distilled from measured:
-//
-//     Moon longitude / latitude / distance (ECT, pinned TT)   0        0        0
-//     lunar series longitude / latitude / distance (ECM)      0        0        0
-//     VSOP87 Earth L / B                              0 arcsec, 0 arcsec
-//     VSOP87 Earth R                                  6.104e-05 m
-//     heliocentric Earth EQJ (x,y,z)                  6.104e-05 m
-//     Sun geometric longitude / latitude (pinned TT)  2.046e-10 arcsec / 2.705e-11 arcsec
-//     Sun geometric distance (pinned TT)              9.155e-05 m
-//     Sun apparent longitude / latitude (ECT)         2.046e-10 arcsec / 2.331e-11 arcsec
-//     Sun apparent distance                           9.155e-05 m
-//     DeltaT, and TT derived from UT                  0 s
-//
-// i.e. the worst angle is ~4900x inside the gate and the worst distance ~11 000x inside it. The
-// whole Moon chain is BIT-IDENTICAL; so is the Earth's VSOP87 longitude and latitude.
-//
-// SINCE 3.2.0 THE LIBRARY'S EARTH IS NOT THE ENGINE'S. It adds latitude and longitude corrections
-// fitted to JPL DE441 that the engine does not have (src/sun/solar_series.h; _analysis/16 sections
-// 19-20). The table above describes the transcription before that change, and the transcription is
-// still checked exactly where it is one:
-//   - the Earth SERIES and its rotation against the engine's Earth (row "Earth series EQJ");
-//   - the library's Earth against that series plus the corrections (row "... corrected");
-//   - the Sun's light time and frames against the engine's own frame chain run on the library's
-//     Earth (EngineSunOnOurEarth below), which this file measures BIT-IDENTICAL: the 2e-10" above
-//     came from the engine's vectorized series, which these rows no longer contain.
-// The MOON likewise adds DE441 offsets to the series' mean arguments (src/moon/lunar_series.h,
-// LunarArgumentCorrection; _analysis/16 section 21). The Moon rows run the series with zero offsets,
-// which is the published series the engine carries, and stay bit-identical; the funnel test checks
-// MoonPos against the engine's Moon plus what the offsets change.
-//
-// WHY THE SUN IS NOT BIT-IDENTICAL, AND WHY THAT IS NOT A PORT DEFECT. astronomy.c's VsopCoords is
-// auto-vectorized by the compiler: its inner sum is unfused for the first 8*floor(n/8) terms
-// (fmul.2d + fadd) and fused for the scalar remainder (fmadd), so the engine's BINARY does not
-// evaluate the series in source order. A VERBATIM copy of that same function, in another
-// translation unit with the same flags, already disagrees with it — measured. "Bit-identical to the
-// engine binary" is therefore not a property any transcription can have. What a transcription CAN
-// be is bit-identical to the engine's SOURCE, and that was measured separately and holds exactly.
-// The residual below is the vendored engine's codegen, not our arithmetic.
+// The apparent Sun is a direct fit that already includes light time and aberration. The
+// engine's shifted, negated Earth cannot predict that fit. Use the engine for reception TT
+// and check the transformation from the fitted mean axes to the true ecliptic of date.
+// These tests check transcription, conventions and units. Accuracy needs an external
+// ephemeris such as JPL DE441.
 #include "testing.h"
 #include "../src/math/deltat.h"
+#include "../src/math/nutation.h"
 #include "../src/math/utils.h"
 #include "../src/moon/lunar_series.h"
 #include "../src/moon/moonpos.h"
@@ -74,10 +30,7 @@ constexpr double kDistTolMetres = 1.0;
 
 constexpr double kMetresPerAu = mdc::kKmPerAu * 1000.0;
 
-// Sample plan. Two sweeps: the whole supported domain (about years -2000..+3000, where the ported
-// series must not diverge from the engine anywhere) and a dense pass over 1900-2100 (where every
-// golden in this repo lives). Sized so the whole file runs in about a second; the full 400 000
-// -sample sweep lives in the port's scratchpad harness and is what the header numbers came from.
+// Sample the whole domain and give 1900-2100 a second, denser pass.
 constexpr long kDomainSamples = 30000;
 constexpr long kDenseSamples = 30000;
 
@@ -91,15 +44,8 @@ double YearOf(double days) {
     return 2000.0 + days / 365.25;
 }
 
-// An astro_time_t with Terrestrial Time PINNED rather than derived from UT.
-//
-// This mirrors Astronomy_TimeFromDays' initialization exactly — including the NANs, which are the
-// engine's "nutation not yet cached" marker — but sets `tt` directly. Astronomy_TerrestrialTime()
-// would be the public way to do this, but it SOLVES for a `ut` whose derived `tt` is within 1e-12
-// days of the target, which is 86 ns of slop and enough to move the Moon by ~5e-8 arcsec. The point
-// of this file is exactness, so the field is set rather than solved for. Every engine function
-// reached from here reads only `tt` and that cache; `ut` is unused (verified by call graph:
-// CalcMoon, CalcVsop, e_tilt, precession and nutation take `tt` alone).
+// Pin TT directly. Astronomy_TerrestrialTime solves for UT with up to 1e-12 day
+// of slop, enough to move the Moon by about 5e-8 arcsec.
 astro_time_t PinnedTt(double tt) {
     astro_time_t t;
     t.ut = 0.0;
@@ -108,9 +54,7 @@ astro_time_t PinnedTt(double tt) {
     return t;
 }
 
-// One measured quantity: worst absolute difference, where it happened, and whether every sample was
-// bit-identical. Bit-identity is tracked because for a transcription it is the real target — "close
-// enough" in a port is a finding, and the header explains the one place it legitimately fails.
+// Track both the largest difference and how often the last bit differs.
 struct Stat {
     const char* name;
     const char* unit;
@@ -156,10 +100,6 @@ double LonDiffArcsec(double aDeg, double bDeg) {
     return std::fabs(d) * 3600.0;
 }
 
-double LengthAu(const astro_vector_t& v) {
-    return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-}
-
 // The Earth series' (L, B, R) to EQJ: VsopSphereToRect then VsopRotate (src/sun/solar_series.cpp),
 // written out with the same expressions and literals, so the series can be compared with the engine
 // on its own and the library's corrected Earth with the series plus the corrections.
@@ -173,22 +113,6 @@ mdc::Vector3 SeriesToEqj(double lon, double lat, double radius) {
     return equ;
 }
 
-// The engine's apparent Sun on the LIBRARY's Earth: Astronomy_SunPosition's own steps after its
-// CalcEarth — light time, negate, then the engine's precession, nutation and true-obliquity rotation,
-// which is exactly what Astronomy_Ecliptic does with an EQJ vector — fed the corrected Earth the
-// engine does not have (see the header). What this checks is the library's solar frame chain.
-astro_ecliptic_t EngineSunOnOurEarth(astro_time_t time) {
-    const astro_time_t adjusted = Astronomy_AddDays(time, -1.0 / C_AUDAY);
-    const mdc::Vector3 earth = mdc::EarthHeliocentricEqj(adjusted.tt);
-    astro_vector_t sun;
-    sun.status = ASTRO_SUCCESS;
-    sun.x = -earth.x;
-    sun.y = -earth.y;
-    sun.z = -earth.z;
-    sun.t = adjusted;
-    return Astronomy_Ecliptic(sun);
-}
-
 // Everything the sweep measures, in one place so the loop stays readable.
 struct Suite {
     Stat moonLon{"moon longitude (ECT)", "arcsec"};
@@ -200,7 +124,7 @@ struct Suite {
     Stat sunLat{"sun apparent latitude (ECT)", "arcsec"};
     Stat sunDist{"sun apparent distance", "m"};
     Stat deltaT{"DeltaT (Espenak/Meeus)", "s"};
-    Stat lightTimeTt{"sun light-time TT (from UT)", "s"};
+    Stat lightTimeTt{"TT at UT minus one au light time", "s"};
 
     // Engine calls that did not return ASTRO_SUCCESS. Counted rather than asserted per sample: a
     // REQUIRE inside the loop would add one Catch2 assertion per iteration and drown the suite's
@@ -208,14 +132,15 @@ struct Suite {
     long engineErrors = 0;
 };
 
-// One sample. `t` is a TT day number for everything compared at pinned TT, and doubles as the UT
-// day number for the two rows that are necessarily UT-driven (see the header).
+// Use t as a TT day number for the transcribed series and a UT day number
+// for the time conversion and the apparent Sun.
 void Sample(Suite& s, double t) {
-    // --- the Moon: the whole chain, at pinned Terrestrial Time -------------------------------
-    // With ZERO argument offsets: the published series, which is what the engine carries. The
-    // library's own Moon adds the DE441 offsets on top (see the header).
+    // The engine uses its cached psi and eps (arcseconds) when supplied. Compare
+    // the same raw series through two independent rotations with the same tilt.
     {
-        const astro_spherical_t theirs = Astronomy_EclipticGeoMoon(PinnedTt(t));
+        astro_time_t time = PinnedTt(t);
+        mdc::PositionNutation(t, time.psi, time.eps);
+        const astro_spherical_t theirs = Astronomy_EclipticGeoMoon(time);
         if (theirs.status != ASTRO_SUCCESS) ++s.engineErrors;
         const mdc::MoonEcliptic ours = mdc::EclipticGeoMoon(t, mdc::LunarArgumentOffsets{});
         s.moonLon.AddDiff(LonDiffArcsec(ours.lonDeg, theirs.lon), t);
@@ -224,11 +149,8 @@ void Sample(Suite& s, double t) {
     }
 
     // --- the Earth's heliocentric position in EQJ, at pinned TT -------------------------------
-    // Astronomy_HelioVector(BODY_EARTH) is CalcVsop(&vsop[BODY_EARTH]), which is exactly what the
-    // engine's internal CalcEarth macro expands to — so this reaches the same code the Sun's own
-    // chain runs on, through the public API and with no DeltaT anywhere in it. The engine has no
-    // DE441 corrections (see the header), so it is compared with the series alone; the library's
-    // Earth is then compared with the same series plus the corrections.
+    // The engine has the uncorrected VSOP87 series. Check the corrected Earth
+    // separately against that series plus both angular corrections.
     {
         const astro_vector_t theirs = Astronomy_HelioVector(BODY_EARTH, PinnedTt(t));
         if (theirs.status != ASTRO_SUCCESS) ++s.engineErrors;
@@ -248,24 +170,23 @@ void Sample(Suite& s, double t) {
         s.earthFixed.Add(ours.z * kMetresPerAu, want.z * kMetresPerAu, t);
     }
 
-    // --- the time scale, on its own input ------------------------------------------------------
-    // The engine exposes no `tt` getter, but Astronomy_TimeFromDays(ut).tt IS the derived TT, so
-    // DeltaT falls straight out of it. Compared in seconds so the unit means something.
-    {
-        const astro_time_t theirs = Astronomy_TimeFromDays(t);
-        s.deltaT.Add(mdc::TerrestrialTimeDays(t) * 86400.0, theirs.tt * 86400.0, t);
-        s.lightTimeTt.Add(mdc::TerrestrialTimeDays(t - 1.0 / C_AUDAY) * 86400.0,
-                          Astronomy_AddDays(theirs, -1.0 / C_AUDAY).tt * 86400.0, t);
-    }
+    // Compare the derived TT at reception and at shifted UT, independent of the solar fit.
+    const astro_time_t reception = Astronomy_TimeFromDays(t);
+    s.deltaT.Add(mdc::TerrestrialTimeDays(t) * 86400.0, reception.tt * 86400.0, t);
+    s.lightTimeTt.Add(mdc::TerrestrialTimeDays(t - 1.0 / C_AUDAY) * 86400.0,
+                      Astronomy_AddDays(reception, -1.0 / C_AUDAY).tt * 86400.0, t);
 
-    // --- the Sun: apparent position, necessarily driven by UT ---------------------------------
+    // The fit is on mean axes at reception. Nutation changes only longitude.
     {
-        const astro_ecliptic_t theirs = EngineSunOnOurEarth(Astronomy_TimeFromDays(t));
-        if (theirs.status != ASTRO_SUCCESS) ++s.engineErrors;
+        const double tt = reception.tt;
+        const auto mean = mdc::SunBeforeNutation(tt);
+        double dpsi, deps;
+        mdc::PositionNutation(tt, dpsi, deps);
+        const double lon = mdc::norm(mean.lonRad + dpsi * mdc::kArcsecToRad, 2 * kPi);
         const mdc::SolarEcliptic ours = mdc::ApparentSunEcliptic(t);
-        s.sunLon.AddDiff(LonDiffArcsec(ours.lonDeg, theirs.elon), t);
-        s.sunLat.Add(ours.latDeg * 3600.0, theirs.elat * 3600.0, t);
-        s.sunDist.Add(ours.distAu * kMetresPerAu, LengthAu(theirs.vec) * kMetresPerAu, t);
+        s.sunLon.AddDiff(LonDiffArcsec(ours.lonDeg, lon * mdc::kRadToDeg), t);
+        s.sunLat.Add(ours.latDeg * 3600.0, mean.latRad * mdc::kRadToDeg * 3600.0, t);
+        s.sunDist.Add(ours.distAu * kMetresPerAu, mean.radiusAu * kMetresPerAu, t);
     }
 }
 
@@ -290,7 +211,7 @@ TEST_CASE("oracle_port_reproduces_the_reference_engine", "[oracle]") {
         const double f = (i + 0.4142135623730951) / kDomainSamples;
         Sample(s, kDomainLoDays + f * (kDomainHiDays - kDomainLoDays));
     }
-    // Sweep 2: 1900-2100, where every golden in this repo lives.
+    // Sweep 2: 1900-2100.
     for (long i = 0; i < kDenseSamples; ++i) {
         const double f = (i + 0.7320508075688772) / kDenseSamples;
         Sample(s, kDenseLoDays + f * (kDenseHiDays - kDenseLoDays));
@@ -299,9 +220,7 @@ TEST_CASE("oracle_port_reproduces_the_reference_engine", "[oracle]") {
     CHECK(s.moonLon.samples == kDomainSamples + kDenseSamples);
     CHECK(s.engineErrors == 0);
 
-    // The Moon is a pure transcription with no vectorized dependency: bit-identity is the real
-    // gate, and the tolerance below is only a backstop. If this ever fails on tolerance instead,
-    // the series itself has been edited.
+    // At matched nutation the raw Moon is a transcription.
     CheckAngle(s.moonLon);
     CheckAngle(s.moonLat);
     CheckDistance(s.moonDist);
@@ -309,33 +228,20 @@ TEST_CASE("oracle_port_reproduces_the_reference_engine", "[oracle]") {
     // DeltaT: same polynomial, same branches, same literals — bit-identical at every level.
     CheckDistance(s.deltaT); // metres tolerance reused as 1 s — far looser than the measured 0
 
-    // BIT-IDENTITY IS ASSERTED ONLY WHERE IT IS A MEANINGFUL PROPERTY, and that is a statement
-    // about the compiler rather than about the port.
-    //
-    // Two independently compiled implementations agree bit-for-bit only if they contract their
-    // multiply-adds the same way. The oracle object is always built at -O2; MDC_ORACLE_STRICT is
-    // defined by tests/run_tests.sh, the one build that compiles our sources at -O2 as well. The
-    // other build paths deliberately do not match it and deliberately do not assert this:
-    //   - tests/coverage.sh builds at -O0, where clang forms no FMAs at all. Measured: the Moon's
-    //     longitude moves 2.0e-10 arcsec, its distance 6.0e-08 m.
-    //   - the CI sanitizer job builds at -O1 under ASan/UBSan. Measured: 73 of 60 000 longitude
-    //     samples and 100 latitude samples stop being bit-equal.
-    // Both are ~5000x inside the tolerance gate above, which still runs everywhere and still
-    // passes — what changes is only whether the last bit is claimed. If this check ever fails
-    // under run_tests.sh, either the transcription changed or that script's flags did; both are
-    // worth stopping for.
+    // Only the native -O2 build matches the engine's optimization settings.
+    // Other builds can contract multiply-adds differently and use the same
+    // angular and distance bounds without requiring identical rounding.
 #ifdef MDC_ORACLE_STRICT
     CHECK(s.moonLon.notBitEqual == 0);
     CHECK(s.moonLat.notBitEqual == 0);
     CHECK(s.moonDist.notBitEqual == 0);
     CHECK(s.deltaT.notBitEqual == 0);
     CHECK(s.lightTimeTt.notBitEqual == 0);
-    CHECK(s.sunLon.notBitEqual == 0); // the engine's frame chain on the library's own Earth
+    CHECK(s.sunLon.notBitEqual == 0); // fitted coordinates on true axes at the engine's TT
     CHECK(s.sunLat.notBitEqual == 0);
 #endif
 
-    // The Earth series row carries the engine's auto-vectorized VsopCoords (see the header):
-    // tolerance only. The Sun rows above run on the library's Earth and are bit-identical.
+    // The engine's auto-vectorized VSOP series is checked to tolerance.
     CheckDistance(s.earthEqj);
     CheckDistance(s.earthFixed);
     CheckAngle(s.sunLon);
@@ -344,11 +250,9 @@ TEST_CASE("oracle_port_reproduces_the_reference_engine", "[oracle]") {
 }
 
 TEST_CASE("oracle_position_funnels_match_the_reference_engine", "[oracle]") {
-    // The same comparison one level up: through mdc::MoonPos / mdc::SunPos, the funnels the whole
-    // library computes on. (Named "..._v1_..." until 2026-09-03 — these funnels were never v1's,
-    // they are shared internals, and v1 no longer exists.) This is what actually guards the switch — the test above could pass
-    // while a funnel converted units or normalized an angle differently. Driven in the funnels' own
-    // argument (Julian centuries of engine time), so their time bridge is under test too.
+    // Check the time bridge, angular conventions and distances through the two
+    // funnels. Supply the fitted quantities at the engine's TT and independently
+    // account for position nutation on the mean ecliptic of date.
     Stat lam{"MoonPos lambda", "arcsec"}, bet{"MoonPos beta", "arcsec"}, dis{"MoonPos distance", "m"};
     Stat slon{"SunPos longitude", "arcsec"}, sdis{"SunPos distance", "m"};
     long engineErrors = 0;
@@ -361,35 +265,30 @@ TEST_CASE("oracle_position_funnels_match_the_reference_engine", "[oracle]") {
     for (long i = 0; i < kSamples; ++i) {
         const double f = (i + 0.4142135623730951) / kSamples;
         const double tCenturies = kLo + f * (kHi - kLo);
-        // The engine must be driven from the SAME day number the funnel derives internally, by the
-        // same expression — otherwise the two evaluate the ephemeris a fraction of a microsecond
-        // apart and the residual is dominated by the Moon actually having moved. (Measured, when
-        // this loop sampled seconds and divided: a 4.8e-7 s offset showed up as 4.0e-05 m of Moon
-        // distance and 2.5e-08 arcsec of solar longitude — 200x the port's own residual, and pure
-        // artefact.) A round trip through centuries is not the identity in binary floating point.
+        // Use the funnels' day number. Round-tripping through seconds and
+        // centuries can move the sample by a fraction of a microsecond.
         const double ut = (tCenturies * mdc::kJulianCenturySeconds - mdc::kEngineEpochToUtSeconds) / 86400.0;
-        const astro_time_t their = Astronomy_TimeFromDays(ut);
+        astro_time_t their = Astronomy_TimeFromDays(ut);
+        mdc::PositionNutation(their.tt, their.psi, their.eps);
 
         double lambda = 0, beta = 0, distance = 0;
         mdc::MoonPos(tCenturies, lambda, beta, distance);
         const astro_spherical_t moon = Astronomy_EclipticGeoMoon(their);
         if (moon.status != ASTRO_SUCCESS) ++engineErrors;
-        // The engine's Moon plus what the library's DE441 offsets change (the first test pins the
-        // zero-offset chain to the engine), so the funnel is checked against the engine's conventions.
-        const mdc::MoonEcliptic fixed = mdc::EclipticGeoMoon(their.tt);
-        const mdc::MoonEcliptic plain = mdc::EclipticGeoMoon(their.tt, mdc::LunarArgumentOffsets{});
-        const double moonLon = moon.lon + std::remainder(fixed.lonDeg - plain.lonDeg, 360.0);
-        // norm() maps the engine's inclusive 360.0 onto 0, so compare with the same wrap.
+        // Add only the fit's change on mean axes. The engine already rotated
+        // the zero-offset Moon to true axes using the supplied nutation.
+        const auto fixed = mdc::MoonBeforeNutation(their.tt);
+        const auto plain = mdc::CalcLunarSeries(their.tt / 36525.0, mdc::LunarArgumentOffsets{});
+        const double moonLon = moon.lon + std::remainder(fixed.lonRad - plain.lonRad, 2 * kPi) / kDeg;
         lam.AddDiff(LonDiffArcsec(lambda / kDeg, moonLon), ut);
-        bet.Add(beta / kDeg * 3600.0, (moon.lat + fixed.latDeg - plain.latDeg) * 3600.0, ut);
+        bet.Add(beta / kDeg * 3600.0, (moon.lat + (fixed.latRad - plain.latRad) / kDeg) * 3600.0, ut);
         dis.Add(distance * 384400.0 * 1000.0, (moon.dist + fixed.distAu - plain.distAu) * kMetresPerAu, ut);
 
         double longitude = 0, sunDistance = 0;
         mdc::SunPos(tCenturies, longitude, sunDistance);
-        const astro_ecliptic_t sun = EngineSunOnOurEarth(their);
-        if (sun.status != ASTRO_SUCCESS) ++engineErrors;
-        slon.AddDiff(LonDiffArcsec(longitude / kDeg, sun.elon), ut);
-        sdis.Add(sunDistance * kMetresPerAu, LengthAu(sun.vec) * kMetresPerAu, ut);
+        const auto sun = mdc::SunBeforeNutation(their.tt);
+        slon.AddDiff(LonDiffArcsec(longitude / kDeg, sun.lonRad / kDeg + their.psi / 3600.0), ut);
+        sdis.Add(sunDistance * kMetresPerAu, sun.radiusAu * kMetresPerAu, ut);
     }
 
     CHECK(engineErrors == 0);

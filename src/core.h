@@ -35,15 +35,16 @@ void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction
 [[nodiscard]] double GmstAt(double tSec);
 [[nodiscard]] double LmstAt(double tSec, double lonRad);   // lonRad east-positive
 
-// topocentric (lonRad east-positive, latRad north-positive)
+// Airless pointing from WGS84 at zero height, geodetic latitude north-positive.
 void MoonHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad);
 void SunHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad);
+// Zenith-referenced angle from the geocentric directions.
 [[nodiscard]] double MoonBrightLimbAngleAt(double tSec, double lonRad, double latRad);
 
-// events; rise/set search the explicit window [windowStart, windowStart + 86400)
+// First rise and first set in [windowStart, windowStart + 86400), clipped to supported times.
 void MoonRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set);
 void SunRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set);
-[[nodiscard]] double MoonNextRise(double fromSec, double lonRad, double latRad);   // NaN if none in ~25h
+[[nodiscard]] double MoonNextRise(double fromSec, double lonRad, double latRad);   // NaN if none within 30 h
 [[nodiscard]] double MostRecentNewMoon(double tSec);
 void NextPhaseAfter(double fromSec, double& when, int& kind);
 void NextOctantAfter(double fromSec, double& when, int& octant);

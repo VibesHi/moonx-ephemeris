@@ -42,11 +42,11 @@ $d/gen_stations_raw $d/de441_rec125225_182977.bin $W --header "Source: de441_rec
 // Windows (TT): 10 years from -1999, -1500, -1000, -500, 0, 500, 1000, 1500, 2500 and 2989, 20 from 2000." \
   > tests/goldens/de441_stations.h
 
-# 4. The sign-change golden: the same windows plus 80 days around the two stations nearest a boundary.
+# 4. The sign-change golden: the same windows plus 80 days around each of two near-boundary stations.
 bash -c ". tests/sources.sh; clang++ -std=c++17 -O2 -DRAW_BACKEND -I. \$MDC_CORE_SRCS src/planets/apparent.cpp \
   src/planets/stations.cpp tools/planets/ephemeris_raw.cpp tools/planets/gen_ingresses.cpp -o $d/gen_ingresses_raw"
-bash -c "$d/gen_ingresses_raw $d/de441_rec125225_182977.bin $W 2387204.5 2387284.5 2782208.5 2782288.5 --header \
-  'Source: de441_rec125225_182977.bin (SHA-256 e2db998d8ae82ecc6e635011e77380a5e012aa2f1a8d35e4a5a0d7b671316f5b). Windows: the eleven of de441_stations.h, and 80 days around the two stations nearest a boundary in the domain (Pluto 1823-12-15, 0.85 arcsec; Saturn 2905-06-09, 0.26 arcsec).'" \
+$d/gen_ingresses_raw $d/de441_rec125225_182977.bin $W 2387204.5 2387284.5 2782208.5 2782288.5 --header \
+  'Source: de441_rec125225_182977.bin (SHA-256 e2db998d8ae82ecc6e635011e77380a5e012aa2f1a8d35e4a5a0d7b671316f5b). Windows: the eleven of de441_stations.h and 80 days around each of two near-boundary stations (Pluto 1823-12-15, 0.85 arcsec and Saturn 2905-06-09, 0.27 arcsec).' \
   > tests/goldens/de441_ingress.h
 ```
 

@@ -54,10 +54,7 @@ struct LunarArgumentOffsets
 //                  aberrated range, ~27 km RMS from the geometric one: a convention, not series error.
 // Figures per era: docs/moon-position.md section 7. Still far better than the 14-term truncation this
 // library shipped before (defect D1 / audit G6: mean −15″, RMS 74″ against JPL DE441).
-// NOTE (audit G11, _analysis/11 §4): the series
-// carries a near-constant ≈ -0.85" longitude offset against DE441's geometric Moon that happens to
-// stand in for the light-time correction this library does not apply — so applying light-time alone
-// makes agreement with apparent positions WORSE near J2000.
+// The raw theory here does not include the apparent-direction correction in MoonBeforeNutation.
 //
 // NO ALLOCATION, NO STATE. Every call builds its own working context on the stack; the routine is
 // a pure function of its arguments and is safe to call concurrently.
@@ -74,12 +71,10 @@ struct MoonEcliptic
     double distAu; // geocentric distance, astronomical units (the series' own value, unrotated)
 };
 
-// Wraps CalcLunarSeries in the frame chain that carries its ECM output to ECT, at Terrestrial Time
-// `tt` (days from J2000): spherical → Cartesian → mean obliquity to the mean equator of date →
-// nutation to the true equator of date → true obliquity back to the ecliptic. The distance is a
-// scalar and passes through the rotations unchanged, so it is returned as the series computed it.
-// The one-argument form is the library's Moon (LunarArgumentCorrection); the other takes explicit
-// offsets, for the transcription gate and the fit (tests/gen_de441_moon.cpp).
+// Apparent direction before nutation, with geometric reception range. TT days from J2000.
+LunarSeries MoonBeforeNutation(double tt);
+
+// The single-argument overload adds nutation. Explicit offsets retain the raw series path.
 MoonEcliptic EclipticGeoMoon(double tt);
 MoonEcliptic EclipticGeoMoon(double tt, const LunarArgumentOffsets& offsets);
 

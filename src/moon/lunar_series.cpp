@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 namespace mdc
 {
@@ -497,9 +498,24 @@ LunarSeries CalcLunarSeries(double centuriesTt, const LunarArgumentOffsets& offs
     return out;
 }
 
+LunarSeries MoonBeforeNutation(double tt)
+{
+    const double t = tt / 36525.0, u = (t + 15.0) / 25.0;
+    auto series = CalcLunarSeries(t, LunarArgumentCorrection(t));
+    double dl = 0, db = 0, dr = 0;
+#include "lunar_fit.inc"
+    series.lonRad += dl * kArcsecToRad;
+    series.latRad += db * kArcsecToRad;
+    series.distAu += dr / kKmPerAu;
+    return series;
+}
+
 MoonEcliptic EclipticGeoMoon(double tt)
 {
-    return EclipticGeoMoon(tt, LunarArgumentCorrection(tt / 36525.0));
+    const auto m = MoonBeforeNutation(tt);
+    double dp, de;
+    PositionNutation(tt, dp, de);
+    return {360.0 * Frac((m.lonRad + dp * kArcsecToRad) / kTwoPi), m.latRad * kRadToDeg, m.distAu};
 }
 
 MoonEcliptic EclipticGeoMoon(double tt, const LunarArgumentOffsets& offsets)
@@ -518,7 +534,7 @@ MoonEcliptic EclipticGeoMoon(double tt, const LunarArgumentOffsets& offsets)
 
     // ECM -> EQM (mean obliquity) -> EQD (add nutation) -> ECT (true obliquity).
     const Vector3 eqm = EclipticToEquatorial(tilt.mobl, ecm);
-    const Vector3 eqd = Nutate(eqm, tt, PrecessDir::From2000);
+    const Vector3 eqd = Rotate(NutationRot(tilt, PrecessDir::From2000), eqm);
     const EclipticCoords ect = EquatorialToEcliptic(eqd, tilt.tobl);
 
     MoonEcliptic out;

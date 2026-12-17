@@ -73,7 +73,7 @@ double NextLongitudeCrossing(double fromSec, double targetRad, double rateMinDeg
         tPrev = t;
         dPrev = d;
         t += step;
-        if (std::fabs(step) < 1.0) break; // final linear polish applied, no extra evaluation
+        if (std::fabs(step) < .01) break; // final linear polish applied
     }
     if (!(t > 0)) t = (a + b) / 2.0;
     const double when = fromSec + t;

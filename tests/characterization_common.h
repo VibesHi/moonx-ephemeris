@@ -226,12 +226,11 @@ inline int ComputeOctantSequence(double from, int n, CharOctantEvent* out) {   /
 }
 
 // Tolerant compare: same-machine regeneration is bit-identical. The relative 1e-12 absorbs the
-// last-bit drift of other builds (no FMA contraction at -O0 and in WebAssembly, another libm) and
-// nothing more: 0.8 ms on a 2026 instant, 4e-10 deg on a longitude, 0.4 mm on the Moon's distance.
-// So any real change of an output fails, e.g. the 0.3 s 3.2.0's DE441 corrections moved phase
-// instants by. (Until 2026-10-21 it was 1e-9, which let ~0.8 s of an instant through.)
-// `absTol` widens it for the few outputs whose method amplifies that drift, sized to the method, not
-// the drift: a finite-difference rate, or an instant a solver brackets to 1 s.
+// last-bit drift of other builds (no FMA contraction at -O0 and in WebAssembly, another libm) for
+// outputs computed wholly in double precision: 0.8 ms on a 2026 instant. `absTol` widens it for
+// outputs whose method amplifies that drift, sized to the method: a finite-difference rate, an
+// instant a solver brackets, or a quantity that depends on the Sun and Moon fits, whose smaller
+// harmonics are evaluated in single precision.
 inline bool CharClose(double got, double want, double absTol = 0.0) {
     if (std::isnan(got) && std::isnan(want)) return true;
     if (std::isnan(got) != std::isnan(want)) return false;

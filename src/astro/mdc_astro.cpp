@@ -8,6 +8,8 @@
 #include "../math/nutation.h"
 #include "../math/utils.h"
 #include "../core.h"
+#include "../moon/lunar_series.h"
+#include "../sun/solar_series.h"
 #include "aspects.h"
 #include "ayanamsa.h"
 #include "chart.h"
@@ -48,9 +50,7 @@ bool ValidLongitude(double rad)
     return std::isfinite(rad) && rad >= -kPi && rad <= 2 * kPi;
 }
 
-// The chart frame at t for east longitude lonRad: RAMC (local apparent sidereal time, radians) and
-// the true obliquity — both from ONE nutation evaluation, and bit-identical to what mdcLast and
-// mdcNutation compute.
+// Chart frame on the same true axes as the bodies. The standalone clock retains 2000B.
 struct ChartFrame
 {
     double ramc;
@@ -62,7 +62,7 @@ ChartFrame FrameAt(double t, double lonRad)
     const double ut = UtDays(t);
     const double tt = mdc::TerrestrialTimeDays(ut);
     double dpsi, deps;
-    mdc::Nutation2000BFull(tt, dpsi, deps);
+    mdc::PositionNutation(tt, dpsi, deps);
     ChartFrame f{};
     f.ramc = WrapRad(mdc::astro::Gast2006(ut, tt, dpsi, deps) + lonRad);
     f.eps = mdc::MeanObliquityDeg(tt) * (kPi / 180.0) + deps * kArcsecToRad;
@@ -87,13 +87,12 @@ constexpr double kNodeStepSeconds = 3600.0;
 // Half-step for the nutation's rate in the mean node's, TT days.
 constexpr double kNutationStepDays = 1.0 / 24.0;
 
-// The true Lahiri ayanamsa at t, radians — mdcAyanamsa's value, shared with the sidereal searches so
-// that a sidereal crossing is exactly where (longitude - mdcAyanamsa) reaches its target.
+// Sidereal searches subtract the two mean longitudes directly.
 double LahiriTrueRad(double t)
 {
     const double tt = mdc::TerrestrialTimeDays(UtDays(t));
     double dpsi, deps;
-    mdc::Nutation2000BFull(tt, dpsi, deps);
+    mdc::PositionNutation(tt, dpsi, deps);
     return (mdc::astro::LahiriMeanArcsec(tt) + dpsi) * kArcsecToRad;
 }
 
@@ -104,11 +103,27 @@ double SunLongitude(double t)
     return lon;
 }
 
+// Match the century round trip in the public position calls exactly. A few
+// microseconds of mismatch can turn a sidereal return into an immediate hit.
+double PositionTime(double t)
+{
+    const double seconds = t / mdc::kJulianCenturySeconds * mdc::kJulianCenturySeconds;
+    return mdc::TerrestrialTimeDays(UtDays(seconds));
+}
+
+double SolarMeanAxes(double t)
+{
+    return mdc::SunBeforeNutation(PositionTime(t)).lonRad;
+}
+
 double MoonLongitude(double t)
 {
-    double lon, lat, ratio;
-    mdc::core::MoonEclipticAt(t, lon, lat, ratio);
-    return lon;
+    return mdc::MoonBeforeNutation(PositionTime(t)).lonRad;
+}
+
+double LahiriMeanRad(double t)
+{
+    return mdc::astro::LahiriMeanArcsec(mdc::TerrestrialTimeDays(UtDays(t))) * kArcsecToRad;
 }
 
 // Rate envelopes of the published longitudes (the Sun's apparent, the Moon's true-of-date), degrees
@@ -120,7 +135,7 @@ constexpr double kSunRateMin = 0.94, kSunRateMax = 1.03;
 constexpr double kMoonRateMin = 11.70, kMoonRateMax = 15.45;
 
 // The constellation frame at t: mean ecliptic of date to B1875.0, and the nutation in longitude
-// (mdcNutation's) that turns this library's true-of-date longitudes into mean ones.
+// for converting a position longitude to mean axes.
 struct ZodiacFrame
 {
     mdc::astro::Frame1875 frame;
@@ -131,7 +146,7 @@ ZodiacFrame ZodiacFrameAt(double t)
 {
     const double tt = mdc::TerrestrialTimeDays(UtDays(t));
     double dpsi, deps;
-    mdc::Nutation2000BFull(tt, dpsi, deps);
+    mdc::PositionNutation(tt, dpsi, deps);
     return {mdc::astro::MeanEclipticToB1875(tt), dpsi * kArcsecToRad};
 }
 
@@ -144,10 +159,12 @@ ZodiacFrame ZodiacFrameAt(double t)
 template <typename Longitude>
 double NextZodiacConstellation(double from, Longitude lonAt, double rateMin, double rateMax, int* signEntered)
 {
-    const ZodiacFrame z = ZodiacFrameAt(from);
+    const auto frame = [](double t) {
+        return mdc::astro::MeanEclipticToB1875(mdc::TerrestrialTimeDays(UtDays(t)));
+    };
     double starts[mdc::astro::kZodiacSignCount];
-    mdc::astro::ZodiacStartsMean(z.frame, starts);
-    const double meanLon = lonAt(from) - z.dpsiRad;
+    mdc::astro::ZodiacStartsMean(frame(from), starts);
+    const double meanLon = WrapRad(lonAt(from));
     double offset;
     int next = (mdc::astro::ZodiacSignOf(starts, meanLon, &offset) + 1) % mdc::astro::kZodiacSignCount;
     if (WrapRad(starts[next] - meanLon) <= mdc::astro::kSameLongitudeRad)
@@ -156,9 +173,7 @@ double NextZodiacConstellation(double from, Longitude lonAt, double rateMin, dou
     return mdc::astro::NextLongitudeCrossing(from, 0.0, rateMin, rateMax,
                                              [&](double t)
                                              {
-                                                 const ZodiacFrame zt = ZodiacFrameAt(t);
-                                                 return lonAt(t) - zt.dpsiRad -
-                                                        mdc::astro::ZodiacStartMean(zt.frame, next);
+                                                 return lonAt(t) - mdc::astro::ZodiacStartMean(frame(t), next);
                                              });
 }
 
@@ -244,9 +259,9 @@ extern "C"
             // The rate is that of the returned longitude: the polynomial's, plus the nutation's.
             const double tt = mdc::TerrestrialTimeDays(UtDays(t));
             double dpsi, deps, dpsiBefore, dpsiAfter;
-            mdc::Nutation2000BFull(tt, dpsi, deps);
-            mdc::Nutation2000BFull(tt - kNutationStepDays, dpsiBefore, deps);
-            mdc::Nutation2000BFull(tt + kNutationStepDays, dpsiAfter, deps);
+            mdc::PositionNutation(tt, dpsi, deps);
+            mdc::PositionNutation(tt - kNutationStepDays, dpsiBefore, deps);
+            mdc::PositionNutation(tt + kNutationStepDays, dpsiAfter, deps);
             *lonRad = WrapRad(mdc::astro::MeanNodeLongitude(tt) + dpsi * kArcsecToRad);
             *rateRadPerDay = mdc::astro::MeanNodeRate(tt) +
                              (dpsiAfter - dpsiBefore) * kArcsecToRad / (2 * kNutationStepDays);
@@ -279,7 +294,7 @@ extern "C"
     {
         if (!ValidTime(from) || model != 0 || !ValidLongitude(siderealLonRad) || !when) return Bad();
         *when = mdc::astro::NextLongitudeCrossing(from, siderealLonRad, kSunRateMin, kSunRateMax, [](double t)
-                                                  { return SunLongitude(t) - LahiriTrueRad(t); });
+                                                  { return SolarMeanAxes(t) - LahiriMeanRad(t); });
         return Ok();
     }
 
@@ -288,7 +303,7 @@ extern "C"
         if (!ValidTime(from) || model != 0 || !ValidLongitude(siderealLonRad) || !when) return Bad();
         *when =
             mdc::astro::NextLongitudeCrossing(from, siderealLonRad, kMoonRateMin, kMoonRateMax,
-                                              [](double t) { return MoonLongitude(t) - LahiriTrueRad(t); });
+                                              [](double t) { return MoonLongitude(t) - LahiriMeanRad(t); });
         return Ok();
     }
 
@@ -360,7 +375,7 @@ extern "C"
     int mdcNextSunZodiacConstellation(double from, double* when, int* signEntered)
     {
         if (!ValidTime(from) || !when || !signEntered) return Bad();
-        *when = NextZodiacConstellation(from, SunLongitude, kSunRateMin, kSunRateMax, signEntered);
+        *when = NextZodiacConstellation(from, SolarMeanAxes, kSunRateMin, kSunRateMax, signEntered);
         return Ok();
     }
 

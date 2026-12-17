@@ -34,6 +34,7 @@ python3 -I tests/gen_horizons_stations.py <dir>      # goldens/horizons_stations
 python3 -I tests/gen_horizons_chiron.py <dir>        # goldens/horizons_chiron.h (Chiron vs Horizons)
 python3 -I tests/gen_horizons_ingress.py <dir>       # goldens/horizons_ingress.h (sign changes from Horizons)
 # goldens/de441_planets.h, de441_stations.h, de441_ingress.h and src/planets/planet_data.cpp: tools/planets/README.md
+# Solar and lunar fits, position nutation and GAST minus ERA in src/ — see tools/sunmoon/README.md
 ```
 
 State (2026-10-21, 3.3.0): **159 test cases, 118 377 assertions, 0 failures**
@@ -208,8 +209,19 @@ helpers and `CivilDayStart` via [test_helpers.h](test_helpers.h), a `PhasesInRan
 | External truth (planets) | `planets_tests` (tag `[planets]`) | **JPL DE441** ([goldens/de441_planets.h](goldens/de441_planets.h), [goldens/de441_stations.h](goldens/de441_stations.h), [goldens/de441_ingress.h](goldens/de441_ingress.h)), **JPL Horizons** ([goldens/horizons_planets.h](goldens/horizons_planets.h), [goldens/horizons_stations.h](goldens/horizons_stations.h), [goldens/horizons_chiron.h](goldens/horizons_chiron.h), [goldens/horizons_ingress.h](goldens/horizons_ingress.h)), **NAOJ** (in the file) | the packed data against raw DE441; apparent and astrometric places against Horizons; stations, shadows and sign changes against the module's own solvers on exact DE441, so the difference is the data's compression; sign changes against Horizons' own; bands are measured values |
 | Characterization | `characterization_tests` | the engine itself ([goldens/engine_characterization.h](goldens/engine_characterization.h)) | regression lock over the core, astro and planets: any output change beyond 1e-12 relative fails until deliberately regenerated (solver instants and finite-difference fields have a stated absolute band instead, `characterization_tests.cpp`) |
 | Surface | `v2_tests` | USNO + vector-algebra crosscheck | validation contract, window semantics, D7-immunity proof, corrected earthshine/bright-limb functions |
-| Port fidelity | `oracle_tests` (tag `[oracle]`) | the **reference engine** ([third_party/astronomy/](third_party/astronomy/README.md)), linked into the test binary and nowhere else | prove the ephemeris in `src/` is a faithful transcription of the engine it replaced: 80 000 samples over years −2000…+3000 at matched Terrestrial Time. Since 3.2.0 the published Sun and Moon add DE441-fitted corrections by design, so the oracle checks the transcription underneath: the lunar series with zero offsets and ΔT bit-identical, the engine's solar frame chain on the library's Earth bit-identical, the Earth series within 6e−05 m |
+| Port compatibility | `oracle_tests` (tag `[oracle]`) | [Astronomy Engine](third_party/astronomy/README.md), linked only into tests | 60 000 samples over −2000…+3000 check the zero-offset Moon at matched nutation, the VSOP87 Earth, ΔT and the apparent Sun’s conversion to true axes at the engine’s TT. Another 20 000 samples over 1900…2100 check the MoonPos and SunPos time and unit conversions. The engine cannot validate the DE441 fits. |
 | Concurrency | `thread_safety_check.cpp` (via `run_tsan.sh`, not part of the Catch2 suite) | ThreadSanitizer | prove — not assert — that the surface is thread-safe by construction, with every source in the binary instrumented |
+
+**Position and clock conventions.** The constellation starts, true Lahiri ayanamsa and mean
+node include the position nutation in longitude. The Moon’s equatorial coordinates use the
+corresponding true obliquity. Chart RAMC and standalone LAST each use ERA minus the equation
+of the origins plus longitude. The chart uses position nutation and LAST uses IAU 2000B, so
+the chart test checks their difference against the two origin terms.
+
+**Planet events.** Regenerate the station, cycle and ingress tables with
+[the exact DE441 backend](../tools/planets/README.md#regenerate) whenever the apparent frame
+or solvers change. These tables isolate compression error. The independent station and
+ingress checks use Horizons hourly longitudes.
 
 ## Tolerance philosophy
 

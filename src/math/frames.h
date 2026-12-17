@@ -38,6 +38,9 @@ struct RotationMatrix
     Vector3 r2;
 };
 
+// ICRF to date. TT days and nutation in arcseconds (zero for the mean equator).
+RotationMatrix BiasPrecession(double tt, double dpsi, double deps);
+
 // Which way a precession/nutation rotation runs.
 //   From2000: J2000 mean equator (EQJ) -> of-date  (precession: EQJ->EQM; nutation: EQM->EQD)
 //   Into2000: of-date -> J2000 mean equator (EQJ)  (nutation: EQD->EQM; precession: EQM->EQJ)
@@ -50,18 +53,14 @@ enum class PrecessDir
 
 // Precession matrix between EQJ and the mean equator of date, at Terrestrial Time `tt` (days from
 // J2000).
-//
-// IAU 2006 (P03) precession angles ψ_A, ω_A, χ_A from Capitaine, Wallace & Chapront (2003),
-// "Expressions for IAU 2000 precession quantities", A&A 412, 567, with ε0 = 84381.406″; composed
-// as the four-rotation product R3(χ_A)·R1(−ω_A)·R3(−ψ_A)·R1(ε0), the same composition NOVAS uses.
+// IAU 2006 Fukushima-Williams angles with the J2000 frame bias removed.
 RotationMatrix PrecessionRot(double tt, PrecessDir dir);
 
 // Nutation matrix between the mean and true equator of date, at Terrestrial Time `tt`.
-// The classical R1(−ε_true)·R3(−Δψ)·R1(ε_mean), on the IAU 2000B angles from math/nutation.h.
+// R1(−ε_true)·R3(−Δψ)·R1(ε_mean) using the common position model.
 RotationMatrix NutationRot(double tt, PrecessDir dir);
 
-// The same matrix from given angles (Δψ, mean and true obliquity), for a frame whose nutation is not
-// the core's 5-term series: the planets module's, on the full IAU 2000B (math/nutation2000b.h).
+// The same matrix given an existing evaluation of Earth tilt.
 struct EarthTilt;
 RotationMatrix NutationRot(const EarthTilt& tilt, PrecessDir dir);
 

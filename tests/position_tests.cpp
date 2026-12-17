@@ -6,6 +6,8 @@
 #include "../src/core.h"
 #include "../src/sun/sunpos.h"
 #include "../src/moon/moonpos.h"
+#include "../src/math/deltat.h"
+#include "../src/math/nutation.h"
 #include "../src/math/transform.h"
 #include "../src/math/utils.h"
 #include "goldens/usno_phases.h"
@@ -151,12 +153,29 @@ TEST_CASE("position_api_equatorial_consistent_with_manual_e2q", "[position]") {
         double lam, bet, dist, ra, dec, dist2;
         CHECK(mdcMoonEcliptic(t, &lam, &bet, &dist) == 0);
         CHECK(mdcMoonEquatorial(t, &ra, &dec, &dist2) == 0);
-        double ra2, dec2;
-        e2q(lam, bet, EclipticInclination(Cy(t)), ra2, dec2);
+        // Rotate the apparent direction by the true obliquity at reception.
+        const double tt = TerrestrialTimeDays((t - kEngineEpochToUtSeconds) / 86400.0);
+        double dpsi, deps, ra2, dec2;
+        PositionNutation(tt, dpsi, deps);
+        e2q(lam, bet, MeanObliquityDeg(tt) * kDeg + deps * kArcsecToRad, ra2, dec2);
         CHECK_THAT(ra, WithinAbs(ra2, 1e-12));
         CHECK_THAT(dec, WithinAbs(dec2, 1e-12));
         CHECK(dist == dist2);
     }
+}
+
+TEST_CASE("position_horizontal_airless_centres_at_sea_level", "[position]") {
+    // Horizons Q4 at JD 2459933.25 TT, 30 E, 50 N, height zero. Invert the
+    // engine TT clock and offset longitude by GAST(UT1) - GAST(t) to match both clocks.
+    const double t = 724744790.755224, lon = 0.5238935844519403, lat = 50 * kDeg;
+    const double tolerance = 1.5 * kDeg / 3600;
+    double alt, az;
+    REQUIRE(mdcMoonHorizontal(t, lon, lat, &alt, &az) == 0);
+    CHECK_THAT(alt, WithinAbs(-53.856825827 * kDeg, tolerance));
+    CHECK_THAT(az, WithinAbs(347.086772139 * kDeg, tolerance));
+    REQUIRE(mdcSunHorizontal(t, lon, lat, &alt, &az) == 0);
+    CHECK_THAT(alt, WithinAbs(-37.097554422 * kDeg, tolerance));
+    CHECK_THAT(az, WithinAbs(277.235212565 * kDeg, tolerance));
 }
 
 TEST_CASE("position_api_stellar_time_matches_transform_layer", "[position]") {

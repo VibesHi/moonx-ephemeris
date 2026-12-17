@@ -1,4 +1,8 @@
 #include "core.h"
+#include "math/deltat.h"
+#include "math/nutation.h"
+#include "moon/lunar_series.h"
+#include "sun/solar_series.h"
 #include "moon/moonpos.h"
 #include "sun/sunpos.h"
 #include "math/transform.h"
@@ -21,17 +25,58 @@ double Centuries(double tSec)
     return tSec / kSecondsPerCentury;
 }
 
-// Same expressions as v1's horizontal path (RequireStellarTimeLocal + q2h + Moon parallax),
-// pre-parallax altitude exposed for the bright-limb computation.
-void MoonHorizontalGeometric(double tSec, double lonRad, double latRad, double& altRad, double& azRad,
-                             double& distRatio)
+// Position angles are in the true ecliptic of date. Use true obliquity and GAST
+// for the horizon. Keep the public mean sidereal clock independent.
+struct SkyFrame
 {
-    double lam, beta, ra, dec;
-    MoonPos(Centuries(tSec), lam, beta, distRatio);
-    e2q(lam, beta, EclipticInclination(Centuries(tSec)), ra, dec);
-    const double stellarLocal = LocalStellarTime(Centuries(tSec), lonRad);
-    const double tau = norm(stellarLocal / 86400 * 360 * Deg() - ra, 360 * Deg());
-    q2h(tau, dec, latRad, azRad, altRad);
+    double tt;
+    EarthTilt tilt;
+    double local;
+};
+
+SkyFrame HorizonFrame(double tSec, double lonRad)
+{
+    const double ut = (tSec - kEngineEpochToUtSeconds) / 86400.0;
+    const double tt = TerrestrialTimeDays(ut);
+    const auto tilt = EarthTiltAt(tt);
+    const double t = tt / 36525.0, x = (t + 15.0) / 25.0;
+    const double om = (450160.398036 + t*(-6962890.5431 + t*(7.4722 + t*(.007702 - .00005939*t)))) * kArcsecToRad;
+    double angle = 2*kPi * (ut - std::floor(ut) + .7790572732640 + .00273781191135448*ut);
+#include "math/origins.inc"
+    return {tt, tilt, angle + lonRad};
+}
+
+void Horizontal(const SkyFrame& frame, double lam, double beta, double lat, double& alt, double* az,
+                double distanceKm = 0)
+{
+    const double l = lam + frame.tilt.dpsi * kArcsecToRad, eps = frame.tilt.tobl * kDegToRad;
+    const double x = cos(l) * cos(beta), y = sin(l) * cos(beta), z = sin(beta);
+    const double a = y * cos(eps) - z * sin(eps), b = y * sin(eps) + z * cos(eps);
+    double meridian = x * cos(frame.local) + a * sin(frame.local);
+    double pole = b;
+    const double c = cos(lat), s = sin(lat);
+    if (distanceKm > 0)
+    {
+        // Subtract the sea-level WGS84 station in the meridian plane, in units
+        // of the body's range. Geodetic latitude sets the local vertical.
+        constexpr double f = 1 / 298.257223563, e2 = f * (2 - f);
+        const double n = 6378.137 / (distanceKm * sqrt(1 - e2 * s * s));
+        meridian -= n * c;
+        pole -= n * (1 - e2) * s;
+    }
+    const double up = meridian * c + pole * s;
+    if (az)
+    {
+        const double east = a * cos(frame.local) - x * sin(frame.local);
+        const double north = pole * c - meridian * s;
+        *az = norm(atan2(east, north), 2*kPi);
+        if (distanceKm > 0)
+        {
+            alt = atan2(up, sqrt(east * east + north * north));
+            return;
+        }
+    }
+    alt = asin(std::fmax(-1., std::fmin(1., up)));
 }
 
 // Rise/set event condition, per the USNO published definition (aa.usno.navy.mil/faq/RST_defs):
@@ -72,18 +117,32 @@ double PhaseAngleFrom(double moonLam, double moonBeta, double moonRatio, double 
     return atan2(distSunKm * sin(psi), distMoonKm - distSunKm * cos(psi));
 }
 
+// Subtract on the mean axes. The common rotation cancels before rounding.
+void Pair(double tSec, double& moonLam, double& moonBeta, double& ratio, double& sunLam, double& au)
+{
+    const double tt = TerrestrialTimeDays((tSec - kEngineEpochToUtSeconds) / 86400.);
+    const auto m = MoonBeforeNutation(tt);
+    const auto s = SunBeforeNutation(tt);
+    moonLam = m.lonRad;
+    moonBeta = m.latRad;
+    ratio = m.distAu * (kKmPerAu / kMoonMeanDistanceKm);
+    sunLam = s.lonRad;
+    au = s.radiusAu;
+}
+
 double PhaseAngleAt(double tSec)
 {
     double moonLam, moonBeta, moonRatio, sunLam, sunAu;
-    MoonPos(Centuries(tSec), moonLam, moonBeta, moonRatio);
-    SunPos(Centuries(tSec), sunLam, sunAu);
+    Pair(tSec, moonLam, moonBeta, moonRatio, sunLam, sunAu);
     return PhaseAngleFrom(moonLam, moonBeta, moonRatio, sunLam, sunAu);
 }
 
 double SunLimbHeightAt(double tSec, double lonRad, double latRad)
 {
-    double alt, az;
-    SunHorizontalAt(tSec, lonRad, latRad, alt, az);
+    double alt;
+    const auto f = HorizonFrame(tSec, lonRad);
+    const auto s = SunBeforeNutation(f.tt);
+    Horizontal(f, s.lonRad, s.latRad, latRad, alt, nullptr);
     return alt + DMS(0, kHorizonRefractionArcmin + kSolarSemidiameterArcmin);
 }
 
@@ -97,10 +156,12 @@ double MoonSemidiameterFromKm(double distKm)
 
 double MoonLimbHeightAt(double tSec, double lonRad, double latRad)
 {
-    double alt, az, distRatio;
-    MoonHorizontalGeometric(tSec, lonRad, latRad, alt, az, distRatio);
-    const double distKm = kMoonMeanDistanceKm * distRatio;
-    alt -= asin(6378.0 / distKm) * cos(alt);   // topocentric, identical to MoonHorizontalAt
+    double alt;
+    const auto f = HorizonFrame(tSec, lonRad);
+    const auto m = MoonBeforeNutation(f.tt);
+    Horizontal(f, m.lonRad, m.latRad, latRad, alt, nullptr);
+    const double distKm = m.distAu * kKmPerAu;
+    alt -= asin(6378.0 / distKm) * cos(alt);   // conventional spherical parallax for rise/set
     return alt + DMS(0, kHorizonRefractionArcmin) + MoonSemidiameterFromKm(distKm);
 }
 
@@ -119,22 +180,30 @@ double MoonLimbHeightAt(double tSec, double lonRad, double latRad)
 // trusting this constant.
 constexpr double kPhaseDriftGuardSec = 1.5 * 86400.0;
 
-// Full-step Newton on the elongation from a mean-grid seed, exiting on the RESIDUAL (< 0.1"), the
-// same criterion the old damped walk used — so it converges to the same root, by a shorter path:
-// measured 6.5 evaluations against the damped walk's 20.0 (the old step deliberately removed only
-// 100/180 of the remaining elongation per iteration, linear convergence at ratio ~0.44; the A/B
-// harness in _analysis/12 has the numbers, worst |old-new| 0.42 s over 21 000 probes).
-double RefineNewMoon(double seed)
+// Mean rate on the first step, then the local secant rate. Use the same
+// refinement at every octant and for the new moons anchoring lunar days.
+double RefinePhase(double seed, double target)
 {
-    double t = seed;
-    for (int i = 0; i < 60; ++i)
+    double t = seed, last = seed, prev = 0;
+    for (int i = 0; i < 12; ++i)
     {
-        const double e = ElongationAt(t);
-        const double residual = e > 180 * Deg() ? e - 360 * Deg() : e;
-        if (std::fabs(residual) < sec(0.1)) break;
-        t -= residual / (360 * Deg()) * kSynodicMonthSec;
+        const double gap = std::remainder(ElongationAt(t) - target, 2 * kPi);
+        double slope = 2 * kPi / kSynodicMonthSec;
+        if (t != last && (gap - prev) / (t - last) > 0) slope = (gap - prev) / (t - last);
+        const double step = gap / slope;
+        prev = gap;
+        last = t;
+        t -= step;
+        if (std::fabs(step) < .01) break;
     }
     return t;
+}
+
+double RefineNewMoon(double lunation)
+{
+    // Form the seed once from the integer index. Adding a period to a rounded
+    // seed can move the result just past an inclusive search boundary.
+    return RefinePhase(kFirstNewMoonSec + lunation * kSynodicMonthSec, 0);
 }
 
 } // namespace
@@ -146,9 +215,10 @@ void MoonEclipticAt(double tSec, double& lonRad, double& latRad, double& distRat
 
 void MoonEquatorialAt(double tSec, double& raRad, double& decRad, double& distRatio)
 {
-    double lam, beta;
-    MoonPos(Centuries(tSec), lam, beta, distRatio);
-    e2q(lam, beta, EclipticInclination(Centuries(tSec)), raRad, decRad);
+    const auto f = HorizonFrame(tSec, 0);
+    const auto m = MoonBeforeNutation(f.tt);
+    distRatio = m.distAu * (kKmPerAu / kMoonMeanDistanceKm);
+    e2q(m.lonRad + f.tilt.dpsi * kArcsecToRad, m.latRad, f.tilt.tobl * kDegToRad, raRad, decRad);
 }
 
 void SunEclipticAt(double tSec, double& lonRad, double& distAu)
@@ -158,11 +228,7 @@ void SunEclipticAt(double tSec, double& lonRad, double& distAu)
 
 double MoonSemidiameterAt(double tSec)
 {
-    // Geocentric semidiameter, asin(R/d): the same true-of-date, NO-light-time distance the
-    // position surface publishes (G11's accepted omission — "apparent" is deliberately not the
-    // word, that term belongs to the light-time-corrected chain the Moon does not have) with
-    // the IAU mean radius the rise/set condition already uses, through the same shared helper,
-    // so the library can never publish two different sizes for one instant.
+    // Use the geometric reception range for both semidiameter and lunar parallax.
     // ~14.7-16.8 arcmin over the distance extremes.
     double lam, beta, ratio;
     MoonEclipticAt(tSec, lam, beta, ratio);
@@ -183,16 +249,14 @@ double SunSemidiameterAt(double tSec)
 double ElongationAt(double tSec)
 {
     double moonLam, moonBeta, moonDist, sunLam, sunDist;
-    MoonPos(Centuries(tSec), moonLam, moonBeta, moonDist);
-    SunPos(Centuries(tSec), sunLam, sunDist);
+    Pair(tSec, moonLam, moonBeta, moonDist, sunLam, sunDist);
     return norm(moonLam - sunLam + 360 * Deg(), 360 * Deg());
 }
 
 double ElongationPreciseAt(double tSec)
 {
     double moonLam, moonBeta, moonDist, sunLam, sunDist;
-    MoonPos(Centuries(tSec), moonLam, moonBeta, moonDist);
-    SunPos(Centuries(tSec), sunLam, sunDist);
+    Pair(tSec, moonLam, moonBeta, moonDist, sunLam, sunDist);
     const double ex = norm(moonLam - sunLam + 360 * Deg(), 360 * Deg());
     const double e = acos(cos(moonBeta) * cos(moonLam - sunLam));
     return ex > 180 * Deg() ? 360 * Deg() - e : e;
@@ -203,8 +267,7 @@ void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction
     // Both scalars come from ONE ephemeris evaluation: the phase fraction is the elongation, the
     // illuminated fraction is the phase angle built from the same positions.
     double moonLam, moonBeta, moonRatio, sunLam, sunAu;
-    MoonPos(Centuries(tSec), moonLam, moonBeta, moonRatio);
-    SunPos(Centuries(tSec), sunLam, sunAu);
+    Pair(tSec, moonLam, moonBeta, moonRatio, sunLam, sunAu);
     // phaseFraction is the elongation fraction (0 new, 0.25 first quarter, ...): a position in the
     // cycle, exact by definition.
     phaseFraction = norm(moonLam - sunLam + 360 * Deg(), 360 * Deg()) / (360 * Deg());
@@ -266,20 +329,16 @@ double LmstAt(double tSec, double lonRad)
 
 void MoonHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad)
 {
-    double distRatio;
-    MoonHorizontalGeometric(tSec, lonRad, latRad, altRad, azRad, distRatio);
-    const double parallax = asin(6378.0 / (384400.0 * distRatio)) * cos(altRad);
-    altRad -= parallax;   // same approximate topocentric correction as v1
+    const auto f = HorizonFrame(tSec, lonRad);
+    const auto m = MoonBeforeNutation(f.tt);
+    Horizontal(f, m.lonRad, m.latRad, latRad, altRad, &azRad, m.distAu * kKmPerAu);
 }
 
 void SunHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad)
 {
-    double lam, dist, ra, dec;
-    SunPos(Centuries(tSec), lam, dist);
-    e2q(lam, 0, EclipticInclination(Centuries(tSec)), ra, dec);
-    const double stellarLocal = LocalStellarTime(Centuries(tSec), lonRad);
-    const double tau = norm(stellarLocal / 86400 * 360 * Deg() - ra, 360 * Deg());
-    q2h(tau, dec, latRad, azRad, altRad);
+    const auto f = HorizonFrame(tSec, lonRad);
+    const auto s = SunBeforeNutation(f.tt);
+    Horizontal(f, s.lonRad, s.latRad, latRad, altRad, &azRad, s.radiusAu * kAstronomicalUnitKm);
 }
 
 double MoonBrightLimbAngleAt(double tSec, double lonRad, double latRad)
@@ -291,9 +350,12 @@ double MoonBrightLimbAngleAt(double tSec, double lonRad, double latRad)
     //   chi = atan2( cos(altS) * sin(azS - azM),
     //                sin(altS) * cos(altM) - cos(altS) * sin(altM) * cos(azS - azM) )
     // Full quadrant, range (-pi, pi]. Uses geometric (pre-parallax) altitudes for both bodies.
-    double altM, azM, distRatio, altS, azS;
-    MoonHorizontalGeometric(tSec, lonRad, latRad, altM, azM, distRatio);
-    SunHorizontalAt(tSec, lonRad, latRad, altS, azS);
+    double altM, azM, altS, azS;
+    const auto f = HorizonFrame(tSec, lonRad);
+    const auto m = MoonBeforeNutation(f.tt);
+    const auto s = SunBeforeNutation(f.tt);
+    Horizontal(f, m.lonRad, m.latRad, latRad, altM, &azM);
+    Horizontal(f, s.lonRad, s.latRad, latRad, altS, &azS);
     const double dAz = azS - azM;
     return atan2(cos(altS) * sin(dAz), sin(altS) * cos(altM) - cos(altS) * sin(altM) * cos(dAz));
 }
@@ -301,143 +363,137 @@ double MoonBrightLimbAngleAt(double tSec, double lonRad, double latRad)
 namespace
 {
 
-// ---- provable-sign probe skip + Illinois refinement (2026-09-03, _analysis/12 §4) -----------
-//
-// THE SKIP. sin(limb height) cannot travel faster than 0.2625·cos φ + 0.008 per hour — the
-// 0.2625 rad/h is the sidereal hour-angle rate (2π/86164 s × 3600), cos φ its projection, and the
-// slack covers the declination rate (≤ 0.0049 rad/h for the Moon), the limb terms' drift and the
-// A/B margin. MEASURED, not only derived: the max 1-hour travel of sin(limb height) over four
-// years of 5-minute windows at 7 latitudes stays 3–11 % inside this envelope (scratch
-// rate_bound.cpp, recorded in the note). While |sin h| exceeds k times the per-step travel bound,
-// h provably cannot reach zero within k steps — so those probes carry no information and are
-// skipped with their sign proven, not guessed. Events always sit where |sin h| is small, and
-// there the scan keeps full step resolution: double-event handling is untouched, and a crossing
-// detected after a skip is impossible by the same bound, so refinement brackets stay exactly one
-// step wide.
+// Bound the hourly change of sin(limb height) by the projected sidereal
+// rotation rate plus room for declination and limb motion. Skip only whole
+// steps over which this bound rules out reaching the horizon.
 double SinRatePerHour(double latRad)
 {
     return 0.2625 * std::fabs(std::cos(latRad)) + 0.008;
 }
 
-// THE REFINEMENT. Illinois (modified regula falsi) on a one-step bracket with a sign change:
-// superlinear like the reference engine's QuadInterp, guaranteed to keep the bracket, falling
-// back to the midpoint on a degenerate slope. Exits at a 2 s bracket and returns the secant
-// estimate inside it, so an event carries ≲1 s of solver slop where the 15 s bisection's midpoint
-// carried ≤ 7.5 s — measured across 2 635 events at 9 sites: max |old−new| 7.03 s, presence
-// identical everywhere, ~4 evaluations against ~9.5.
+// Bracketed secant with midpoint safeguard. Work in absolute engine seconds
+// so the right endpoint is on the new side even after returning to the caller.
 template <typename AltitudeAt>
-double RefineCrossing(double a, double fa, double b, double fb, AltitudeAt altitudeAt)
+double RefineCrossing(double a, double fa, double b, double fb, const AltitudeAt& altitudeAt)
 {
-    int side = 0;
-    for (int it = 0; it < 40 && (b - a) > 2.0; ++it)
+    double prev = a, fp = fa, last = b, fl = fb;
+    for (int it = 0; it < 48; ++it)
     {
-        double m = b - fb * (b - a) / (fb - fa);
-        if (!(m > a && m < b)) m = (a + b) / 2;
+        double m = fl != fp ? last - fl * (last - prev) / (fl - fp) : (a + b) / 2;
+        if (it >= 12 || m < a || m > b) m = (a + b) / 2;
+        // A rounded secant can land on either endpoint. Step into the
+        // bracket until consecutive doubles straddle the crossing.
+        if (m == a || m == b) m = std::nextafter(m, m == a ? b : a);
+        if (m == a || m == b) break;
         const double fm = altitudeAt(m);
-        if (fa * fm < 0)
-        {
-            b = m;
-            fb = fm;
-            if (side == -1) fa *= 0.5;
-            side = -1;
-        }
-        else
-        {
-            a = m;
-            fa = fm;
-            if (side == +1) fb *= 0.5;
-            side = +1;
-        }
+        if ((fa < 0) != (fm < 0)) b = m;
+        else a = m;
+        prev = last;
+        fp = fl;
+        last = m;
+        fl = fm;
     }
-    const double x = (fb != fa) ? a - fa * (b - a) / (fb - fa) : (a + b) / 2;
-    return (x > a && x < b) ? x : (a + b) / 2;
+    return b;
 }
 
-// Shared rise/set scan over [windowStart, windowStart + 86400): the v1 algorithm (coarse
-// latitude-dependent step, since 2026-09-03 with the probe skip and Illinois refinement above) with an explicit window instead of
-// v1's timezone-derived noon-anchored midnight.
-template <typename AltitudeAt>
-void RiseSetScan(double windowStart, double latRad, double stepHi, double stepMid, double coarseLat,
-                 double midLat, AltitudeAt altitudeAt, double& rise, double& set)
+// All searches walk the same upper-limb crossings in time order. Counting
+// needs the direction of each crossing, but not a refined timestamp.
+struct Crossings
 {
-    double step;
-    if (std::fabs(latRad) > coarseLat)
-        step = stepHi;
-    else if (std::fabs(latRad) > midLat)
-        step = stepMid;
-    else
-        step = 3 * 3600;
+    double lon, lat;
+    double (*height)(double, double, double);
+    double sqrtHalfCurvature;
+    double* rise;
+    double* set;
+    int count = 0;
 
-    rise = std::nan("");
-    set = std::nan("");
+    double operator()(double t) const { return height(t, lon, lat); }
 
-    auto altAtWindow = [&](double t) { return altitudeAt(windowStart + t); };
-    const double sRatePerStep = SinRatePerHour(latRad) * (step / 3600.0);
-    double prevAlt = std::nan("");
-    double prevT = std::nan("");
-    double t = 0;
-    while (t < 86400 + step / 2)
+    bool interval(double a, double fa, double b, double fb)
     {
-        const double alt = altAtWindow(t);
-
-        if (!std::isnan(prevAlt) && (prevAlt * alt < 0))
+        // A hidden pair requires an extremum between the endpoints. With
+        // |h''| <= K, Taylor's bound from that extremum gives
+        // sqrt(|fa|) + sqrt(|fb|) <= sqrt(K/2) * (b-a).
+        // Bisect only where a turn through zero is still possible.
+        if (b - a > .0001 && sqrt(std::fabs(fa)) + sqrt(std::fabs(fb)) <= sqrtHalfCurvature * (b - a))
         {
-            double& target = prevAlt < 0 ? rise : set;
-            target = windowStart + RefineCrossing(prevT, prevAlt, t, alt, altAtWindow);
-            if (!std::isnan(rise) && !std::isnan(set)) break;
+            const double mid = (a + b) / 2, fm = (*this)(mid);
+            return interval(a, fa, mid, fm) || interval(mid, fm, b, fb);
         }
-        prevAlt = alt;
-        prevT = t;
-        const int skip = (int)(std::fabs(std::sin(alt)) / sRatePerStep);
-        double next = t + step * (skip > 1 ? skip : 1);
-        if (next > 86400.0 && t < 86400.0) next = 86400.0;   // never skip past the final probe
-        t = next;
+
+        if ((fa < 0) == (fb < 0)) return false;
+        if (!rise)
+        {
+            if (fa < 0) ++count;
+            return false;
+        }
+        double* target = fa < 0 ? rise : set;
+        if (target && std::isnan(*target))
+            *target = RefineCrossing(a, fa, b, fb, *this);
+        return !std::isnan(*rise) && (!set || !std::isnan(*set));
     }
+};
+
+// Each bracket is open on the left and closed on the right. A null set
+// requests just the first rise. With both outputs null, count every rise.
+int RiseSetScan(double start, double end, double lon, double lat, bool moon, double* rise, double* set)
+{
+    if (rise) *rise = std::nan("");
+    if (set) *set = std::nan("");
+    if (start >= end) return 0;
+
+    const double phi = std::fabs(lat);
+    const double step = phi > DMS(moon ? 62 : 66) ? 900 : phi > DMS(moon ? 58 : 63) ? 3600 : 10800;
+    const double rate = SinRatePerHour(lat) * (step / 3600);
+    // Daily rotation contributes at most 0.263² cos(phi) per hour²
+    // to the vertical component. Allow for declination, conversion to
+    // altitude near the horizon and the slowly varying limb correction.
+    const double curvature = .12 * std::fabs(cos(lat)) + .003;
+    Crossings scan{lon, lat, moon ? MoonLimbHeightAt : SunLimbHeightAt, sqrt(curvature / 2) / 3600, rise, set};
+    double a = start;
+    double fa = scan(a);
+    while (a < end)
+    {
+        const int skip = int(std::fabs(std::sin(fa)) / rate);
+        const double b = std::fmin(end, a + step * (skip > 1 ? skip : 1));
+        const double fb = scan(b);
+        if (skip <= 1 && scan.interval(a, fa, b, fb)) break;
+        a = b;
+        fa = fb;
+    }
+    return scan.count;
+}
+
+void DailyCrossings(double start, double lon, double lat, bool moon, double& rise, double& set)
+{
+    // Convert [start, end) to the scanner's (a, b] on representable times.
+    const double a = std::nextafter(start, kMinSupportedTimeSeconds);
+    const double b = std::nextafter(start + 86400, start);
+    RiseSetScan(a, std::fmin(b, kMaxSupportedTimeSeconds), lon, lat, moon, &rise, &set);
+}
+
+double NextRiseLimit(double from)
+{
+    return std::fmin(from + kNextRiseHorizonSeconds, kMaxSupportedTimeSeconds);
 }
 
 } // namespace
 
 void MoonRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set)
 {
-    auto altAt = [&](double t) { return MoonLimbHeightAt(t, lonRad, latRad); };
-    RiseSetScan(windowStart, latRad, 900, 3600, DMS(62), DMS(58), altAt, rise, set);
+    DailyCrossings(windowStart, lonRad, latRad, true, rise, set);
 }
 
 void SunRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set)
 {
-    auto altAt = [&](double t) { return SunLimbHeightAt(t, lonRad, latRad); };
-    RiseSetScan(windowStart, latRad, 900, 3600, DMS(66), DMS(63), altAt, rise, set);
+    DailyCrossings(windowStart, lonRad, latRad, false, rise, set);
 }
 
 double MoonNextRise(double fromSec, double lonRad, double latRad)
 {
-    // v1's GetMoonNextRise scan: forward from `fromSec` over ~24h + 2 steps, first -/+ crossing.
-    double step;
-    if (std::fabs(latRad) > DMS(62))
-        step = 900;
-    else if (std::fabs(latRad) > DMS(58))
-        step = 3600;
-    else
-        step = 3 * 3600;
-
-    auto altAt = [&](double t) { return MoonLimbHeightAt(fromSec + t, lonRad, latRad); };
-
-    // Same probe skip and Illinois refinement as RiseSetScan (2026-09-03, _analysis/12 §4).
-    const double sRatePerStep = SinRatePerHour(latRad) * (step / 3600.0);
-    double prevAlt = std::nan("");
-    double prevT = std::nan("");
-    double t = 0;
-    while (t < kNextRiseHorizonSeconds)   // G23: flat 30 h, not 24 h + 2 latitude-steps
-    {
-        const double alt = altAt(t);
-        if (!std::isnan(prevAlt) && (prevAlt * alt < 0) && prevAlt < 0)
-            return fromSec + RefineCrossing(prevT, prevAlt, t, alt, altAt);
-        prevAlt = alt;
-        prevT = t;
-        const int skip = (int)(std::fabs(std::sin(alt)) / sRatePerStep);
-        t += step * (skip > 1 ? skip : 1);
-    }
-    return std::nan("");
+    double rise;
+    RiseSetScan(fromSec, NextRiseLimit(fromSec), lonRad, latRad, true, &rise, nullptr);
+    return rise;
 }
 
 double MostRecentNewMoon(double tSec)
@@ -446,16 +502,14 @@ double MostRecentNewMoon(double tSec)
     // (2026-09-03, _analysis/12; the walk itself replaced the step-size-exit solver, D14/G27).
     // floor() names the mean lunation at/before tSec; its true event is within the drift guard of
     // the grid point, so at most one neighbouring lunation needs checking on either side.
-    // The exit criterion is unchanged (RefineNewMoon), so the returned instant agrees with the
-    // old solver to within the exit tolerance: measured worst 0.42 s over 21 000 probes.
     const double k = std::floor((tSec - kFirstNewMoonSec) / kSynodicMonthSec);
     const double grid = kFirstNewMoonSec + k * kSynodicMonthSec;
-    const double t = RefineNewMoon(grid);
-    if (t > tSec) return RefineNewMoon(grid - kSynodicMonthSec);   // drift-late: event after tSec
+    const double t = RefineNewMoon(k);
+    if (t > tSec) return RefineNewMoon(k - 1);   // drift-late: event after tSec
     if (grid + kSynodicMonthSec - tSec < kPhaseDriftGuardSec)
     {
         // Drift-early: the NEXT lunation's true event may already precede tSec.
-        const double next = RefineNewMoon(grid + kSynodicMonthSec);
+        const double next = RefineNewMoon(k + 1);
         if (next <= tSec) return next;
     }
     return t;
@@ -466,29 +520,18 @@ void NextPhaseAfter(double fromSec, double& when, int& kind)
     // Clean stateless seed (no v1 D7 skip): start two mean-grid quarter slots BEFORE `fromSec`
     // (true events drift up to ~0.1 slot around the mean grid, so ceil() alone can land past a
     // still-upcoming event) and walk forward; the first converged event after `fromSec` is the
-    // answer. Newton refinement identical to v1's (mean elongation rate, 60 s step tolerance).
+    // answer. Refine each seed with the same secant as the lunar-day anchor.
     const double q = kSynodicMonthSec / 4;
     long long slot = (long long)std::ceil((fromSec - kFirstNewMoonSec) / q) - 2;
     // Seed pruning (2026-09-03, _analysis/12): slot s0-2's true event lies a full half-month below
     // `fromSec` and can never be the answer, and s0-1's can exceed `fromSec` only inside the drift
-    // guard — so start there only when `fromSec` is that close to its grid point. The seeds and the
-    // Newton below are untouched, so every slot that IS tried converges bit-identically to the old
-    // walk's result: verified over 15 000 A/B comparisons, zero differences, 11.2 -> 4.5
-    // evaluations. Bounded as before (audit G53); the cap is a backstop, and the public surface
-    // restricts `fromSec` to the supported domain, which keeps the cast above inside long long.
+    // guard. Only try it when close enough to the grid point.
     slot += (fromSec - (kFirstNewMoonSec + (double)(slot + 1) * q) < kPhaseDriftGuardSec) ? 1 : 2;
     for (int guard = 0; guard < 16; ++guard, ++slot)
     {
         double current = kFirstNewMoonSec + (double)slot * q;
         const int targetKind = (int)(((slot % 4) + 4) % 4);
-        for (int i = 0; i < 10; ++i)
-        {
-            const double e = ElongationAt(current);
-            double correction = (targetKind * 90 * Deg() - e) / (360 * Deg()) * kSynodicMonthSec;
-            if (correction < -kSynodicMonthSec / 2) correction += kSynodicMonthSec;
-            current += correction;
-            if (std::fabs(correction) < 60) break;
-        }
+        current = RefinePhase(current, targetKind * 90 * Deg());
         if (current > fromSec)
         {
             when = current;
@@ -505,9 +548,7 @@ namespace
 
 // Odd octant boundaries (elongation 45 + 90*j degrees) by exactly NextPhaseAfter's method on the
 // half-slot-offset mean grid: the same two-slots-back seeding, the same drift-guard pruning, the
-// same Newton with the same 60 s exit, the same caps — so the odd boundaries carry the same
-// solver-tolerance class as the phase events. The odd events' drift around this grid is measured
-// in _analysis/15's verification and stays inside the same 1.5 d guard the quarters justified.
+// same secant refinement and caps.
 void NextOddBoundaryAfter(double fromSec, double& when, int& octant)
 {
     const double q = kSynodicMonthSec / 4;
@@ -518,17 +559,7 @@ void NextOddBoundaryAfter(double fromSec, double& when, int& octant)
     {
         double current = anchor + (double)slot * q;
         const int j = (int)(((slot % 4) + 4) % 4);
-        for (int i = 0; i < 10; ++i)
-        {
-            const double e = ElongationAt(current);
-            // Written inline exactly like the quarter solver's `targetKind * 90 * Deg() - e`, so
-            // the two twins present the compiler the same expression shape (FP contraction picks
-            // the same fusions) — "the same Newton" stays literally true.
-            double correction = ((45 + 90 * j) * Deg() - e) / (360 * Deg()) * kSynodicMonthSec;
-            if (correction < -kSynodicMonthSec / 2) correction += kSynodicMonthSec;
-            current += correction;
-            if (std::fabs(correction) < 60) break;
-        }
+        current = RefinePhase(current, (45 + 90 * j) * Deg());
         if (current > fromSec)
         {
             when = current;
@@ -611,7 +642,7 @@ double NextZodiacIngress(double fromSec, double& boundaryRad)
         tPrev = t;
         dPrev = d;
         t += step;
-        if (std::fabs(step) < 1.0) break;   // final linear polish applied, no extra evaluation
+        if (std::fabs(step) < .01) break;
     }
     boundaryRad = resultDegree * Deg();
     if (!(t > 0)) t = (a + b) / 2.0;
@@ -683,7 +714,7 @@ double NextMoonLongitudeAfter(double fromSec, double targetLonRad)
         tPrev = t;
         dPrev = d;
         t += step;
-        if (std::fabs(step) < 1.0) break;   // final linear polish applied, no extra evaluation
+        if (std::fabs(step) < .01) break;
     }
     if (!(t > 0)) t = (a + b) / 2.0;
     return fromSec + t;
@@ -691,78 +722,17 @@ double NextMoonLongitudeAfter(double fromSec, double targetLonRad)
 
 int LunarDayNumber(double tSec, double lonRad, double latRad)
 {
-    // v1's GetRiseCount: 1 + moonrises since the most recent new moon (hourly scan).
     const double start = MostRecentNewMoon(tSec);
-    int count = 1;
-    // The same upper-limb definition as the rise/set scans: "a moonrise" must mean one thing.
-    auto altAt = [&](double t) { return MoonLimbHeightAt(t, lonRad, latRad); };
-    bool prevNeg = altAt(start) < 0;
-    // The hourly grid IS the counting convention (which marginal rise/set pairs exist is defined
-    // by it), so the grid is untouched — but a sample's SIGN is provable without evaluating it
-    // whenever the previous sample was far from the horizon (the sin-rate bound above), and only
-    // the sign enters the count. The skip elides exactly those samples: the count is bit-identical
-    // by construction, and was verified so over 1 440 walks at 9 latitudes (_analysis/12 §4).
-    // Grid accumulation kept to mirror v1 exactly (fractional start; the old A9 note).
-    const double sRate = SinRatePerHour(latRad);
-    double t = start + 3600;
-    while (t < tSec)
-    {
-        const double alt = altAt(t);
-        if (alt > 0 && prevNeg) ++count;
-        prevNeg = alt < 0;
-        const int skip = (int)(std::fabs(std::sin(alt)) / sRate);
-        t += 3600.0 * (skip > 1 ? skip : 1);
-    }
-    if (prevNeg && altAt(tSec) > 0) ++count;
-    return count;
+    return 1 + RiseSetScan(start, tSec, lonRad, latRad, true, nullptr, nullptr);
 }
 
 double NextLunarDayStart(double fromSec, double lonRad, double latRad)
 {
-    // The earlier of the next new moon at/after `fromSec` and the next moonrise. The new-moon
-    // half indexes the mean-lunation grid directly (2026-09-03, _analysis/12; it replaced probing
-    // MostRecentNewMoon forward a month at a time — each probe a full solver run, up to three per
-    // call). floor() names the lunation containing `fromSec`; its own event answers only inside
-    // the drift guard (drift-late), the next lunation is the normal case, and one more covers
-    // drift-early.
-    //
-    // THE SEARCH MUST STAY INSIDE THE SUPPORTED DOMAIN. Found 2026-09-03 while porting v1's
-    // domain-edge regression test onto this surface: without these guards, a query within about
-    // half a day of the top of the domain evaluated the ephemeris PAST it and returned an instant
-    // ~2 114 s beyond `kMaxSupportedTimeSeconds` — an unsupported extrapolation handed out as if
-    // it were in contract. Measured at the pre-fix commit (_analysis/13): that overshoot came
-    // through the RISE branch below — the next moonrise past the top. The new-moon half is
-    // guarded symmetrically, though at the current domain top its own overshoot band is
-    // unreachable (the nearest true new moon past the top lies 19.2 d out), which is why its
-    // TimeSupported(candidate) side never fires under coverage. v1 was immune only because its
-    // probes went through SetTime, which rejected the out-of-domain time; this core function had
-    // no equivalent guard and no test, so the defect survived the v2 surface being written.
-    // The rule: never evaluate the ephemeris outside the supported domain, and never return an
-    // instant outside it — NaN is the documented "no such event" answer a caller already handles.
-    double newMoon = std::nan("");
-    const double kLun = std::floor((fromSec - kFirstNewMoonSec) / kSynodicMonthSec);
-    const double grid0 = kFirstNewMoonSec + kLun * kSynodicMonthSec;
-    const int iFirst = (fromSec - grid0 < kPhaseDriftGuardSec) ? 0 : 1;
-    for (int i = iFirst; i <= 2; ++i)
-    {
-        const double grid = grid0 + i * kSynodicMonthSec;
-        if (!TimeSupported(grid)) break;
-        const double candidate = RefineNewMoon(grid);
-        if (candidate >= fromSec)
-        {
-            if (TimeSupported(candidate)) newMoon = candidate;
-            break;
-        }
-    }
-
-    // Same rule for the rise branch: MoonNextRise scans a flat 30 h forward, so within 30 h of the
-    // top of the domain it can land outside it. A boundary we cannot stand behind is not a
-    // boundary — report "no such event" rather than an extrapolated time.
-    double nextRise = MoonNextRise(fromSec, lonRad, latRad);
-    if (!TimeSupported(nextRise)) nextRise = std::nan("");
-
-    if (newMoon < nextRise) return newMoon;
-    return nextRise;   // NaN propagates when no event is found (documented semantics)
+    // At most one new moon fits in 30 h. Look back from the first rise,
+    // or from the search limit when the Moon never rises in the window.
+    const double rise = MoonNextRise(fromSec, lonRad, latRad);
+    const double reset = MostRecentNewMoon(std::fmin(rise, NextRiseLimit(fromSec)));
+    return reset > fromSec ? reset : rise;
 }
 
 } // namespace mdc::core

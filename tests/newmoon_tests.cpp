@@ -23,6 +23,18 @@ static double EngineNewMoonAt(double t) {
     return nm;
 }
 
+TEST_CASE("newmoon_exact_reset_is_inclusive", "[newmoon]") {
+    for (double t : {Eng(1902, 12, 30, 12), Eng(2002, 1, 14, 12), Eng(2003, 5, 2, 12)}) {
+        const double s = EngineNewMoonAt(t);
+        CHECK(EngineNewMoonAt(s - .01) < s - 28 * 86400);
+        CHECK(EngineNewMoonAt(s) == s);
+        CHECK(EngineNewMoonAt(s + .01) == s);
+        double age;
+        REQUIRE(mdcMoonAge(s, &age) == 0);
+        CHECK(age == 0);
+    }
+}
+
 TEST_CASE("newmoon_most_recent_at_or_before", "[newmoon]") {
     // Probe +1h, +2d, +14d, +28d after a sample of USNO new moons: the engine must return
     // THAT new moon, and never a time after the probe. TIGHTENED 2026-09-02: the ±8 min band

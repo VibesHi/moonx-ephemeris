@@ -12,10 +12,7 @@ namespace mdc
 // 1 mas of IAU 2000A over 1995-2050). 77 lunisolar terms plus the model's fixed planetary bias.
 //
 // Coefficients: USNO's NOVAS C 3.1 `iau2000b` (U.S. Naval Observatory, Astronomical Applications
-// Department; "NOVAS has no licensing requirements"), extracted mechanically, not retyped. The core
-// keeps its own 5-term truncation of this same series (math/nutation.cpp) — those five rows are the
-// first five here — and none of the core's functions calls this one, so no core output moves. It
-// serves the astro and planets modules (their frames of date).
+// Department), extracted mechanically. PositionNutation shares the coefficient table.
 void Nutation2000BFull(double tt, double& dpsiArcsec, double& depsArcsec);
 
 } // namespace mdc

@@ -34,6 +34,12 @@ TEST_CASE("moonday_risecount_plausible_range", "[moonday]") {
         CHECK_THAT(RiseCountAt(Eng(2026, 3, 1, 12) + d * 86400.0), InRange(1, 31));
 }
 
+TEST_CASE("moonday_counts_short_polar_intervals", "[moonday]") {
+    // DE441 + SOFA gives 21 rises since the September 27 new moon, including
+    // one short passage above and two short passages below the horizon.
+    CHECK(RiseCountAt(Eng(2000, 10, 20, 12), 0, 68) == 22);
+}
+
 TEST_CASE("moonday_day_start_is_min_of_new_moon_and_next_rise", "[moonday]") {
     for (double from : {Eng(2026, 1, 20, 12), Eng(2026, 2, 10, 6), Eng(2026, 2, 16, 18)}) {
 
@@ -68,10 +74,23 @@ TEST_CASE("moonday_day_start_new_moon_branch_concrete", "[moonday]") {
     }
 }
 
-TEST_CASE("moonday_day_start_nan_in_polar_night", "[moonday]") {
-    // Tromsø polar night: no moonrise within the scan horizon → next-rise is NaN and the
-    // NaN propagates through the min() (documented in docs/moon-days-and-zodiac.md §2).
+TEST_CASE("moonday_new_moon_during_polar_gap", "[moonday]") {
+    const double from = Eng(2025, 5, 26, 12), lat = 68 * kDeg;
+    double rise, start, reset;
+    REQUIRE(mdcMoonNextRise(from, 0, lat, &rise) == 0);
+    REQUIRE_THAT(rise, IsNaN());
+    REQUIRE(mdcMostRecentNewMoon(from + 86400, &reset) == 0);
+    REQUIRE(reset > from);
+    REQUIRE(mdcNextLunarDayStart(from, 0, lat, &start) == 0);
+    CHECK(start == reset);
+    // Resuming at the returned new moon moves on instead of returning it again.
+    double next = 0;
+    REQUIRE(mdcNextLunarDayStart(start, 0, lat, &next) == 0);
+    CHECK(!(next <= start));
+}
 
+TEST_CASE("moonday_day_start_nan_in_polar_night", "[moonday]") {
+    // Neither a moonrise nor a new moon occurs within 30 hours.
     double ds = 0;
     CHECK(mdcNextLunarDayStart(Eng(2026, 1, 1, 12), 18.9560 * kDeg, 69.6496 * kDeg, &ds) == 0);
     CHECK_THAT(ds, IsNaN());

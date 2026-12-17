@@ -23,17 +23,16 @@ struct Eclipse
 };
 
 // The first lunar / solar eclipse whose greatest eclipse is strictly after `fromSec`, by NASA's
-// definitions (Espenak & Meeus, Five Millennium Canons) on the library's Sun and Moon — the core's
-// geometric true-of-date Moon and apparent Sun — with an oblate Earth for the solar types. Design and
-// measurements: _analysis/16 section 18.
+// definitions (Espenak & Meeus, Five Millennium Canons). Use apparent directions,
+// geometric lunar range, retarded solar range and an oblate Earth for solar types.
 //   lunar: greatest eclipse = the Moon's centre closest to the axis of the Earth's shadow; shadow radii
 //          by Danjon's rule (umbra 1.01 pi_moon - s_sun + pi_sun, penumbra 1.01 pi_moon + s_sun + pi_sun),
 //          Moon radius k = 0.2725076; penumbral / partial / total by the umbral and penumbral magnitudes.
 //   solar: greatest eclipse = the Moon's shadow axis closest to the Earth's centre; k = 0.2724880 for
 //          the penumbra, 0.272281 for the umbra, the Sun 959.63" at 1 au; central when the axis meets
-//          the ellipsoid; total / annular by the umbral cone at the surface under the axis, hybrid when
-//          total there but annular at the fundamental plane (the path's ends); non-central total /
-//          annular when only part of the shadow cone touches.
+//          the ellipsoid. Compare the signed umbral radius at the sunward surface at greatest eclipse
+//          and at both limb tangencies for total / annular / hybrid. When the axis misses Earth, test
+//          the umbra, antumbra and penumbra for overlap with the ellipsoid near greatest eclipse.
 Eclipse NextLunarEclipse(double fromSec);
 Eclipse NextSolarEclipse(double fromSec);
 

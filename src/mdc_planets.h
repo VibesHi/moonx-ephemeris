@@ -25,10 +25,8 @@ extern "C"
 #endif
 
     /* Apparent geocentric position in the TRUE ecliptic and equinox of date: light time, the Sun's light
-     * deflection, annual aberration, the IAU 2006 frame bias and precession, and the full IAU 2000B
-     * nutation (the IAU definition of an apparent place; the astro module's frame). mdcSunEcliptic and
-     * mdcMoonEcliptic use a 5-term truncation of that nutation, up to 0.27" apart, the same for every
-     * body. lonRad in [0, 2pi), latRad in [-pi/2, pi/2]; distKm is the light-time distance. */
+     * deflection, annual aberration, IAU 2006 bias and precession, and the same nutation
+     * as the Sun and Moon. Longitude in [0, 2pi), latitude in [-pi/2, pi/2], retarded km. */
     MDC_API int mdcPlanetEcliptic(double t, int body, double* lonRad, double* latRad, double* distKm);
 
     /* d(lonRad)/dt of mdcPlanetEcliptic's longitude, radians per day; negative while retrograde. A

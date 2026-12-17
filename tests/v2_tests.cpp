@@ -151,44 +151,43 @@ TEST_CASE("v2_earthshine_truths", "[v2]") {
 }
 
 TEST_CASE("v2_bright_limb_angle_vector_crosscheck", "[v2]") {
-    // Independent derivation: reconstruct the pre-parallax lunar altitude, build ENU unit
+    // Independent derivation: recover both geocentric directions as ENU unit
     // vectors, project the Sun direction onto the Moon's tangent plane, and measure the angle
     // from the local-zenith direction toward increasing azimuth. Pure vector algebra — no
     // shared spherical-trig with the implementation. Must agree everywhere the Moon is up.
     const double lon = Rad(27.5590), lat = Rad(53.9006);
     int checked = 0;
     for (double t = Eng(2026, 3, 8); t < Eng(2026, 3, 22); t += 7200.0) {
-        double altM, azM, altS, azS, chi, distKm;
+        double altM, azM, altS, azS, chi, distKm, sunKm;
         double lamTmp, betTmp;
         (void)mdcMoonHorizontal(t, lon, lat, &altM, &azM);
         (void)mdcSunHorizontal(t, lon, lat, &altS, &azS);
         (void)mdcMoonEcliptic(t, &lamTmp, &betTmp, &distKm);
+        (void)mdcSunEcliptic(t, &lamTmp, &sunKm);
         if (altM < 0.1) continue;   // meaningful when the Moon is clearly up
         CHECK(mdcMoonBrightLimbAngle(t, lon, lat, &chi) == 0);
 
-        // undo the parallax correction to recover the geometric altitude the formula used
-        double altGeom = altM;
-        for (int i = 0; i < 4; ++i)
-            altGeom = altM + std::asin(6378.0 / distKm) * std::cos(altGeom);
-
-        auto enu = [](double alt, double az) {
-            return std::array<double, 3>{std::cos(alt) * std::sin(az), std::cos(alt) * std::cos(az),
-                                         std::sin(alt)};
+        // Intersect the ray from the WGS84 station with the sphere of known
+        // geocentric range. Station components in km at 53.9006 N, height zero.
+        auto geocentric = [](double alt, double az, double km) {
+            constexpr double north = -20.3712827608, up = 6364.1839874176;
+            const double e = std::cos(alt) * std::sin(az), n = std::cos(alt) * std::cos(az), u = std::sin(alt);
+            const double p = north * n + up * u;
+            const double range = std::sqrt(p * p + km * km - north * north - up * up) - p;
+            return std::array<double, 3>{range * e / km, (range * n + north) / km, (range * u + up) / km};
         };
-        const auto um = enu(altGeom, azM);
-        const auto us = enu(altS, azS);
+        const auto um = geocentric(altM, azM, distKm);
+        const auto us = geocentric(altS, azS, sunKm);
         // tangent-frame basis at the Moon: toward zenith (increasing altitude) and increasing azimuth
-        const std::array<double, 3> eAlt = {-std::sin(altGeom) * std::sin(azM),
-                                            -std::sin(altGeom) * std::cos(azM), std::cos(altGeom)};
-        const std::array<double, 3> eAz = {std::cos(azM), -std::sin(azM), 0.0};
+        // Both basis vectors have the same scale, which cancels in atan2.
+        const std::array<double, 3> eAlt = {-um[2] * um[0], -um[2] * um[1], 1 - um[2] * um[2]};
+        const std::array<double, 3> eAz = {um[1], -um[0], 0.0};
         // Sun direction projected onto the tangent plane
         const double dot = us[0] * um[0] + us[1] * um[1] + us[2] * um[2];
         const std::array<double, 3> d = {us[0] - dot * um[0], us[1] - dot * um[1], us[2] - dot * um[2]};
         const double chiVec = std::atan2(d[0] * eAz[0] + d[1] * eAz[1] + d[2] * eAz[2],
                                          d[0] * eAlt[0] + d[1] * eAlt[1] + d[2] * eAlt[2]);
         INFO(Str("t=%s chi=%.9f chiVec=%.9f", FmtUtc(t).c_str(), chi, chiVec));
-        // tolerance bounded by the test's own fixed-point parallax inversion (~1e-9),
-        // not by the formula: a wrong formula would disagree at the 1e-3+ scale
         CHECK_THAT(std::remainder(chi - chiVec, 2 * kPi), WithinAbs(0.0, 5e-8));
         ++checked;
     }
@@ -477,12 +476,8 @@ TEST_CASE("v2_mid_band_latitudes_scan_the_v2_core", "[v2]") {
                  FmtUtc(nextRise).c_str()));
         CHECK_THAT(rise - dayStart, InRange(0.0, 86400.0));
         CHECK_THAT(set - dayStart, InRange(0.0, 86400.0));
-        // Physical check, same convention and band as riseset_tests.cpp: at a reported event the
-        // topocentric CENTRE sits −(34′ refraction + the Moon's 14.7′–16.8′ semidiameter) below the
-        // horizon. Measured here 2026-09-02: −0.8150° at rise, −0.8141° at set, −0.8157° at the
-        // next rise, against targets of −0.8129°/−0.8129° — solver slop (≲1 s since the Illinois
-        // refinement) accounts
-        // for the rest.
+        // The WGS84 centre altitude should be close to the spherical
+        // upper-limb threshold, minus 34′ and the lunar semidiameter.
         for (double when : {rise, set, nextRise}) {
             double alt = 0, az = 0;
             (void)mdcMoonHorizontal(when, lon, lat, &alt, &az);
@@ -503,8 +498,7 @@ TEST_CASE("v2_mid_band_latitudes_scan_the_v2_core", "[v2]") {
         CHECK(mdcSunRiseSet(dayStart, lon, lat, &rise, &set) == 0);
         INFO(Str("sun rise %s set %s", FmtUtc(rise).c_str(), FmtUtc(set).c_str()));
         CHECK_THAT((set - rise) / 3600.0, InRange(10.5, 11.7));   // measured 11.121 h near equinox
-        // Sun's centre exactly 50′ below the horizon at the event (34′ refraction + 16′
-        // semidiameter). Measured 2026-09-02: −0.8451° at rise, −0.8214° at set.
+        // Topocentric solar altitude includes parallax at the geocentric −50′ threshold.
         for (double when : {rise, set}) {
             double alt = 0, az = 0;
             (void)mdcSunHorizontal(when, lon, lat, &alt, &az);
@@ -617,12 +611,8 @@ TEST_CASE("v2_lunar_day_start_takes_the_new_moon_branch", "[v2]") {
 }
 
 TEST_CASE("v2_lunar_day_number_counts_the_partial_final_hour", "[v2]") {
-    // Audit G39: LunarDayNumber walks hourly from the new moon and then makes ONE extra check at
-    // the queried instant, so that a moonrise in the final partial hour still counts. That last
-    // arm had never fired. Measured 2026-09-02 at Greenwich/51.48°N: the new moon is
-    // 2026-01-18 19:51:55 UT, so the hourly grid lands on ...:51:55; at 2026-01-19 08:50 UT the
-    // last grid point (07:51:55) has the Moon 7.06° below the horizon while the query instant has
-    // it 0.39° above — the moonrise at 08:40:03 falls inside the unwalked remainder.
+    // At Greenwich the first rise after the January 18 new moon falls
+    // between the last whole hour of lunar age and the query instant.
     const double lon = Rad(0.0), lat = Rad(51.48);
     const double t = Eng(2026, 1, 19, 8, 50);
     double newMoon = 0, altGrid = 0, altNow = 0, az = 0;
@@ -632,8 +622,8 @@ TEST_CASE("v2_lunar_day_number_counts_the_partial_final_hour", "[v2]") {
     CHECK(mdcMoonHorizontal(t, lon, lat, &altNow, &az) == 0);
     INFO(Str("newMoon %s lastGrid %s alt %.4f deg; t alt %.4f deg", FmtUtc(newMoon).c_str(),
              FmtUtc(lastGridPoint).c_str(), altGrid / kDeg, altNow / kDeg));
-    CHECK(altGrid < 0);   // premise: the walk ends with the Moon down...
-    CHECK(altNow > 0);    // ...and the query instant has it up
+    CHECK(altGrid < 0);
+    CHECK(altNow > 0);
 
     int day = -1, dayAnHourEarlier = -1;
     CHECK(mdcLunarDayNumber(t, lon, lat, &day) == 0);

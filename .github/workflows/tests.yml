@@ -113,7 +113,7 @@ jobs:
             tests/third_party/catch2/catch_amalgamated.cpp astronomy_wasm.o \
             -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4MB \
             -o mc_tests_wasm.js
-          # This is the run that exercises the characterization goldens' CharClose 1e-9 RELATIVE
+          # This is the run that exercises the characterization goldens' cross-build
           # tolerance against a libm that is not the one they were generated on. The assertion
           # COUNT legitimately differs from the native suite (some sweeps assert per
           # data-dependent hit); the case count and the verdict do not.

@@ -16,76 +16,53 @@ static Vector3 MakeVector(double x, double y, double z)
     return v;
 }
 
-// IAU 2006 (P03) precession, per Capitaine, Wallace & Chapront (2003), A&A 412, 567 (eq. 37):
-//
-//   ψ_A =  5038.481507″ t − 1.0790069″ t² − 0.00114045″ t³ + 0.000132851″ t⁴ − 0.0000000951″ t⁵
-//   ω_A =  ε0 − 0.025754″ t + 0.0512623″ t² − 0.00772503″ t³ − 0.000000467″ t⁴ + 0.0000003337″ t⁵
-//   χ_A = 10.556403″ t − 2.3814292″ t² − 0.00121197″ t³ + 0.000170663″ t⁴ − 0.0000000560″ t⁵
-//
-// with ε0 = 84381.406″ and t in Julian centuries of TT from J2000. The nine matrix elements below
-// are the expanded product R3(χ_A)·R1(−ω_A)·R3(−ψ_A)·R1(ε0) — the same expansion NOVAS carries —
-// written out term by term rather than as matrix multiplications so that the arithmetic, and hence
-// the last bit of every element, is the one this library has always produced.
+// Bias and precession from ICRF. The first two rows also give the equinox
+// and intermediate y-axis for the equation of the origins in astro.
+RotationMatrix BiasPrecession(double tt, double dpsi, double deps)
+{
+    const double t = tt / 36525.0;
+    // IAU 2006 Fukushima-Williams angles (IERS 2010 eq. 5.40), arcseconds -> radians; the nutation
+    // is added to psi-bar and eps_A (IERS 2010 / Wallace & Capitaine 2006 section 2.1).
+    const double gb =
+        (-0.052928 +
+         t * (10.556378 + t * (0.4932044 + t * (-0.00031238 + t * (-0.000002788 + t * 0.0000000260))))) *
+        kArcsecToRad;
+    const double pb =
+        (84381.412819 +
+         t * (-46.811016 + t * (0.0511268 + t * (0.00053289 + t * (-0.000000440 + t * -0.0000000176))))) *
+        kArcsecToRad;
+    const double psi =
+        (-0.041775 +
+         t * (5038.481484 + t * (1.5584175 + t * (-0.00018522 + t * (-0.000026452 + t * -0.0000000148)))) +
+         dpsi) *
+        kArcsecToRad;
+    const double eps = mdc::MeanObliquityDeg(tt) * kDegToRad + deps * kArcsecToRad;
+    const double cg = std::cos(gb), sg = std::sin(gb), cp = std::cos(pb), sp = std::sin(pb);
+    const double cs = std::cos(psi), ss = std::sin(psi), ce = std::cos(eps), se = std::sin(eps);
+    // Upsilon (equinox, top row) and y (middle row) of the classical NPB matrix — W&C 2006 eqs. 13-14.
+    const Vector3 u = {cs * cg + ss * cp * sg, cs * sg - ss * cp * cg, -ss * sp};
+    const double k = ce * cs * cp + se * sp;
+    const Vector3 y = {ce * ss * cg - k * sg, ce * ss * sg + k * cg, ce * cs * sp - se * cp};
+    const Vector3 z = {u.y * y.z - u.z * y.y, u.z * y.x - u.x * y.z, u.x * y.y - u.y * y.x};
+    return {{u.x, y.x, z.x}, {u.y, y.y, z.y}, {u.z, y.z, z.z}};
+}
+
+static RotationMatrix Transposed(const RotationMatrix& a)
+{
+    return {{a.r0.x, a.r1.x, a.r2.x}, {a.r0.y, a.r1.y, a.r2.y}, {a.r0.z, a.r1.z, a.r2.z}};
+}
+
 RotationMatrix PrecessionRot(double tt, PrecessDir dir)
 {
-    RotationMatrix rotation;
-    double xx, yx, zx, xy, yy, zy, xz, yz, zz;
-    double t, psia, omegaa, chia, sa, ca, sb, cb, sc, cc, sd, cd;
-    double eps0 = 84381.406;
-
-    t = tt / 36525;
-
-    psia = (((((-0.0000000951 * t + 0.000132851) * t - 0.00114045) * t - 1.0790069) * t + 5038.481507) * t);
-
-    omegaa =
-        (((((+0.0000003337 * t - 0.000000467) * t - 0.00772503) * t + 0.0512623) * t - 0.025754) * t + eps0);
-
-    chia = (((((-0.0000000560 * t + 0.000170663) * t - 0.00121197) * t - 2.3814292) * t + 10.556403) * t);
-
-    eps0 = eps0 * kArcsecToRad;
-    psia = psia * kArcsecToRad;
-    omegaa = omegaa * kArcsecToRad;
-    chia = chia * kArcsecToRad;
-
-    sa = sin(eps0);
-    ca = cos(eps0);
-    sb = sin(-psia);
-    cb = cos(-psia);
-    sc = sin(-omegaa);
-    cc = cos(-omegaa);
-    sd = sin(chia);
-    cd = cos(chia);
-
-    xx = cd * cb - sb * sd * cc;
-    yx = cd * sb * ca + sd * cc * cb * ca - sa * sd * sc;
-    zx = cd * sb * sa + sd * cc * cb * sa + ca * sd * sc;
-    xy = -sd * cb - sb * cd * cc;
-    yy = -sd * sb * ca + cd * cc * cb * ca - sa * cd * sc;
-    zy = -sd * sb * sa + cd * cc * cb * sa + ca * cd * sc;
-    xz = sb * sc;
-    yz = -sc * cb * ca - sa * cc;
-    zz = -sc * cb * sa + cc * ca;
-
-    if (dir == PrecessDir::Into2000)
-    {
-        // Rotation from the equator of date to J2000.0.
-        rotation.r0 = MakeVector(xx, yx, zx);
-        rotation.r1 = MakeVector(xy, yy, zy);
-        rotation.r2 = MakeVector(xz, yz, zz);
-    }
-    else
-    {
-        // Rotation from J2000.0 to the equator of date.
-        rotation.r0 = MakeVector(xx, xy, xz);
-        rotation.r1 = MakeVector(yx, yy, yz);
-        rotation.r2 = MakeVector(zx, zy, zz);
-    }
-
-    return rotation;
+    // Remove the bias at J2000 because the input is already EQJ.
+    const auto a = BiasPrecession(tt, 0, 0);
+    const auto b = Transposed(BiasPrecession(0, 0, 0));
+    const RotationMatrix p = {Rotate(a, b.r0), Rotate(a, b.r1), Rotate(a, b.r2)};
+    return dir == PrecessDir::From2000 ? p : Transposed(p);
 }
 
 // Nutation matrix: the classical composition R1(−ε_true)·R3(−Δψ)·R1(ε_mean), expanded, on the
-// IAU 2000B angles (math/nutation.h). Δψ enters in radians, both obliquities in radians.
+// position angles (math/nutation.h). All arguments below are in radians.
 RotationMatrix NutationRot(double tt, PrecessDir dir)
 {
     return NutationRot(EarthTiltAt(tt), dir);

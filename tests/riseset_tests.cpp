@@ -91,11 +91,9 @@ TEST_CASE("riseset_polar_night_all_nan", "[riseset]") {
 }
 
 TEST_CASE("riseset_events_lie_on_the_upper_limb_horizon_crossing", "[riseset]") {
-    // Self-consistency, UPDATED 2026-09-02 for the USNO convention (D10/G20): a reported event is
-    // where the apparent UPPER LIMB touches the horizon, so the centre's altitude there is NOT 0 —
-    // it is -(34' refraction + semidiameter): -50' for the Sun, -(34' + ~15-17') for the Moon.
-    // The solver slop is ≲1 s since the Illinois refinement (was ≤7.5 s from the 15 s
-    // bisection); the band below is dominated by the convention itself, not the solver.
+    // At upper-limb contact the centre lies below the horizon by roughly
+    // 34' plus the semidiameter. Allow for the difference between WGS84
+    // pointing and the conventional rise/set parallax.
     const double gLat = 51.48 * kDeg;
     const double w = CivilDayStart(Eng(2026, 3, 10, 18), 0.0);
     double mr, ms, sr, ss;
@@ -115,7 +113,7 @@ TEST_CASE("riseset_events_lie_on_the_upper_limb_horizon_crossing", "[riseset]") 
     CHECK(!std::isnan(ms));
     CHECK(!std::isnan(sr));
     CHECK(!std::isnan(ss));
-    // Sun: centre exactly 50' below the horizon at the event.
+    // The solar threshold is 50' below the geocentric horizon.
     CHECK_THAT(sunAltAt(sr), WithinAbs(-50.0 / 60.0, 0.08));
     CHECK_THAT(sunAltAt(ss), WithinAbs(-50.0 / 60.0, 0.08));
     // Moon: 34' + its semidiameter, which ranges 14.7'-16.8' with distance -> -0.81..-0.85 deg.
@@ -130,12 +128,69 @@ TEST_CASE("riseset_events_lie_on_the_upper_limb_horizon_crossing", "[riseset]") 
     CHECK(sunAltAt(ss + 1800) < sunAltAt(ss));
 }
 
+TEST_CASE("riseset_short_polar_excursions", "[riseset]") {
+    // DE441 + SOFA, conventional spherical limb thresholds, longitude zero.
+    // The Sun sets twice on this date. The short night ends seven minutes after midnight.
+    const double june = Eng(2000, 6, 30);
+    double rise, set, next;
+    REQUIRE(mdcSunRiseSet(june, 0, 66 * kDeg, &rise, &set) == 0);
+    CHECK_THAT(set - june, WithinAbs(16, 2));
+    CHECK_THAT(rise - june, WithinAbs(428, 2));
+
+    const double nov = Eng(2000, 11, 2);
+    REQUIRE(mdcMoonRiseSet(nov, 0, 68 * kDeg, &rise, &set) == 0);
+    CHECK_THAT(rise - nov, WithinAbs(60714, 10));
+    CHECK_THAT(set - nov, WithinAbs(60891, 10));
+    REQUIRE(mdcMoonNextRise(nov, 0, 68 * kDeg, &next) == 0);
+    CHECK_THAT(next, WithinAbs(rise, .001));
+}
+
+TEST_CASE("riseset_next_rise_in_last_minutes_of_window", "[riseset]") {
+    const double from = Eng(2025, 9, 30, 12);
+    double rise;
+    REQUIRE(mdcMoonNextRise(from, 0, 64 * kDeg, &rise) == 0);
+    REQUIRE_THAT(rise, WithinAbs(Eng(2025, 10, 1, 17, 58), 60));
+    double atEnd;
+    REQUIRE(mdcMoonNextRise(rise - 30 * 3600, 0, 64 * kDeg, &atEnd) == 0);
+    CHECK_THAT(atEnd, WithinAbs(rise, .001));
+    REQUIRE(mdcMoonNextRise(from - 300, 0, 64 * kDeg, &rise) == 0);
+    CHECK_THAT(rise, IsNaN());
+}
+
+TEST_CASE("riseset_continue_from_first_of_two_moonrises", "[riseset]") {
+    const double start = Eng(2000, 1, 1), lat = -70 * kDeg;
+    double first, set, second;
+    REQUIRE(mdcMoonRiseSet(start, 0, lat, &first, &set) == 0);
+    REQUIRE_THAT(first - start, WithinAbs(297, 2));
+    double atStart;
+    REQUIRE(mdcMoonRiseSet(first, 0, lat, &atStart, &set) == 0);
+    CHECK_THAT(atStart, WithinAbs(first, .001));
+    REQUIRE(mdcMoonNextRise(first, 0, lat, &second) == 0);
+    CHECK_THAT(second - start, WithinAbs(86272, 2));
+    int before, at;
+    REQUIRE(mdcLunarDayNumber(first - 1, 0, lat, &before) == 0);
+    REQUIRE(mdcLunarDayNumber(first, 0, lat, &at) == 0);
+    CHECK(at == before + 1);
+}
+
+TEST_CASE("riseset_windows_end_at_supported_limit", "[riseset]") {
+    const double from = 10 * 36525 * 86400.0 - 1;
+    double rise, set;
+    for (auto call : {mdcMoonRiseSet, mdcSunRiseSet}) {
+        REQUIRE(call(from, 0, 0, &rise, &set) == 0);
+        CHECK_THAT(rise, IsNaN());
+        CHECK_THAT(set, IsNaN());
+    }
+    REQUIRE(mdcMoonNextRise(from, 0, 0, &rise) == 0);
+    CHECK_THAT(rise, IsNaN());
+}
+
 TEST_CASE("riseset_next_rise_semantics", "[riseset]") {
     const double gLat = 51.48 * kDeg;
     double nr = 0;
     CHECK(mdcMoonNextRise(Eng(2026, 1, 20, 12), 0.0, gLat, &nr) == 0);
     CHECK(nr > Eng(2026, 1, 20, 12));
-    CHECK(nr < Eng(2026, 1, 22)); // within its ~25 h scan horizon
+    CHECK(nr < Eng(2026, 1, 22));
     auto altAt = [gLat](double t) {
         double alt = 0, az = 0;
         (void)mdcMoonHorizontal(t, 0.0, gLat, &alt, &az);

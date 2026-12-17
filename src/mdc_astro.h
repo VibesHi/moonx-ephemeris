@@ -19,7 +19,7 @@ extern "C"
     /* Nutation and obliquity of date, radians: dpsi/deps by the full IAU 2000B model (McCarthy &
      * Luzum 2003, 77 terms; within 1 mas of IAU 2000A over 1995-2050 by IERS 2010 section 5.5.1,
      * at most 1.001 mas per SOFA's iauNut00b, which this matches), mean obliquity IAU 2006,
-     * true obliquity = mean + deps. (The core keeps its own 5-term truncation for its positions.) */
+     * true obliquity = mean + deps. Positions use separate polynomial-argument nutation. */
     MDC_API int mdcNutation(double t, double* dpsiRad, double* depsRad, double* meanOblRad,
                             double* trueOblRad);
 
@@ -33,12 +33,12 @@ extern "C"
     MDC_API int mdcLast(double t, double lonRad, double* seconds);
 
     /* Chart angles for an observer at east longitude lonRad, latitude latRad; radians in [0, 2pi):
-     *   ramcRad  right ascension of the meridian: mdcLast's local apparent sidereal time, as an angle;
+     *   ramcRad  local apparent sidereal angle using position nutation. mdcLast retains 2000B.
      *   ascRad   Ascendant: ecliptic longitude of the point on the EASTERN horizon, the one rising —
      *            at every latitude, inside the polar circles too (there the usual closed form gives
      *            the Descendant for part of each day). So (ascRad - mcRad) mod 2pi is in (0, pi);
      *   mcRad    Midheaven: ecliptic longitude of the point on the upper meridian (hour angle 0).
-     * Ecliptic and equinox of date, true obliquity (mdcNutation's). */
+     * True obliquity and equinox of date shared with the position calls. */
     MDC_API int mdcChartAngles(double t, double lonRad, double latRad, double* ramcRad, double* ascRad,
                                double* mcRad);
 
@@ -57,10 +57,8 @@ extern "C"
 
     /* Ayanamsa, radians (signed: negative before about 285 AD). model 0 = Lahiri, as the Indian
      * Astronomical Ephemeris defines it: 23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general
-     * precession in longitude. TRUE ayanamsa, the nutation in longitude (mdcNutation's) included, so a
-     * sidereal longitude is this library's true-of-date longitude (mdcSunEcliptic, mdcMoonEcliptic,
-     * mdcChartAngles) minus this value. (The core Sun and Moon carry the core's 5-term nutation, up to
-     * 0.27" from the full IAU 2000B this value uses; the chart angles and planets use the full one.)
+     * precession in longitude. Includes the nutation used for positions. Subtract this
+     * value from a true longitude to obtain the sidereal longitude.
      * Any other model: ArgumentRange. */
     MDC_API int mdcAyanamsa(double t, int model, double* rad);
 
@@ -81,8 +79,8 @@ extern "C"
      * the answer may lie up to a year past it; NaN only on a never-observed rate-envelope violation. */
     MDC_API int mdcNextSunLongitude(double from, double targetLonRad, double* when);
     /* The same for a SIDEREAL longitude (ayanamsa `model`, as mdcAyanamsa): the next instant at which
-     * the Sun's apparent longitude (mdcSunEcliptic's) / the Moon's true-of-date longitude
-     * (mdcMoonEcliptic's, no light time) minus mdcAyanamsa equals siderealLonRad, the ayanamsa's own
+     * the Sun's / the Moon's apparent longitude (mdcSunEcliptic's / mdcMoonEcliptic's) minus
+     * mdcAyanamsa equals siderealLonRad, the ayanamsa's own
      * motion included in the solve. The same rules: a target equal to the current sidereal longitude
      * answers one revolution out, so a sidereal return searched from the natal instant with the natal
      * sidereal longitude is the next return, never the natal instant. */
@@ -93,10 +91,11 @@ extern "C"
      * 2 partial, 3 annular (solar), 4 total, 5 hybrid (solar). `peak` is greatest eclipse in engine
      * time, by NASA's definitions (Five Millennium Canons): lunar — the Moon's centre closest to the
      * axis of the Earth's shadow; solar — the Moon's shadow axis closest to the Earth's centre.
-     * Computed on this library's Sun and Moon: seconds from NASA's canons from 500 AD on; before that
-     * NASA's instants run early, ~5 min at -2000, which is NASA's ephemeris against DE441 (ours is
-     * within ~10 s of DE441's own; docs/accuracy.md section 11). Enumerate by continuing from
-     * peak + 60. Near the domain top the answer may lie past it. On the never-observed search
+     * Solar occurrence and kind use the shadow cones against Earth's ellipsoid. Even when the axis
+     * misses Earth, the eclipse can be total or annular near the limb. Grazing events are sensitive
+     * to the adopted radii and positions. Peaks use this library's Sun and Moon and can differ from
+     * the canons by several minutes in antiquity. Enumerate by continuing from peak + 60.
+     * Near the domain top the answer may lie past it. On the never-observed search
      * exhaustion: peak NaN, kind -1. */
     MDC_API int mdcNextLunarEclipse(double from, double* peak, int* kind);
     MDC_API int mdcNextSolarEclipse(double from, double* peak, int* kind);
@@ -132,7 +131,7 @@ extern "C"
      * right ascension and declination of the equinox B1875.0, found by Roman's (1987) method: the
      * direction is precessed to B1875.0 (IAU 2006 precession) and looked up in the boundaries. Inputs
      * are true ecliptic longitude and latitude of date, the frame of mdcSunEcliptic and mdcMoonEcliptic;
-     * the nutation of mdcNutation turns them to the mean equinox. Precession is why a fixed table of
+     * position nutation is removed before precession. A fixed table of
      * boundary longitudes is wrong away from its own year: the boundaries move about 1.4 deg a century
      * in longitude. docs/api.md lists the indices.
      *

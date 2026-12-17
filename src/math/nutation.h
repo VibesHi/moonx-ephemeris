@@ -43,6 +43,10 @@ double MeanObliquityDeg(double tt);
 // bias, which the model publishes as fixed values rather than as a series.
 void Nutation2000B(double tt, double& dpsiArcsec, double& depsArcsec);
 
+// Shared position model. Polynomial Delaunay arguments, truncated luni-solar series,
+// fixed planetary offsets and IAU 2006 adjustment. Returns arcseconds at TT.
+void PositionNutation(double tt, double& dpsiArcsec, double& depsArcsec);
+
 // The Earth's orientation angles at one instant, in the units the rotations below consume.
 struct EarthTilt
 {

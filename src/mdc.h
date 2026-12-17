@@ -42,13 +42,12 @@ extern "C"
      * catch a header/binary mismatch in vendored builds). */
     MDC_API int mdcVersion(int* major, int* minor, int* patch);
 
-    /* positions (geocentric, equinox of date) */
+    /* Apparent directions on the true ecliptic of date. Solar range is retarded, lunar range geometric. */
     MDC_API int mdcMoonEcliptic(double t, double* lonRad, double* latRad, double* distKm);
     MDC_API int mdcMoonEquatorial(double t, double* raRad, double* decRad, double* distKm);
     MDC_API int mdcSunEcliptic(double t, double* lonRad, double* distKm);
     /* Geocentric semidiameter, radians: asin(R/d) on the same distances the position calls
-     * publish — for the Moon the true-of-date, NO-light-time distance (G11's accepted omission;
-     * "apparent" deliberately not claimed), for the Sun the apparent light-time-retarded one.
+     * publish. The Moon uses the reception range and the Sun the retarded range.
      * Radii: IAU mean 1737.4 km (the rise/set condition's constant, same shared expression);
      * IAU 2015 nominal 695 700 km. The Sun's rise/set convention keeps its FIXED 16 arcmin by
      * definition — this is the true instantaneous value (~15.7-16.3 arcmin). */
@@ -76,17 +75,20 @@ extern "C"
      * driver. v1's "planetshine" display curve is derivable as pow(illuminatedFraction, 1.25). */
     MDC_API int mdcEarthshine(double t, double* earthIlluminatedFraction);
 
-    /* topocentric */
+    /* Airless topocentric direction of the centre, including vector parallax for a
+     * sea-level observer on WGS84. latRad is geodetic latitude. */
     MDC_API int mdcMoonHorizontal(double t, double lonRad, double latRad, double* altRad, double* azRad);
     MDC_API int mdcSunHorizontal(double t, double lonRad, double latRad, double* altRad, double* azRad);
     /* Zenith-referenced position angle of the bright limb, atan2 full-quadrant, (-pi, pi]. */
     MDC_API int mdcMoonBrightLimbAngle(double t, double lonRad, double latRad, double* angleRad);
 
-    /* rise/set in the EXPLICIT window [dayStart, dayStart + 86400); NaN = no such event there */
+    /* First rise and first set in [dayStart, dayStart + 86400), limited to supported times.
+     * Each absent event is NaN. Uses standard upper-limb thresholds (34' refraction,
+     * fixed 16' solar or distance-dependent lunar semidiameter, spherical lunar parallax). */
     MDC_API int mdcMoonRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
     MDC_API int mdcSunRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
-    /* first moonrise after `from`, searched over a flat 30 h horizon; NaN when none (polar
-     * night, or a high-latitude day on which the Moon does not rise) */
+    /* First moonrise strictly after `from`, through 30 h later or the supported upper
+     * limit, whichever comes first. NaN when none. Resume at the returned time. */
     MDC_API int mdcMoonNextRise(double from, double lonRad, double latRad, double* rise);
 
     /* phase events; kind: 0 new, 1 first quarter, 2 full, 3 last quarter */
@@ -101,22 +103,21 @@ extern "C"
      * kind/octant out-param is -1 — a loud failure, not a value. */
     MDC_API int mdcNextPhaseAfter(double from, double* when, int* kind);
     /* Fills up to `capacity` events. When *count == capacity the range may hold more events:
-     * continue with t0 = out[*count-1].when + 60 (past the 60 s solver tolerance). */
+     * continue with t0 = out[*count-1].when + 60 to skip the last event. */
     MDC_API int mdcPhasesInRange(double t0, double t1, MdcPhaseEvent* out, int capacity, int* count);
+    /* Most recent new moon at or before t. Passing a returned instant back gives that same instant. */
     MDC_API int mdcMostRecentNewMoon(double t, double* when);
     /* Next octant boundary (see mdcPhaseOctant). Even boundaries ARE the quarter events — the
      * same instants mdcNextPhaseAfter returns — and odd boundaries are the 45+90k-degree
      * elongation crossings, found by the same solver method at the same tolerance. The returned
-     * instant carries that 60 s tolerance: mdcPhaseOctant(when) may still read the PRECEDING
-     * octant within it — probe a few minutes past `when`, or continue enumeration from
+     * instant can round to either side. To continue enumeration, use
      * `when + 60` (the mdcPhasesInRange idiom). */
     MDC_API int mdcNextOctantAfter(double from, double* when, int* octant);
 
     /* tropical-zodiac ingress: next multiple-of-30-degrees boundary crossing of the Moon */
     MDC_API int mdcNextZodiacIngress(double from, double* when, double* boundaryRad);
     /* Next instant the Moon's ecliptic longitude of date reaches targetLonRad — the same
-     * true-of-date, no-light-time longitude mdcMoonEcliptic publishes (G11), NOT the
-     * light-time-corrected "apparent" one. Target accepted [-pi, 2*pi] like every longitude
+     * apparent longitude mdcMoonEcliptic publishes. Target accepted [-pi, 2*pi] like every longitude
      * argument, reduced mod 2*pi. NaN `when` is returned only if the measured longitude-rate
      * envelope is violated twice over (never observed; the census class). Strictly next:
      * a target equal to the current longitude answers one revolution (~27.3 d) out; a target
@@ -127,8 +128,12 @@ extern "C"
      * deliberately the caller's, not the engine's (docs/conventions.md section 2). */
     MDC_API int mdcNextMoonLongitude(double from, double targetLonRad, double* when);
 
-    /* traditional lunar day: day 1 starts at the new moon, later days at each moonrise */
+    /* Traditional lunar day, one plus the number of moonrises after the most recent
+     * new moon through t, including a rise at t. */
     MDC_API int mdcLunarDayNumber(double t, double lonRad, double latRad, int* day);
+    /* Earlier of a new moon and a moonrise strictly after `from`, within the same 30 h and
+     * supported-time limits as mdcMoonNextRise. A new moon starts day 1 even without a rise.
+     * NaN when neither event is in the window. Resume at the returned time. */
     MDC_API int mdcNextLunarDayStart(double from, double lonRad, double latRad, double* when);
 
     /* Greenwich mean sidereal time, seconds in [0, 86400) */
