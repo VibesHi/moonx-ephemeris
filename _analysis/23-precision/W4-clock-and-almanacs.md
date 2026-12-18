@@ -914,7 +914,7 @@ python3 -B "$S/fetch.py" naoj
 "$W/probe" > "$W/sofa.dat" 2> "$W/run.log"
 python3 -B "$S/stats.py"
 PYTHONPATH="$P/E/packages" python3 -B "$S/iae.py"
-echo '-126230400000 0' | "$W/probe" seasons > "$W/seasons.dat"
+echo '-126230400000 0' | "$W/probe" seasons "$TMPDIR/de441/de441_rec125225_182977.bin" > "$W/seasons.dat"
 python3 -B "$S/terms.py"
 ```
 
