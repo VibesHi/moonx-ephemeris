@@ -33,8 +33,8 @@ and reference tables. [Accuracy](accuracy.md) reports the comparisons.
   of the Major Planets*](https://ssd.jpl.nasa.gov/planets/approx_pos.html),
   Table 2a. Earth is recovered from the Earth–Moon barycentre and a lunar
   vector. [Chiron](../src/planets/chiron_data.cpp) uses daily barycentric
-  ICRF vectors for JPL small-body solution 171 (observations 1895–2026,
-  perturbers consistent with DE441) from [Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html).
+  ICRF vectors for JPL small-body solution 171 from
+  [Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html).
 - The [Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html)
   and [quantity definitions](https://ssd.jpl.nasa.gov/horizons/manual.html#specific-quantities)
   distinguish astrometric ICRF directions, apparent coordinates of date,
@@ -45,8 +45,8 @@ and reference tables. [Accuracy](accuracy.md) reports the comparisons.
 
 | Publication | Use in the library |
 |---|---|
-| IAU [Resolution B1.6 (2000)](https://www.iau.org/static/publications/ib88.pdf#page=19) and [Resolution B1 (2006)](https://www.iau.org/common/Uploaded%20files/IB99.pdf#page=12) | IAU 2000A and its abridged 2000B model, adoption of P03 precession and definition of the ecliptic |
-| N. Capitaine, P. T. Wallace and J. Chapront (2003), [*Expressions for IAU 2000 precession quantities*](https://www.aanda.org/articles/aa/pdf/2003/48/aa4068.pdf#page=15), *A&A* **412**, 567–586 | P03 solution, mean obliquity and general precession in longitude. For the latter the implementation uses the coefficients of SOFA `iauP06e` |
+| IAU [Resolution B1.6 (2000)](https://www.iau.org/common/Uploaded%20files/IB88.pdf#page=19) and [Resolution B1 (2006)](https://www.iau.org/common/Uploaded%20files/IB99.pdf#page=12) | IAU 2000A and its abridged 2000B model, adoption of P03 precession and definition of the ecliptic |
+| N. Capitaine, P. T. Wallace and J. Chapront (2003), [*Expressions for IAU 2000 precession quantities*](https://doi.org/10.1051/0004-6361:20031539), *A&A* **412**, 567–586 (P03 expressions on p. 581) | P03 solution, mean obliquity and general precession in longitude. For the latter the implementation uses the coefficients of SOFA `iauP06e` |
 | G. Petit and B. Luzum, eds. (2010), [*IERS Conventions*, Technical Note 36, chapter 5](https://iers-conventions.obspm.fr/content/chapter5/icc5.pdf) | Eq. 5.15 gives the Earth rotation angle. Eq. 5.40 gives the Fukushima–Williams angles referred to the GCRS. Eq. 5.43 gives polynomial lunisolar arguments. [Table 5.2d](https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2d.txt) gives the CIO locator series |
 | P. T. Wallace and N. Capitaine (2006), [*Precession-nutation procedures consistent with IAU 2006 resolutions*](https://syrte.obspm.fr/iau2006/aa06_459.IAU06prec.pdf), *A&A* **459**, 981–985 | [Bias and precession matrix](../src/math/frames.cpp), equation of the origins and [apparent sidereal time](../src/astro/sidereal.cpp) |
 | [IAU SOFA, ANSI C issue 2023-10-11](https://www.iausofa.org/2023-10-11c) | Reference routines `iauPfw06`, `iauEcm06`, `iauNut00b`, `iauNut06a`, `iauPn06a`, `iauGst06`, `iauGst06a`, `iauGmst82` and `iauObl06`. The apparent-place reference uses `iauDtdb`, `iauLd` and `iauAb` |
@@ -82,7 +82,7 @@ also describes the SOFA use and acknowledgement for horizon rotation.
 - F. Espenak and J. Meeus, [*Five Millennium Canon of Solar Eclipses*](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html)
   (NASA/TP-2006-214141) and [*Five Millennium Canon of Lunar Eclipses*](https://eclipse.gsfc.nasa.gov/SEpubs/5MCLE.html)
   (NASA/TP-2009-214172). See the [solar catalogue](https://eclipse.gsfc.nasa.gov/5MCSE/5MCSEcatalog.txt),
-  [lunar catalogue](https://eclipse.gsfc.nasa.gov/5MKLE/5MKLEcatalog.txt),
+  [lunar catalogue](https://eclipse.gsfc.nasa.gov/5MCLE/5MKLEcatalog.txt),
   [ephemerides](https://eclipse.gsfc.nasa.gov/SEcat5/ephemeris.html)
   and [lunar shadow conventions](https://eclipse.gsfc.nasa.gov/LEcat5/shadow.html).
   [Eclipse calculations](../src/astro/eclipses.cpp) use the mean lunation
@@ -103,8 +103,8 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   defines the IAU boundaries. N. G. Roman (1987),
   [*Identification of a Constellation from a Position*](https://iopscience.iop.org/article/10.1086/132034),
   *PASP* **99**, 695–699, gives the lookup method. The
-  [generator](../tools/constellations/README.md) uses [CDS VI/42](https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=VI/42)
-  and checks the boundaries against [CDS VI/49](https://vizier.cds.unistra.fr/viz-bin/VizieR?-source=VI/49),
+  [generator](../tools/constellations/README.md) uses [CDS VI/42](https://vizier.cfa.harvard.edu/VizieR/ftp/cats/VI/42/ReadMe)
+  and checks the boundaries against [CDS VI/49](https://vizier.cfa.harvard.edu/VizieR/ftp/cats/VI/49/ReadMe),
   A. C. Davenhall and S. K. Leggett's digitization of the boundaries (1989).
   The ecliptic-only zodiac is a library convention.
 - J. Casulleras and J. P. Hogendijk (2012), [*Progressions, Rays and Houses in
