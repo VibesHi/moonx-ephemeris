@@ -2,11 +2,11 @@
 #ifndef MDC_ASTRO_CHART_H
 #define MDC_ASTRO_CHART_H
 
-// INTERNAL. Chart angles and house cusps from their spherical-astronomy definitions, on a given
+// Internal. Chart angles and house cusps from their spherical-astronomy definitions, on a given
 // frame: `ramc` the right ascension of the meridian (local apparent sidereal time as an angle),
 // `eps` the obliquity, `lat` the geographic latitude — radians. Every longitude returned is on the
 // ecliptic that `eps` defines, radians in [0, 2pi). The public surface (mdc_astro.h) feeds these
-// the true obliquity and apparent sidereal time of date. Design: _analysis/16 section 14.
+// the true obliquity and apparent sidereal time of date.
 #include <array>
 
 namespace mdc::astro
@@ -15,7 +15,7 @@ namespace mdc::astro
 // Midheaven: the ecliptic point on the upper meridian (hour angle 0), tan(lambda) = tan(ramc)/cos(eps).
 double MidheavenLongitude(double ramc, double eps);
 
-// Ascendant: the ecliptic point on the EASTERN horizon, i.e. the one rising. It is the end of the
+// Ascendant: the ecliptic point on the eastern horizon, i.e. the one rising. It is the end of the
 // line where the horizon and ecliptic planes meet that points east, which holds at every latitude:
 // inside the polar circles the usual closed form returns the western end (the Descendant) for part
 // of each day, and the poles need no tan(lat). Equivalently, (Ascendant - Midheaven) mod 2pi lies
