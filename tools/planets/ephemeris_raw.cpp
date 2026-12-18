@@ -46,11 +46,6 @@ bool LoadRawDe441(const char* path)
 namespace mdc::planets
 {
 
-Vector3 KeplerIcrf(int, double)
-{
-    return Vector3{0, 0, 0}; // not needed: the raw records are positions, not differences
-}
-
 bool BarycentricState(int index, double tdbJd, double segmentJd, Vector3& pos, Vector3& vel)
 {
     if (index >= kDe441SeriesCount || !(segmentJd >= g_jd0 && segmentJd <= g_jd1)) return false; // Chiron is not in DE441
@@ -88,11 +83,6 @@ bool BarycentricOn(int index, double tdbJd, double segmentJd, Vector3& out)
 {
     Vector3 vel;
     return BarycentricState(index, tdbJd, segmentJd, out, vel);
-}
-
-bool Barycentric(int index, double tdbJd, Vector3& out)
-{
-    return BarycentricOn(index, tdbJd, tdbJd, out);
 }
 
 } // namespace mdc::planets
