@@ -11,6 +11,14 @@ cd "$(dirname "$0")/.."
 OUT=tests/.build/sizes
 mkdir -p "$OUT"
 
+# The page's native sizes are Mach-O sections from Apple clang; no other toolchain reproduces them.
+if ! clang++ --version 2>/dev/null | grep -q '^Apple clang' || ! command -v em++ > /dev/null; then
+    echo "measure_sizes: docs/performance.md's sizes are measured with Apple clang on macOS and with"
+    echo "Emscripten's em++; this machine lacks one of them. Leave the sizes entry failing and say so"
+    echo "in the change: a maintainer with that toolchain reruns it."
+    exit 1
+fi
+
 exports() { # the functions the given public headers declare, as an emscripten export list
     local list
     list=$(cat "$@" | grep -oE 'MDC_API int mdc[A-Za-z]+' | awk '{print "\"_" $3 "\""}' | paste -sd, -)
