@@ -1,6 +1,7 @@
 # The longitude half of the core Sun's DE441 corrections (_analysis/16 section 20): the truncated Earth's
 # longitude against DE441 per era (the truncation read from src/sun/solar_series.cpp), candidate row sets,
 # the chosen four rows with each removed in turn, and the periodogram of what the chosen set leaves.
+# Use src/sun/solar_series.cpp from commit 21337aa for the kEarthLon0, kEarthLon1 and kEarthLon2 tables.
 # usage (repo root): python3 -I _analysis/16-probes/earth_longitude_study.py <dir with earth_helio_0..2.txt>
 import math, re, sys
 import numpy as np
