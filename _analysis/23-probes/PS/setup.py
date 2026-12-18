@@ -24,12 +24,19 @@ if __name__=="__main__":
         run("ar","rcs",D/"libsofa.a",*(f[:-2]+".o" for f in sources),wd=sofa)
         run("clang","-std=c99","-O2","-w","-I.","t_sofa_c.c",D/"libsofa.a","-o",D/"validate",wd=sofa)
     run(D/"validate")
-    core=sp.check_output(["bash","-c",'. tests/sources.sh; echo "$MDC_CORE_SRCS"'],text=True).split()
+    # The study measured 21337aa: take that revision's sources, file list and timing harness.
+    base=D/"base"
+    if not base.exists():
+        base.mkdir()
+        tree=sp.run(["git","archive","21337aa","--","src","tests/sources.sh","tests/bench/bench.cpp"],
+                    check=True,capture_output=True).stdout
+        sp.run(["tar","-xf","-","-C",base],input=tree,check=True)
+    core=sp.check_output(["bash","-c",'. tests/sources.sh; echo "$MDC_CORE_SRCS"'],text=True,cwd=base).split()
     (D/"core").write_text(" ".join(core))
-    for f in [*core,*Path("src").rglob("*.h")]:
+    for f in [*core,*(h.relative_to(base) for h in (base/"src").rglob("*.h"))]:
         (D/f).parent.mkdir(exist_ok=True,parents=True)
-        shutil.copyfile(f,D/f)
-    bench=Path("tests/bench/bench.cpp").read_text()
+        shutil.copyfile(base/f,D/f)
+    bench=(base/"tests/bench/bench.cpp").read_text()
     (D/"timing.cpp").write_text(bench.split('    Time("mdcGmst"')[0]+next(l for l in bench.splitlines() if 'Time("mdcSunEcliptic"' in l)+
         '\n    printf("%.3f %.12g\\n",gRows[0].nsPerCall,gSink);\n}\n')
     run("clang++","-std=c++17","-O2","-Isrc","-I"+str(sofa),"-shared",P/"ref.cpp",
