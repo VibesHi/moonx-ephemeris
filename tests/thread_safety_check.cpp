@@ -1,12 +1,6 @@
-// Gate program for tests/run_tsan.sh: exercises every v2 entry point that reaches the vendored
-// ephemeris from two threads at once. v2 promises thread-safety BY CONSTRUCTION (mdc.h, api-v2.md)
-// — this is the proof, not an assertion. Run under ThreadSanitizer; any race fails the gate.
-//
-// Why it exists: vendoring astronomy-engine introduced one real race (upstream's non-atomic
-// diagnostic global `_CalcMoonCount`, incremented on every Moon calculation), removed by a
-// recorded local patch. That engine is no longer part of the library — it is a test-only oracle
-// under tests/third_party/astronomy/ — so what this gate proves now is the stronger and simpler
-// statement: OUR OWN ephemeris, which replaced it, holds no mutable state and needs no locks.
+// Stress-test concurrent calls to the library. Four worker threads exercise a sample of
+// functions from all three modules described in docs/api.md. Run tests/run_tsan.sh to
+// instrument the shipping sources with ThreadSanitizer. A reported data race fails the gate.
 #include "../src/mdc.h"
 #include "../src/mdc_astro.h"
 #include "../src/mdc_planets.h"
@@ -18,7 +12,7 @@ namespace
 
 void Hammer(int seed)
 {
-    // Distinct time streams per thread: no shared inputs, so any report is genuinely internal.
+    // Each worker uses a distinct sequence of times and its own output buffers.
     double a = 0, b = 0, c = 0;
     for (int i = 0; i < 3000; ++i)
     {
@@ -49,9 +43,9 @@ void Hammer(int seed)
         (void)mdcMoonBrightLimbAngle(t, 0.4810, 0.9408, &a);
         if ((i % 200) == 0)
         {
-            // the search-heavy paths, sampled (they are far slower than the getters)
+            // Sample these calls less often to limit the cost of event searches.
             { double w; int k; MdcRetrogradeCycle c; (void)mdcNextPlanetStation(t, 1, &w, &k); (void)mdcNextRetrogradeCycle(t, 4, &c); }
-            { double w; int g, r; (void)mdcNextPlanetZodiacIngress(t, i % 2 ? 9 : 2002060, &w, &g, &r); }
+            { double w; int g, r; (void)mdcNextPlanetZodiacIngress(t, (i / 200) % 2 ? 9 : 2002060, &w, &g, &r); }
             (void)mdcMoonRiseSet(t, 0.4810, 0.9408, &a, &b);
             (void)mdcSunRiseSet(t, 0.4810, 0.9408, &a, &b);
             int kind = 0;
