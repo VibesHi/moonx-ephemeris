@@ -1,7 +1,6 @@
 // ASTRO module eclipses (mdcNextLunarEclipse, mdcNextSolarEclipse) against NASA's Five Millennium
 // Canons (goldens/nasa_eclipses.h, tests/gen_nasa_eclipses.py): complete lists in 1900-2100 and in
-// 20-year windows across the domain, compared in TD so Delta-T drops out. Design and measurements:
-// _analysis/16 section 18.
+// 20-year windows across the domain, compared in TD so Delta-T drops out.
 #include "testing.h"
 #include "../src/mdc_astro.h"
 #include "../src/math/deltat.h"
@@ -81,9 +80,9 @@ WindowResult Compare(const nasa_eclipses::Window& w, const Rows& rows, Next next
 TEST_CASE("astro_eclipses_match_the_nasa_canons", "[astro]") {
     // The canons use VSOP87 and ELP-2000/82. Their TT peaks can differ from DE441 by
     // several minutes in antiquity. Require an exact event and kind match in each window.
-    // For the 50 lunar peaks in [1000, 1020), NASA differs from DE441 by at most
-    // 13.7904 s (1000-04-21). Add 1 s for our peak (0.825 s worst against
-    // DE441) and the six-decimal JD in the fixture (up to 0.0432 s).
+    // For lunar peaks in [1000, 1020), the first term allows for the difference
+    // between NASA and DE441. The added second allows for the library's peak error
+    // and rounding the fixture's Julian dates to six decimal places (up to 0.0432 s).
     struct Band {
         int firstYear;
         double lunarSec, solarSec;
@@ -117,8 +116,10 @@ TEST_CASE("astro_eclipses_match_the_nasa_canons", "[astro]") {
 }
 
 TEST_CASE("astro_eclipses_grazing_contacts_and_peaks_match_de441", "[astro]") {
-    // JPL DE441 + SOFA apparent geocentric positions. Minimize squared distance to
-    // the shadow axis in TT. The solar cases use the canon's two lunar radii.
+    // The TT JDs below, including the near miss, come from the independent DE calculation
+    // summarized in docs/accuracy.md (Eclipses): JPL DE441 with IAU SOFA apparent geocentric
+    // positions, minimizing the squared distance to the shadow axis in TT. The solar cases
+    // use the canon's two lunar radii.
     const auto check = [](auto next, double jdTt, int expectedKind) {
         CAPTURE(jdTt);
         double peak = 0;
@@ -131,15 +132,15 @@ TEST_CASE("astro_eclipses_grazing_contacts_and_peaks_match_de441", "[astro]") {
     check(mdcNextSolarEclipse, 2150515.165111555, 2); // 1175-10-16
     check(mdcNextSolarEclipse, 2273421.765556703, 2); // 1512-04-16
     check(mdcNextSolarEclipse, 2319695.705763959, 2); // 1639-01-04
-    check(mdcNextSolarEclipse, 2427807.733168141, 2); // 1935-01-05, NASA magnitude 0.0013
+    check(mdcNextSolarEclipse, 2427807.733168141, 2); // 1935-01-05
     check(mdcNextSolarEclipse, 2629029.001356916, 3); // 2485-12-07, noncentral annular
     check(mdcNextSolarEclipse, 2774289.429955187, 2); // 2883-08-23
     check(mdcNextSolarEclipse, 2778069.779076269, 2); // 2893-12-29
     // The two extremes in the lunar window [1000, 1020).
-    check(mdcNextLunarEclipse, 2086418.949597334, 1); // 1000-04-21, largest offset from NASA
-    check(mdcNextLunarEclipse, 2089519.968668137, 2); // 1008-10-17, largest offset from DE441
+    check(mdcNextLunarEclipse, 2086418.949597334, 1); // 1000-04-21, largest NASA - DE441 offset
+    check(mdcNextLunarEclipse, 2089519.968668137, 2); // 1008-10-17, largest library - DE441 offset
 
-    // 0050-10-04. The penumbra clears Earth by 1.04 km.
+    // 0050-10-04. The penumbra narrowly misses Earth.
     constexpr double miss = 1739597.339133178;
     double peak = 0;
     int kind = 0;
@@ -155,7 +156,7 @@ TEST_CASE("astro_eclipses_api_contract", "[astro]") {
     for (auto* f : {&mdcNextLunarEclipse, &mdcNextSolarEclipse}) {
         REQUIRE(f(t, &peak, &kind) == 0);
         CHECK(peak > t);
-        CHECK((peak - t) / 86400.0 < 200.0); // eclipse seasons recur every ~173 days
+        CHECK((peak - t) / 86400.0 < 200.0); // eclipse seasons recur about every 173 days
         CHECK(kind >= 1);
         CHECK(kind <= 5);
         double again = 0;
