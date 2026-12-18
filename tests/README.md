@@ -40,7 +40,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals and crossing direction |
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts and boundaries, polar gaps and zodiac ingress order |
-| `[v2]` | [v2_tests.cpp](v2_tests.cpp) | C API status codes, output pointers, time and location ranges, window semantics, earthshine, bright limb, octants and semidiameters |
+| `[api]` | [api_tests.cpp](api_tests.cpp) | C API status codes, output pointers, time and location ranges, window semantics, earthshine, bright limb, octants and semidiameters |
 | `[astro]` | [astro_tests.cpp](astro_tests.cpp) | Nutation and sidereal time against SOFA, Greenwich apparent sidereal time against USNO |
 | `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri ayanamsa against the Indian Astronomical Ephemeris, mean node against SOFA and true node against DE441 |
 | `[astro]` | [astro_chart_tests.cpp](astro_chart_tests.cpp), [astro_aspects_tests.cpp](astro_aspects_tests.cpp) | Chart angles and house cusps from their geometry, polar fallback and aspect orbs |
@@ -62,11 +62,11 @@ meridian (RAMC) with local apparent sidereal time (LAST), the chart test convert
 to radians and checks `RAMC − LAST` against the clock's equation of the origins minus
 the chart's. See the [frame conventions](../docs/conventions.md#2-frames).
 
-`v2_validation_rejects_bad_inputs` and `v2_every_out_param_is_null_checked` cover
+`api_validation_rejects_bad_inputs` and `api_every_out_param_is_null_checked` cover
 nonfinite inputs, invalid coordinates and null output pointers.
-`v2_next_phase_has_no_seed_skip` starts one hour before each of the first 12 USNO new moons
+`api_next_phase_has_no_seed_skip` starts one hour before each of the first 12 USNO new moons
 from 2020 and checks the next event's kind and time.
-`v2_next_lunar_day_start_terminates_at_the_domain_edge` requires the search to return at
+`api_next_lunar_day_start_terminates_at_the_domain_edge` requires the search to return at
 and near the upper time limit with a boundary no later than that limit or NaN.
 
 The oracle checks the zero-offset lunar series, ΔT and the rotation of the fitted Sun
@@ -248,7 +248,7 @@ minute and never follows the query. A separate check samples every fifth new moo
 2024–2026 and requires the lookup and phase enumeration to agree within 15 seconds.
 
 `riseset_usno_grid_within_documented_bands` checks event presence and applies a ±1 minute
-limit to raw times. `v2_riseset_usno_grid_within_documented_bands` checks paired times.
+limit to raw times. `api_riseset_usno_grid_within_documented_bands` checks paired times.
 Both start at UTC midnight. The [USNO sample](../docs/accuracy.md#us-naval-observatory)
 reports raw timing errors for 142 events in 2024–2027. For other
 [windows](../docs/rise-set.md#windows-and-missing-events), pass the desired start
