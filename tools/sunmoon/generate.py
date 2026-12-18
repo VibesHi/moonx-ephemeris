@@ -85,7 +85,7 @@ def reference(work, out, archive):
                 path.write_bytes(bundle.read(name))
                 extracted.append(path)
     objects = build_sofa(work, sorted(p for p in extracted if p.suffix == ".c"))
-    # Training calls only CalcLunarSeries and LunarArgumentCorrection. Satisfy
+    # Training calls only CalcLunarSeries and LunarArgumentFit. Satisfy
     # the include in the unused MoonBeforeNutation until its fit is available.
     placeholder = work / "lunar_fit.inc"
     placeholder.write_text("    (void)u;\n")
