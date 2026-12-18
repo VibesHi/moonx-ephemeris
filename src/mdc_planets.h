@@ -13,8 +13,8 @@
  *
  * Provide writable storage for every output. Read outputs only on status 0 (Success).
  * Every function returns 0 (Success) or 5 (ArgumentRange). All five return 5 for a null output
- * pointer, an unsupported body,
- * a non-finite or out-of-range time, missing ephemeris data or a failed evaluation or search.
+ * pointer, an unsupported body, a non-finite or out-of-range time, missing ephemeris data or a
+ * failed evaluation or search.
  * The time limits in mdc.h apply to inputs and returned times. Intermediate search samples may
  * fall outside those limits if the ephemeris covers the required lookups.
  *
