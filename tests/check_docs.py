@@ -31,8 +31,10 @@ def public_markdown():
                                 cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     except (OSError, subprocess.CalledProcessError):
         listed = [str(p.relative_to(ROOT)) for p in ROOT.rglob("*.md")]
+    # Skip the working record (the top-level folder whose name starts with "_"), vendored code and
+    # build outputs.
     return sorted(p for p in listed
-                  if not p.startswith(("_analysis/", "tests/third_party/", "tests/.build/", "build/"))
+                  if not p.startswith(("_", "tests/third_party/", "tests/.build/", "build/"))
                   and (ROOT / p).is_file())
 
 
