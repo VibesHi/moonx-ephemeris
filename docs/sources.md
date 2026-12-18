@@ -28,7 +28,7 @@ such as the default aspect orbs.
 | topic | computed from | published by | checked against: how close |
 |---|---|---|---|
 | Sun | **a compact fit to NASA JPL's DE441** | NASA JPL | DE441 longitude 0.01097 / 0.05573″ |
-| Moon | a lunar series **with a fit to the residual against JPL DE441** | U.S. and UK Nautical Almanac Offices, NASA JPL | DE441 longitude 0.1453 / 1.0974″, distance RMS 0.187 km |
+| Moon | a lunar series **with a fit to the residual against JPL DE441** | U.S. and UK Nautical Almanac Offices, NASA JPL | DE441 longitude 0.1453 / 1.0973″, distance RMS 0.187 km |
 | planets Mercury–Pluto, Chiron | packed fits to DE441 and JPL's orbit of Chiron | NASA JPL | longitude RMS 0.00202–0.03894″ per planet against DE441, 0.00123″ against the Horizons reconstruction for Chiron (1600–2500) |
 | precession, nutation and sidereal time | IAU standards | International Astronomical Union (IAU), IERS | position nutation in longitude 0.000609 / 0.00329″ against IAU SOFA 2006/2000A. See §3.2 for the public clocks |
 | clock correction ΔT | **Espenak and Meeus's polynomials** | NASA Goddard | [four periods of daily IERS C04 observations](accuracy.md#δt-and-calendar-time), 1962-01-01 to 2026-11-16 |
@@ -103,9 +103,9 @@ body's height above the horizon and compass direction at a place.
 
 **Checked.** The [position grid](accuracy.md#positions) compares each coordinate at 7 305 001
 six-hourly instants with DE441 evaluated independently using the IAU's SOFA software at equal TT.
-- Sun longitude differs by 0.01097 / 0.05573″, latitude by 0.00394 / 0.02053″ and distance by
+- Sun longitude differs by 0.01097 / 0.05573″, latitude by 0.00394 / 0.02052″ and distance by
   4.86 / 27.94 km.
-- Moon longitude differs by 0.1453 / 1.0974″, latitude by 0.0691 / 0.5409″ and distance by
+- Moon longitude differs by 0.1453 / 1.0973″, latitude by 0.0691 / 0.5409″ and distance by
   0.187 / 1.134 km. Right ascension differs by 0.147 / 1.144″ and declination by 0.078 / 0.677″.
 
 The [local pointing checks](accuracy.md#local-pointing-and-appearance) measure angular separation
