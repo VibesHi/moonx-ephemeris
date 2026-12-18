@@ -14,7 +14,10 @@ constexpr double kFirstNewMoonEng = 454416.0; // engine's phase-grid anchor (200
 constexpr double kPi = 3.141592653589793238462643383279502884;
 constexpr double kDeg = kPi / 180.0;
 
-// Howard Hinnant's civil-date algorithms — proleptic Gregorian, no OS dependencies.
+// Convert between proleptic Gregorian dates and day counts relative to 1970-01-01.
+// Adapted from `days_from_civil` and `civil_from_days` in Howard Hinnant's
+// "chrono-Compatible Low-Level Date Algorithms", which he donates to the public domain.
+// https://howardhinnant.github.io/date_algorithms.html
 inline long long DaysFromCivil(int y, unsigned m, unsigned d) {
     y -= m <= 2;
     const long long era = (y >= 0 ? y : y - 399) / 400;
@@ -55,9 +58,6 @@ inline std::string FmtUtc(double engSec) {
     return b;
 }
 
-// (The `Mc` RAII wrapper for v1's C API object lived here until 2026-09-03. It went with v1: the
-// mdc* surface is stateless, so there is no object to allocate, initialise or destroy.)
-
 // Engine elongation in degrees [0,360) at an engine time (geocentric).
 inline double ElongationDegAt(double t) {
     double e = 0;
@@ -65,15 +65,11 @@ inline double ElongationDegAt(double t) {
     return e / kDeg;
 }
 
-
-// The local civil day containing `t` at UTC offset `tz` hours, as the instant a rise/set window
-// starts. Added 2026-09-03 with the removal of v1: v1's object carried a timezone and derived this
-// window internally, while the mdc* surface takes the window explicitly. This is the D4 semantics
-// made visible — the window is the LOCAL civil day.
+// Return the start of the local civil day containing `t` at a fixed UTC offset of `tz` hours.
+// Pass this local midnight, in engine seconds, as the start of the rise/set window.
 inline double CivilDayStart(double t, double tz) {
-    // NOTE the epoch offset. Engine t = 0 is 2000-01-01T11:58:56Z, NOT midnight, so flooring t
-    // itself onto an 86400 grid lands on 11:58:56 local, not on the civil day boundary. Shift into
-    // civil seconds (t + kEpochSeconds), floor there, and shift back.
+    // The engine epoch falls at 11:58:56 UTC. Shift to local civil seconds before rounding
+    // down to midnight, then convert back to engine seconds.
     const double tzSec = tz * 3600.0;
     const double civil = t + kEpochSeconds + tzSec;
     return std::floor(civil / 86400.0) * 86400.0 - kEpochSeconds - tzSec;
