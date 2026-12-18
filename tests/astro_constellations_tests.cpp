@@ -105,7 +105,8 @@ TEST_CASE("astro_zodiac_constellation_starts_j2000_against_vi49", "[astro]") {
     // ecliptic, accounting for curvature where the boundary follows a parallel of declination.
     // VI/49 is an independent digitization, precessed to J2000 by its authors; the 0.7" limit
     // allows for that sub-arcsecond difference. The library does not model the FK4 frame of the
-    // 1875 coordinates (docs/conventions.md).
+    // 1875 coordinates (docs/conventions.md). tools/accuracy/run.sh ... tests prints these starts
+    // (see tools/accuracy/README.md).
     const double vi49Deg[kZodiacSignCount] = {28.686967,  53.417129,  90.140013,  117.987935, 138.038413,
                                               173.850818, 217.810105, 241.047314, 247.637789, 266.237651,
                                               299.656099, 327.487634, 351.650106};
