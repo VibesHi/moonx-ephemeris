@@ -7,7 +7,7 @@
 namespace mdc::astro
 {
 
-// Mean longitude of the Moon's ascending node Omega, RADIANS in [0, 2pi), referred to the mean equinox
+// Mean longitude of the Moon's ascending node Omega, radians in [0, 2pi), referred to the mean equinox
 // of date, at Terrestrial Time `tt` (days from J2000.0): IERS Conventions 2010 eq. 5.43 (Simon et al.
 // 1994), the Delaunay argument F5 — the same polynomial as SOFA's iauFaom03.
 double MeanNodeLongitude(double tt);
