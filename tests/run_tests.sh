@@ -10,6 +10,18 @@ mkdir -p tests/.build
 # Public files must not link to or name the project's working record.
 tests/check_public_links.sh
 
+# A test file missing from MDC_TESTS (tests/sources.sh) would never be compiled or run.
+LISTED=" $(echo $MDC_TESTS) "
+for f in tests/*_tests.cpp; do
+    case "$LISTED" in
+        *" $f "*) ;;
+        *) echo "run_tests: $f is not in MDC_TESTS in tests/sources.sh"; exit 1 ;;
+    esac
+done
+
+# Programs outside the suite that include library headers must still compile.
+tests/check_side_builds.sh
+
 # MDC_SRCS lists all shipping sources for the core, astro and planets modules.
 # Parts of src/math/ and the Moon's base series are transcribed from astronomy-engine
 # (see LICENSE). The solar series is fitted to JPL DE441.
