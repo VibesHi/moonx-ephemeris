@@ -1,6 +1,15 @@
-"""PDF page indices here are zero-based. The report uses the printed numbers."""
+"""PDF page indices here are zero-based. The report uses the printed numbers.
+
+Supply two independent text extracts of the IAE "TRUE AYANAMSA FOR 5h 29m"
+table beside the ZIPs in W, or set IAE_EXTRACTS to the directory containing
+iae-2026-pages.txt (printed p. 419) and iae-2027-pages.txt (printed p. 423).
+For example, on macOS use tests/gen_iae_pdfpages.swift on the respective
+PDFs with page ranges 424 425 and 429 430. Keep the heading and all 164
+cells in printed row order, including repeated dates.
+"""
 import calendar
 import datetime as dt
+import os
 import re
 import zipfile
 from pathlib import Path
@@ -24,7 +33,7 @@ def extract():
         a=re.findall(angle,s)
         assert len(a)==164
         if year>=2026:
-            src=Path('_analysis/19-data-provenance/data-provenance-src/sources/astrology')
+            src=Path(os.environ.get('IAE_EXTRACTS',W))
             old=(src/f'iae-{year}-pages.txt').read_text().split('TRUE AYANAMSA FOR 5h 29m')[-1]
             assert a==re.findall(angle,' '.join(old.split()))
         obs={}
