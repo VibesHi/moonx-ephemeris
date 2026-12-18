@@ -14,8 +14,6 @@ constexpr double kFirstNewMoonEng = 454416.0; // engine's phase-grid anchor (200
 constexpr double kPi = 3.141592653589793238462643383279502884;
 constexpr double kDeg = kPi / 180.0;
 
-enum PhaseKind { kNewMoon = 0, kFirstQuarter = 1, kFullMoon = 2, kLastQuarter = 3 };
-
 // Howard Hinnant's civil-date algorithms — proleptic Gregorian, no OS dependencies.
 inline long long DaysFromCivil(int y, unsigned m, unsigned d) {
     y -= m <= 2;
