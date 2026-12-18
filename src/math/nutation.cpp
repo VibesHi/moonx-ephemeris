@@ -1,5 +1,4 @@
 #include "nutation.h"
-#include <cmath>
 
 namespace mdc
 {
