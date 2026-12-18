@@ -11,34 +11,37 @@ Other pages hold the detail:
   and [api.md](api.md);
 - the publications behind each part of the code: [references.md](references.md).
 
-"RMS" is the typical difference and "worst" the largest found. "Same Terrestrial Time" means both
-sides are compared at the same uniform time, so the figure describes the sky alone, without the
-clock correction ΔT (§2.2). Unless a line says otherwise, a figure covers the library's whole range,
-about −2000 to +3000.
+"RMS" is the root mean square difference and "worst" the largest absolute difference found.
+Pairs below give RMS / worst. Comparing at the same Terrestrial Time (TT) removes the effect of
+different clock corrections ΔT (§2.2). Unless stated otherwise, comparisons span the full input
+interval, about −2000 to +3000. Chiron uses JPL's separate 1600–2500 integration throughout.
 
 ## 1. In short
 
-**Every result is computed with the published data, method or definition of the authority that
-defines it, and checked against that authority wherever it publishes values.** The Sun, the Moon
-and the planets reproduce NASA JPL's DE441 ephemeris over the whole range. Where no authority
-defines a result, as with the default aspect orbs, the library says so and states its own choice.
+**The position checks use NASA JPL's DE441 for the Sun, Moon and planets from Mercury through
+Pluto (excluding Earth). Chiron has a separate JPL Horizons reference.** The event checks
+include complete series of phases and seasons, samples of local events and selected annual
+almanacs. These comparisons measure agreement with the named references. They cannot establish
+physical accuracy or cover unsampled dates and sites. The library also makes choices of its own,
+such as the default aspect orbs.
 
 | topic | computed from | published by | checked against: how close |
 |---|---|---|---|
-| Sun | **a compact fit to NASA JPL's DE441** | NASA JPL | DE441: longitude RMS 0.011″, worst 0.056″ |
-| Moon | an established lunar theory **with a correction fitted to NASA JPL's DE441** | U.S. Naval Observatory (the theory); NASA JPL (the data it is fitted to) | DE441: longitude RMS 0.15″, worst 1.1″; distance RMS 0.19 km |
-| planets Mercury–Pluto, Chiron | **NASA JPL's data**: DE441 and JPL's orbit of Chiron, compressed | NASA JPL | DE441: longitude RMS 0.002–0.039″ per planet; Chiron against JPL's solution: 0.0012″ (1600–2500) |
-| the Earth's orientation: precession, nutation, sidereal time | IAU standards | International Astronomical Union, IERS | the IAU's reference software SOFA: 0.0006″ RMS for positions; the public nutation and sidereal-time functions equal their IAU definitions to rounding |
-| clock correction ΔT | **NASA's formula** (Espenak and Meeus) | NASA Goddard | IERS observations: RMS 0.05 s (1962–1999), 1.0 s (2000–2019), 4.5 s (2020–2026) |
-| Moon phases, equinoxes and solstices, sign changes | U.S. Naval Observatory definitions | USNO | DE441, same Terrestrial Time: every event within 2 s, RMS 0.3 s |
-| sunrise, sunset, moonrise, moonset | USNO definitions | USNO | DE441 with the same definition: RMS 0.001 s (Sun) and 0.012 s (Moon) up to 55° latitude; USNO's printed minutes, 1700–2100: RMS 17.5 s, the minute rounding |
-| eclipses | **NASA's definitions** (Five Millennium Canons) | NASA Goddard | DE441 with the canons' conventions: every eclipse found, none extra, greatest eclipse RMS 0.3 s |
-| sidereal zodiac (Lahiri) | the Indian Astronomical Ephemeris's definition | Positional Astronomy Centre, India | its 2024–2027 tables, printed to 0.1″: RMS 0.03″ |
-| constellations and the 13-sign zodiac | the IAU's official boundaries, by the published method for finding a constellation | International Astronomical Union | the boundary catalogues with SOFA's precession: sign starts RMS 0.0006″ |
-| houses and chart angles | the published geometric definitions of Placidus, Porphyry and Whole Sign houses | see §3.6 | their definitions, to rounding; a printed Placidus table of 1900 (§3.6) |
-| tropical signs, aspects | Ptolemy's definitions | see §3.6 | their definitions, exactly |
-| lunar days | the moonrise count published by P. P. Globa | see §3.6 | the definition, on DE441 events: day starts RMS 0.06 s |
-| the eight phases | Rudhyar's eight 45° sectors | see §3.6 | the definition, on DE441 events: RMS 0.3 s |
+| Sun | **a compact fit to NASA JPL's DE441** | NASA JPL | DE441 longitude 0.01097 / 0.05573″ |
+| Moon | a lunar series **with a fit to the residual against JPL DE441** | U.S. and UK Nautical Almanac Offices, NASA JPL | DE441 longitude 0.1453 / 1.0974″, distance RMS 0.187 km |
+| planets Mercury–Pluto, Chiron | packed fits to DE441 and JPL's orbit of Chiron | NASA JPL | longitude RMS 0.00202–0.03894″ per planet against DE441, 0.00123″ against the Horizons reconstruction for Chiron (1600–2500) |
+| precession, nutation and sidereal time | IAU standards | International Astronomical Union (IAU), IERS | position nutation in longitude 0.000609 / 0.00329″ against IAU SOFA 2006/2000A. See §3.2 for the public clocks |
+| clock correction ΔT | **Espenak and Meeus's polynomials** | NASA Goddard | [four periods of daily IERS C04 observations](accuracy.md#δt-and-calendar-time), 1962-01-01 to 2026-11-16 |
+| four principal Moon phases, equinoxes and solstices | apparent longitude criteria | U.S. Naval Observatory (USNO) | DE441 at equal TT gives 0.282 / 1.847 s for phases and 0.27 / 1.305 s for seasons |
+| sunrise, sunset, moonrise, moonset | USNO definitions | USNO | DE441 at 0°, ±35° and ±55° in sampled weeks gives RMS 0.00083 s (Sun) and 0.0122 s (Moon) for each direction |
+| eclipses | Five Millennium Canons with a lunar eclipse radius ratio of 0.2725076 in place of 0.2724880 | NASA Goddard, IAU 1982 | DE441 peak times over −1999 through reachable events in 3000 give 0.306 / 1.512 s solar and 0.295 / 1.606 s lunar |
+| sidereal zodiac (Lahiri) | Indian Astronomical Ephemeris | Positional Astronomy Centre, India | 2024–2027 true ayanamsa tables give 0.957 / 5.416″ for all 644 entries and 0.0295 / 0.0527″ for 619 after excluding the offset block (§3.6) |
+| constellations and the 13-sign zodiac | IAU boundaries, Roman's lookup and the library's ecliptic projection | IAU, Roman | sign starts against catalogue boundaries with SOFA precession give 0.000607 / 0.00305″ |
+| houses and chart angles | geometric definitions of Placidus, Porphyry and Whole Sign houses | see §3.6 | [geometric checks](accuracy.md#definition-checks), SOFA angles and Dalton's printed Placidus cusps (§3.6) |
+| tropical signs | twelve 30° signs from the spring equinox | Ptolemy | DE441 crossing times for the Sun and Moon (§3.6) and planets (§3.5) |
+| aspects | four angles from Ptolemy, plus conjunction and quintile | Ptolemy and library defaults | independent shorter-arc checks of the default rules, including the library's orbs and numerical tolerances (§3.6) |
+| lunar days | Globa's moonrise count | see §3.6 | 1 826 221 day starts against DE441 at 45° N, 0° longitude, RMS 0.05675 s |
+| the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
 
 ## 2. What "NASA" means here
 
@@ -53,29 +56,29 @@ They are kept apart because they are easy to blur:
 | relation | what it means | results |
 |---|---|---|
 | **computed from NASA data** | the numbers are evaluated from JPL's ephemeris data, compressed or fitted | the Sun, the planets and Chiron, and everything built on them (stations, retrograde cycles, planet sign changes) |
-| **a published theory with a fit to NASA data** | an established theory of motion from another institution, plus a correction fitted to JPL's DE441 | the Moon |
-| **NASA's formula or definition** | NASA published the formula or definition; this library implements it | ΔT; greatest eclipse and eclipse type |
-| **checked against NASA** | NASA's output is the test. This makes nothing NASA's method | every position (DE441 and Horizons); eclipses (DE441, and NASA's canons) |
-| **not NASA** | another authority's standard, or a written definition | the Earth's orientation (IAU); event definitions (USNO); Lahiri (India); constellations (IAU); astrology definitions |
+| **a published theory with a fit to NASA data** | the library fits the residual of a lunar series against JPL DE441 | the Moon |
+| **NASA's formula or definition** | the library implements a published formula or convention | ΔT, greatest eclipse and eclipse type (lunar radius exception in §3.4) |
+| **checked against NASA** | JPL or Goddard supplies the reference | DE441 for Sun, Moon and planet positions, a Horizons reconstruction with a DE441 observer for Chiron, direct Horizons output for illumination, apparent size and local pointing, DE441 and NASA's canons for eclipses |
+| **other sources** | another authority's standard or a written definition | Earth orientation (IAU), phases, seasons and rise and set (USNO), Lahiri (India), constellations (IAU) and astrology definitions |
 
-Every result built on the Moon and Sun (phases, rise and set, lit fraction, sign changes, eclipses,
-lunar days) inherits their agreement with DE441, which §3 states topic by topic.
+The same position difference can shift event times by different amounts. For example, a body
+that grazes the horizon can take a long time to cross it. Section 3 gives separate checks for
+each kind of event.
 
 ### 2.2 The clock correction ΔT
 
-The Earth's rotation is irregular, so a clock time has to be converted to uniform time before the
-Moon and planets can be placed. The difference is ΔT. Every result that takes a clock time goes
-through NASA's ΔT formula, except mean sidereal time, which uses the clock time directly. For past
-dates ΔT is measured; for future dates every publisher has to predict it (§5.3).
+The Earth's rotation is irregular. The library treats the input clock as UT1 and adds a model
+of ΔT (TT − UT1) to obtain the uniform time used for positions. Mean sidereal time uses UT1
+directly. The model differs from measured Earth rotation and predicts it for future dates (§5.3).
 
 ## 3. Topic by topic
 
 ### 3.1 Moon and Sun positions
 
-**What it is.** Where the Moon and the Sun are, seen from the Earth's centre: their position along
-the ecliptic (the Sun's yearly path) and above or below it, their distance and apparent size, the
-angle between them, and how much of the Moon is lit. Also their height above the horizon and compass
-direction at a place.
+**What it is.** The Moon's and Sun's positions along the ecliptic (the Sun's yearly path), their
+distances and apparent sizes, the angle between them and how much of the Moon is lit. The library
+returns the Moon's ecliptic latitude and uses the Sun's latitude internally. It also gives each
+body's height above the horizon and compass direction at a place.
 
 **Computed from.**
 - The Sun: a series fitted directly to the Sun's apparent position in
@@ -85,36 +88,49 @@ direction at a place.
   Francou, Bureau des Longitudes, Paris, 1988) only supplies the starting frequencies.
 - The Moon: the Improved Lunar Ephemeris (1954), derived from E. W. Brown's lunar theory
   ([NASA's account of the lineage](https://eclipse.gsfc.nasa.gov/SEhelp/limb.html)), in the compact
-  form of Montenbruck and Pfleger, plus a correction fitted to DE441 (slow terms and 304 periodic
-  terms). The result is the apparent Moon, light time included.
-- [`tools/sunmoon/`](../tools/sunmoon/README.md) rebuilds both fits from JPL's and the IAU's public
-  files, byte for byte.
-- Sizes: the radii JPL Horizons also uses (Moon 1737.4 km; Sun 695 700 km,
-  [IAU 2015 Resolution B3](https://arxiv.org/html/1510.07674v1)).
-- The lit fraction: the Sun–Moon–Earth angle from the two positions. The direction of the lit edge:
-  the formula of [Taylor et al. 2011](https://webarchive.library.unt.edu/web/20161018231417id_/http://aa.usno.navy.mil/publications/reports/Tayloretal2011.pdf)
-  (USNO and HM Nautical Almanac Office).
+  form of Montenbruck and Pfleger. A fit to the residual against DE441 adds slow terms and 304
+  harmonics. The direction is apparent, light time included. The distance is geometric at reception.
+- [The generator guide](../tools/sunmoon/README.md) lists the inputs and toolchain for rebuilding
+  both fits and comparing them byte for byte.
+- Sizes use the [mean lunar radius and nominal solar radius](references.md#positions-calendars-and-eclipses)
+  of 1737.4 km (NASA's Moon Fact Sheet) and 695 700 km (IAU 2015 Resolution B3) respectively.
+- The lit fraction uses the Sun–Moon–Earth angle, neglecting the Sun's latitude. The
+  [bright limb angle](moon-position.md#choosing-an-output) is the position angle of the Sun
+  at the Moon, measured from the direction toward the observer's zenith before parallax: the
+  horizon-frame form of Meeus's bright-limb angle (*Astronomical Algorithms*, ch. 48).
 - Height and compass direction: the observer on the WGS84 ellipsoid at sea level, with the exact
   parallax.
 
-**Checked**, against DE441 evaluated with the IAU's SOFA software, same Terrestrial Time:
-- Sun longitude: RMS 0.011″, worst 0.056″; latitude 0.004″; distance RMS 4.9 km.
-- Moon longitude: RMS 0.15″, worst 1.1″; latitude 0.07″; distance RMS 0.19 km, worst 1.1 km.
-- The Moon's right ascension and declination: RMS 0.15″ and 0.08″.
-- Height and direction at five places from 34° S to 50° N: Moon 0.16″ RMS, Sun 0.012″ RMS.
-- Against [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html)' own output:
-  - lit fraction: RMS 0.0017, worst 0.0025 percentage points;
-  - apparent size: RMS 0.07″ (Moon), 0.00015″ (Sun);
-  - height and direction, 1900–2100: RMS 0.30″ (Moon) and 0.26″ (Sun). Over the whole range the
-    difference grows to about 12″ RMS, the same for an independent DE441 calculation, because
-    Horizons rotates the Earth with an older IAU model (§5.2).
+**Checked.** The [position grid](accuracy.md#positions) compares each coordinate at 7 305 001
+six-hourly instants with DE441 evaluated independently using the IAU's SOFA software at equal TT.
+- Sun longitude differs by 0.01097 / 0.05573″, latitude by 0.00394 / 0.02053″ and distance by
+  4.86 / 27.94 km.
+- Moon longitude differs by 0.1453 / 1.0974″, latitude by 0.0691 / 0.5409″ and distance by
+  0.187 / 1.134 km. Right ascension differs by 0.147 / 1.144″ and declination by 0.078 / 0.677″.
 
-**The library's own choices.** Height has no atmospheric refraction. The direction of the lit edge
-is taken from the Earth's centre, not from the observer's place; near new and full moon the two can
-differ widely.
+The [local pointing checks](accuracy.md#local-pointing-and-appearance) measure angular separation
+on the sky at five sea-level sites from 34° S to 50° N, with TT and UT1 aligned on both sides.
 
-**Not claimed.** At a clock time, ΔT adds to these figures (§5.3). Height and direction are for a
-sea-level observer without terrain.
+| Comparison | Site-times per body | Moon ″ | Sun ″ |
+|---|---:|---:|---:|
+| Library against DE441, daily over the full interval | 1 826 251 | 0.161 / 1.123 | 0.0117 / 0.0562 |
+| Library against Horizons Q4, full interval | 151 887 | 11.52 / 66.05 | 11.54 / 64.57 |
+| Library against Horizons Q4, 1900–2100 subset | 6 106 | 0.301 / 1.016 | 0.258 / 0.809 |
+| Independent DE441 calculation against Horizons Q4, full interval | 151 887 | 11.52 / 65.92 | 11.54 / 64.57 |
+
+[JPL Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html) supplies airless azimuth and
+elevation directly as quantity 4 (Q4). The control compares the same sites and times. Both the
+rotation and the observer model differ from Horizons (§5.2).
+
+On 69 980 samples per quantity over the full interval, the Moon's lit fraction differs from
+Horizons Q10 by 0.00168 / 0.00254 percentage points. Against half the Horizons Q13 diameter,
+semidiameter differs by 0.0655 / 0.0986″ for the Moon and 0.000148 / 0.000408″ for the Sun.
+
+**The library's own choices.** Height excludes atmospheric refraction. Near new and full moon,
+using directions after parallax can change the bright limb angle substantially.
+
+**Not claimed.** At a given clock time, uncertainty in ΔT can also affect the position (§5.3).
+Height and direction are for a sea-level observer without terrain.
 
 Functions: `mdcMoonEcliptic`, `mdcSunEcliptic`, `mdcMoonEquatorial`, `mdcMoonSemidiameter`,
 `mdcSunSemidiameter`, `mdcElongation`, `mdcElongationPrecise`, `mdcPhaseInfo`, `mdcEarthshine`,
@@ -131,31 +147,36 @@ equinox are at a given date.
   published by NASA for −1999…+3000. NASA's page also gives a small correction tied to a different
   lunar theory (ELP-2000/82); this library does not apply it.
 - Precession: IAU 2006, in the Fukushima–Williams form the IAU's SOFA uses.
-- Nutation for every position: the 77 terms of IAU 2000B
-  ([IERS Conventions 2010, ch. 5](https://iers-conventions.obspm.fr/content/chapter5/icc5.pdf);
-  [USNO Circular 179](https://aa.usno.navy.mil/downloads/Circular_179.pdf)), evaluated with the IERS
-  Conventions' full arguments and the IAU 2006 adjustment, so that it tracks the full IAU 2006/2000A
-  model over the whole range.
-- The public nutation and apparent sidereal time: IAU 2000B exactly as the IAU defines it, by SOFA's
-  procedure. Mean sidereal time: the IAU 1982 formula, on the clock time.
+- For positions the library evaluates the 77 IAU 2000B nutation terms with the IERS polynomial
+  arguments and the IAU 2006 adjustment. This approximates the full IAU 2006/2000A model.
+- The [public nutation](references.md#earth-orientation-and-time) uses IAU 2000B with linear
+  arguments. Apparent sidereal time uses the IAU 2006 rotation with this nutation. Mean sidereal
+  time uses the IAU 1982 formula on UT1.
 
 **Checked.**
-- ΔT against the IERS's observed Earth rotation: RMS 0.05 s (1962–1999), 1.0 s (2000–2019), 4.5 s
-  (2020 to November 2026, worst 6.3 s). The formula was published in 2004; the Earth has since
-  turned faster than it predicted.
-- Nutation for positions against SOFA's IAU 2006/2000A: RMS 0.0006″, worst 0.003″. The public
-  nutation and sidereal time against SOFA's IAU 2000B: equal to rounding.
-- Sidereal time against [USNO's sidereal-time service](https://aa.usno.navy.mil/data/siderealtime),
-  every date 1800–2050: apparent within 0.0003 s; mean within 0.036 s, because USNO's mean
-  sidereal time follows the newer IAU 2006 formula.
+- The [daily IERS C04 comparison](accuracy.md#δt-and-calendar-time) gives ΔT model differences
+  of 0.0463 / 0.122 s in 1962–1971 (3 652 days), 0.0569 / 0.165 s in 1972–1999 (10 227 days),
+  0.966 / 2.215 s in 2000–2019 (7 305 days) and 4.484 / 6.336 s from 2020 through 2026-11-16
+  (2 512 days).
+- On the [five-day SOFA grid](accuracy.md#clocks-chart-angles-and-astrology) of 365 251 dates,
+  position nutation differs from IAU 2006/2000A by 0.000609 / 0.00329″ in longitude and
+  0.000477 / 0.00168″ in obliquity. The reference for `mdcNutation` is SOFA's `iauNut00b`.
+- On the daily SOFA grid (1 826 251 Greenwich and 10 957 506 local readings per clock), GMST
+  and LMST differ from `iauGmst82` by 0.00000549 / 0.0000259 s. GAST and LAST differ from
+  `iauGst06` with 2000B nutation by 0.00000325 / 0.0000101 s. Local references add longitude.
+- Against [USNO's sidereal-time service](https://aa.usno.navy.mil/data/siderealtime), 235 936
+  readings per clock covering every date in 1800–2050, the largest differences are 0.000270 s
+  for apparent time and 0.03641 s for mean time. This comparison cannot identify USNO's
+  implementation.
 
-**The library's own choices.** The ΔT formula, not today's measured value: from 1700 to about 2055
-it is the one that reproduces USNO's published times (§5.3). Results are given for −40 to +10
-centuries from 2000, about −2000…+3000, the formula's published range in whole centuries; outside it
-the library returns an error rather than an answer.
+**The library's own choices.** The library uses the same ΔT model throughout (§5.3). It accepts
+inputs from −40 through +10 Julian centuries from the engine epoch, inclusive. The lower limit
+falls on −2001-12-03 in model TT, slightly before the polynomials' published start. Some core
+and astro searches can return an event beyond the input interval, including a preceding new
+moon before the lower limit. Planet searches stay within their span. See the
+[endpoint rules](api.md#continuation-and-endpoint-rules).
 
-**Not claimed.** Event times at a clock time are not the physical instant; they carry the ΔT
-prediction (§5.3).
+**Not claimed.** The model cannot establish the physical clock time of an event (§5.3).
 
 Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
 
@@ -175,25 +196,27 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
 **Computed from.** These definitions, on the Moon and Sun positions (§3.1) and ΔT (§3.2).
 
 **Checked.**
-- Against instants computed independently from DE441 with SOFA, same Terrestrial Time, every event
-  in the range:
-  - the four phases, 247 371 events: RMS 0.28 s, worst 1.8 s;
-  - equinoxes and solstices, 20 001 events: RMS 0.27 s, worst 1.3 s;
-  - sunrise and sunset up to 55° latitude: RMS 0.001 s; moonrise and moonset: RMS 0.012 s, worst
-    0.1 s. Toward the poles a rising or setting body can graze the horizon; there the worst case
-    reaches 9 s.
-- Against USNO's published times, 1700–2100. USNO prints to the minute, which alone makes a typical
-  difference of 17.3 s:
-  - rise and set, 2 118 events at seven places: RMS 17.5 s, worst 43 s;
-  - phases, all 19 839: RMS 19 s for 1700–2055 (17 612 phases), where USNO follows the same ΔT
-    formula; over 2056–2100 the two ΔT predictions part, and the difference grows to 53 s RMS
-    (2 227 phases, §5.3);
-  - equinoxes and solstices, all 1 604: the same pattern.
-- Against Paris Observatory's ([IMCCE](https://opale.imcce.fr/)) phases, which are printed to the
-  second: 9 945 phases in 1900–2100, RMS 0.6 s, worst 2.4 s.
-- Against Japan's national almanac ([NAOJ](https://eco.mtk.nao.ac.jp/koyomi/faq/phenomena.html)),
-  in Terrestrial Time: all 120 002 solar terms over −2001…2999, and 14 649 phases in 296 sampled
-  years: RMS 17.3 s, which is what the minute rounding alone gives; worst 31 s.
+- Independent DE441 searches with SOFA at equal TT cover all 247 371 principal Moon phases
+  (0.282 / 1.847 s) and all 20 001 equinoxes and solstices (0.27 / 1.305 s).
+- The [rise and set checks](accuracy.md#local-events-and-lunar-days) use DE441 with the same
+  limb definitions, TT and UT1. One rotating seven-day window per Julian year, with changing
+  longitude, gives 665 000 site-days across the latitude groups. At 0°, ±35° and ±55° the RMS
+  is 0.00083 s for sunrise and sunset and 0.0122 s for moonrise and moonset. A grazing crossing
+  is sensitive to small changes in height. At ±66° and ±68° the worst moonset difference is
+  9.009 s in 110 764 events. A separate continuous sweep covers 45° N, 0° longitude (§3.6).
+- The [USNO comparison](accuracy.md#us-naval-observatory) subtracts each printed UT minute
+  from the unrounded library time. In 1700–2100 the differences are 25.17 / 113.63 s for all
+  19 839 phases, 25.15 / 110.31 s for all 1 604 equinoxes and solstices, and 17.52 / 42.77 s
+  for 2 118 sampled rises and sets at seven sites. A nearest-minute print alone gives up to
+  30 s, or 17.32 s RMS for uniform rounding errors; the clock enters as well (§5.3).
+- Paris Observatory's [IMCCE](https://opale.imcce.fr/) prints seconds. Against 9 945 phases in
+  1900–2100, with UTC converted to TT, the difference is 0.592 / 2.430 s.
+- Against Japan's national almanac ([NAOJ](https://eco.mtk.nao.ac.jp/koyomi/faq/phenomena.html))
+  in TT, the differences from printed minutes are 17.32 / 30.74 s for all 120 002 eligible
+  solar terms in −2001…2999 and 17.30 / 30.51 s for 14 649 phases in
+  [296 sampled annual editions](accuracy.md#naoj-imcce-and-nasa-phases). The annual sample
+  for phases and planets includes every year in 1900–2100 and every fiftieth year from −2000
+  to 2950. Pluto uses the available standard editions.
 
 **The library's own choices.** Phases are taken as seen from the Earth's centre, so a phase instant
 is the same everywhere; USNO says phases are location-independent *"for practical purposes"*. The
@@ -209,22 +232,32 @@ Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdc
 ### 3.4 Eclipses
 
 **What it is.** For each lunar and solar eclipse, the instant of greatest eclipse and its type
-(total, annular, partial and so on), as NASA's canons define them.
+(total, annular, partial and so on).
 
-**Computed from.** The definitions of NASA's Five Millennium Canons
-([lunar](https://eclipse.gsfc.nasa.gov/SEpubs/5MCLE.html), [solar](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html)),
-on this library's Moon and Sun, with the shadow tested against the Earth's ellipsoid.
+**Computed from.** The library applies the methods of NASA's Five Millennium Canons to its Sun
+and Moon positions. For [solar eclipses](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html) it
+tests the shadow cones against the Earth's WGS84 ellipsoid. For
+[lunar eclipses](https://eclipse.gsfc.nasa.gov/SEpubs/5MCLE.html) it uses Danjon's enlargement
+of the Earth's shadow. The library uses the IAU 1982 ratio of lunar to equatorial Earth radius,
+0.2725076. The lunar canon uses 0.2724880. This can change a borderline classification.
 
-**Checked**, −1999…3000:
-- Against an independent search on DE441 with the canons' conventions: all 11 897 solar and 12 067
-  lunar eclipses found, none extra; greatest eclipse RMS 0.3 s, worst 1.6 s. One solar and one
-  lunar type differ, both at a boundary between types.
-- Against NASA's canons: in 1900–2100, greatest eclipse RMS 0.4 s (solar) and 3.6 s (lunar). Over
-  the whole range NASA's instants differ from DE441's by about 2 minutes RMS, up to 6 minutes: the
-  canons were computed on older theories (VSOP87 and ELP-2000/82), not DE441. The two lists agree
-  on 11 896 solar and 12 062 lunar eclipses. The 16 that differ in occurrence or type are grazing
-  events; DE441 supports this library's answer in all but one, a solar eclipse in 985 whose path
-  begins a few metres from the boundary between total and hybrid.
+**Checked.** The [eclipse comparisons](accuracy.md#eclipses) begin in −1999 and end at the last
+peaks in 3000 reachable from supported inputs. They pair events by body and lunation. Timing
+figures include pairs whose types differ.
+
+- The independent DE441 search with the canon conventions yields 11 897 solar and
+  12 067 lunar pairs, with no missed or extra events. Greatest eclipse at equal TT differs by
+  0.306 / 1.512 s for solar and 0.295 / 1.606 s for lunar eclipses. One type differs in each
+  series. The solar path on 0985-07-20 is sensitive to lunar range at first contact. On
+  1553-07-25 the two lunar radius ratios give partial and penumbral eclipses on the DE441 sky.
+- Against NASA's canons, the library pairs 11 896 solar events and 12 062 lunar events. Types
+  differ in five solar pairs and four lunar pairs. The library misses one solar event and adds
+  one solar and five lunar events. Peak times differ by 109.33 / 358.49 s for solar eclipses
+  and 109.48 / 354.05 s for lunar eclipses. The canons use VSOP87 and ELP-2000/82; on the same
+  pairs DE441 itself differs from them by 109.32 / 358.47 s (solar) and 109.48 / 353.59 s
+  (lunar).
+  In 1900–2100 the differences are 0.403 / 1.315 s for 454 solar pairs and 3.572 / 15.605 s
+  for 459 lunar pairs.
 
 **Not claimed.** No contact times, magnitude, path or local circumstances.
 
@@ -244,22 +277,30 @@ and planet sign changes.
   1600–2500 only.
 
 **Checked.**
-- Positions against DE441 with SOFA: longitude RMS 0.002″ (Pluto) to 0.039″ (Venus). Chiron
-  against JPL's solution: RMS 0.0012″.
-- Stations, 92 818 against DE441: every one found, RMS 7.6 s. Sign changes, 189 170: every one
-  found, RMS 2.2 s. The worst cases, up to a few minutes, are where a planet moves very slowly
-  against the boundary.
-- Sun–planet conjunctions, oppositions and quadratures: 134 375 against DE441, RMS 0.6 s, worst
-  10 s. Against NAOJ's almanac in Terrestrial Time, 7 365 in 296 sampled years: RMS 21 s; the
-  largest difference, the 2016 conjunction of Venus behind the Sun, is NAOJ's, and DE441 supports
-  this library.
-- Stations as NAOJ defines them (by right ascension), 4 794 in sampled years: RMS 18 s against
-  times printed to the minute, worst 56 s.
+- The six-hour DE441 grid with SOFA gives longitude RMS from 0.00202″ (Pluto) to 0.03894″
+  (Venus) over 7 305 001 instants per planet. For Chiron, the
+  [reference calculation](accuracy.md#positions) reconstructs barycentric emission positions
+  from Horizons astrometric directions and ranges, then applies the DE441 observer and SOFA
+  reduction. Longitude differs by 0.00123 / 0.00961″ over 164 359 two-day samples in 1600–2500.
+- Against DE441 for Mercury–Pluto and the Horizons reconstruction for Chiron, the
+  [event sequences](accuracy.md#planets-stations-and-cycles) agree on the kind of station,
+  sign entered and direction of crossing. Timing differences are 7.57 / 88.55 s for 92 818
+  stations and 2.22 / 281.59 s for 189 170 tropical sign changes. Chiron contributes 1 763
+  stations and 543 crossings. Slow motion near a boundary can magnify a timing difference.
+- A search for Sun–planet conjunctions, oppositions and quadratures from the position calls
+  gives 0.603 / 9.951 s against DE441 for 134 375 crossings. For these angles the DE441
+  reference follows the Horizons occultation convention and suppresses solar light bending
+  when the Sun blocks the planet. The library keeps it.
+- Against [NAOJ's printed TT minutes](accuracy.md#naoj-imcce-and-nasa-phases) in the annual
+  sample (§3.3), 7 365 Sun–planet events differ by 21.49 / 633.48 s. The largest difference is at
+  the conjunction of Venus behind the Sun on 2016-06-06. The DE441 reference above differs
+  from the printed time by 634.38 s. The comparison does not isolate the cause.
+- For NAOJ's 4 794 sampled stations the check solves for a reversal in right ascension using
+  the library's positions. The difference from the printed TT minutes is 18.20 / 55.63 s.
 
 **The library's own choices.**
-- A station is where the planet's position along the ecliptic stops and reverses, which is what
-  astrology means. Almanacs such as NAOJ's use right ascension, which gives a different instant (the
-  NAOJ check above uses their definition).
+- The library defines a station by a reversal in apparent ecliptic longitude. NAOJ uses right
+  ascension, which can reverse at a different instant.
 - The shadows of a retrograde cycle are an astrological convention: the pre-shadow begins when the
   planet first reaches the position of its later direct station; the post-shadow ends when it passes
   the position of its retrograde station again.
@@ -267,8 +308,8 @@ and planet sign changes.
   boundary three times.
 
 **Not claimed.** Positions from the Earth's centre only; no other asteroids. For Mars–Pluto the
-position is DE441's system barycentre (the planet with its moons). Chiron only within 1600–2500,
-where JPL's solution exists: its orbit is chaotic over centuries.
+position is DE441's system barycentre (the planet with its moons). Chiron's emission and search
+times must stay within JPL's 1600–2500 integration.
 
 Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`,
 `mdcNextRetrogradeCycle`, `mdcNextPlanetZodiacIngress`.
@@ -280,57 +321,73 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   reckons the beginnings of the signs from the equinoxes and solstices (*Tetrabiblos* I.22,
   [Robbins's translation, 1940](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/1B*.html)).
   A sign change is the instant a body's longitude crosses a boundary.
-- **Aspects**: two positions whose separation along the ecliptic is within the orb of an aspect
-  angle. Ptolemy names four aspects: opposition (180°), trine (120°), quartile or square (90°) and
-  sextile (60°) (*Tetrabiblos* I.13). The library's defaults add the conjunction (0°), which
-  Ptolemy does not class as an aspect but treats as one throughout, and the quintile (72°), a later
-  convention.
-- **The Ascendant, the Midheaven and the houses**: their spherical definitions, on the IAU's
-  apparent sidereal time (§3.2). Placidus: the cusps are where the ecliptic meets the lines of equal
-  seasonal hours (Casulleras and Hogendijk, *Suhayl* 11, 2012). Porphyry and Whole Sign: as
-  Houlding describes them (*The Houses: Temples of the Sky*, 2006).
+- **Aspects** compare the shorter arc between two longitudes with a rule angle and an allowed
+  deviation (orb). Ptolemy names opposition (180°), trine (120°), quartile or square (90°) and
+  sextile (60°) in *Tetrabiblos* I.13. Robbins's note there observes that Ptolemy does not class
+  the conjunction as an aspect, though he treats it as one throughout. The library's defaults add
+  the conjunction (0°) and the later quintile (72°).
+- **The Ascendant, the Midheaven and the houses** use the chart's local apparent rotation.
+  It adds longitude to the IAU 2006 Greenwich rotation computed with position nutation.
+  The public `mdcLast` uses IAU 2000B nutation (§3.2). Placidus cusps lie where the ecliptic
+  meets the lines of equal seasonal hours (Casulleras and Hogendijk, *Suhayl* 11, 2012).
+  Porphyry and Whole Sign follow Houlding (*The Houses: Temples of the Sky*, 2006).
 - **The sidereal zodiac**: the Lahiri ayanamsa as the
   [Indian Astronomical Ephemeris](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
   defines it: 23°51′25.53″ at 2000 plus IAU 2006 precession, with nutation.
-- **The Moon's node**: mean, the IERS Conventions 2010 formula; true, from the Moon's orbit at that
-  moment.
+- **The Moon's node** uses the IERS Conventions 2010 formula plus position nutation for the
+  mean node and the Moon's instantaneous orbital plane for the true node.
 - **Lunar days**: day 1 begins at the new moon and each later day at local moonrise, until the next
   new moon. This count comes from Russian astrology: P. P. and T. M. Globa, *О чем молчит Луна*
   (1991), p. 7, and P. P. Globa, *Лунная астрология*, 2nd ed. (Мир Урании, 2006,
   ISBN 5-900191-81-8). Other traditions count lunar days differently (for example the Indian
   tithi); this library implements Globa's.
-- **The eight phases**: eight 45° sectors starting at the new moon and the quarters
-  ([Rudhyar, 1951](https://www.khaldea.com/rudhyar/astroarticles/lunationguidance.php)), with
-  [USNO's](https://aa.usno.navy.mil/faq/moon_phases) names for the eight phases.
+- **The eight phases** use [Rudhyar's eight 45° sectors](https://www.khaldea.com/rudhyar/astroarticles/lunationguidance.php)
+  with [USNO's](https://aa.usno.navy.mil/faq/moon_phases) phase names. The first sector starts
+  at new moon. The four principal phases mark alternate boundaries.
 
 **Checked.**
-- Houses and chart angles: exact to rounding against their definitions; the Ascendant and Midheaven
-  against SOFA's IAU 2006/2000A sky: RMS under 0.001″ outside the polar circles. Against a printed
-  Placidus table (J. G. Dalton, *The Spherical Basis of Astrology*, 1900), 775 cusps: RMS 3′,
-  against values printed to 1′ (Ascendant) and 6′ (other cusps).
-- Lahiri: the Indian Astronomical Ephemeris's 2024–2027 tables: RMS 0.03″, worst 0.05″, over 619
-  entries; one block of 25 entries in the 2026 issue is offset, which the 2027 issue corrects.
-  Its sidereal sign-entry times, printed to 0.1 minute: Sun RMS 6 s (60 entries); Moon RMS 6 s
-  (789 entries). Eleven further Moon entries differ by hours from DE441 as well, consistent with
-  printing errors.
-- Node: mean, against SOFA: RMS 0.0006″. True, against DE441's instantaneous orbit: RMS 1.4″.
-- Sign changes against DE441, same Terrestrial Time: Sun RMS 0.27 s, Moon RMS 0.26 s, tropical and
-  sidereal alike.
-- Lunar days, on DE441 events at 45° N: day starts RMS 0.06 s. Of 95 000 day numbers sampled
-  from the equator to 85° latitude, one differs: there a moonrise falls a quarter of a second after
-  the new moon.
-- Aspects and the eight phases: exactly their definitions; the phase boundaries against DE441: RMS
-  0.28 s.
+- The [house checks](accuracy.md#definition-checks) test the geometry with common inputs.
+  A separate daily comparison uses horizon and meridian intersections from SOFA IAU 2006/2000A.
+  The Midheaven differs by 0.000554 / 0.00321″ across all 12 sampled latitudes (21 915 012
+  angles). For the Ascendant, the differences are 0.000771 / 0.00857″ at −55°, −34°, 0°, 27°,
+  51° and 55°, and 0.00642 / 4.675″ at ±66.56°, ±70° and ±89.9° (10 957 506 angles per group).
+- Against 775 Placidus cusps in J. G. Dalton's *The Spherical Basis of Astrology* (1900), the
+  difference is 3.014 / 17.106′ at the printed sidereal times and fixed obliquity 23°27′15″.
+  Dalton prints the Ascendant to 1′ and intermediate cusps to 6′.
+- The [Indian Astronomical Ephemeris](accuracy.md#indian-astronomical-ephemeris) prints true
+  Lahiri ayanamsa to 0.1″. All 644 entries in the 2024–2027 issues give 0.957 / 5.416″.
+  The last 25 entries of the 2026 issue show an offset absent from the overlapping 2027 issue.
+  Excluding this block leaves 619 entries at 0.0295 / 0.0527″.
+- Against the same issues' sign-entry times printed to 0.1 minute, 60 Sun entries give
+  6.16 / 10.88 s and all 800 timed Moon entries give 4 386 / 52 706 s. The 789 Moon entries
+  within one minute of DE441 give 5.67 / 14.06 s. The other eleven differ by hours from DE441 too.
+- On the five-day grid (365 250 samples), the mean node differs from SOFA's mean node plus
+  nutation by 0.000608 / 0.00330″ and the true node from DE441's orbital plane by 1.356 / 8.653″.
+- Against [DE441 crossings at equal TT](accuracy.md#phase-and-longitude-events), tropical sign
+  changes give 0.27 / 1.305 s for the Sun (60 001) and 0.26 / 1.632 s for the Moon (802 112).
+  Sidereal changes give 0.266 / 1.299 s for the Sun (59 999) and 0.262 / 1.701 s for the Moon
+  (802 110).
+- In the continuous DE441 sweep at 45° N, 0° longitude, 1 826 221 lunar-day starts give
+  0.05675 / 1.847 s. Of 95 000 day numbers sampled at the midpoints of the weeks in §3.3, one
+  differs. DE441 puts a moonrise 0.254 s after new moon and the library puts it 0.029 s before.
+- All 365 251 default aspect decisions on a five-day grid match independent shorter-arc checks
+  on the same Sun and Moon longitudes. The 121 995 matching aspects give signed orb differences
+  of 3.70×10⁻¹¹ / 9.16×10⁻¹¹″.
+- All 494 741 boundaries of the eight 45° sectors give 0.284 / 1.847 s against DE441 at equal TT.
 
 **The library's own choices**, where no authority decides:
 - The default orbs (10° for the conjunction and opposition, 8° trine, 5° square, 6° sextile, 1°
   quintile). Callers can pass their own aspects and orbs ([api.md](api.md)).
-- An aspect counts when the shorter arc differs from the aspect angle by no more than the orb,
-  with no rounding to whole degrees; when several fit, the closest wins.
-- The Ascendant is always where the ecliptic meets the eastern horizon, also inside the polar
-  circles, where some charting software reports the western one for part of each day.
-- Placidus houses do not exist inside the polar circles, where part of the ecliptic never rises or
-  sets. There the library uses Porphyry and says so; it never returns approximate Placidus cusps.
+- An aspect qualifies when the shorter arc differs from the rule angle by at most the orb
+  plus 10⁻¹² rad, without rounding to whole degrees. The closest rule wins. The first wins
+  a tie within 10⁻¹² rad ([aspect rules](api.md#astro-module)).
+- The Ascendant is always the ecliptic's intersection with the eastern horizon, also inside the
+  polar circles. The library takes the cross product of the ecliptic pole and the zenith.
+  It reverses that direction if its eastward projection is negative. If the ecliptic and horizon
+  coincide, it uses the Midheaven longitude plus 90°.
+- At absolute latitudes of 90° minus the true obliquity or higher, part of the ecliptic never
+  rises or sets and Placidus is undefined. The library returns Porphyry cusps there and reports
+  the system used.
 - Sidereal positions use the true ayanamsa, nutation included, consistently with the positions.
 
 **Not claimed.** No other house systems or ayanamsas.
@@ -345,27 +402,34 @@ Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcAyanamsa`, `mdcMoonNode`, `mdc
 in 1928; and a 13-sign zodiac of the constellations the Sun's path crosses, Ophiuchus included.
 
 **Computed from.** The IAU boundaries (published by Delporte, 1930, as lines of constant right
-ascension and declination on the sky of 1875), in [Roman's table and method](https://vizier.cfa.harvard.edu/ftp/cats/6/42/ReadMe)
+ascension and declination on the sky of 1875), in [Roman's table and method](https://vizier.cfa.harvard.edu/VizieR/ftp/cats/VI/42/ReadMe)
 (1987, CDS catalogue VI/42), the published way to find the constellation of a position. Positions
 are moved to 1875 with the IAU 2006 precession.
 
 **Checked.**
-- Roman's eight worked examples: all eight.
-- [Davenhall and Leggett's boundaries](https://vizier.cfa.harvard.edu/VizieR/ftp/cats/VI/49/ReadMe)
-  (CDS VI/49), an independent digitization: every 1875 boundary segment agrees.
-- The 13 sign starts against the catalogue's boundaries moved with SOFA's precession: RMS 0.0006″.
-  The constellation of 73 052 Sun and Moon positions from DE441: all as Roman's catalogue gives.
-- Sign changes against DE441: Sun RMS 0.27 s, Moon RMS 0.26 s.
+- The [lookup tests](../tests/astro_constellations_tests.cpp) check all eight of Roman's worked
+  examples, interpreting the supplied directions in the mean equator and equinox of B1950.
+- The [generator](../tools/constellations/README.md) samples both sides of each retained
+  segment at its midpoint in Davenhall and Leggett's B1875 polygons (CDS VI/49). Roman's
+  lookup assigns exactly one sample to the named constellation at each checked midpoint.
+  The check skips repeated points and the extra line inside Octans that closes its polygon.
+- For 474 838 sign starts sampled every 50 days, the difference from catalogue boundaries
+  rotated with SOFA is 0.000607 / 0.00305″. All 73 052 supplied DE441 Sun and Moon directions
+  give the same constellation as Roman's catalogue.
+- Independent [sign-change searches](accuracy.md#phase-and-longitude-events) at equal TT find
+  when the ecliptic point at the DE441 longitude crosses a B1875 boundary rotated with SOFA.
+  The differences are 0.27 / 1.310 s for the Sun (64 999 crossings) and 0.26 / 1.698 s for the
+  Moon (868 954 crossings).
 
 **The library's own choices.**
-- The 13-sign zodiac uses the position along the ecliptic only. For the Sun that is the
-  constellation it is in. The Moon and planets can sit above or below the ecliptic in another
-  constellation, such as Orion or Cetus; a separate function gives that real constellation.
+- For every body, `mdcZodiacConstellation` looks up the point at the body's longitude and zero
+  ecliptic latitude. `mdcConstellation` uses both longitude and latitude. Near a boundary even
+  the Sun's small latitude can put its full direction in a different constellation.
 - The signs are fixed to the stars, so their positions in the tropical zodiac move about 1.4° a
   century. They are unequal, 6° to 44° wide.
 
-**Not claimed.** No authority publishes sign-change instants for this zodiac. The star-catalogue
-frame of the 1875 boundaries (FK4) is not modelled separately.
+**Not claimed.** The library does not model the historical FK4 frame of the B1875 boundaries
+separately.
 
 Functions: `mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellationStarts`,
 `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation`.
@@ -374,91 +438,102 @@ Functions: `mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellation
 
 **Accurate**, each with what it rests on:
 
-1. "The positions of the Sun, the Moon and the planets reproduce NASA JPL's DE441 ephemeris over
-   −2000 to +3000: the Sun to 0.011″, the Moon to 0.15″ and the planets to 0.04″ or better (RMS,
-   ecliptic longitude, at the same Terrestrial Time)." — §3.1, §3.5.
-2. "The Sun, the planets and Chiron are computed from NASA JPL data; the Moon uses an established
-   lunar theory with a correction fitted to NASA JPL's DE441." — §2.1.
-3. "Moon phases, equinoxes and solstices are within 2 seconds of the instants computed from NASA
-   JPL's DE441, at the same Terrestrial Time, over −2000 to +3000 (RMS 0.3 s)." — §3.3.
-4. "The Earth-rotation correction (ΔT) and the eclipse definitions are NASA's." — §3.2, §3.4.
-5. "Every solar and lunar eclipse that DE441 gives under NASA's canon conventions over −1999 to 3000
-   is found, with the instant of greatest eclipse within 2 seconds." — §3.4.
+1. "On the full six-hour grid at equal TT, longitude RMS against NASA JPL's DE441 is 0.01097″
+   for the Sun, 0.1453″ for the Moon and 0.00202–0.03894″ for Mercury through Pluto." — §3.1, §3.5.
+2. "The Sun and planets use DE441 data. Chiron uses JPL Horizons for 1600–2500. The Moon uses
+   a lunar series with a fit to the residual against JPL DE441." — §2.1, §3.5.
+3. "At equal TT over the full interval, the largest differences from DE441 are 1.847 s for
+   principal Moon phases and 1.305 s for equinoxes and solstices." — §3.3.
+4. "The library uses NASA's ΔT polynomials and eclipse methods. For lunar eclipses it uses the
+   IAU 1982 lunar radius ratio 0.2725076 in place of the canon's 0.2724880." — §3.2, §3.4.
+5. "From −1999 through the reachable peaks in 3000, all eclipses in the independent DE441 search
+   pair with a library event. One solar and one lunar classification differ." — §3.4.
 6. "Built on the published data and standards of NASA JPL, NASA Goddard, the U.S. Naval
    Observatory, the IAU and IERS, and the Indian Astronomical Ephemeris." — §1.
 
 **Not accurate**, and why:
 
-- "Everything is calculated from NASA data or with NASA's algorithms." The Moon's underlying theory
-  comes from the U.S. Naval Observatory; the Earth's orientation is an IAU standard; the event
-  definitions are USNO's; the astrology definitions come from their own authors.
-- "The Moon and Sun are JPL's tables" or "interpolated from JPL tables". They are fits that
-  reproduce DE441 within the figures above, not copies of it (§5.1).
-- "Uses NASA's Moon formula." NASA has no Moon formula of its own: JPL's Moon is its DE tables
-  (§5.1).
-- "NASA-endorsed", "NASA-certified" or "NASA-approved". No agency named on this page endorses,
-  certifies or approves this library.
+- "Everything is calculated from NASA data or with NASA's algorithms." The library uses IAU
+  standards for Earth orientation, USNO definitions for phases and rise and set, and the sources
+  in §3.6 for astrology.
+- "The Moon and Sun are JPL's tables" or "interpolated from JPL tables". Both use fits (§5.1).
+- "Uses NASA's Moon formula." The library evaluates a Brown-based lunar series with a fit to
+  the residual against JPL DE441 (§5.1).
+- "NASA-endorsed", "NASA-certified" or "NASA-approved". Use of published data and standards
+  does not imply endorsement, certification or approval.
 - "Exact to the second" for times on a clock, or an accuracy figure without its comparison.
-  Clock times carry the ΔT prediction (§5.3), and almanacs round to the minute.
+  Clock times depend on the ΔT model (§5.3) and published tables vary in precision.
 
 ## 5. Questions a careful reader asks
 
-### 5.1 Why are the Moon and Sun fits, not JPL's tables?
+### 5.1 Why fit the Moon and Sun to JPL's tables?
 
-- **A fit reaches the same answer in far less space.** JPL's DE441 is a set of numerical tables.
-  Stored the way the planets are, the Moon at 0.1″ would need about 10.6 MB for −2000…+3000. The
-  fitted Moon and Sun reach 0.15″ and 0.011″ within a core library of 63 KB (see
-  [performance.md](performance.md)).
-- **NASA has no Moon formula of its own.** JPL's Moon is its DE tables. NASA's eclipse canons
-  computed the Moon with ELP-2000/82, a theory of the Bureau des Longitudes in Paris
-  ([the canons' ephemeris page](https://eclipse.gsfc.nasa.gov/SEcat5/ephemeris.html)).
-- **Fitting a theory to JPL's ephemeris is standard practice.** A theory of motion is a published
-  series whose constants are fitted to the best numerical ephemeris of its day: VSOP87's authors
-  fitted it to JPL's DE200. This library keeps the Moon's classical theory and fits a correction to
-  DE441; the Sun it fits to DE441 directly.
+The fits let the core calculate positions offline from compact series. The
+[linked size measurements](performance.md#linked-size) include both fits and the rest of the core.
+They give the native section totals and WebAssembly file size separately.
 
-### 5.2 Why is the Earth's orientation IAU, not NASA?
+JPL's DE441 provides the numerical reference for both fits. The library fits the Sun directly
+and fits the residual of the Moon's series (§3.1). NASA's
+[eclipse canons](https://eclipse.gsfc.nasa.gov/SEcat5/ephemeris.html) use a different pair of
+models, VSOP87 for the Sun and ELP-2000/82 for the Moon. VSOP87's constants of integration were
+themselves fitted to JPL's DE200
+([VSOP87 README](https://vizier.cfa.harvard.edu/ftp/cats/6/81/vsop87.txt)).
 
-There is no NASA formula for precession, nutation or sidereal time. These are standards of the
-International Astronomical Union, maintained in the IERS Conventions and in the IAU's reference
-software SOFA; USNO uses them too. NASA follows them: DE441 is given in the IAU's reference frame
-(ICRF), and JPL Horizons "currently uses the IAU76/80 precession-nutation theory", an earlier IAU
-edition, "corrected daily by GPS measurements over the modern era"
-([Horizons manual](https://ssd.jpl.nasa.gov/horizons/manual.html)). That older edition is why
-Horizons' height and direction depart from an IAU 2006 calculation by about 12″ far from the
-present (§3.1).
+### 5.2 How do the IAU standards relate to JPL's positions?
 
-This library uses IAU 2006 precession for every position, with a nutation that matches the full IAU
-2006/2000A model to 0.0006″. Its public nutation and apparent sidereal time are IAU 2000B exactly, as
-the IAU defines that abridged model, and its mean sidereal time is the IAU 1982 formula. A chart's
-meridian uses the positions' nutation, so it can differ from the public apparent sidereal time by
-up to about 1″.
+DE441 is tied to ICRF3, the frame the IAU adopts ([Park et al. 2021](references.md)). The
+library uses IAU precession, nutation and rotation to express positions in the sky of date
+and at a local horizon. The [IERS Conventions and IAU SOFA](references.md#earth-orientation-and-time)
+give the methods and reference calculations. The chart uses position nutation for its meridian,
+which differs from SOFA's 2000B local apparent angle by 0.231 / 0.844″
+([measured](accuracy.md#clocks-chart-angles-and-astrology)).
+The public apparent clock uses IAU 2000B nutation, and the mean clock uses IAU 1982 (§3.2).
 
-### 5.3 Why NASA's ΔT formula, and not today's measured value?
+The [Horizons manual](https://ssd.jpl.nasa.gov/horizons/manual.html) describes an IAU76/80
+precession and nutation model with modern Earth orientation data for its true-of-date frame.
+The independent DE441 calculation uses IAU 2006/2000A. The local observer models also differ.
+The full-interval control and the 1900–2100 subset in §3.1 cannot separate these effects.
 
-For past dates ΔT is measured; for future dates every publisher must predict it. This library uses
-NASA's formula (Espenak and Meeus). Other authorities predict differently: JPL Horizons holds the
-last leap second constant into the future ([Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html)).
+### 5.3 How does the ΔT model affect a clock time?
 
-The formula is the one that reproduces the almanacs. USNO's published phase times agree with this
-library's to within the minute rounding from 1700 through about 2055, which shows USNO's tables use
-the same or an equivalent ΔT there (USNO does not say which). After about 2055 USNO's times no
-longer follow the formula; the library keeps the formula's own instant there, because USNO does not
-publish the prediction it uses.
+The Espenak–Meeus polynomials supply a single conversion between UT1 and TT across the input
+interval, including dates without observations. Future Earth rotation is unknown. The daily
+IERS comparison in §3.2 measures how the model differs from observations where they overlap.
 
-The cost: the Earth has turned faster than the 2004 formula predicted, so it reads about 6 s above
-the measured value in 2026 (worst 6.3 s, §3.2). Event times on a clock carry that: about 6 s early
-in 2026 against the physical instant. So does a position asked for at a clock instant: about 3″ for
-the Moon and 0.25″ for the Sun at that difference. The figures in §3 leave this out, because they
-compare at the same Terrestrial Time.
+For an event at fixed TT, overestimating ΔT gives an earlier UT1. For a position at fixed UT1,
+it gives a later TT, so the change in longitude depends on the body's motion. Only comparisons
+at equal TT remove this clock difference. Comparisons with printed UT minutes retain it.
+
+USNO does not publish the effective ΔT for its phase tables. Subtracting the printed UT minute
+from the unrounded library time gives [these phase differences](accuracy.md#δt-and-calendar-time).
+
+| Period | Phases | RMS s | Worst s |
+|---|---:|---:|---:|
+| 2000–2055 | 2 770 | 17.53 | 36.57 |
+| 2056–2100 | 2 227 | 53.04 | 113.63 |
+
+Even in the first period the largest difference exceeds half a minute. Substituting DE441 on
+the same clock gives 52.99 / 113.65 s in the second period. These comparisons cannot identify
+the formula behind the printed times.
 
 ## 6. Where the code came from
 
-- **The Sun's fit, the Moon's correction, the positions' nutation arguments and the horizon's
-  sidereal-time fit** are generated by [`tools/sunmoon/`](../tools/sunmoon/README.md) from JPL's
-  DE441, the IAU's SOFA and VSOP87 (starting frequencies only); each generated file names its
-  inputs and their SHA-256.
-- **The IAU 2000B nutation table** comes from USNO's NOVAS.
+The [Sun and Moon generator guide](../tools/sunmoon/README.md#inputs) gives the SHA-256
+digests of all three downloads. The four generated headers print only the DE441 slice digest.
+
+- **Sun.** `solar_fit.inc` holds the direct fit to the DE441 Sun using SOFA for the reference
+  calculation. VSOP87B Earth terms supply starting frequencies only.
+- **Moon.** The library combines its [lunar series](../src/moon/lunar_series.cpp) with a fit
+  to the residual against JPL DE441. The generator uses SOFA for the reference and writes the
+  fit to `lunar_fit.inc`.
+- **Position nutation.** The generator derives the angle differences and indices in `terms.inc`
+  from the multipliers in [nutation2000b.cpp](../src/math/nutation2000b.cpp). The 77-row
+  IAU 2000B table comes from USNO's NOVAS.
+- **Horizon rotation.** `origins.inc` fits SOFA's Greenwich apparent sidereal time minus the
+  Earth rotation angle on the solar grid, using nutation and the lunar node.
+- **Apparent sidereal time.** [sidereal.cpp](../src/astro/sidereal.cpp) includes data extracted
+  from [IERS Conventions 2010, Table 5.2d](https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2d.txt)
+  for the non-polynomial part of `s + XY/2` in the celestial intermediate origin calculation.
 - **The planet and Chiron data** are generated by [`tools/planets/`](../tools/planets/README.md) from
   JPL's files; each generated file names its source and the SHA-256 of what was read.
 - **The constellation boundaries** are generated by [`tools/constellations/`](../tools/constellations/README.md)
