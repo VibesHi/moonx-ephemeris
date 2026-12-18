@@ -99,11 +99,16 @@ PY
 
 The fetch script downloads daily barycentric ICRF vectors for 2060 Chiron (1600–2500 TDB)
 and the observer tables for the golden. Horizons writes the request time into each file's
-header and re-integrates when JPL updates the orbit solution, so a fresh download never
-matches the JPL#171 digests below. `src/planets/chiron_data.cpp` records the solution and the
-five vector digests; `tests/goldens/horizons_chiron.h` records all ten.
+header, so a fresh download never matches the digests below. The numbers can change as well:
+Horizons re-integrates when JPL updates the orbit solution, and even for the same solution,
+JPL#171, the 2026-12-18 download differs from the vectors behind `src/planets/chiron_data.cpp`
+by up to 1.27 km before 2100 and not at all after 2200 (on the golden's 400 sampled days).
+`src/planets/chiron_data.cpp` records the solution and its five vector digests.
+`tests/goldens/horizons_chiron.h` comes from the later download and records its own ten.
 
-After a fresh download, compare the output without its digest lines:
+After a fresh download, compare the output without its digest lines. A difference means that
+Horizons has moved. Refitting the 2026-12-18 download changes some packed coefficients but not
+the fit's worst error (8.258e-08 au).
 
 ```bash
 set -e
@@ -116,8 +121,8 @@ grep -v '^//   vec_' src/planets/chiron_data.cpp > "$CHIRON_DIR/checkout.txt"
 cmp "$CHIRON_DIR/new.txt" "$CHIRON_DIR/checkout.txt"
 ```
 
-To reproduce the checkout byte for byte, set `CHIRON_DIR` to a directory of saved JPL#171
-copies instead of fetching, and check them against the manifest first:
+To reproduce the checkout byte for byte, set `CHIRON_DIR` to saved copies of the five vector
+files behind it (they are not distributed) instead of fetching, and check them first:
 
 ```bash
 set -e
@@ -129,11 +134,6 @@ set -e
 e1450b57975f04867b61993b7d232a7c3ca547ded7defb82d3b9e95334402991  vec_3.txt
 32b9a15ca326c5cc49dd1201b24da8c7392e317137f5506dda4c3bbeeb8fa876  vec_4.txt
 1344be5c0ccb0c2eeef5bb0be960f69a246250a700acc8de6f776bec079814dd  vec_5.txt
-b74796a360d497f8e82f26f19066d8d04f07eab7abd3deb5fae36cdd9779ebea  q1.txt
-158c1138c6933b2dcae5a6127f863a1e2d2379dc91020c7b9bd6b69941d99385  q31.txt
-aab3425fbc864386fe3469612ed600d5936258773dacef800c4e9e8cb2d55cad  q31h_1600.txt
-df8b3e9899d465a2255fce560a5445dc48d06da8933bb4f273dda046ea896b96  q31h_2019.txt
-e9d4d7bf34307a9fc3158819a0447a7ea01a94eca3767bc2e9d9b8c28f3eaa57  q31h_2492.txt
 SHA256
 ) || exit 1
 python3 -I -B tools/planets/gen_planets.py chiron "$CHIRON_DIR" "$CHIRON_DIR/chiron_data.cpp"
@@ -143,8 +143,8 @@ cmp "$CHIRON_DIR/chiron_data.cpp" src/planets/chiron_data.cpp
 
 See the [test guide](../../tests/README.md#planet-and-chiron-tables-from-horizons) for the
 observer inputs and the Horizons goldens for planet positions, stations, Chiron and sign
-changes. For `horizons_chiron.h`, use the same `CHIRON_DIR` and skip the download in the test
-guide.
+changes. To rebuild `horizons_chiron.h` from a download, follow the test guide; check the
+inputs against the digests in its header.
 
 ## Review and test
 
