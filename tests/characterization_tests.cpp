@@ -18,10 +18,11 @@ TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
         got.latDeg = want.latDeg;
         got.tz = want.tz;
         ComputeScenario(got);
-        // Other builds reproduce the fit-based angles, fractions and distances to about 6e-12 of
-        // their size, and the instants to about 2e-6 s (WebAssembly against native arm64). Allow 17
-        // times that: any real change still fails, 1.3e-4" on a longitude, 4 cm on the Moon's
-        // distance, 0.1 ms on an instant.
+        // CharClose takes the larger of 1e-12 * max(1, |got|, |want|) and the supplied floor.
+        // CMP uses fitTol for values derived from the Sun and Moon fits. For rise, set and new
+        // moon times, the 1e-4 s floor in CMP_INSTANT sets the tolerance when both times are
+        // within 1e8 s of the engine epoch. These tolerances admit last-bit differences between
+        // builds (native and WebAssembly), while any real change still fails.
         const auto fitTol = [](double want) { return 1e-10 * std::fmax(1.0, std::fabs(want)); };
         constexpr double kInstantTol = 1e-4;
 #define CMP(field)                                                                                           \
@@ -92,7 +93,7 @@ TEST_CASE("characterization_zodiac_sequence_matches_snapshot", "[char]") {
     }
 }
 
-TEST_CASE("characterization_octant_sequence_matches_snapshot", "[char]") {   // 3.1.0
+TEST_CASE("characterization_octant_sequence_matches_snapshot", "[char]") {
     constexpr int n = (int)(sizeof(kCharOctantsFrom2026) / sizeof(kCharOctantsFrom2026[0]));
     CharOctantEvent got[n];
     CHECK(ComputeOctantSequence(Eng(2026, 1, 1), n, got) == n);
@@ -124,7 +125,7 @@ TEST_CASE("characterization_nextrise_daystart_match_snapshot", "[char]") {
 }
 
 TEST_CASE("characterization_astro_matches_snapshot", "[char][astro]") {
-    // 3.2.0: the astro module at every scenario (kCharAstro rows follow kCharScenarios' order).
+    // The rows of kCharAstro follow the order of kCharScenarios.
     static_assert(std::size(kCharAstro) == std::size(kCharScenarios), "one astro row per scenario");
     for (std::size_t i = 0; i < std::size(kCharScenarios); ++i) {
         const CharScenario& s = kCharScenarios[i];
@@ -160,8 +161,9 @@ TEST_CASE("characterization_astro_points_match_snapshot", "[char][astro]") {
         CHECK(CharClose(got.ayanamsa, want.ayanamsa));
         CHECK(CharClose(got.meanNode, want.meanNode));
         CHECK(CharClose(got.meanNodeRate, want.meanNodeRate));
-        // The true node is r x v of the Moon, its rate r x a, both from +-1 h differences of the Moon's
-        // position: another build's last bits come back ~1.3e-10 rad and ~1e-8 rad/day larger.
+        // The Moon's orbital plane normal h = r x v determines the true node's longitude.
+        // The longitude rate uses both h and its derivative dh/dt = r x a. Central differences
+        // for v and a can amplify rounding differences between builds.
         CHECK(CharClose(got.trueNode, want.trueNode, 1e-9));
         CHECK(CharClose(got.trueNodeRate, want.trueNodeRate, 1e-7));
     }
