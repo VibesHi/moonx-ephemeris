@@ -11,3 +11,4 @@ clang++ -std=c++17 -O2 -I. \
     tests/gen_characterization.cpp -o tests/.build/gen_characterization
 tests/.build/gen_characterization > tests/goldens/engine_characterization.h
 echo "wrote tests/goldens/engine_characterization.h"
+python3 -I tests/fingerprints.py record characterization  # the sources behind this output
