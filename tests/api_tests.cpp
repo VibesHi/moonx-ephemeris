@@ -146,10 +146,10 @@ TEST_CASE("api_earthshine_truths", "[api]") {
 }
 
 TEST_CASE("api_bright_limb_angle_vector_crosscheck", "[api]") {
-    // Sample Minsk every two hours on March 8–21, 2026, keeping lunar altitudes ≥ 0.1 rad.
+    // Sample New York every two hours on March 8–21, 2026, keeping lunar altitudes ≥ 0.1 rad.
     // Recover both geocentric directions as east-north-up unit vectors. Project the Sun
     // onto the Moon's tangent plane and measure from the zenith toward increasing azimuth.
-    const double lon = Rad(27.5590), lat = Rad(53.9006);
+    const double lon = Rad(-74.0060), lat = Rad(40.7128);
     int checked = 0;
     for (double t = Eng(2026, 3, 8); t < Eng(2026, 3, 22); t += 7200.0) {
         double altM, azM, altS, azS, chi, distKm, sunKm;
@@ -162,9 +162,9 @@ TEST_CASE("api_bright_limb_angle_vector_crosscheck", "[api]") {
         CHECK(mdcMoonBrightLimbAngle(t, lon, lat, &chi) == 0);
 
         // Intersect the ray from the WGS84 station with the sphere of known
-        // geocentric range. Station components in km at 53.9006 N, height zero.
+        // geocentric range. Station components in km at 40.7128 N, height zero.
         auto geocentric = [](double alt, double az, double km) {
-            constexpr double north = -20.3712827608, up = 6364.1839874176;
+            constexpr double north = -21.1403493087, up = 6369.0475920973;
             const double e = std::cos(alt) * std::sin(az), n = std::cos(alt) * std::cos(az), u = std::sin(alt);
             const double p = north * n + up * u;
             const double range = std::sqrt(p * p + km * km - north * north - up * up) - p;
@@ -661,10 +661,10 @@ TEST_CASE("api_phase_scalars_are_true_geometry", "[api]") {
 }
 
 TEST_CASE("api_bright_limb_angle_geometry_sanity", "[api]") {
-    // On this Minsk evening the Sun is below the waxing crescent. Check that the
+    // On this New York evening the Sun is below the waxing crescent. Check that the
     // bright limb points down toward increasing azimuth, with chi in [π/2, π].
-    const double t = Eng(2026, 1, 22, 17, 0);   // ~4 days after new moon, Minsk evening
-    const double lon = Rad(27.5590), lat = Rad(53.9006);
+    const double t = Eng(2026, 1, 22, 23, 0);   // ~4 days after new moon, 18:00 in New York
+    const double lon = Rad(-74.0060), lat = Rad(40.7128);
     double altM, azM, altS, azS, chi;
     (void)mdcMoonHorizontal(t, lon, lat, &altM, &azM);
     (void)mdcSunHorizontal(t, lon, lat, &altS, &azS);
@@ -712,7 +712,7 @@ TEST_CASE("api_lmst_is_gmst_advanced_by_longitude", "[api]") {
     for (double t : {Eng(2026, 3, 10, 6), Eng(1997, 10, 10), Eng(2100, 7, 1)}) {
         double g = 0;
         REQUIRE(mdcGmst(t, &g) == 0);
-        for (double lonDeg : {0.0, 27.559, -78.4678, 179.9, -179.9}) {
+        for (double lonDeg : {0.0, -74.006, -78.4678, 179.9, -179.9}) {
             const double lon = Rad(lonDeg);
             double l = 0;
             INFO(Str("t=%.0f lon=%.4f deg", t, lonDeg));
