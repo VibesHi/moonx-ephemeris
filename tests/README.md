@@ -88,6 +88,7 @@ tests/check_public_links.sh     # public files must not name the working record 
 tests/check_side_builds.sh      # the demo, benchmark, generators and tools still compile (run_tests.sh runs it)
 ACCURACY_SOFA=build/accuracy/out/sofa/src tests/check_side_builds.sh   # also the accuracy sweeps that include SOFA
 python3 -I tests/check_docs.py  # links, each function's homes, repeated figures (run_tests.sh runs it)
+python3 -I tests/fingerprints.py check   # generated files match their sources (run_tests.sh runs it)
 ```
 
 The CI `sanitizers` job runs the suite under AddressSanitizer and UndefinedBehaviorSanitizer.
@@ -201,6 +202,24 @@ The recipes overwrite their named headers. Set the shell variables to the indica
 local files or directories. For scripts with pinned SHA-256 values, use the matching
 files unchanged. A new service response can differ even for the same query. Investigate
 any mismatch before replacing reference data.
+
+### Generated files and their sources
+
+[fingerprints.py](fingerprints.py) lists every generated file in the repository: each golden
+here, the fitted data under `src/` and the measured tables in `docs/accuracy.md` and
+`docs/performance.md`. For each one, [fingerprints.tsv](fingerprints.tsv) records a digest of
+every source it was computed from: the generator, the modules it imports, the library files it
+compiles and the headers they include, and for the accuracy sweeps their pinned inputs. Comments
+and blank lines in code do not count. `run_tests.sh` runs `python3 -I tests/fingerprints.py check`,
+which fails when one of those sources has changed since the file was generated, and when a golden
+or generator has no entry. The message names the file and the recipe that regenerates it.
+
+The generators write their own entry when they run. The Sun and Moon driver, the planet recipe,
+`tests/measure_sizes.sh` and `tools/accuracy/tables.py --compare` write it only once the fresh
+output matches the checkout, so copy a reviewed change in first and run them again. Never edit
+`fingerprints.tsv` by hand, and never record an entry without regenerating its file: that hides
+the stale file the check exists to find. When regenerating needs inputs you do not have, leave
+the check failing and say so in the change.
 
 ### USNO almanacs and sidereal time
 
