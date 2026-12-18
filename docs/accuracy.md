@@ -349,13 +349,13 @@ midnight, including second events via shifted windows.
 | Quarter phases | 19,839 | 25.17 / 113.63 | 25.15 / 113.65 |
 | New moons alone | 4,960 | 25.33 / 113.63 | 25.32 / 113.65 |
 | Equinoxes and solstices | 1,604 | 25.15 / 110.31 | 25.15 / 109.99 |
-| Rise and set | 2,118 | 17.52 / 42.77 | 17.52 / 42.77 |
+| Rise and set | 2,121 | 17.81 / 42.77 | 17.81 / 42.77 |
 
 Rounding the library time to the nearest UT minute gives the same
 printed minute for 16,599 of 19,839 phases and 1,342 of 1,604 seasons.
 
 A separate [USNO sample](../tests/goldens/usno_riseset.h) exercises
-the daily API on 142 printed events in 2024–2027 (16.73 / 33.25 s).
+the daily API on 142 printed events in 2024–2027 (17.59 / 33.25 s).
 The corresponding full USNO-era **TT** tests against DE give 0.27 / 1.267 s
 for the 19,839 phases and 0.25 / 0.958 s for the 1,604 seasons.
 
