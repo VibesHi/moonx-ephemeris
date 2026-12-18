@@ -9,13 +9,14 @@ namespace mdc::planets
 {
 
 // One body's packed Chebyshev series, as tools/planets/gen_planets.py writes them: into planet_data.cpp
-// from JPL DE441, and into chiron_data.cpp from JPL Horizons (_analysis/16 sections 22, 23).
+// from JPL DE441, and into chiron_data.cpp from JPL Horizons.
 // Barycentric ICRF position, au, TDB.
 //
-// Segment s covers [jd0 + s * segmentDays, jd0 + (s + 1) * segmentDays). Its 3 x (degree + 1)
+// Segment s covers [jd0 + s * segmentDays, jd0 + (s + 1) * segmentDays).
+// Only the last segment includes its upper endpoint. Each segment's 3 x (degree + 1)
 // coefficients are stored as signed integers (multiples of quantumAu), bit-packed little-endian in
 // `words` at a fixed stride: x orders 0..degree, then y, then z, order k taking widths[k] bits.
-// For the inner bodies (kepler) the series is DE441 MINUS JPL's Keplerian orbit (KeplerIcrf,
+// For the inner bodies (kepler) the series is DE441 minus JPL's Keplerian orbit (KeplerIcrf,
 // ephemeris.h), which the evaluator adds back. The tables are `extern const`, not `extern constexpr`
 // (which MSVC gives internal linkage without /Zc:externConstexpr); this constexpr constructor keeps
 // them constant-initialized all the same: no dynamic initializer is emitted.
@@ -40,8 +41,8 @@ struct Series
     bool kepler;
 };
 
-// Series index: Mercury, Venus, Earth-Moon barycentre, Mars, then the Jupiter ... Pluto system
-// barycentres (DE441 carries the outer planets as system barycentres), then 2060 Chiron.
+// Series index: Mercury, Venus, the Earth-Moon barycentre, the system barycentres of Mars
+// through Pluto, then 2060 Chiron.
 enum SeriesIndex : int
 {
     kMercury = 0,
