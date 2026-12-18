@@ -46,11 +46,11 @@ indexed catalog descriptions and the repository's existing extracts.
   comparison runs the same method on packed and original data. Neither establishes the complete
   answer's error against an independent calculation. Arithmetic checks with other software carry
   no accuracy weight here.
-- **Supplement** marks evidence outside accuracy.md. The [position](../19-data-provenance/01-positions-and-time.md),
-  [phase and rise](../19-data-provenance/02-phases-rise-set-days.md), [astro](../19-data-provenance/03-astrology-tools.md)
-  and [planet](../19-data-provenance/04-planets.md) notes also supply missing sample counts and
-  dates. Where a statistic, its N, mean, RMS, worst date or era split is unavailable, the
-  inventory leaves it unspecified. A test tolerance is never substituted for a measurement.
+- **Supplement** marks evidence outside accuracy.md. The data provenance notes on
+  positions and time, phases and rise/set, astrology tools and planets also supply
+  missing sample counts and dates. Where a statistic, its N, mean, RMS, worst date
+  or era split is unavailable, the inventory leaves it unspecified. A test tolerance
+  is never substituted for a measurement.
 
 ## Reference ranges
 
@@ -70,8 +70,8 @@ guaranteeing uniform accuracy.
 | [NASA Goddard phases][np] | −1999…+4000 | Primary phase times in UT with ΔT. Use only the years overlapping the library. |
 | IMCCE OPALE [phases][ip] and [rise, transit and set][ir] | −4700…+2100 for each | Check the [time scale][io]. Rise/set uses the refracted disk **center**. It needs a separate calculation before comparison with upper-limb events. |
 | NASA Goddard [lunar][nl] and [solar][ns] canons, [ΔT polynomials][dt] | −1999…+3000 | 12,064 lunar and 11,898 solar eclipses. Compare global greatest eclipse and kind. The polynomial interval describes a clock model, including extrapolations. |
-| [IAU SOFA][s], [IERS Conventions ch. 5][i] and [IERS C04][eop] | Algorithms have no annual table cutoff. SOFA's [Nut00b notes](../19-data-provenance/data-provenance-src/sources/astrology/sofa-src-nut00b.c.txt#L70) discuss 1 mas pole accuracy in 1900–2100. IERS §5.5.1 gives 1995–2050 for the 2000B versus 2000A accuracy comparison. C04 runs from 1962 to the latest observation. | SOFA supplies reference computations of precession, nutation, sidereal time and mean node. Running a formula across the domain tests its implementation. C04 supplies observed UT1−UTC and pole offsets. |
-| [Indian Astronomical Ephemeris (IAE)][iae] | Annual downloads listed for 2024, 2025, 2026 and 2027 | These are edition years. The [2026 text][iat] describes Sun and Moon entries into 30° sidereal signs. Ayanamsa tables extend into the next year. Check actual columns and dates per issue before pooling. |
+| [IAU SOFA C 2023-10-11][s], [IERS Conventions ch. 5][i] and [IERS C04][eop] | Algorithms have no annual table cutoff. Note 4 in SOFA's `src/nut00b.c` discusses 1 mas pole accuracy in 1900–2100. IERS §5.5.1 gives 1995–2050 for the 2000B versus 2000A accuracy comparison. C04 runs from 1962 to the latest observation. | SOFA supplies reference computations of precession, nutation, sidereal time and mean node. Running a formula across the domain tests its implementation. C04 supplies observed UT1−UTC and pole offsets. |
+| [Indian Astronomical Ephemeris (IAE)][iae] | Annual downloads listed for 2024, 2025, 2026 and 2027 | These are edition years. The [2026 edition][iat] explains on printed p. 377 that the Sun's and Moon's entries into the 30° sidereal signs are shown at the bottom of the relevant calendar pages. Ayanamsa tables extend into the next year. Check actual columns and dates per issue before pooling. |
 | [IAU boundaries][iau], CDS [VI/42][roman] and [VI/49][dl] | B1875 boundaries, B1950 examples, J2000 transformed vertices | Fixed equinoxes. There is no yearly catalog of 13-sign starts. Other dates require a frame transformation. |
 
 **Phases** below means [USNO 1700–2100][u], [NAOJ −2999…2999][n],
@@ -91,7 +91,7 @@ G concerns the history of the lunar-day rule.
 
 Both theories have constants fitted to DE441. The core uses five nutation terms and
 omits light time for the Moon's true-of-date position. The Sun includes light time.
-§7 also records a **historical** 20,069-epoch domain run. Its [2026-09-03 results](../11-jpl-horizons.md)
+§7 also records a **historical** 20,069-epoch domain run. Its 2026-09-03 JPL Horizons results
 predate the 3.2.0 corrections and cannot fill today's gaps. For both horizontal calls, N
 counts all epochs for altitude. The azimuth comparison used only above-horizon points.
 
@@ -102,7 +102,7 @@ counts all epochs for altitude. The azimuth comparison used only above-horizon p
 | `mdcMoonEquatorial` — right ascension, declination and distance | Library rotates the true ecliptic position by **mean** obliquity | [H][h] 2, [V][v] domain, [USNO][geo] 1800–2050 | §5.2 H 2020–2030 N=3,654, RMS 1.37″/4.31″ for RA × cos δ and δ. 1700–2300 N=19,923, RMS 1.38″/4.47″, worst 5.43″/9.91″. §1 distance as above. | Extend directions beyond 1700–2300. Compare with SOFA twice, using mean and true tilt to isolate the rotation choice. | none · PM supplies position |
 | `mdcMoonSemidiameter` — angular radius | asin(1737.4 km / geometric distance), IAU mean radius | [H][h] 13 and [V][v] domain | §1 **twice** the output vs H, 2020–2030 N=3,654 daily, mean +0.051″, RMS 0.141″, worst +0.253″. | Extend to domain. Compute geometric size from V separately from H's retarded diameter. | none · PM supplies range |
 | `mdcSunSemidiameter` — angular radius | IAU 2015 B3 nominal 695,700 km and retarded distance | [H][h] 13 and [V][v] domain | §1 **twice** the output vs H, 2020–2030 N=3,654 daily, mean +0.0003″, RMS 0.0078″, worst +0.021″. | Extend through all eras and both orbital extrema. Keep the 16′ sunrise constant separate. | none · PS supplies range |
-| `mdcMoonHorizontal` — airless altitude and compass bearing | Library uses mean sidereal time, spherical Earth and parallax in altitude only | [H][h] 4 domain, [USNO][alt] 1700–2100 with refraction caveat | §7 and [its site table (§9)](../11-jpl-horizons.md), 2026, 3 sites × 1,461 epochs. Site RMS altitude 0.510′–1.450′, azimuth 1.695′–3.205′. Quito worst azimuth 50.0′ at 88.2° altitude. | Only one year. Extend both hemispheres and eras with common UT1. Separate zenith and horizon cases and report on-sky separation. | none |
+| `mdcMoonHorizontal` — airless altitude and compass bearing | Library uses mean sidereal time, spherical Earth and parallax in altitude only | [H][h] 4 domain, [USNO][alt] 1700–2100 with refraction caveat | §7 and the JPL Horizons site table (§9), 2026, 3 sites × 1,461 epochs. Site RMS altitude 0.510′–1.450′, azimuth 1.695′–3.205′. Quito worst azimuth 50.0′ at 88.2° altitude. | Only one year. Extend both hemispheres and eras with common UT1. Separate zenith and horizon cases and report on-sky separation. | none |
 | `mdcSunHorizontal` — airless altitude and compass bearing | Same rotation, solar parallax omitted | [H][h] 4 domain, [USNO][alt] 1700–2100 with refraction caveat | §7 and same site table, 2026, 3 × 1,461 epochs. Altitude RMS 0.446′–1.380′, mean +0.10′…+0.14′. Azimuth RMS 1.677′–2.400′. | Extend the same grid, isolating the missing 8.8″ parallax. B checks horizon crossings only. | none |
 | `mdcMoonBrightLimbAngle` — tilt of the illuminated edge from the zenith | Taylor et al. (USNO/HMNAO) geometry, library sign toward increasing azimuth, geometric directions | No matching angle table identified. [H][h] or [V][v] domain supplies directions. | §§4, 6 describe the convention only. Supplement, 2026 N=8,245 at five sites, formula identity within six decimal places in degrees using the same inputs. | No independent angle measurement. Project independent Sun, Moon and zenith vectors into the lunar tangent plane. Isolate near alignment and zenith. | none |
 
@@ -133,7 +133,7 @@ The counts below keep them separate.
 RAW mean +0.0749 min, RMS 0.2975 min, range −0.58…+0.63 min. ROUNDED, 507/545 (93.0%)
 match, all within one minute. The older 1997 check (N=50) was 90.0% exact. §5.1 samples
 eight individual years from 2020 to 2100. The updated RAW means in 2055, 2070 and 2100
-are −3.5, −35.2 and −87.3 s. The [supplement](../19-data-provenance/02-phases-rise-set-days.md)
+are −3.5, −35.2 and −87.3 s. The phase supplement
 has 2,077 events from 42 selected years in 1700–2100 and a TT check of 545 events in
 2020–2030 against Horizons longitudes (mean +0.28 s, RMS 3.00 s, worst −16.93 s on
 2020-03-09, estimated from angle divided by rate). Neither run enumerates every USNO year.
@@ -159,7 +159,7 @@ USNO uses the upper limb. The local window is 24 h starting at the caller's time
 §3's grid covers **40 site-days** (five sites × eight dates in 2024–2027), with zero
 presence disagreements. The wider **1,049 events** at 11 sites on 26 dates spanning
 1850–2090 have RAW RMS 17 s, worst 38 s and zero presence disagreements.
-These are pooled figures. The [sample breakdown](../19-data-provenance/02-phases-rise-set-days.md)
+These are pooled figures. The rise/set sample breakdown
 shows 22 dates in 2020–2030 and just one each in 1850, 1950, 2060 and 2090.
 
 | Function and result | Definition | Comparable values | Measured today | Gap and proposed check | Task |
@@ -171,7 +171,7 @@ shows 22 dates in 2020–2030 and just one each in 1850, 1950, 2060 and 2090.
 ## Eclipses
 
 §11 compares peak times in TD. Type agreement is conditional on matching events.
-The [full enumeration supplement](../19-data-provenance/03-astrology-tools.md) supplies
+The full eclipse enumeration supplement supplies
 the counts below. For 500–2500, §11 gives 500-year RMS/worst values up to 5.1/17.7 s lunar
 and 3.4/11.9 s solar, with no bin counts. The same summary gives 278/365 s for
 −2000…−1500 without a body split. The supplement separates the two. The year 3000
@@ -215,14 +215,14 @@ reverse calculation recovered the defining meridian within 0.000001″ in all 62
 
 | Function and result | Definition | Comparable values | Measured today | Gap and proposed check | Task |
 |---|---|---|---|---|---|
-| `mdcNextZodiacIngress` — time and boundary of the next tropical Moon sign | Library cuts true lunar longitude at multiples of 30° | No official list. [H][h] and [V][v] domain longitudes | §4 residual <1e−6° over N=643 ([four years from 2026](../07-calculation-audit.md), [same set](../../docs/moon-days-and-zodiac.md)). Sources §3.6 supplement H at TT, 442 of 1,766 in 2020–2030, inferred timing RMS/worst 1.4/5.1 s. | Extend from every fourth event to all crossings and eras with matching light time. Include the 360° wrap. | A (timing) |
+| `mdcNextZodiacIngress` — time and boundary of the next tropical Moon sign | Library cuts true lunar longitude at multiples of 30° | No official list. [H][h] and [V][v] domain longitudes | §4 residual <1e−6° over N=643 (four years from 2026, [same set](../../docs/moon-days-and-zodiac.md) at `fbae9a1`). Sources §3.6 supplement H at TT, 442 of 1,766 in 2020–2030, inferred timing RMS/worst 1.4/5.1 s. | Extend from every fourth event to all crossings and eras with matching light time. Include the 360° wrap. | A (timing) |
 | `mdcNextMoonLongitude` — next time the Moon reaches a chosen longitude | Same core Moon, arbitrary fixed target, next revolution on equality | No arbitrary-target list. [H][h] and [V][v] domain | §4 N=4,000 domain probes, worst residual 4.2e−8°, worst difference from own 30° search 4.4 ms. Supplement, different N=4,000 domain grid, 7.45e−8° and 0.2 ms. | No independent time error measured. Solve a grid of targets from V, including current longitude and nearby targets. | A (timing) |
 | `mdcNextSunLongitude` — next time the Sun reaches a chosen apparent longitude | USNO seasons at multiples of 90°, library generalization | [USNO][u] 1700–2100, [NAOJ][n] 24 terms −2999…2999, [H][h]/[V][v] domain | §11 USNO N=1,604 all seasons 1700–2100, RAW mean −0.046 min, RMS 0.47 min, ROUNDED 74.3% exact. Supplement worst 2.330 min on 2097-12-21. Own residual <1e−9 rad (supplement N=43,776 in −1998…2998, worst 4.5e−11 rad). | USNO complete. Add the other solar terms and independent arbitrary-target times through the domain. | B, A (timing), none for NAOJ solar terms |
 | `mdcChartAngles` — meridian right ascension, Ascendant and Midheaven | Spherical geometry on LAST and true tilt, rising eastern horizon even at polar latitudes, upper meridian | No authority series. [USNO][u] LAST 1800–2050 and [SOFA][s] domain inputs | §11 three tilts. Ascendant N=38,850 frames, always east, absolute sine of altitude ≤1.5e−15. Midheaven N=1,950, hour angle <1e−14 rad. | Add dated independent vector intersections, including the polar branch. Extend E's sampled angles to the remaining table columns. | E for house angles, none for standalone frame |
 | `mdcHouseCusps` — twelve cusp longitudes and actual system used | Placidus semi-arc thirds, Porphyry quadrant thirds, Whole Sign from rising sign. Porphyry fallback at or beyond polar limit | No authority ephemeris. Printed house tables depend on latitude, sidereal time and assumed tilt. [SOFA][s] domain inputs | §11 three tilts. Placidus N=39,950 frames, worst fraction error 4.2e−14. Porphyry <1e−14 rad (18,150 frames from test grid). Whole Sign has rule tests, no separate §11 figure. | Extend E's sample at the printed tilt. Dalton does not cover the polar fallback, Porphyry or Whole Sign. | E |
 | `mdcAyanamsa` — true Lahiri offset for the sidereal zodiac | IAE J2000 anchor 23°51′25.53″ plus SOFA general precession and full nutation in longitude | [IAE][iae] 2024–2027 editions, [SOFA][s] components over domain | §11 IAE 2026 N=136 retained dates Jan 2026–Feb 2027, RMS/worst 0.029″/0.052″. Mean offset N=3 (J2000, 2026, 2027) ≤0.007″. SOFA precession N=731 domain ≤1.5e−11″. Supplement IAE 2027 N=161 through Apr 2028 RMS/worst 0.0279″/0.0516″. | Check 2024–25. Report the 25 excluded 2026 tail rows separately. The supplement finds ≤0.0482″ on those dates with the revised 2027 issue. No millennial IAE series. | none |
-| `mdcNextSunLongitudeSidereal` — next Sun crossing of a chosen sidereal longitude | Core apparent Sun minus moving true Lahiri offset | [IAE][iae] 2024–2027 editions, [30° sign entries][iat]. Derive other targets from [V][v] and SOFA over domain. | §11 own residual <1e−9 rad. Supplement N=43,776 in −1998…2998, worst 4.1e−10 rad. No printed-time comparison. | Compare every available IAE entry with the printed clock and day rollover. Independently solve the other targets with a common nutation model. | none for IAE, A (timing) for derived roots |
-| `mdcNextMoonLongitudeSidereal` — next Moon crossing of a chosen sidereal longitude | Core Moon minus the same moving offset, no lunar light time | [IAE][iae] 2024–2027 editions, [30° sign entries][iat]. Other targets from [V][v] and SOFA over domain. | §11 residual worst 1.4e−8 rad on N=42,880 (years unspecified there), 9.4e−8 rad on supplement N=43,776 in −1998…2998, at year −375. No printed-time comparison. | Compare IAE entries, isolate light time and the five- versus 77-term mismatch, and repeat the outlier. | none for IAE, A (timing) for derived roots |
+| `mdcNextSunLongitudeSidereal` — next Sun crossing of a chosen sidereal longitude | Core apparent Sun minus moving true Lahiri offset | [IAE][iae] 2024–2027 editions, [30° sign entries (2026 calendar pages)][iat]. Derive other targets from [V][v] and SOFA over domain. | §11 own residual <1e−9 rad. Supplement N=43,776 in −1998…2998, worst 4.1e−10 rad. No printed-time comparison. | Compare every available IAE entry with the printed clock and day rollover. Independently solve the other targets with a common nutation model. | none for IAE, A (timing) for derived roots |
+| `mdcNextMoonLongitudeSidereal` — next Moon crossing of a chosen sidereal longitude | Core Moon minus the same moving offset, no lunar light time | [IAE][iae] 2024–2027 editions, [30° sign entries (2026 calendar pages)][iat]. Other targets from [V][v] and SOFA over domain. | §11 residual worst 1.4e−8 rad on N=42,880 (years unspecified there), 9.4e−8 rad on supplement N=43,776 in −1998…2998, at year −375. No printed-time comparison. | Compare IAE entries, isolate light time and the five- versus 77-term mismatch, and repeat the outlier. | none for IAE, A (timing) for derived roots |
 | `mdcMoonNode` — longitude and daily rate of the mean or instantaneous ascending node | IERS 5.43 mean node plus nutation, or intersection of the instantaneous lunar orbit and ecliptic | [SOFA][s] Faom03 plus nutation, [V][v] position and velocity in SOFA frame, domain | §11 mean polynomial bit-identical (731 epochs). True node N=42,577 across eras (−2000…2997), era RMS 3.6–6.1″, worst 20.3″. 2020–2030 stored N=445 RMS/worst 5.3″/12.6″. Supplement N=2,667 for that decade, 5.31″/18.15″. Rates checked against own derivatives only. | Densify longitudes and measure both rates independently using differentiated SOFA and V nodes. | none · PM supplies Moon |
 | `mdcAspects` — matching pairs, winning rule, signed difference and total count | Library or caller's orbs on shorter arc, inclusive edge, closest wins, first breaks ties | No authority or year range. Inputs are supplied angles. | No §11 figure. Supplement [rule tests](../../tests/astro_aspects_tests.cpp), 200 sets × 14 points, zero brute-force mismatches. | Exhaustively test edges, ties, wraps and output truncation against an independent pair enumeration. | none |
 
@@ -292,7 +292,7 @@ consulted for coverage. No new reference files were saved.
 [i]: https://iers-conventions.obspm.fr/content/chapter5/icc5.pdf
 [eop]: https://datacenter.iers.org/eop.php
 [iae]: https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php
-[iat]: ../19-data-provenance/data-provenance-src/sources/astrology/iae-2026-pages.txt#L104-L107
+[iat]: https://packolkata.imd.gov.in/download/IAE2026.zip
 [iau]: https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx
 [roman]: https://cdsarc.cds.unistra.fr/viz-bin/ReadMe/VI/42?format=html&tex=true
 [dl]: https://cdsarc.cds.unistra.fr/ftp/VI/49/constell.pdf
