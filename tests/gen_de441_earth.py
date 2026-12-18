@@ -13,9 +13,9 @@ epoch in [2020-01-01, 2030-01-02).
 Run from the repo root: python3 -I tests/gen_de441_earth.py <dir with the three files>"""
 import hashlib, os, re, sys
 
-PIN = {'earth_helio_0.txt': 'e24afab72f5d95fced06c2eaee06d497ed725509f4f4b22f7fb563b647ba15b6',
-       'earth_helio_1.txt': '2494187d6a24d2f4e4ca4df2c5e43cce3a90314fd3ceab0cae53f185f0c2dc57',
-       'earth_helio_2.txt': '7cf93cf62188c5d3629f0356b4b7f6cd0ac2be3a72441233a3c7a66c0e6560ba'}
+PIN = {'earth_helio_0.txt': 'd114a7f3247cbc13c545c93e7a674e31046af0b5034db576eceab2c34930f2a6',
+       'earth_helio_1.txt': '227beffa38d965b69e22924ead2243ec7d8fb4684e83a5e733d47869dc465f31',
+       'earth_helio_2.txt': 'b528c8cf28ca24a3bc044f22f4d99d8af26b21466e9cc8aed25b872b7d6ccb93'}
 MODERN = (2458849.5, 2462503.5)  # 2020-01-01 inclusive to 2030-01-02 exclusive (TDB)
 
 src = sys.argv[1]
