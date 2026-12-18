@@ -24,12 +24,13 @@ can be built with exceptions disabled. Use a C++ linker even for C callers.
 
 1. The wrapper checks the engine time. The [time conversion](time-and-coordinates.md)
    provides UT for rotation and TT for the ephemeris.
-2. The core evaluates the [solar fit](sun-position.md) and the [corrected lunar
-   series](moon-position.md). The optional planet module evaluates packed segments,
+2. The core evaluates the [solar fit](sun-position.md) and the
+   [lunar series](moon-position.md) with its fit to JPL DE441.
+   The optional planet module evaluates packed segments,
    forms the observer and target vectors and applies apparent-place corrections.
 3. Position calculations share the Fukushima–Williams frame and position nutation.
-   The astro module also exposes a separate IAU 2000B clock. The core uses a fitted
-   rotation correction for the local horizon.
+   The astro module also exposes a separate IAU 2000B clock. For the local horizon
+   the core uses a fit of GAST minus the Earth rotation angle.
 4. Searches repeatedly evaluate the relevant continuous quantity. For example,
    phases use a longitude difference and local events use a limb height. The core
    shares its crossing scanner between daily windows, next rise and lunar days.
