@@ -2,6 +2,7 @@
 // frame (Horizons VECTORS, ICRF) and the apparent longitude of date (Horizons q31, IAU76/80 frame).
 // Their disagreement located the library Earth's LATITUDE error (+288" at -2000), invisible in the
 // published longitude. Epoch values are the Horizons rows fetched 2026-10-20 (_analysis/16 §0.5).
+// Build with src/ from commit 21337aa. The fitted Sun API no longer exposes mdc::EarthHeliocentricEqj.
 #include <cstdio>
 #include <cmath>
 #include "src/sun/solar_series.h"
