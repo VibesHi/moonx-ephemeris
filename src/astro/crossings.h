@@ -10,20 +10,17 @@ namespace mdc::astro
 
 // Next engine-second instant strictly after `fromSec` at which the longitude L(t) (radians, any
 // range) reaches `targetRad` mod 2pi, for an L that never retrogrades and whose rate stays inside
-// [rateMinDegPerDay, rateMaxDegPerDay]. NaN only if L breaks that envelope (never observed).
+// [rateMinDegPerDay, rateMaxDegPerDay]. Returns NaN if the search cannot bracket the crossing.
 //
-// The core's NextMoonLongitudeAfter, generalised (design and measurements there and in _analysis/16
-// section 16): the advance since `fromSec` is unwrapped against the mid-rate line, unambiguous while
-// the true advance stays within 180 deg of it, so the crossing is single inside a rate-bounded bracket;
-// a safeguarded secant (first step at the fast bound, a step leaving the bracket replaced by its
-// midpoint) converges on it and applies its final sub-second step as a linear polish.
+// Unwrap the advance since `fromSec` by adding whole turns to bring it closest to the advance
+// predicted by the average of the two rate bounds. This selects the correct turn while the true
+// advance differs from the prediction by less than 180 deg. A safeguarded secant search starts
+// at the fast bound and uses the bracket midpoint whenever a step leaves the bracket. It applies
+// the final sub-second step as a linear refinement.
 //
-// A target within kSameLongitudeRad ahead of the current longitude IS the current longitude, and its
-// next crossing is one revolution out: a client's own "current longitude" (e.g. its wrapped
-// longitude - ayanamsa) differs from this evaluation by rounding, ~1e-15 rad, and a sidereal return
-// searched from the natal instant must not answer the natal instant. 1e-12 rad is 5 microseconds of
-// the Sun's motion and 7 of the Moon's. A crossing closer to `fromSec` than its last bit answers the
-// next representable instant, so the answer is always strictly after `fromSec`.
+// Treat a forward gap of at most 1e-12 rad as zero and search one full turn ahead. This keeps
+// rounding in the caller's sidereal longitude from counting the natal instant as its own return.
+// If the crossing time rounds to `fromSec`, return the next representable instant.
 constexpr double kSameLongitudeRad = 1e-12;
 
 template <typename Longitude>
@@ -52,10 +49,10 @@ double NextLongitudeCrossing(double fromSec, double targetRad, double rateMinDeg
     double db = gap(b);
     for (int i = 0; i < 4 && !(db > 0); ++i)
     {
-        b += 2 * kDaySec; // defensive: only a rate-envelope violation reaches here
+        b += 2 * kDaySec; // try a later upper endpoint
         db = gap(b);
     }
-    if (!(db > 0)) return std::nan(""); // envelope broken twice over; never answer wrongly
+    if (!(db > 0)) return std::nan(""); // no positive gap at the upper endpoint after all retries
 
     double tPrev = 0.0, dPrev = -r0;
     double t = r0 / rateMax; // first step at the fast bound: never overshoots the crossing
