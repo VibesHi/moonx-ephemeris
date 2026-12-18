@@ -3,7 +3,8 @@
 # (core; core + astro; all three modules) the three Mach-O sections and their sum, and the .wasm
 # bytes. The method is the one docs/performance.md describes. Needs clang++ and `size` on macOS,
 # and em++ on PATH with a writable emscripten cache (set EM_CACHE as for tests/check_wasm_split.sh).
-# Outputs go to tests/.build/sizes.
+# Outputs go to tests/.build/sizes. Fails, listing the rows, unless the page has every figure; when
+# it does, records the measured sources for tests/fingerprints.py.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . "$(dirname "$0")/sources.sh"
@@ -39,6 +40,8 @@ wasm() { # name, export list, sources...
     printf '%-12s WebAssembly %d\n' "$name" "$(wc -c < "$OUT/$name.wasm" | tr -d ' ')"
 }
 
+python3 -I tests/fingerprints.py snapshot sizes > "$OUT/sources.tsv"
+{
 # shellcheck disable=SC2086 # the source lists are whitespace-separated paths (no spaces in paths)
 native core $MDC_CORE_SRCS
 # shellcheck disable=SC2086
@@ -51,3 +54,26 @@ wasm core "$(exports src/mdc.h)" $MDC_CORE_SRCS
 wasm core+astro "$(exports src/mdc.h src/mdc_astro.h)" $MDC_CORE_SRCS $MDC_ASTRO_SRCS
 # shellcheck disable=SC2086
 wasm all "$(exports src/mdc.h src/mdc_astro.h src/mdc_planets.h)" $MDC_SRCS
+} | tee "$OUT/sizes.txt"
+
+# The table rows in docs/performance.md's form. When the page has all three, record the sources
+# measured (tests/fingerprints.py); otherwise list the rows to update and fail.
+python3 -I - "$OUT" <<'PY'
+import re, subprocess, sys
+from pathlib import Path
+out = Path(sys.argv[1])
+values = {}
+for line in (out / "sizes.txt").read_text().splitlines():
+    name, rest = line.split(None, 1)
+    values.setdefault(name, []).extend(int(n) for n in re.findall(r"\b\d+\b", rest))
+labels = {"core": "Core", "core+astro": "Core + astro", "all": "Core + astro + planets"}
+rows = [f"| {labels[n]} | " + " | ".join(f"{v:,}" for v in values[n]) + " |" for n in labels]
+page = set(Path("docs/performance.md").read_text(encoding="utf-8").splitlines())
+missing = [row for row in rows if row not in page]
+for row in missing:
+    print("docs/performance.md lacks: " + row)
+if missing:
+    sys.exit(1)
+sys.exit(subprocess.run([sys.executable, "-I", "tests/fingerprints.py", "record", "sizes",
+                         "--built", str(out / "sources.tsv")]).returncode)
+PY
