@@ -41,14 +41,17 @@ about the library. Skip only the steps that do not apply.
      ([tools/sunmoon](tools/sunmoon/README.md#regenerate-and-compare)). Commit what moved and report
      by how much.
    - Run the gates: `tests/run_tests.sh`, `tests/check_exports.sh`, `tests/check_wasm_split.sh` and
-     the Android NDK build in [.github/workflows/tests.yml](.github/workflows/tests.yml). Add
-     `tests/run_tidy.sh` and `tests/run_tsan.sh` for changes to shared code.
+     the [Android NDK build](tests/README.md#android-ndk), which CI also runs
+     ([.github/workflows/tests.yml](.github/workflows/tests.yml)). Add `tests/run_tidy.sh` and
+     `tests/run_tsan.sh` for changes to shared code.
 5. **Measure.**
    - Accuracy: compare with the authority over the widest range it covers. Where the comparison is
      narrower, say why; where it is a sample, extend it. Report N, RMS and worst, the era and the
      method.
    - Cost: give a new function a case in [tests/bench/bench.cpp](tests/bench/bench.cpp). Measure
      size and speed before and after, with the method in [docs/performance.md](docs/performance.md).
+     Almost any change to library sources moves the linked sizes: run `tests/measure_sizes.sh`
+     before and after, and update the table when a figure moves.
 6. **Document.** Each fact has one home, listed below. A page that repeats a figure must match its
    home; update both in the same change.
 7. **Wording.** Treat every file outside the working record as public. Write for outside readers.
