@@ -141,7 +141,7 @@ extern "C" void lunar(int n, const double* tt, const double* records, double* ou
             if (residual)
             {
                 const double t = tt[i] / 36525.0;
-                const auto base = mdc::CalcLunarSeries(t, mdc::LunarArgumentCorrection(t));
+                const auto base = mdc::CalcLunarSeries(t, mdc::LunarArgumentFit(t));
                 v[0] = std::remainder(v[0] - base.lonRad * arcsec, 1296000.0);
                 v[1] -= base.latRad * arcsec;
                 v[2] -= base.distAu * mdc::kKmPerAu;
