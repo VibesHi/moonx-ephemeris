@@ -1,6 +1,8 @@
 from truth import *
+from setup import P, sp
 import re
-base=(D/"src/sun/solar_series.cpp").read_text()
+# Use the solar evaluator measured in the PS study, including its original Earth tables.
+base=sp.check_output(["git","show","21337aa:src/sun/solar_series.cpp"],cwd=P,text=True)
 n=6283.07584999140
 def vsop():
     for line in (D/"VSOP87B.ear").read_text().splitlines():
