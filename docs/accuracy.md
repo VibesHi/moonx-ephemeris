@@ -359,10 +359,11 @@ for the 19,839 phases and 0.25 / 0.958 s for the 1,604 seasons.
 
 The USNO sidereal service covers 1800–2050. Probes include every date at
 two longitudes and additional hourly series. For four inconsistent date
-labels the requested sequence determines the instant. Each clock uses
-235,936 printed readings. The mean clocks use the IAU 1982 convention.
+labels the requested sequence determines the instant. The table compares
+each library clock with 235,936 printed USNO readings. The library uses
+the IAU 1982 convention for mean sidereal time (GMST and LMST).
 
-| USNO sidereal seconds, 1800–2050 | N | RMS | Worst |
+| Sidereal time, 1800–2050 | USNO readings (N) | RMS s | Worst s |
 |---|---:|---:|---:|
 | GMST and LMST, each | 235,936 | 0.01965 | 0.03641 |
 | GAST and LAST, each | 235,936 | 0.0000669 | 0.000270 |
@@ -392,9 +393,9 @@ DE event sweeps extend beyond these printed samples.
 At TT every sampled NAOJ phase and every solar term lies within rounding
 of DE. The UT editions include NAOJ's clock model. Events near a year
 boundary can appear in different annual lists on the two clocks.
-NAOJ defines stations by right ascension. For that row we rotate the
-library's apparent positions to the equator and solve for a reversal
-there. The API's station search uses ecliptic longitude.
+NAOJ defines stations by right ascension. The comparison rotates the
+library's apparent positions to the equator and solves for a reversal
+in right ascension. The API's station search uses ecliptic longitude.
 The planet comparison solves longitude conjunctions, oppositions and
 quadratures from position calls. The largest discrepancy is the Venus
 conjunction on 2016-06-06 behind the solar disc. DE supports the library
@@ -541,7 +542,7 @@ Astronomical Ephemeris linked in [references](references.md).
   independent DE441 calculation.
 - The [Horizons comparison](../tests/horizons/README.md) evaluates the
   library against JPL Horizons output.
-- The [test suite](../tests/README.md) checks pinned reference values from
-  these sources on every build.
+- Running the [test suite](../tests/README.md) checks the library against
+  pinned reference values from these sources.
 
 The full-interval sweeps on this page are not yet packaged as a public tool.
