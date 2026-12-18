@@ -10,7 +10,8 @@ Before changing code, generated data, tests or documentation, read
   era, sample size and method.
 - Run the gates in the checklist before reporting a change as done. Report a failing gate with its
   output; do not loosen a limit to make it pass.
-- Keep build outputs in `tests/.build/` or outside the repository.
+- Keep build outputs in `tests/.build/`, in the gitignored `build/` that README's CMake commands
+  use, or outside the repository.
 - `_analysis/` holds the project's published working record. Never link to it from a public file.
   The only public files that may name it are `AGENTS.md`, `CONTRIBUTING.md` and the check that
   enforces this, `tests/check_public_links.sh`.
