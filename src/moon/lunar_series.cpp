@@ -42,6 +42,12 @@ constexpr double kArcsecPerRad = 3600.0 * 180.0 / kPi;
 // in the library's frame of date. The script tests/gen_de441_moon.sh pins the input files and
 // prints the residual per era before and after the fit.
 //
+// The values below were fitted in an earlier version of the library's frame of date, and
+// lunar_fit.inc is fitted on top of them. In the current frame the script prints a slightly
+// different fit: over -2000...+3000 its offsets differ from these by up to 1.5" in F and 0.35" in
+// l0, both at -2000. Replace the values only together with a refit of lunar_fit.inc
+// (tools/sunmoon) and a new measurement of the Moon in docs/accuracy.md.
+//
 // The Moon row in docs/accuracy.md#positions compares the final longitude, latitude and distance
 // with DE441, after the residual fit in lunar_fit.inc and the nutation in longitude are added.
 // ---------------------------------------------------------------------------------------------
