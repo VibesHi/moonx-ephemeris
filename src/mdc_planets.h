@@ -1,19 +1,27 @@
 #ifndef MDC_MDC_PLANETS_H
 #define MDC_MDC_PLANETS_H
 
-/* MoonDataCalculator — PLANETS module: Mercury ... Pluto from JPL DE441 and Chiron from JPL's
- * small-body integration, compiled in. Same rules as mdc.h: stateless, C-valid, thread-safe; RADIANS /
- * KILOMETERS / engine-seconds; int status (0 Success, 5 ArgumentRange). See docs/api.md.
+/* MoonDataCalculator — Planets module. The compiled tables cover Mercury through Pluto from
+ * JPL DE441 and Chiron from JPL's small-body integration. See docs/api.md.
  *
  * The core (mdc.h) is independent of these tables. See docs/performance.md for sizes.
  *
+ * This header is valid C, and its interface is stateless. Calls can run concurrently with
+ * separate output storage.
+ * Times are in engine seconds as defined in mdc.h. Angles are in radians and distances in
+ * kilometres. Longitude rates are in radians per day of Terrestrial Time (TT).
+ *
+ * Provide writable storage for every output. Read outputs only on status 0 (Success).
+ * Every function returns 0 (Success) or 5 (ArgumentRange). All five return 5 for a null output
+ * pointer, an unsupported body,
+ * a non-finite or out-of-range time, missing ephemeris data or a failed evaluation or search.
+ * The time limits in mdc.h apply to inputs and returned times. Intermediate search samples may
+ * fall outside those limits if the ephemeris covers the required lookups.
+ *
  * Bodies are NAIF integer codes: 1 Mercury, 2 Venus, 4 Mars, 5 Jupiter, 6 Saturn, 7 Uranus, 8 Neptune,
- * 9 Pluto, 2002060 Chiron. For 4-9 the position is DE441's system barycentre, which differs from
- * the planet's centre by at most about 0.1" (Pluto, pulled by Charon; Jupiter 0.08" or less).
- * Chiron exists only over JPL's integration
- * span, 1600-01-01 .. 2500-01-01 TDB, and outside it every call is ArgumentRange; a position needs
- * Chiron one light time earlier, so that interval at the start is excluded too. Any other code is
- * ArgumentRange.
+ * 9 Pluto, 2002060 Chiron. Codes 4-9 give DE441's system barycentres.
+ * Chiron is limited to JPL's integration span, 1600-01-01 .. 2500-01-01 TDB. A position also
+ * needs data one light time earlier, which excludes that interval at the start.
  */
 
 #include "mdc.h"
@@ -23,20 +31,24 @@ extern "C"
 {
 #endif
 
-    /* Apparent geocentric position in the TRUE ecliptic and equinox of date: light time, the Sun's light
+    /* Apparent geocentric position in the true ecliptic and equinox of date: light time, the Sun's light
      * deflection, annual aberration, IAU 2006 bias and precession, and the same nutation
-     * as the Sun and Moon. Longitude in [0, 2pi), latitude in [-pi/2, pi/2], retarded km. */
+     * as the Sun and Moon. Longitude is in [0, 2pi) and latitude in [-pi/2, pi/2]. The distance
+     * in km is from Earth at `t` to the body one light time earlier. */
     MDC_API int mdcPlanetEcliptic(double t, int body, double* lonRad, double* latRad, double* distKm);
 
-    /* d(lonRad)/dt of mdcPlanetEcliptic's longitude, radians per day; negative while retrograde. A
-     * centred difference at +/-1 h. Near solar conjunction the deflection can change sharply
-     * across that interval. See docs/accuracy.md for the measured errors. */
+    /* Rate of mdcPlanetEcliptic's longitude in radians per TT day, negative while retrograde.
+     * The centred difference uses longitudes one hour before and after the TT instant of `t`.
+     * Both samples use Earth's ephemeris segment at `t` and the body's segment selected by the
+     * first sample's light-time calculation. Returns 5 if either evaluation fails.
+     * Near solar conjunction the deflection can change sharply across the two hours.
+     * See docs/accuracy.md for the measured errors. */
     MDC_API int mdcPlanetLongitudeRate(double t, int body, double* rateRadPerDay);
 
     /* The first station strictly after `from`: the instant mdcPlanetEcliptic's longitude stops and
      * reverses (its rate changes sign). kind 1: turns retrograde; 2: turns direct. Enumerate from
-     * when + 60. ArgumentRange if the search would leave the supported domain (or Chiron's span): unlike
-     * the core's and the astro module's searches, these never answer past it. */
+     * when + 60. Returns 5 if `from` or the station is out of range, if data for any rate sample
+     * are missing or if the search cannot find or refine the reversal. */
     MDC_API int mdcNextPlanetStation(double from, int body, double* when, int* kind);
 
     /* One retrograde cycle, engine seconds and radians. The pre-shadow begins when the planet, still
@@ -54,8 +66,10 @@ extern "C"
     } MdcRetrogradeCycle;
 
     /* The cycle whose retrograde station is the first one strictly after `from`. Enumerate from
-     * cycle.stationRetrograde + 60. ArgumentRange if any of its four instants falls outside the
-     * supported domain (or Chiron's span), even when `from` and the stations lie inside. */
+     * cycle.stationRetrograde + 60. The pre-shadow can start before `from`. Bracketing the
+     * shadows can require samples before shadowStart and after shadowEnd.
+     * Returns 5 if `from` or any of the four instants is out of range, if any required sample
+     * is unavailable or if a station or shadow search fails. */
     MDC_API int mdcNextRetrogradeCycle(double from, int body, MdcRetrogradeCycle* cycle);
 
     /* The first sign change strictly after `from`: the instant mdcPlanetEcliptic's longitude
@@ -63,13 +77,12 @@ extern "C"
      * direction. *signEntered is the sign the body is in just after *when, 0 Aries .. 11 Pisces;
      * *retrograde is 1 when the longitude is decreasing there (back into the previous sign), else 0.
      * Inside a retrograde loop each crossing of a boundary is its own event; a station that turns back
-     * short of a boundary crosses nothing. Enumerate from when + 60: no crossing is skipped (two
-     * crossings of one boundary closer than 60 s would need a station within about 0.00004" of it;
-     * the closest station to a boundary in the domain is 0.27" away). The 1 s refinement
-     * tolerance applies to the solver. Near stations, small longitude errors can move the
-     * crossing by minutes (docs/accuracy.md).
-     * ArgumentRange, like mdcNextPlanetStation, if the search would leave the supported domain (or
-     * Chiron's span). */
+     * short of a boundary crosses nothing. Enumerate from when + 60.
+     * The 1 s refinement tolerance applies to the solver. Near stations, small longitude errors
+     * can move the crossing by minutes (docs/accuracy.md).
+     * Returns 5 if `from` or the crossing is out of range, if data for any search sample are
+     * missing, if no crossing is found within 40 years of `from`, or if the search cannot bracket
+     * or refine the crossing. */
     MDC_API int mdcNextPlanetZodiacIngress(double from, int body, double* when, int* signEntered,
                                            int* retrograde);
 
