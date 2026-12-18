@@ -1,7 +1,6 @@
-// ASTRO module chart math (mdcChartAngles, mdcHouseCusps; src/astro/chart.h): every quantity is
-// checked against its DEFINITION — the spherical astronomy that defines the Ascendant, the
-// Midheaven and each house system — over a grid of frames that spans every latitude, both polar
-// regimes and the obliquity range of the supported domain. Design: _analysis/16 section 14.
+// Check the Ascendant, Midheaven and house cusps against their geometric definitions
+// (src/astro/chart.h) on a sample of chart frames. Test the public functions mdcChartAngles
+// and mdcHouseCusps separately.
 #include "testing.h"
 #include "../src/mdc_astro.h"
 #include "../src/astro/chart.h"
@@ -24,7 +23,7 @@ double Wrap(double r) {
     double w = std::fmod(r, kTwoPi);
     return w < 0 ? w + kTwoPi : w;
 }
-double Diff(double a, double b) { // a - b in (-pi, pi]
+double Diff(double a, double b) { // a - b in [-pi, pi]
     return std::remainder(a - b, kTwoPi);
 }
 
@@ -47,9 +46,11 @@ double SemiDiurnalArc(double dec, double lat) {
     return std::acos(std::fmax(-1.0, std::fmin(1.0, -std::tan(lat) * std::tan(dec))));
 }
 
-// The frames swept: obliquity at the domain's two ends and today (IAU 2006 mean, -2000 / 2000 /
-// +3000 are 23.925 / 23.439 / 23.310 deg; true obliquity adds < 10"), every latitude from pole to pole
-// (both poles included, whatever the step), every sidereal angle.
+// For each of three obliquities, sample latitude at the caller's step, including both poles. The
+// obliquities are the IAU 2006 mean obliquity at -2000, J2000 and +3000, the supported domain's
+// ends and epoch.
+// At each latitude, sample the right ascension of the meridian (RAMC) in 7.3 deg steps
+// from 0 up to but excluding 360 deg.
 const double kEps[] = {23.925 * kDeg, 23.4393 * kDeg, 23.310 * kDeg};
 template <typename F> void ForFrames(double latStepDeg, F f) {
     for (double eps : kEps)
@@ -61,8 +62,7 @@ template <typename F> void ForFrames(double latStepDeg, F f) {
         }
 }
 
-// A sweep asserts once, on its worst frame, so a failure names the frame and the suite's assertion
-// count stays meaningful.
+// Each sweep records the frame with the largest error or the first rule violation.
 struct Sweep {
     double worst = 0;
     std::string where;
@@ -84,7 +84,7 @@ struct Sweep {
 } // namespace
 
 TEST_CASE("astro_midheaven_is_the_ecliptic_point_on_the_upper_meridian", "[astro]") {
-    // TRUTH: hour angle 0.
+    // The Midheaven lies on the upper meridian, where the hour angle is zero.
     Sweep hour, range;
     ForFrames(15.0, [&](double ramc, double eps, double lat) {
         const double mc = mdc::astro::MidheavenLongitude(ramc, eps);
@@ -98,17 +98,17 @@ TEST_CASE("astro_midheaven_is_the_ecliptic_point_on_the_upper_meridian", "[astro
 }
 
 TEST_CASE("astro_ascendant_is_the_ecliptic_point_rising_on_the_eastern_horizon", "[astro]") {
-    // TRUTH, at every latitude: on the horizon (altitude 0), on its eastern half (hour angle in
-    // (-pi, 0), which is also where every point is rising), hence (Asc - MC) mod 2pi in (0, pi).
+    // At every latitude the Ascendant lies on the horizon (altitude 0) on its eastern, rising
+    // half (hour angle in (-pi, 0)), so (Asc - MC) mod 2pi is in (0, pi); an exact pole also
+    // allows pi.
     Sweep alt, east, closedForm;
     int polarFlips = 0;
     ForFrames(0.7, [&](double ramc, double eps, double lat) {
         const double asc = mdc::astro::AscendantLongitude(ramc, eps, lat);
         const double mc = mdc::astro::MidheavenLongitude(ramc, eps);
         alt.Measure(std::fabs(SinAltitude(asc, ramc, eps, lat)), ramc, eps, lat);
-        // At an exact pole the meridian is degenerate: for RAMC 0 or 180 deg the MC is an equinox on the
-        // horizon itself, and the Ascendant is the other equinox, exactly pi away (the limit from
-        // inside the circle). Everywhere else the interval is open.
+        // At a pole the meridian is degenerate. When the MC lies on the horizon,
+        // the Ascendant can be exactly pi away.
         const bool pole = std::fabs(lat) == kPi / 2;
         east.Require(HourAngle(asc, ramc, eps) < 1e-12 && Wrap(asc - mc) > 0.0 &&
                          (Wrap(asc - mc) < kPi || (pole && Wrap(asc - mc) <= kPi)),
@@ -137,10 +137,10 @@ TEST_CASE("astro_ascendant_is_the_ecliptic_point_rising_on_the_eastern_horizon",
 }
 
 TEST_CASE("astro_placidus_cusps_trisect_their_semi_arcs", "[astro]") {
-    // TRUTH (the Placidus definition): cusps 11 and 12 have covered 1/3 and 2/3 of their
-    // semi-diurnal arc east of the meridian; cusps 2 and 3 have 2/3 and 1/3 of their semi-nocturnal
-    // arc left before the lower meridian. Plus the structure: 1 = Asc, 10 = MC, opposite cusps pi
-    // apart, the twelve in order around the circle.
+    // Placidus cusps 11 and 12 lie 1/3 and 2/3 of their semi-diurnal arcs east of the meridian.
+    // Cusps 2 and 3 have covered 2/3 and 1/3 of their semi-nocturnal arcs since the lower meridian.
+    // Cusps 1 and 10 coincide with the Ascendant and Midheaven. The twelve cusps follow one
+    // another in order around the circle, with opposite cusps pi apart.
     Sweep fraction, structure;
     ForFrames(0.5, [&](double ramc, double eps, double lat) {
         if (std::fabs(lat) >= kPi / 2 - eps) return; // Placidus is undefined there (fallback test)
@@ -177,8 +177,8 @@ TEST_CASE("astro_placidus_cusps_trisect_their_semi_arcs", "[astro]") {
 }
 
 TEST_CASE("astro_placidus_at_the_equator_is_equal_division_of_right_ascension", "[astro]") {
-    // TRUTH: at latitude 0 every semi-arc is pi/2, so the cusps sit at RA = RAMC + 30, 60, 120 and
-    // 150 deg: the Midheaven formula at those right ascensions.
+    // At the equator each semi-arc is pi/2. The right ascensions of cusps 11, 12, 2 and 3
+    // are 30, 60, 120 and 150 deg ahead of RAMC, respectively.
     Sweep err;
     for (double eps : kEps)
         for (double ramcDeg = 0.0; ramcDeg < 360.0; ramcDeg += 11.0) {
@@ -197,7 +197,7 @@ TEST_CASE("astro_placidus_at_the_equator_is_equal_division_of_right_ascension", 
 }
 
 TEST_CASE("astro_porphyry_trisects_the_quadrants", "[astro]") {
-    // TRUTH: equal thirds of each quadrant in longitude, at every latitude (it is defined at all).
+    // Porphyry divides each quadrant into three equal arcs of ecliptic longitude.
     Sweep thirds, structure;
     ForFrames(1.5, [&](double ramc, double eps, double lat) {
         std::array<double, 12> c{};
@@ -223,7 +223,8 @@ TEST_CASE("astro_porphyry_trisects_the_quadrants", "[astro]") {
 }
 
 TEST_CASE("astro_whole_sign_houses_are_the_signs_from_the_rising_one", "[astro]") {
-    // TRUTH: cusp 1 is the start of the sign (counted from signOrigin) holding the Ascendant.
+    // Cusp 1 starts the sign containing the Ascendant, counting signs from signOrigin.
+    // The remaining cusps follow at 30 deg intervals.
     Sweep rule;
     for (double origin : {0.0, 24.1 * kDeg, -0.4, 6.0})
         ForFrames(5.0, [&](double ramc, double eps, double lat) {
@@ -243,7 +244,8 @@ TEST_CASE("astro_whole_sign_houses_are_the_signs_from_the_rising_one", "[astro]"
 }
 
 TEST_CASE("astro_placidus_falls_back_to_porphyry_where_it_is_undefined", "[astro]") {
-    // TRUTH: inside |lat| >= pi/2 - eps some ecliptic degree is circumpolar and has no semi-arc.
+    // At |lat| >= pi/2 - eps some ecliptic points never rise or set, so Placidus
+    // falls back to Porphyry.
     const double eps = 23.4393 * kDeg, edge = kPi / 2 - eps;
     std::array<double, 12> c{}, p{};
     for (double sgn : {1.0, -1.0}) {
@@ -277,7 +279,7 @@ TEST_CASE("astro_chart_api_contract", "[astro]") {
     double posDpsi, posDeps;
     mdc::PositionNutation(tt, posDpsi, posDeps);
     const double chartEo = mdc::astro::EquationOfOrigins(tt, posDpsi, posDeps);
-    // At 2026.8 the origins differ by 1.80e-10 rad, enough to distinguish the two models.
+    // The two models must differ enough at this instant for the checks below to distinguish them.
     REQUIRE(std::fabs(clockEo - chartEo) > 1e-11);
     const auto checkMeridian = [&](double longitude, double r) {
         double sec;
@@ -293,7 +295,8 @@ TEST_CASE("astro_chart_api_contract", "[astro]") {
     CHECK(mc == mdc::astro::MidheavenLongitude(ramc, eps));
     for (double v : {ramc, asc, mc})
         CHECK_THAT(v, InRange(0.0, kTwoPi));
-    // RAMC wraps like LAST: west longitudes, and a sum one ulp below 0 comes back as 0, never 2pi.
+    // RAMC wraps like LAST at -179.9, -73.5 and 359 deg. When GAST + longitude is just below zero
+    // and adding 2pi rounds to 2pi, RAMC must be 0.
     {
         double r, a, m;
         for (double lonDeg : {-179.9, -73.5, 359.0}) {
@@ -346,11 +349,9 @@ TEST_CASE("astro_chart_api_contract", "[astro]") {
 }
 
 TEST_CASE("astro_house_math_matches_swiss_ephemeris_on_its_own_frame", "[astro]") {
-    // Cross-check against the community standard for house systems (goldens/swe_houses.h: Swiss
-    // Ephemeris 2.10.03 via tests/gen_swe_houses.py; 12 instants over the domain x 16 places x 3
-    // systems). Given Swiss Ephemeris's own ARMC and true obliquity, our house math must reproduce its
-    // cusps — in every era — and refuse Placidus exactly where it does. Measured 2026-10-20: worst
-    // 0.0042" (Placidus at 66 N, Swiss Ephemeris's own iteration tolerance); _analysis/16 section 14.
+    // Use Swiss Ephemeris's ARMC and true obliquity to isolate the house calculations.
+    // Compare all twelve cusps and the Placidus fallback for each row in goldens/swe_houses.h.
+    // tests/gen_swe_houses.py generates the rows for 12 instants, 16 places and 3 house systems.
     double worst = 0;
     int mismatchedFallback = 0;
     std::string where;
@@ -373,13 +374,11 @@ TEST_CASE("astro_house_math_matches_swiss_ephemeris_on_its_own_frame", "[astro]"
 }
 
 TEST_CASE("astro_chart_frame_matches_swiss_ephemeris_1850_2050", "[astro]") {
-    // Through the API (RAMC and true obliquity with position nutation): where both follow
-    // the IAU 2006 models, 1850-2050 (the five test instants 1899-2049), cusps and angles agree to
-    // 0.034" (measured 2026-10-20). Outside 1850-2050 Swiss Ephemeris switches to its long-term
-    // sidereal time (0.7-0.9" off in 1790-1820, 3.5-3.7" in 2051-2100, measured 2026-12-03); far from
-    // 2000 that leaves the IAU 2006 definition (82" at 2950,
-    // 1049" at -1499, while ours stays within 0.84" of SOFA's iauGst06a, astro_tests.cpp) — reported,
-    // not asserted.
+    // Compare the public API's chart angles, cusps and fallback with Swiss Ephemeris at the
+    // five sampled dates in 1850-2050 (1899, 1975, 2000, 2026 and 2049). Outside that interval,
+    // report the largest difference between chart RAMC and Swiss ARMC without asserting a limit:
+    // there Swiss Ephemeris uses its long-term sidereal time rather than IAU 2006.
+    // tests/astro_tests.cpp checks GAST and the equation of the origins against SOFA separately.
     double worstCusp = 0, worstArmc = 0, farArmc = 0;
     for (const auto& r : swe_houses::kRows) {
         const double t = (r.jdUt - 2451545.0) * 86400.0 + 64.0, lon = r.lon * kDeg, lat = r.lat * kDeg;
