@@ -16,17 +16,17 @@ namespace
 {
 
 constexpr double kSecondsPerCentury = 86400.0 * 36525.0;
-constexpr double kSynodicMonthSec = 29.53058812 * 86400.0;   // == v1 MCObject::SynodicMonth
-constexpr double kFirstNewMoonSec = 454416.0;                // == v1 MCObject::FirstNewMoon
-constexpr double kPi = 3.14159265358979323846;               // == v1 mcobject.cpp pi
+constexpr double kSynodicMonthSec = 29.53058812 * 86400.0;   // mean period in engine seconds
+constexpr double kFirstNewMoonSec = 454416.0;                // near the 2000-01-06 new moon, engine seconds
+constexpr double kPi = 3.14159265358979323846;
 
 double Centuries(double tSec)
 {
     return tSec / kSecondsPerCentury;
 }
 
-// Position angles are in the true ecliptic of date. Use true obliquity and GAST
-// for the horizon. Keep the public mean sidereal clock independent.
+// Horizontal adds nutation to longitude on the mean axes of date, then uses
+// true obliquity and GAST. Keep the public mean sidereal clock independent.
 struct SkyFrame
 {
     double tt;
@@ -79,35 +79,26 @@ void Horizontal(const SkyFrame& frame, double lam, double beta, double lat, doub
     alt = asin(std::fmax(-1., std::fmin(1., up)));
 }
 
-// Rise/set event condition, per the USNO published definition (aa.usno.navy.mil/faq/RST_defs):
-// the event is when the body's APPARENT UPPER LIMB touches the horizon. For the Sun the geometric
-// zenith distance of the centre is 90.8333°, i.e. the centre sits 50' below the horizon = 34'
-// mean horizontal refraction + 16' mean solar semidiameter. For the Moon the same refraction
-// applies but its semidiameter varies strongly with distance, and the correction is applied to the
-// TOPOCENTRIC altitude (its parallax is already removed). Before this, the engine used geometric
-// altitude 0 of the body's CENTRE, which made it rise late and set early by ~5-7 min at
-// mid-latitudes and up to 23 min at 70°N (defect D10, audit G20).
-// These helpers return the upper limb's height above the event horizon: zero exactly at the event.
+// Rise and set occur when the apparent upper limb crosses the sea-level horizon
+// (USNO, aa.usno.navy.mil/faq/RST_defs). Start with the geocentric centre altitude.
+// For the Sun, add 34' of refraction and a fixed 16' semidiameter. For the Moon,
+// first subtract the spherical parallax approximation, then add the same refraction
+// and the distance-dependent semidiameter. The limb-height functions below return zero at the
+// event and are negative while the limb is below the horizon. MoonHorizontalAt and
+// SunHorizontalAt apply vector parallax for a sea-level WGS84 station to both bodies.
 constexpr double kHorizonRefractionArcmin = 34.0;
 constexpr double kSolarSemidiameterArcmin = 16.0;
-constexpr double kMoonRadiusKm = 1737.4;          // IAU mean lunar radius
-constexpr double kSunRadiusKm = 695700.0;         // IAU 2015 B3 nominal solar radius (6.957e8 m),
-                                                  // source read 2026-09-07 (_analysis/15 section 3)
+constexpr double kMoonRadiusKm = 1737.4;          // mean radius from NASA's Moon Fact Sheet
+constexpr double kSunRadiusKm = 695700.0;         // IAU 2015 B3 nominal solar radius
 constexpr double kMoonMeanDistanceKm = 384400.0;  // the engine's native Moon distance unit
-constexpr double kNextRiseHorizonSeconds = 30 * 3600.0;   // G23, see MoonNextRise
+constexpr double kNextRiseHorizonSeconds = 30 * 3600.0;   // see MoonNextRise
 constexpr double kAstronomicalUnitKm = 149597870.7;   // IAU 2012 definition (the Sun's unit)
 
-// The Moon's PHASE ANGLE i: the Sun-Moon-Earth angle at the Moon, from the plane triangle
-//   tan i = R sin(psi) / (D - R cos(psi))
-// with psi the geocentric Sun-Moon elongation, D the Moon's distance and R the Sun's (Meeus ch. 48
-// family; derivable from first principles). Illuminated fraction is then (1 + cos i)/2 exactly.
-// This replaces sin^2(e/2), which used the ecliptic-LONGITUDE difference and so ignored the Moon's
-// latitude and the finite Sun distance: measured up to 0.213 pp off, and it reported a full moon as
-// exactly 1.000 where the truth is ~0.9981 (audit G12). Validated against the reference engine's
-// independent illumination model (tests/third_party/astronomy/): agreement <= 0.005 pp over
-// 2020-2030.
-// Same computation from positions the caller already has, so a function needing both the
-// elongation and the illuminated fraction evaluates the ephemeris once instead of twice.
+// The phase angle i is the angle at the Moon in the Sun-Moon-Earth triangle.
+// With lunar distance D, solar distance R and geocentric angular separation psi,
+//   i = atan2(R sin(psi), D - R cos(psi)).
+// Compute psi with the Sun's ecliptic latitude set to zero.
+// The lit fraction is (1 + cos(i)) / 2. See docs/accuracy.md for the illumination checks.
 double PhaseAngleFrom(double moonLam, double moonBeta, double moonRatio, double sunLam, double sunAu)
 {
     const double cosPsi = cos(moonBeta) * cos(moonLam - sunLam);
@@ -146,9 +137,8 @@ double SunLimbHeightAt(double tSec, double lonRad, double latRad)
     return alt + DMS(0, kHorizonRefractionArcmin + kSolarSemidiameterArcmin);
 }
 
-// One home for the Moon's angular-semidiameter expression: the rise/set limb condition and the
-// public semidiameter entry point must be the same formula on the same operand, or the library
-// ends up publishing two different sizes for one instant (the accuracy.md section-6 class).
+// Use the same radius and reception distance for the public lunar semidiameter
+// and the upper limb in rise/set calculations.
 double MoonSemidiameterFromKm(double distKm)
 {
     return asin(kMoonRadiusKm / distKm);
@@ -165,23 +155,15 @@ double MoonLimbHeightAt(double tSec, double lonRad, double latRad)
     return alt + DMS(0, kHorizonRefractionArcmin) + MoonSemidiameterFromKm(distKm);
 }
 
-// ---- mean-lunation-grid seeding (solver-efficiency work, _analysis/12) -----------------------
-// True phase events drift around the engine's own mean-lunation grid (the anchor
-// kFirstNewMoonSec IS Meeus ch. 49's 2000-01-06 anchor in engine seconds). Measured drift:
-// ~0.74 d in the modern era (the D7 analysis; Meeus's periodic corrections bound it at ~0.6 d
-// there) — but DOMAIN-WIDE it grows to 1.352 d for the quarters and 1.348 d for the octant
-// boundaries, worst at the −2000 edge, so the 1.5 d guard's margin there is ~3.5 h, not the ~2x
-// an earlier revision of this comment claimed from the modern-era figure alone. Verified per
-// consumer of the guard, since the two lean on OPPOSITE drift signs (_analysis/15 review
-// record): the forward walks' pruning (NextPhaseAfter / NextOddBoundaryAfter) — independent
-// first-boundary scan, 0 mismatches over 2 500 whole-domain probes; MostRecentNewMoon's
-// drift-early gate below — independent backward elongation-wrap scan, 0 mismatches over 4 000
-// whole-domain probes, worst 0.3 s. If the domain ever widens, re-run BOTH measurements before
-// trusting this constant.
+// Phase searches assume events differ from their mean grid times by less than this guard.
+// Forward searches check the preceding seed in case its event falls late.
+// MostRecentNewMoon checks the following seed in case its new moon falls early.
+// Re-measure the drift in both directions before widening the supported interval.
 constexpr double kPhaseDriftGuardSec = 1.5 * 86400.0;
 
-// Mean rate on the first step, then the local secant rate. Use the same
-// refinement at every octant and for the new moons anchoring lunar days.
+// All octants and the new moons anchoring lunar days share this refinement.
+// Use the mean rate on the first step and whenever the secant slope is unavailable
+// or nonpositive.
 double RefinePhase(double seed, double target)
 {
     double t = seed, last = seed, prev = 0;
@@ -229,7 +211,7 @@ void SunEclipticAt(double tSec, double& lonRad, double& distAu)
 double MoonSemidiameterAt(double tSec)
 {
     // Use the geometric reception range for both semidiameter and lunar parallax.
-    // ~14.7-16.8 arcmin over the distance extremes.
+    // See the hourly output ranges in docs/accuracy.md.
     double lam, beta, ratio;
     MoonEclipticAt(tSec, lam, beta, ratio);
     return MoonSemidiameterFromKm(kMoonMeanDistanceKm * ratio);
@@ -237,10 +219,9 @@ double MoonSemidiameterAt(double tSec)
 
 double SunSemidiameterAt(double tSec)
 {
-    // Same definition with the IAU 2015 B3 nominal radius on the apparent (light-time-retarded)
-    // distance SunEclipticAt returns. ~15.7-16.3 arcmin over the year. The rise/set condition
-    // keeps its OWN fixed 16 arcmin — that is USNO's published definition, a convention, and it
-    // deliberately does not track this instantaneous value.
+    // Use the light-time distance from SunEclipticAt for the apparent size.
+    // See the hourly output ranges in docs/accuracy.md. Solar rise and set use
+    // the fixed USNO semidiameter of 16 arcmin regardless of distance.
     double lam, au;
     SunEclipticAt(tSec, lam, au);
     return asin(kSunRadiusKm / (kAstronomicalUnitKm * au));
@@ -264,51 +245,41 @@ double ElongationPreciseAt(double tSec)
 
 void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction)
 {
-    // Both scalars come from ONE ephemeris evaluation: the phase fraction is the elongation, the
-    // illuminated fraction is the phase angle built from the same positions.
+    // Both fractions use the same pair of positions. The wrapped longitude difference
+    // in turns measures progress through the cycle. The cosine of the phase angle
+    // determines the lit fraction of the Moon's disc.
     double moonLam, moonBeta, moonRatio, sunLam, sunAu;
     Pair(tSec, moonLam, moonBeta, moonRatio, sunLam, sunAu);
-    // phaseFraction is the elongation fraction (0 new, 0.25 first quarter, ...): a position in the
-    // cycle, exact by definition.
     phaseFraction = norm(moonLam - sunLam + 360 * Deg(), 360 * Deg()) / (360 * Deg());
     illuminatedFraction = (1 + cos(PhaseAngleFrom(moonLam, moonBeta, moonRatio, sunLam, sunAu))) / 2;
 }
 
 int PhaseOctantAt(double tSec)
 {
-    // The octant convention (docs/conventions.md section 2, fixed here by choice like the lunar
-    // day): eight half-open 45-degree sectors of elongation starting AT the quarter events —
-    // 0 new, 1 waxing crescent, 2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous,
-    // 6 last quarter, 7 waning crescent. A quarter event of kind k begins octant 2k.
+    // The eight phases in docs/conventions.md occupy half-open 45-degree sectors
+    // of elongation, numbered from new moon onward.
+    // 0 new moon, 1 waxing crescent, 2 first quarter, 3 waxing gibbous,
+    // 4 full moon, 5 waning gibbous, 6 last quarter, 7 waning crescent.
+    // A quarter event of kind k begins octant 2k.
     const int oct = (int)floor(ElongationAt(tSec) / (45 * Deg()));
-    // norm() keeps the elongation in [0, 360), but this division can still round an
-    // ulp-below-360 value up across 8.0 (the G54 wrap class); an instant a hair before the new
-    // moon is waning crescent.
+    // If division rounds a value just below a full turn up to 8, keep it
+    // in the waning crescent sector.
     return oct > 7 ? 7 : oct;
 }
 
 double MoonAgeAt(double tSec)
 {
-    // The AGE: elapsed time since the actual preceding new moon — USNO's definition ("the Moon's
-    // 'age' - the time counted from New Moon"). It used to live inside PhaseInfoAt as
-    // phaseFraction x 29.53 mean days, a rescaled elongation that diverges from elapsed time by
-    // 18.46 h across a single lunation and up to 22.64 h hourly over 2020-2030, because the Moon's
-    // angular rate varies ~22 % (audit G13).
-    //
-    // It is a SEARCH, not a getter — ~4 us against ~0.7 us for the two instantaneous scalars — so
-    // it is its own entry point, like every other search in this library, instead of being charged
-    // to callers who did not ask for it (design note _analysis/08).
+    // Age is the elapsed time in days since the most recent new moon at or before tSec (USNO's
+    // definition of lunar age).
+    // Keep this bounded search separate so PhaseInfoAt only evaluates the positions
+    // at tSec. See docs/performance.md for the cost of each call.
     return (tSec - MostRecentNewMoon(tSec)) / 86400.0;
 }
 
 double EarthshineAt(double tSec)
 {
-    // Illuminated fraction of the Earth's disc as seen from the Moon — the physical driver of
-    // earthshine on the dark limb, and the exact complement of the Moon's illuminated fraction.
-    // Earth's phase angle seen from the Moon is pi - i, so the fraction is (1 - cos i)/2.
-    // (Was cos^2(e/2), the longitude-only mirror of the old illumination formula: up to 0.232 pp
-    // off, audit G14. v1's misnamed "planetshine" display curve stays derivable as
-    // pow(illuminatedFraction, 1.25).)
+    // The complement of the Moon's lit fraction approximates the fraction of
+    // Earth's disc that appears lit from the Moon.
     return (1 - cos(PhaseAngleAt(tSec))) / 2;
 }
 
@@ -319,11 +290,8 @@ double GmstAt(double tSec)
 
 double LmstAt(double tSec, double lonRad)
 {
-    // Local mean sidereal time = GMST advanced by the observer's longitude, east-positive. The
-    // transform layer already computes it; the only thing added here is the wrap, because
-    // GlobalStellarTime returns [0, 86400) and adding a longitude walks straight out of it.
-    // Restored 2026-09-03: v1 published this as mcGetLocalStellarTime and the v2 surface never
-    // did, so removing v1 would have dropped a real capability rather than a deprecated one.
+    // LocalStellarTime adds the observer's east-positive longitude to GMST.
+    // Wrap the result to [0, 86400) sidereal seconds.
     return norm(LocalStellarTime(Centuries(tSec), lonRad), 86400.0);
 }
 
@@ -371,8 +339,9 @@ double SinRatePerHour(double latRad)
     return 0.2625 * std::fabs(std::cos(latRad)) + 0.008;
 }
 
-// Bracketed secant with midpoint safeguard. Work in absolute engine seconds
-// so the right endpoint is on the new side even after returning to the caller.
+// Use bracketed secant steps with midpoint fallback, then bisect after 12 iterations.
+// Return the right endpoint when no representable time remains inside the bracket
+// or after 48 iterations. Absolute engine seconds keep it on the new side of the crossing.
 template <typename AltitudeAt>
 double RefineCrossing(double a, double fa, double b, double fb, const AltitudeAt& altitudeAt)
 {
@@ -381,8 +350,7 @@ double RefineCrossing(double a, double fa, double b, double fb, const AltitudeAt
     {
         double m = fl != fp ? last - fl * (last - prev) / (fl - fp) : (a + b) / 2;
         if (it >= 12 || m < a || m > b) m = (a + b) / 2;
-        // A rounded secant can land on either endpoint. Step into the
-        // bracket until consecutive doubles straddle the crossing.
+        // If rounding lands on an endpoint, try the adjacent double toward the other end.
         if (m == a || m == b) m = std::nextafter(m, m == a ? b : a);
         if (m == a || m == b) break;
         const double fm = altitudeAt(m);
@@ -414,7 +382,8 @@ struct Crossings
         // A hidden pair requires an extremum between the endpoints. With
         // |h''| <= K, Taylor's bound from that extremum gives
         // sqrt(|fa|) + sqrt(|fb|) <= sqrt(K/2) * (b-a).
-        // Bisect only where a turn through zero is still possible.
+        // Subdivide only where a turn through zero is still possible. The 0.0001 s
+        // limit applies to subdivision. RefineCrossing has its own stopping rules.
         if (b - a > .0001 && sqrt(std::fabs(fa)) + sqrt(std::fabs(fb)) <= sqrtHalfCurvature * (b - a))
         {
             const double mid = (a + b) / 2, fm = (*this)(mid);
@@ -498,17 +467,15 @@ double MoonNextRise(double fromSec, double lonRad, double latRad)
 
 double MostRecentNewMoon(double tSec)
 {
-    // Index the lunation, then refine — instead of the damped backward walk this replaced
-    // (2026-09-03, _analysis/12; the walk itself replaced the step-size-exit solver, D14/G27).
-    // floor() names the mean lunation at/before tSec; its true event is within the drift guard of
-    // the grid point, so at most one neighbouring lunation needs checking on either side.
+    // Refine the last mean new moon at or before tSec. The drift guard is shorter
+    // than a lunation, so only the adjacent lunations can also be candidates.
     const double k = std::floor((tSec - kFirstNewMoonSec) / kSynodicMonthSec);
     const double grid = kFirstNewMoonSec + k * kSynodicMonthSec;
     const double t = RefineNewMoon(k);
-    if (t > tSec) return RefineNewMoon(k - 1);   // drift-late: event after tSec
+    if (t > tSec) return RefineNewMoon(k - 1);   // this new moon is still ahead
     if (grid + kSynodicMonthSec - tSec < kPhaseDriftGuardSec)
     {
-        // Drift-early: the NEXT lunation's true event may already precede tSec.
+        // The next new moon may fall early enough to be at or before tSec.
         const double next = RefineNewMoon(k + 1);
         if (next <= tSec) return next;
     }
@@ -517,15 +484,13 @@ double MostRecentNewMoon(double tSec)
 
 void NextPhaseAfter(double fromSec, double& when, int& kind)
 {
-    // Clean stateless seed (no v1 D7 skip): start two mean-grid quarter slots BEFORE `fromSec`
-    // (true events drift up to ~0.1 slot around the mean grid, so ceil() alone can land past a
-    // still-upcoming event) and walk forward; the first converged event after `fromSec` is the
-    // answer. Refine each seed with the same secant as the lunar-day anchor.
+    // Let s be the first mean quarter slot at or after fromSec. Start at s - 2.
     const double q = kSynodicMonthSec / 4;
     long long slot = (long long)std::ceil((fromSec - kFirstNewMoonSec) / q) - 2;
-    // Seed pruning (2026-09-03, _analysis/12): slot s0-2's true event lies a full half-month below
-    // `fromSec` and can never be the answer, and s0-1's can exceed `fromSec` only inside the drift
-    // guard. Only try it when close enough to the grid point.
+    // Skip s - 2. Its seed is at least a quarter of a synodic month behind
+    // fromSec, farther than the drift guard. The event for s - 1 can lag its
+    // seed by less than the guard. Try s - 1 only within that margin, then
+    // walk forward to the first event strictly after fromSec.
     slot += (fromSec - (kFirstNewMoonSec + (double)(slot + 1) * q) < kPhaseDriftGuardSec) ? 1 : 2;
     for (int guard = 0; guard < 16; ++guard, ++slot)
     {
@@ -539,16 +504,15 @@ void NextPhaseAfter(double fromSec, double& when, int& kind)
             return;
         }
     }
-    when = std::nan("");   // unreachable for supported inputs; never silently loop
+    when = std::nan("");   // no quarter found within the candidate limit
     kind = -1;
 }
 
 namespace
 {
 
-// Odd octant boundaries (elongation 45 + 90*j degrees) by exactly NextPhaseAfter's method on the
-// half-slot-offset mean grid: the same two-slots-back seeding, the same drift-guard pruning, the
-// same secant refinement and caps.
+// For odd octant boundaries (45 + 90*j degrees), shift the quarter grid by
+// half a slot and use the same pruning and refinement as NextPhaseAfter.
 void NextOddBoundaryAfter(double fromSec, double& when, int& octant)
 {
     const double q = kSynodicMonthSec / 4;
@@ -567,7 +531,7 @@ void NextOddBoundaryAfter(double fromSec, double& when, int& octant)
             return;
         }
     }
-    when = std::nan("");   // unreachable for supported inputs; never silently loop
+    when = std::nan("");   // no odd boundary found within the candidate limit
     octant = -1;
 }
 
@@ -575,13 +539,9 @@ void NextOddBoundaryAfter(double fromSec, double& when, int& octant)
 
 void NextOctantAfter(double fromSec, double& when, int& octant)
 {
-    // The earlier of the next quarter event — an even octant boundary, the SAME instant
-    // NextPhaseAfter returns, bit-identically, which is what anchors the octant convention to the
-    // USNO-verified phase machinery — and the next odd boundary. The two candidates are >= ~3 d
-    // apart (45 degrees at the fastest elongation rate), so "earlier" is never ambiguous.
-    // If either sub-solver hits its unreachable-for-supported-inputs NaN path, fail LOUDLY like
-    // NextPhaseAfter does (NaN when, -1 octant) rather than substitute the other family's
-    // boundary — a plausible-looking wrong answer is worse than a visible failure.
+    // Take the earlier of the next quarter and the next odd boundary. Using
+    // NextPhaseAfter gives even octants the exact quarter times. If either
+    // search fails, return NaN for when and -1 for octant.
     double whenQuarter;
     int kindQuarter;
     NextPhaseAfter(fromSec, whenQuarter, kindQuarter);
@@ -606,7 +566,7 @@ void NextOctantAfter(double fromSec, double& when, int& octant)
 
 double NextZodiacIngress(double fromSec, double& boundaryRad)
 {
-    // v1's bisection, verbatim expressions, minus the object plumbing.
+    // Find the next multiple of 30 degrees by bracketed secant iteration.
     double lam, beta, dist;
     MoonPos(Centuries(fromSec), lam, beta, dist);
 
@@ -614,24 +574,23 @@ double NextZodiacIngress(double fromSec, double& boundaryRad)
     int resultDegree = (int)zodiacDegree - (int)zodiacDegree % 30 + 30;
     if (resultDegree == 360) resultDegree = 0;
 
-    // Bracketed secant (2026-09-03, _analysis/12; supersedes the G26 bisection, which itself
-    // tightened a 60 s bracket to 5 s). The Moon's longitude never retrogrades — measured rate
-    // 11.76-15.39 deg/day, always positive — so the signed gap to the boundary is monotone in t
-    // and a bracket, once found, only narrows. The secant slope through the last two evaluations
-    // is the local rate; a degenerate slope falls back to the mean rate, and a step that leaves
-    // the bracket is replaced by its midpoint, so worst-case convergence is bisection's.
-    // Measured (A/B, 2 000 ingresses): 17.0 -> 4.0 evaluations, residual max 0.000403 deg ->
-    // 0.000001 deg — cheaper AND ~400x tighter, because the final sub-second step is applied as a
-    // linear polish instead of being thrown away as bracket slop.
+    // The Moon moves prograde. See docs/accuracy.md for hourly longitude
+    // differences across the full input interval. At the zero-degree boundary,
+    // keep the gap negative on approach by subtracting a turn.
     auto gapDeg = [&](double lamDeg) {
         return resultDegree == 0 ? (lamDeg >= 180 ? lamDeg - 360 : lamDeg) : lamDeg - resultDegree;
     };
-    double a = 0, b = 3.5 * 24 * 3600;   // gap(a) < 0 by construction; the one ingress lies inside
+    // Use the mean synodic rate for the first estimate and when the secant
+    // slope is too small. If a trial lies outside the open bracket, use the
+    // midpoint. Apply each step, then stop if its magnitude is below 0.01 s
+    // or the iteration count reaches 30.
+    // gap(a) < 0; 3.5 days exceeds 30 degrees at the slowest hourly rate in docs/accuracy.md.
+    double a = 0, b = 3.5 * 24 * 3600;
     double tPrev = 0, dPrev = gapDeg(zodiacDegree);
-    double t = -dPrev * kSynodicMonthSec / 360.0;   // first step at the mean lunar rate
+    double t = -dPrev * kSynodicMonthSec / 360.0;
     for (int i = 0; i < 30; ++i)
     {
-        if (!(t > a && t < b)) t = (a + b) / 2.0;   // safeguard: never leave the bracket
+        if (!(t > a && t < b)) t = (a + b) / 2.0;
         MoonPos(Centuries(fromSec + t), lam, beta, dist);
         zodiacDegree = lam * 180 / kPi;
         const double d = gapDeg(zodiacDegree);
@@ -651,34 +610,21 @@ double NextZodiacIngress(double fromSec, double& boundaryRad)
 
 double NextMoonLongitudeAfter(double fromSec, double targetLonRad)
 {
-    // Next instant the Moon's apparent ecliptic longitude of date reaches the target (design:
-    // _analysis/15 section 4). The tropical ingress above is the k*30-degree special case and
-    // keeps its own solver; a sidereal boundary is this function with the caller's ayanamsa
-    // added — the ayanamsa model is deliberately not the engine's.
-    //
-    // The longitude never retrogrades — measured rate 11.76-15.39 deg/day, the same envelope the
-    // ingress solver cites — so the crossing is single inside a rate-bounded bracket and the same
-    // safeguarded-secant family applies. The unwrap resolves whole turns against the mid-rate
-    // line, unambiguous while the true advance stays within 180 degrees of it; the rate bounds
-    // cap the deviation at ~62 degrees over the widest (full-revolution) bracket.
+    // Find the next time the Moon's apparent ecliptic longitude of date reaches
+    // the fixed target. The caller supplies any offset from the tropical origin.
     double lam, beta, dist;
     MoonPos(Centuries(fromSec), lam, beta, dist);
     const double lam0Deg = lam * 180 / kPi;
     const double targetDeg = norm(targetLonRad, 2 * kPi) * 180 / kPi;
-    // Folds below use norm(), never a bare floor-fold: norm is clamped both ends (the G54 wrap
-    // class), and the one function whose correctness argument rests on a fold's range must not
-    // carry the un-hardened form. (norm's clamp-to-zero output is exactly what the strict-next
-    // rule wants folded to a full revolution.)
+    // Wrap the forward distance to [0, 360) degrees. A zero gap means the
+    // next crossing is a full turn away.
     double r0 = norm(targetDeg - lam0Deg, 360.0);
-    if (r0 == 0.0) r0 = 360.0;   // "next" is strict: at the crossing, answer one revolution out
+    if (r0 == 0.0) r0 = 360.0;
 
-    // Rate envelope of the Moon's ecliptic longitude, degrees/day. Measured 2026-09-02 hourly
-    // over 2020-2040 as 11.76-15.39 (the ingress solver's provenance), and re-measured across
-    // the WHOLE domain 2026-09-07 at 1 h differences: 11.758-15.402, extremes near the -2000
-    // edge (_analysis/15 review record). The constants below keep the modern-era values the
-    // bracket margins were derived with; the domain-wide excess (0.002 low / 0.012 high) is
-    // absorbed with room to spare — the bracket's +0.5 d slack covers a rateMin shortfall ~100x
-    // this size, and a fast first step only undershoots less.
+    // These rates are bracket parameters. The rates measured from hourly longitude
+    // differences across the full input interval extend beyond them (docs/accuracy.md).
+    // Unwrap the advance by choosing the turn nearest the rateMid estimate. This is unambiguous
+    // while the true advance stays within 180 degrees of rateMid * t.
     const double daySec = 86400.0;
     const double rateMin = 11.76 / daySec;   // deg per second
     const double rateMax = 15.39 / daySec;
@@ -691,21 +637,23 @@ double NextMoonLongitudeAfter(double fromSec, double targetLonRad)
         return adv - r0;
     };
 
+    // Allow half a day beyond the slow-rate estimate. If the upper gap is
+    // nonpositive or unordered, extend the bracket by two days up to four times.
     double a = 0.0;                            // gap(a) = -r0 < 0 by construction
-    double b = r0 / rateMin + 0.5 * daySec;    // past the crossing by the rate bound
+    double b = r0 / rateMin + 0.5 * daySec;
     double db = gapDeg(b);
     for (int i = 0; i < 4 && !(db > 0); ++i)
     {
-        b += 2 * daySec;   // defensive: only a rate-envelope violation reaches here
+        b += 2 * daySec;
         db = gapDeg(b);
     }
-    if (!(db > 0)) return std::nan("");   // envelope broken twice over; never answer wrongly
+    if (!(db > 0)) return std::nan("");   // no positive upper gap after all extensions
 
     double tPrev = 0.0, dPrev = -r0;
-    double t = r0 / rateMax;   // first step at the fast bound: never overshoots the crossing
+    double t = r0 / rateMax;   // first trial at the faster estimated rate
     for (int i = 0; i < 30; ++i)
     {
-        if (!(t > a && t < b)) t = (a + b) / 2.0;   // safeguard: never leave the bracket
+        if (!(t > a && t < b)) t = (a + b) / 2.0;   // keep each evaluation inside the bracket
         const double d = gapDeg(t);
         if (d < 0) a = t; else b = t;
         double rate = (t != tPrev) ? (d - dPrev) / (t - tPrev) : 0.0;
