@@ -6,6 +6,9 @@ Before changing code, generated data, tests or documentation, read
 - Never edit a generated file by hand. Find its generator (the file's header names it) and rerun it.
 - Do not regenerate goldens or the characterization snapshot to make a failing test pass. Regenerate
   only for an intended change, and report what moved and by how much.
+- Never edit `tests/fingerprints.tsv` or record an entry without regenerating its file. When you
+  cannot regenerate it (inputs you do not have), leave `tests/fingerprints.py check` failing and
+  report that, with the command that regenerates it.
 - Report a figure only from a measurement you ran or a source you read during the task, with its
   era, sample size and method.
 - Run the gates in the checklist before reporting a change as done. Report a failing gate with its
