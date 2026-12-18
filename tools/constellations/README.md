@@ -28,7 +28,11 @@ with `DIR` replaced by the download directory.
 
 ```bash
 python3 -I -B tools/constellations/gen_constellations.py DIR/data.dat DIR/bound_18.dat src/astro/constellation_data.cpp
+python3 -I tests/fingerprints.py record constellation_data
 ```
+
+The second command records the generator's sources in `tests/fingerprints.py`, whose check fails
+the test run when the generator changes and the file is not regenerated.
 
 The generator stops if any check fails.
 
