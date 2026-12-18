@@ -13,7 +13,8 @@ about the library. Skip only the steps that do not apply.
      (including SOFA), USNO, NAOJ, IMCCE, the Indian Astronomical Ephemeris, or the original
      publication of a definition. Read the publication or the authority's actual output while
      working; never cite from memory.
-   - Where authorities differ, choose by measured agreement and record why.
+   - Where authorities differ, choose by measured agreement and record why in
+     [docs/sources.md](docs/sources.md).
    - Where no authority defines a result, write the definition down and call it the library's own.
    - Another program's output is never evidence ([Accuracy claims](#accuracy-claims), rule 4).
 2. **Contract.** Before coding, write down the definition, units, frame, time scale, supported date
@@ -88,6 +89,23 @@ about the library. Skip only the steps that do not apply.
    - Describe fitted models as fits ("fitted to JPL DE441"), not as "corrected".
 8. **Record.** Put decisions, probes and raw measurements in `_analysis/`, the project's published
    working record.
+9. **Review.** Before calling a change done, go through [What each kind of change
+   touches](#what-each-kind-of-change-touches) row by row. In the pull request, or in an agent's
+   report, list each file the matching rows name: updated, or why it needed no change. A reviewer
+   checks the change against the same table.
+
+## What each kind of change touches
+
+"Checked" marks what the test run or CI fails on when it is missing. Everything else is checked
+only by the author and the reviewer.
+
+| Change | Files to update |
+|---|---|
+| New public function | Header comment in `src/mdc*.h`. [docs/api.md](docs/api.md) (checked). Contract in [docs/conventions.md](docs/conventions.md). [docs/sources.md](docs/sources.md): whose method and data compute it, what it was checked against and the headline agreement, linked to accuracy.md (presence checked). The measurement in [docs/accuracy.md](docs/accuracy.md) from [tools/accuracy](tools/accuracy/README.md) or a new sweep there. Goldens and tests. Snapshot and thread-safety check (checked). Benchmark case and [docs/performance.md](docs/performance.md) row (checked), sizes from `tests/measure_sizes.sh`. [README.md](README.md) module table when it adds a kind of result. Minor version (checked). |
+| Change to what an existing function computes | Snapshot, regenerated and reviewed (checked: the test run fails until then). Goldens computed from library sources and the fitted includes (step 4). Affected tools/accuracy groups, then every figure that moved in accuracy.md and its repeats in sources.md and README.md (repeats checked). The topic page if the method changed. conventions.md if a definition changed, which makes it a breaking change (major version); otherwise the patch version. |
+| New data source, generator or golden | Generator under `tools/` or `tests/gen_*` with pinned inputs, and its README. [tests/README.md](tests/README.md) for a golden (checked). [LICENSE](LICENSE): credit and the source's reuse terms. [docs/references.md](docs/references.md): citation. sources.md: where the result's data comes from. |
+| New source file, module or build step | [tests/sources.sh](tests/sources.sh) (a missing test file is checked), [CMakeLists.txt](CMakeLists.txt) (CI builds it), the source lists in `tools/sunmoon/generate.py` and the tools/planets recipe, [docs/architecture.md](docs/architecture.md) for modules, README.md for build steps. |
+| Documentation only | The statement's home (below), its repeats (figures checked), [docs/README.md](docs/README.md) for a new page (checked). |
 
 ## Where each kind of statement goes
 
