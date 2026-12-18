@@ -4,7 +4,7 @@
 solstice, 1604 instants. Responses are cached in tests/.usno_cache/ (gitignored, disposable).
 The script checks the event count and records the SHA-256 digest of the responses without verifying it.
 Run from the repo root: python3 -I tests/gen_usno_seasons.py   (network: aa.usno.navy.mil)"""
-import datetime, hashlib, json, os, time, urllib.error, urllib.request
+import datetime, hashlib, json, os, subprocess, sys, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.usno_cache')
@@ -63,3 +63,6 @@ with open(out, 'w') as f:
         f.write('    {%.8f, %d, "%s"},\n' % r)
     f.write('};\n// clang-format on\n} // namespace usno_seasons\n')
 print('wrote %s (%d rows)' % (out, len(rows)))
+# Record the sources behind this output (tests/fingerprints.py).
+subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fingerprints.py'),
+                'record', 'usno_seasons'], check=True)
