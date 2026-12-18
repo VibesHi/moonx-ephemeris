@@ -62,7 +62,7 @@ RotationMatrix PrecessionRot(double tt, PrecessDir dir)
 }
 
 // Nutation matrix: the classical composition R1(−ε_true)·R3(−Δψ)·R1(ε_mean), expanded, on the
-// position angles (math/nutation.h). All arguments below are in radians.
+// position angles (math/nutation.h). NutationRot converts the angles to radians for sin and cos.
 RotationMatrix NutationRot(double tt, PrecessDir dir)
 {
     return NutationRot(EarthTiltAt(tt), dir);
