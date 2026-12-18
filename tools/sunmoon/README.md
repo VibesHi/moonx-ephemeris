@@ -80,7 +80,7 @@ once at reception. The reference omits gravitational ray bending and Shapiro del
   residual. It ranks frequencies by the weighted energy of their fitted Legendre amplitudes
   and refits the top 216, using retarded range for the final distance fit.
 - **Moon.** [lunar.py](lunar.py) fits the residual from `CalcLunarSeries` with
-  `LunarArgumentCorrection` at 1,826,250 daily epochs starting at TT day −1460999.5 from J2000.
+  `LunarArgumentFit` at 1,826,250 daily epochs starting at TT day −1460999.5 from J2000.
   After fitting slow terms, it measures residual peaks in 50 one-century blocks, fits quadratic
   sine and cosine amplitudes and repeats on the residual. It keeps the first 304 harmonics.
 - **Packing.** [emit.py](emit.py) keeps large solar terms and the slow lunar terms in double
