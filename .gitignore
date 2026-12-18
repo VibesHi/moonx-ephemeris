@@ -8,6 +8,13 @@ __pycache__/
 *.sln
 demo.dSYM
 demo
+/*.o
+/libmdc.a
+/libmdc.*-linux-android*.so
+/mc_tests_san
+/mc_tests_wasm.js
+/mc_tests_wasm.wasm
+/mc_tests_android
 tests/.build/
 tests/.usno_cache/
 tests/horizons/horizons_eval
