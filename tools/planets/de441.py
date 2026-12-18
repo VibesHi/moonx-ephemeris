@@ -3,7 +3,10 @@ https://ssd.jpl.nasa.gov/ftp/eph/planets/Linux/de441/ — header.441 (text) desc
 KSIZE 2036 (so 8 144-byte records), NCOEFF 1018, 32-day records, coefficient pointers in GROUP 1050,
 constants in GROUP 1040/1041. Positions are Chebyshev series per record and sub-interval, in km,
 ICRF, TDB; planets and the Earth-Moon barycentre about the solar-system barycentre, the Moon about
-the Earth. Verified against JPL's own testpo.441 (check()).
+the Earth.
+
+The optional check() compares position and velocity components of a target relative to its centre
+with JPL's testpo.441. It skips epochs outside the loaded records, nutations and librations.
 
 A data file may be the whole ephemeris or any run of whole records cut from it (a range download);
 each record carries its own start and end JD, so the reader needs no offset.
@@ -71,7 +74,12 @@ class De441:
 
 
 def check(eph, testpo_path):
-    """Compares with JPL's testpo.441 at every epoch the records cover. Returns (count, worst |diff| au)."""
+    """Compare one component per testpo.441 row within the loaded date range.
+    Use only seven-field rows starting with 441 where both target and centre codes are at most 13.
+
+    Return (count, worst), the number of rows compared and the largest absolute difference.
+    This single maximum mixes position differences in au and velocity differences in au/day.
+    """
     def state(target, jd):
         if target == 12:
             return np.zeros(6)
