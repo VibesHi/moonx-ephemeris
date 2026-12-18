@@ -201,8 +201,8 @@ it returns the right endpoint when no representable time remains between the end
 
 ## 6. What this library does not claim
 
-- **Not an ephemeris of record.** Positions come from the library's own series and fits, not from
-  JPL DE441 or Horizons. The [position comparisons](accuracy.md#positions) at equal
+- **Not an ephemeris of record.** Positions come from the library's own series and its fits to
+  JPL DE441 and Horizons, not from those ephemerides directly. The [position comparisons](accuracy.md#positions) at equal
   Terrestrial Time use JPL DE441 for the Sun, Moon and planets and JPL Horizons for Chiron.
 - **Clock times depend on the ΔT model** (§1). They can differ from observed times and from
   published almanac times.
