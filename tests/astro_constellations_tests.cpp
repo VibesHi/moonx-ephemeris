@@ -8,6 +8,7 @@
 #include "../src/math/deltat.h"
 #include "../src/math/utils.h"
 #include "../src/math/nutation.h"
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -108,7 +109,7 @@ TEST_CASE("astro_zodiac_constellation_starts_j2000_against_vi49", "[astro]") {
     const double vi49Deg[kZodiacSignCount] = {28.686967,  53.417129,  90.140013,  117.987935, 138.038413,
                                               173.850818, 217.810105, 241.047314, 247.637789, 266.237651,
                                               299.656099, 327.487634, 351.650106};
-    double starts[kZodiacSignCount];
+    std::array<double, kZodiacSignCount> starts;
     mdc::astro::ZodiacStartsMean(mdc::astro::MeanEclipticToB1875(0.0), starts);
     for (int k = 0; k < kZodiacSignCount; ++k) {
         INFO(Str("sign %d (%s)", k, Name(kZodiacConstellation[k]).c_str()));
@@ -127,7 +128,7 @@ TEST_CASE("astro_zodiac_constellation_starts_are_where_romans_search_changes", "
     for (int year = -2000; year <= 3000; year += 25) {
         const double tt = (year - 2000) * 365.25;
         const mdc::astro::Frame1875 f = mdc::astro::MeanEclipticToB1875(tt);
-        double starts[kZodiacSignCount];
+        std::array<double, kZodiacSignCount> starts;
         mdc::astro::ZodiacStartsMean(f, starts);
         for (int k = 0; k < kZodiacSignCount; ++k) {
             INFO(Str("year %d, start of sign %d", year, k));
@@ -146,7 +147,7 @@ TEST_CASE("astro_zodiac_constellation_starts_are_where_romans_search_changes", "
                 nearStart = nearStart || std::fabs(std::remainder(lon - s, 2 * kPi)) < 1e-9;
             if (nearStart) continue;
             wrong += mdc::astro::ConstellationOfMeanEcliptic(f, lon, 0.0) !=
-                     kZodiacConstellation[SignByStarts(starts, lon)];
+                     kZodiacConstellation[SignByStarts(starts.data(), lon)];
         }
         INFO(Str("year %d", year));
         CHECK(wrong == 0);
@@ -164,7 +165,8 @@ TEST_CASE("astro_zodiac_constellation_public_functions_agree", "[astro]") {
                          rng.Next() * (mdc::kMaxSupportedTimeSeconds - mdc::kMinSupportedTimeSeconds);
         const double lon = rng.Next() * 2 * kPi;
         INFO(Str("t %.0f, lon %.9f", t, lon));
-        double starts[kZodiacSignCount], mean[kZodiacSignCount];
+        double starts[kZodiacSignCount];
+        std::array<double, kZodiacSignCount> mean;
         REQUIRE(mdcZodiacConstellationStarts(t, starts) == 0);
         const double tt = TtOf(t);
         mdc::astro::ZodiacStartsMean(mdc::astro::MeanEclipticToB1875(tt), mean);
