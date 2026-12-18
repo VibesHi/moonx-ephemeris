@@ -157,7 +157,7 @@ def main(roman_path, bound18_path, out):
     for ra_lo, ra_hi, dec_lo, name in rows:
         lines.append('    {%5d, %5d, %5d, %2d}, // %s' % (ra_lo, ra_hi, dec_lo, index[name], name))
     lines += ['    // clang-format on', '};', '', '} // namespace mdc::astro', '']
-    with open(out, 'w') as f:
+    with open(out, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
     print('wrote %s: %d bands, %d constellations, %d VI/49 segments checked, zodiac indices %s'
           % (out, len(rows), len(names), segments, zodiac))
