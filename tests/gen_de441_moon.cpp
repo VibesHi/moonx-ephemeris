@@ -1,5 +1,5 @@
 // Fits lunar argument offsets and a quadratic eccentricity term to geocentric Moon positions
-// from JPL DE441. Prints C++ coefficients for kArgumentFix and kEccentricityFixT2 in
+// from JPL DE441. Prints C++ coefficients for kArgumentFit and kEccentricityFitT2 in
 // src/moon/lunar_series.cpp and a per-era report.
 // Built and run only by tests/gen_de441_moon.sh, which pins the inputs' checksums.
 //
@@ -183,7 +183,7 @@ int main(int argc, char** argv) {
     for (int a = 0; a < kArgs; ++a)
         std::printf("    {%.12e, %.12e, %.12e, %.12e}, // %s\n", p[a * kPowers], p[a * kPowers + 1], p[a * kPowers + 2],
                     p[a * kPowers + 3], names[a]);
-    std::printf("constexpr double kEccentricityFixT2 = %.12e;\n\n", p[kParams - 1]);
+    std::printf("constexpr double kEccentricityFitT2 = %.12e;\n\n", p[kParams - 1]);
     Report(all, p, "AFTER");
     return 0;
 }
