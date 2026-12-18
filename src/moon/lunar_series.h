@@ -42,7 +42,7 @@ struct LunarArgumentOffsets
 LunarSeries CalcLunarSeries(double centuriesTt, const LunarArgumentOffsets& offsets);
 
 // Returns the DE441-fitted offsets to l0, l, F, D and the eccentricity factor.
-LunarArgumentOffsets LunarArgumentCorrection(double centuriesTt);
+LunarArgumentOffsets LunarArgumentFit(double centuriesTt);
 
 // The Moon's geocentric position in the frame of the true ecliptic and equinox of date (ECT).
 // EclipticGeoMoon(tt) returns the fitted geometric range at reception. With explicit offsets,
@@ -55,7 +55,7 @@ struct MoonEcliptic
 };
 
 // Returns apparent direction before nutation and geometric range at reception for `tt` in
-// TT days from J2000. MoonBeforeNutation uses the offsets from LunarArgumentCorrection, then
+// TT days from J2000. MoonBeforeNutation uses the offsets from LunarArgumentFit, then
 // adds the residual fit to JPL DE441 for longitude, latitude and range. The resulting longitude
 // can fall outside [0, 2π) because the function does not wrap it again.
 // See docs/accuracy.md for measured errors in the final lunar position.
