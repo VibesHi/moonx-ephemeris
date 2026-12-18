@@ -228,9 +228,10 @@ One solver for the sign change of a chosen coordinate's rate, two uses:
 - **the published quantity**: ecliptic-longitude stations, what astrology means, against dense
   DE441.
 
-RA and longitude stations are different instants. NAOJ's Mercury RA station is 2026-02-25 16:46 UT;
-the longitude station is on Feb 26. Shadows are crossings of the station longitudes,
-validated against DE441-derived crossings.
+RA and longitude stations are different instants. NAOJ gives 2026-02-25 16:46 UT for Mercury's
+RA station. The corresponding longitude station falls on Feb 26 (06:49 TT in Horizons'
+longitudes, `tests/goldens/horizons_stations.h`). Shadows are crossings of the station
+longitudes, validated against DE441-derived crossings.
 
 ### 2.4 Eclipses
 
@@ -1098,8 +1099,8 @@ On 2026-10-20 the owner chose the definition of an orb (§17) for matching aspec
 - **Separation:** the shorter arc between two ecliptic longitudes, [0, π]. Latitude does not enter.
 - **In aspect:** |separation − angle| ≤ orb, the definition of an orb. The signed orb
   (separation − angle) is returned.
-- **Several matching rules** (possible only with a client's overlapping set): the closest wins, the
-  first listed on a tie.
+- **Several matching rules** (possible only if the caller supplies overlapping windows): the
+  closest wins, the first listed on a tie.
 - **Floating point:** both comparisons allow 1e−12 rad (≈ 2e−7″), so a separation exactly on an edge,
   or an exact tie, stays one after the inputs' degree→radian rounding.
 - **Default set** (§12, owner): conjunction 0°/10, opposition 180°/10, trine 120°/8, square 90°/5,
