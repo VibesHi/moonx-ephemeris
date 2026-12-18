@@ -1,6 +1,8 @@
 // The Sun's latitude of date near -2000 (_analysis/16 section 19.7): DE441's own Earth through the core's
 // precession, nutation and true obliquity, against the core's corrected Earth through the same frames.
 // Equal sizes mean the residual latitude of date is the frame's, not the Earth's.
+// To reproduce §19.7, run the §19 build command in this directory's README from the repo root at 901a04c.
+// Building at 21337aa includes the later §20 longitude fit. 0edc0c2 removed GeometricSunEcliptic.
 #include <cmath>
 #include <cstdio>
 #include "src/math/nutation.h"
