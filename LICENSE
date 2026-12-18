@@ -69,7 +69,8 @@ SOFTWARE.
   **IAU SOFA** 2023-10-11 by `tests/gen_sofa_goldens.sh` and `tests/gen_de441_node.sh` (the latter
   from JPL DE441 state vectors). The [SOFA terms](https://www.iausofa.org/terms-and-conditions)
   govern use of the routines in these generators and in `tools/sunmoon/`. The distributed test
-  values and fitted coefficients contain no SOFA source code. "Software Routines from the
+  values and fitted coefficients contain no SOFA source code. `tests/astro_tests.cpp` also uses
+  validation values from SOFA's own test program, `t_sofa_c.c`. "Software Routines from the
   IAU SOFA Collection were used. Copyright (c) International Astronomical Union Standards of
   Fundamental Astronomy (http://www.iausofa.org)."
 
@@ -95,9 +96,9 @@ SOFTWARE.
 
   The [NASA/JPL Solar System Dynamics FAQ](https://ssd.jpl.nasa.gov/faq.html#a05) states that the
   data provided on its site are considered public domain and that no permission is needed to
-  publish them. The DE441 files and Horizons output used here come from that site
-  (ssd.jpl.nasa.gov). JPL recommends citing the source and identifying changes. Use implies no
-  endorsement by NASA, Caltech or JPL.
+  publish them. The DE441 files and Horizons output used here, including the rows in
+  `tests/position_tests.cpp`, come from that site (ssd.jpl.nasa.gov). JPL recommends citing the
+  source and identifying changes. Use implies no endorsement by NASA, Caltech or JPL.
 
 - `tools/sunmoon/generate.py` writes four files for the core. Each header gives a SHA-256
   digest only for the DE441 slice. [tools/sunmoon/README.md](tools/sunmoon/README.md) describes
@@ -115,8 +116,8 @@ SOFTWARE.
   - `src/math/terms.inc` indexes angle differences from the NOVAS nutation multipliers in
     `src/math/nutation2000b.cpp`.
 
-- `src/moon/lunar_series.cpp` — `tests/gen_de441_moon.sh` computes the core's `kArgumentFix` and
-  `kEccentricityFixT2` by least-squares fitting to DE441 positions from JPL Horizons.
+- `src/moon/lunar_series.cpp` — the core's `kArgumentFix` and `kEccentricityFixT2` were fitted by
+  least squares to DE441 positions from JPL Horizons with `tests/gen_de441_moon.sh`.
 
 - `tests/goldens/nasa_eclipses.h` — test rows from NASA's **Five Millennium Catalogs** of
   [solar](https://eclipse.gsfc.nasa.gov/SEcat5/SEcatalog.html) and
