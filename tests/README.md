@@ -86,6 +86,7 @@ tests/check_wasm_split.sh       # compare core-only WebAssembly builds with em++
 tests/measure_sizes.sh          # the linked sizes in docs/performance.md (macOS, needs em++)
 tests/check_public_links.sh     # public files must not name the working record (CONTRIBUTING.md, step 7)
 tests/check_side_builds.sh      # the demo, benchmark, generators and tools still compile (run_tests.sh runs it)
+python3 -I tests/check_docs.py  # links, each function's homes, repeated figures (run_tests.sh runs it)
 ```
 
 The CI `sanitizers` job runs the suite under AddressSanitizer and UndefinedBehaviorSanitizer.
