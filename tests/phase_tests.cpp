@@ -266,7 +266,7 @@ TEST_CASE("phase_padded_range_finds_new_moon_after_original_start", "[phase]") {
 
 TEST_CASE("phase_enumerate_rejects_empty_range", "[phase]") {
     // With otherwise valid arguments, equal or reversed endpoints give InvalidDate.
-    // tests/v2_tests.cpp checks that a full buffer gives count == capacity.
+    // tests/api_tests.cpp checks that a full buffer gives count == capacity.
     MdcPhaseEvent buf[4];
     int count = -1;
     CHECK(mdcPhasesInRange(1000.0, 1000.0, buf, 4, &count) == 3);
