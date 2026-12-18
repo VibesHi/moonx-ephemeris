@@ -1,3 +1,3 @@
-# Tests were written with attached braces; inherit everything else from the repo config.
+# Tests use attached braces and inherit all other settings from the parent config.
 BasedOnStyle: InheritParentConfig
 BreakBeforeBraces: Attach
