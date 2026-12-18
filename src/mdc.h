@@ -23,7 +23,7 @@
 /* NOLINTBEGIN(modernize-macro-to-enum) -- preprocessor-checkable version macros are the point
    (C header; sqlite3 idiom) */
 #define MDC_VERSION_MAJOR 3
-#define MDC_VERSION_MINOR 3
+#define MDC_VERSION_MINOR 4
 #define MDC_VERSION_PATCH 0
 /* NOLINTEND(modernize-macro-to-enum) */
 
