@@ -4,6 +4,7 @@
 // Astronomical Union Standards of Fundamental Astronomy (http://www.iausofa.org)."
 // Values only (no SOFA code). Columns: UT1 days, TT days from J2000.0; Gst06a, Eo06a,
 // Nut00b dpsi, deps; P06e p_A; Faom03 Omega; Nut06a dpsi, deps — all radians.
+// In days from J2000.0, UT1 steps by 2500.1 from -1460999 while UT1 <= 365249. TT = UT1 + 0.0008.
 #pragma once
 
 namespace sofa_astro
