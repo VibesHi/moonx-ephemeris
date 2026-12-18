@@ -1110,7 +1110,7 @@ sizes	source	src/sun/solar_series.cpp	05935d79cd8ce23f
 sizes	source	src/sun/solar_series.h	f96aae9e948a80a5
 sizes	source	src/sun/sunpos.cpp	6908212485957cef
 sizes	source	src/sun/sunpos.h	c9eddd5715da50d8
-sizes	source	tests/measure_sizes.sh	fcf0322e62b41af8
+sizes	source	tests/measure_sizes.sh	bc997724e5189cc5
 sizes	expect	docs/performance.md	| Core | 35,660 | 26,960 | 0 | 62,620 | 64,437 |
 sizes	expect	docs/performance.md	| Core + astro | 54,144 | 36,280 | 704 | 91,128 | 93,467 |
 sizes	expect	docs/performance.md	| Core + astro + planets | 64,216 | 2,142,600 | 1,344 | 2,208,160 | 2,210,664 |
