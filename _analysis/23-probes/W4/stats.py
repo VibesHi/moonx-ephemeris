@@ -7,7 +7,9 @@ import hashlib
 import json
 
 import numpy as np
-from fetch import W,usno
+from fetch import P,W,usno
+
+DE441=P.parent/'de441/de441_rec125225_182977.bin'  # the probe's sun, moon and seasons modes read it
 
 D=86400
 epoch=dt.datetime(2000,1,1,12)
@@ -16,7 +18,7 @@ def engine(d):
 
 def probe(mode,rows):
     data=''.join(f'{a} {b}\n' for a,b in rows)
-    out=subprocess.check_output([W/'probe',mode],input=data.encode())
+    out=subprocess.check_output([W/'probe',mode,DE441],input=data.encode())
     arr=np.fromstring(out,sep=' ').reshape(len(rows),-1)
     assert np.isfinite(arr).all()
     return arr
