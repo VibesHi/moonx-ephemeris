@@ -1,5 +1,13 @@
-"""From repo root: python3 _analysis/23-probes/PN/run.py [grid events horizon check cost]"""
+"""From repo root: python3 _analysis/23-probes/PN/run.py [grid events horizon check cost]
+
+Set TMPDIR to a scratch directory. Builds and results go under $TMPDIR/p23/PN/.
+For grid, events, horizon and check (including the default run), set SOFA_ZIP
+to the unmodified IAU SOFA ANSI C 2023-10-11 long-name ZIP from tools/sunmoon/README.md.
+It defaults to $TMPDIR/p23/sofa_dl/sofa_c-20231011.zip. Run cost or trace alone
+without SOFA.
+"""
 import hashlib
+import io
 import json
 import math
 import os
@@ -8,6 +16,7 @@ import re
 import shutil
 import subprocess as sp
 import sys
+import zipfile
 
 here = Path(__file__).resolve().parent
 root = here.parents[2]
@@ -79,10 +88,11 @@ def run(args, **kw):
     sp.run(args, check=True, **kw)
 
 def sofa():
-    cache = root/'_analysis/19-data-provenance/data-provenance-src/sources/astrology/sofa-src-nut00b.c.txt'
-    assert hashlib.sha256(cache.read_bytes()).hexdigest() == 'fa4714ec0018a324d4ca760b292baf95a3152344f079b71a6be9195c3e7b01fd'
-    # Remove the cache provenance header only. Keep the IAU routine verbatim.
-    Path('nut00b.c').write_bytes(cache.read_bytes().split(b'\n',1)[1])
+    archive = sofa_zip.read_bytes()
+    if hashlib.sha256(archive).hexdigest() != '375729d8c0a254fd27c55484de5c8b83cccef351e1ef19d9cf7f26f5485e5538':
+        sys.exit(f'SOFA ZIP SHA-256 mismatch: {sofa_zip}')
+    with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+        Path('nut00b.c').write_bytes(bundle.read('sofa/20231011/c/src/nut00b.c'))
     Path('sofa.h').write_text('#include <math.h>\n')
     Path('sofam.h').write_text('''#define DJ00 2451545.0
 #define DJC 36525.0
