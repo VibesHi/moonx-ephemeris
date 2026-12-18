@@ -1,5 +1,5 @@
-// Stress-test concurrent calls to the library. Four worker threads exercise a sample of
-// functions from all three modules described in docs/api.md. Run tests/run_tsan.sh to
+// Stress-test concurrent calls to the library. Four worker threads exercise every public
+// function except mdcVersion across all three modules. Run tests/run_tsan.sh to
 // instrument the shipping sources with ThreadSanitizer. A reported data race fails the gate.
 #include "../src/mdc.h"
 #include "../src/mdc_astro.h"
@@ -17,16 +17,24 @@ void Hammer(int seed)
     for (int i = 0; i < 3000; ++i)
     {
         const double t = 8.0e8 + (seed * 7919 + i) * 613.0;
-        (void)mdcMoonEcliptic(t, &a, &b, &c);
+        if (mdcMoonEcliptic(t, &a, &b, &c) == 0)
+        {
+            int index, sign;
+            (void)mdcConstellation(t, a, b, &index);
+            (void)mdcZodiacConstellation(t, a, &sign, &c);
+        }
+        { double starts[13]; (void)mdcZodiacConstellationStarts(t, starts); }
         (void)mdcMoonEquatorial(t, &a, &b, &c);
         (void)mdcSunEcliptic(t, &a, &b);
         (void)mdcMoonSemidiameter(t, &a);
         (void)mdcSunSemidiameter(t, &a);
         (void)mdcElongation(t, &a);
+        (void)mdcElongationPrecise(t, &a);
         (void)mdcPhaseInfo(t, &a, &b);
         (void)mdcMoonAge(t, &c);
         (void)mdcEarthshine(t, &a);
         (void)mdcGmst(t, &a);
+        (void)mdcLmst(t, 0.4810, &a);
         (void)mdcGast(t, &a);
         (void)mdcLast(t, 0.4810, &a);
         { double n1, n2, n3, n4; (void)mdcNutation(t, &n1, &n2, &n3, &n4); }
@@ -48,11 +56,21 @@ void Hammer(int seed)
             { double w; int g, r; (void)mdcNextPlanetZodiacIngress(t, (i / 200) % 2 ? 9 : 2002060, &w, &g, &r); }
             (void)mdcMoonRiseSet(t, 0.4810, 0.9408, &a, &b);
             (void)mdcSunRiseSet(t, 0.4810, 0.9408, &a, &b);
+            (void)mdcMoonNextRise(t, 0.4810, 0.9408, &a);
+            int day;
+            (void)mdcLunarDayNumber(t, 0.4810, 0.9408, &day);
+            (void)mdcNextLunarDayStart(t, 0.4810, 0.9408, &a);
             int kind = 0;
             (void)mdcNextPhaseAfter(t, &a, &kind);
+            MdcPhaseEvent phases[8];
+            int count;
+            (void)mdcPhasesInRange(t, t + 31 * 86400.0, phases, 8, &count);
             (void)mdcNextOctantAfter(t, &a, &kind);
             (void)mdcMostRecentNewMoon(t, &a);
             (void)mdcNextZodiacIngress(t, &a, &b);
+            int sign;
+            (void)mdcNextSunZodiacConstellation(t, &a, &sign);
+            (void)mdcNextMoonZodiacConstellation(t, &a, &sign);
             (void)mdcNextMoonLongitude(t, 1.234, &a);
             (void)mdcPhaseOctant(t, &kind);
         }
