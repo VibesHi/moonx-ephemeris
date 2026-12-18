@@ -31,7 +31,7 @@ For each change, the generator fits a degree-4 polynomial by least squares to 12
 on each side of the crossing. The crossing time is when the fit reaches the boundary within that
 hour. The golden records the derivative there as the rate (arcsec/day). The test multiplies the
 time difference by this rate and subtracts the frame offset to compare longitudes."""
-import datetime, glob, hashlib, os, re, sys
+import datetime, glob, hashlib, os, re, subprocess, sys
 import numpy as np
 
 HALF = 12  # hours
@@ -122,3 +122,6 @@ if __name__ == '__main__':
                 % (', '.join(sorted(solutions)) or 'solution not stated', min(bounds), max(bounds), START, STOP,
                    '\n'.join('//   ' + s for s in sums), eop.pop(), '\n'.join(rows)))
     print('wrote %s (%d sign changes)' % (out, len(rows)))
+    # Record the sources behind this output (tests/fingerprints.py).
+    subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fingerprints.py'),
+                    'record', 'horizons_ingress'], check=True)
