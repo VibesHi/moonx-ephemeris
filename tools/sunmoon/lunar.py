@@ -1,4 +1,4 @@
-"""Fit the apparent-direction and reception-range correction to the lunar series."""
+"""Fit the lunar series' residuals from the DE441 reference in apparent direction and reception range."""
 import numpy as np
 
 DAYS = 50 * 36525
