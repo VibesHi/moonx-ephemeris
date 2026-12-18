@@ -7,9 +7,9 @@
 # The files are modern.txt (2020-2030), wide.txt (1700-2300) and domain.txt (years -2000 ... +2997).
 # tests/gen_de441_node.sh documents the query. Checksums are pinned below.
 #
-# Prints fitted rows in the form of kArgumentFix and kEccentricityFixT2 in src/moon/lunar_series.cpp
+# Prints fitted rows in the form of kArgumentFit and kEccentricityFitT2 in src/moon/lunar_series.cpp
 # and the per-era residual before and after. Do not paste the rows on their own: lunar_fit.inc is
-# fitted on top of the committed values (see the note above kArgumentFix). The golden keeps every
+# fitted on top of the committed values (see the note above kArgumentFit). The golden keeps every
 # 6th modern epoch and every 20th of the other two, as raw Horizons positions.
 set -euo pipefail
 cd "$(dirname "$0")/.."
