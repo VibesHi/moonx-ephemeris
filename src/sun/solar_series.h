@@ -13,7 +13,7 @@ struct SolarSeries
     double radiusAu; // distance, astronomical units
 };
 
-// The Sun's geocentric position in ECT: the TRUE ecliptic and equinox of date.
+// The Sun's geocentric position in ECT: the true ecliptic and equinox of date.
 struct SolarEcliptic
 {
     double lonDeg; // ecliptic longitude, degrees in [0, 360]
