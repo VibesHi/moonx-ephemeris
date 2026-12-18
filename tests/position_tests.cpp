@@ -1,6 +1,6 @@
-// Position accuracy tests against external truth (USNO instants), with tolerances that
-// DOCUMENT the current truncated-series errors (see docs/accuracy.md). After the planned
-// fix these bands should be tightened by ~2 orders of magnitude.
+// Check solar longitude and lunar elongation near USNO events. Compare airless altitudes
+// and azimuths with JPL Horizons. Check ranges, daily motion and agreement between the
+// public API, core calculations and coordinate transforms.
 #include "testing.h"
 #include "../src/mdc.h"
 #include "../src/core.h"
@@ -22,11 +22,11 @@ static double Cy(double engSeconds) {
 }
 
 TEST_CASE("position_sun_longitude_at_usno_cardinal_instants", "[position]") {
-    // USNO 2026: equinoxes/solstices (UT). True λ is exactly k·90° there. TIGHTENED 2026-09-02
-    // with the position swap: the old band −15″…+75″ documented the missing-aberration bias of
-    // the truncated MiniSun series (audit G9); the apparent longitude measures −1.58″…+0.99″
-    // here (re-measured 2026-12-03; −1.57″ before 3.2.0), and ±1″ of that is USNO's own
-    // minute-rounded instant (the Sun moves ~2.5″ per minute).
+    // At the four 2026 equinoxes and solstices the Sun's apparent longitude reaches
+    // successive multiples of 90°. USNO prints UT to the minute, so the sampled longitude
+    // can differ from the target. Allow ±2.5″ at each sample: the Sun's longitude advances
+    // about 2.5″ per minute, one printed minute.
+    // The June sample is one minute later than the entry in goldens/usno_seasons.h.
     struct {
         double t, targetDeg;
     } cases[] = {
@@ -39,16 +39,13 @@ TEST_CASE("position_sun_longitude_at_usno_cardinal_instants", "[position]") {
         double lon, dist;
         SunPos(Cy(c.t), lon, dist);
         const double errArcsec = std::remainder(lon / kDeg - c.targetDeg, 360.0) * 3600.0;
-        CHECK_THAT(errArcsec, InRange(-2.5, 2.5)); // measured worst 1.58″
+        CHECK_THAT(errArcsec, InRange(-2.5, 2.5));
     }
 }
 
 TEST_CASE("position_core_sun_ecliptic_is_the_sunpos_layer_verbatim", "[position]") {
-    // ADDED 2026-09-02 (audit G38): mdc::core::SunEclipticAt shipped with no test at all — the one
-    // core entry point the suite never called, hidden by a coverage report that was not reading
-    // this file. It is a straight delegation to SunPos, and the delegation is asserted BITWISE so
-    // that any future divergence (a unit change, a re-derivation, an added correction) shows up
-    // here rather than only in whatever the v2 surface happens to sample.
+    // SunEclipticAt converts seconds to centuries and returns both SunPos outputs unchanged.
+    // Exact equality catches an extra correction or a change of units.
     for (double t : {Eng(2026, 3, 20, 14, 46), Eng(1997, 10, 10, 19, 45, 36), Eng(2126, 6, 15)}) {
         double lonCore = -1, auCore = -1, lonRef = -1, auRef = -1;
         core::SunEclipticAt(t, lonCore, auCore);
@@ -56,11 +53,12 @@ TEST_CASE("position_core_sun_ecliptic_is_the_sunpos_layer_verbatim", "[position]
         INFO(Str("t=%s", FmtUtc(t).c_str()));
         CHECK(lonCore == lonRef);
         CHECK(auCore == auRef);
-        CHECK_THAT(lonCore, InRange(0.0, 2 * kPi));   // documented [0, 2π) half-open range
-        CHECK_THAT(auCore, InRange(0.98, 1.02));      // AU here, not kilometres — the core's unit
+        // InRange is inclusive, so this also accepts 2π; public angles wrap to [0, 2π)
+        // (docs/api.md).
+        CHECK_THAT(lonCore, InRange(0.0, 2 * kPi));
+        CHECK_THAT(auCore, InRange(0.98, 1.02)); // core distance in AU
     }
-    // Truth band on the core itself, not only on the public wrapper: the same four USNO 2026
-    // cardinal instants and the same ±2.5″ band as the test above (measured worst 1.58″).
+    // Apply the same ±2.5″ longitude check to SunEclipticAt at the four 2026 UT minutes.
     struct {
         double t, targetDeg;
     } cases[] = {
@@ -91,19 +89,17 @@ TEST_CASE("position_sun_distance_annual_sweep", "[position]") {
             mxDay = d;
         }
     }
-    CHECK_THAT(mn, InRange(0.982, 0.984)); // perihelion distance ~0.9833 AU
-    CHECK_THAT(mx, InRange(1.016, 1.018)); // aphelion ~1.0167 AU
+    CHECK_THAT(mn, InRange(0.982, 0.984)); // perihelion distance in AU
+    CHECK_THAT(mx, InRange(1.016, 1.018)); // aphelion distance in AU
     CHECK_THAT(mnDay, InRange(0, 8));      // perihelion in early January
     CHECK_THAT(mxDay, InRange(180, 190));  // aphelion in early July
 }
 
 TEST_CASE("position_moon_elongation_at_usno_new_moons", "[position]") {
-    // At a true new-moon instant the true elongation is 0; the engine's residual is its
-    // combined series error. TIGHTENED 2026-09-02 with the position swap: was ±0.07°
-    // (≈ ±8 min of phase time), measured worst 0.00492° across the sampled years (0.00495° before
-    // 3.2.0; re-measured 2026-12-03). That residual
-    // is dominated by the oracle, not the engine: USNO publishes the instant rounded to the
-    // minute, and ±0.5 min of elongation is ±0.0042° at the mean rate of 12.19°/day.
+    // For new moons in 2020, 2023, 2026 and 2030, compare elongation at the printed USNO
+    // UT minute with 0° along the shortest arc. The residual can reflect time rounding,
+    // clock differences and the solar and lunar positions. Half a minute at the mean elongation
+    // rate of 12.19°/day is 0.0042°.
     int checked = 0;
     for (int i = 0; i < kUsnoPhaseCount; ++i) {
         const UsnoPhase& p = kUsnoPhases[i];
@@ -111,7 +107,7 @@ TEST_CASE("position_moon_elongation_at_usno_new_moons", "[position]") {
         if (p.year != 2020 && p.year != 2023 && p.year != 2026 && p.year != 2030) continue;
         const double t = Eng(p.year, p.month, p.day, p.hour, p.minute);
         const double err = std::remainder(ElongationDegAt(t), 360.0);
-        CHECK_THAT(err, InRange(-0.006, 0.006)); // measured worst 0.00492 (USNO rounding-limited)
+        CHECK_THAT(err, InRange(-0.006, 0.006)); // degrees
         ++checked;
     }
     CHECK(checked >= 45);
@@ -129,14 +125,15 @@ TEST_CASE("position_moon_longitude_rate_and_ranges", "[position]") {
         CHECK_THAT(dist * 384400.0, InRange(350000.0, 411000.0));
         if (prevLam >= 0) {
             const double step = norm(lam - prevLam, 2 * kPi) / kDeg;
-            CHECK_THAT(step, InRange(11.0, 15.6)); // daily motion 11.8–14.9°/day + jitter
+            CHECK_THAT(step, InRange(11.0, 15.6)); // daily advance in degrees
         }
         prevLam = lam;
     }
 }
 
 TEST_CASE("position_moon_latitude_explores_full_range", "[position]") {
-    // Over 2026 the sampled |β| must reach near the ±5.1° inclination, not just stay small.
+    // Check both the northern and southern extremes of lunar latitude over 2026. The Moon's
+    // orbit is inclined about 5.1° to the ecliptic, so each extreme should exceed 4.9°.
     double mn = 10, mx = -10;
     for (int h = 0; h < 365 * 4; ++h) {
         double lam, bet, dist;
@@ -165,8 +162,26 @@ TEST_CASE("position_api_equatorial_consistent_with_manual_e2q", "[position]") {
 }
 
 TEST_CASE("position_horizontal_airless_centres_at_sea_level", "[position]") {
-    // Horizons Q4 at JD 2459933.25 TT, 30 E, 50 N, height zero. Invert the
-    // engine TT clock and offset longitude by GAST(UT1) - GAST(t) to match both clocks.
+    // JPL Horizons (DE441) at 30° E, 50° N, sea level. Send one GET per body to
+    // https://ssd.jpl.nasa.gov/api/horizons.api with COMMAND='301' (Moon) or '10' (Sun).
+    //   format=text EPHEM_TYPE=OBSERVER CENTER='coord@399' COORD_TYPE=GEODETIC
+    //   SITE_COORD='30,50,0' TIME_TYPE='TT' TLIST='2459933.25' REF_SYSTEM=ICRF
+    //   QUANTITIES='4,30,49' APPARENT=AIRLESS CSV_FORMAT=YES CAL_FORMAT=JD
+    //   ANG_FORMAT=DEG EXTRA_PREC=YES
+    // Q4 gives azimuth then elevation in degrees. Q30 (TDB−UTC) and Q49 (UT1−UTC) are
+    // in seconds. The rows between $$SOE and $$EOE, Moon then Sun, each ending in LF,
+    // have SHA-256 f7da9fb69882a6eb23decb33437ea667b00b9e95dc28d6e24d4498ac5c0c887f.
+    // 2459933.250000000, , ,  347.086772139,     -53.856825827,     69.183531,  -0.01793,
+    // 2459933.250000000, , ,  277.235212565,     -37.097554422,     69.183531,  -0.01793,
+    //
+    // Match TT for the ephemeris. Set J = 2459933.25, D = J - 2451545 and u = D*86400.
+    // Repeat u = D*86400 - DeltaTSeconds(u/86400) five times, then set t = u + 64.
+    // For Horizons UT1, use SOFA with the site's WGS84 cylindrical coordinates in km.
+    // iauDtdb(J, 0, frac(J + 0.5 - Q30/86400), 30*kDeg, 4107.86409, 4862.78904)
+    // gives TDB−TT ≈ −0.000471185811 s. Set dt = Q30 - (TDB−TT) - Q49 in seconds.
+    // Horizons UT1 in engine seconds is h = (D - dt/86400)*86400 + 64.
+    // Preserve the local sidereal angle at h using HorizonFrame's GAST in src/core.cpp.
+    // lon = HorizonFrame(h, 30*kDeg).local - HorizonFrame(t, 0).local.
     const double t = 724744790.755224, lon = 0.5238935844519403, lat = 50 * kDeg;
     const double tolerance = 1.5 * kDeg / 3600;
     double alt, az;
@@ -183,9 +198,8 @@ TEST_CASE("position_api_stellar_time_matches_transform_layer", "[position]") {
     double g = 0;
     CHECK(mdcGmst(t, &g) == 0);
     CHECK_THAT(g, WithinAbs(GlobalStellarTime(Cy(t)), 1e-9));
-    // The local-sidereal half of this test went with v1: mdc* publishes GMST only. The identity
-    // it asserted (lmst - gmst == longitude as a fraction of a day) is a property of the
-    // transform layer, so it is checked there directly rather than through a public entry point.
+    // LocalStellarTime adds the longitude offset in seconds to GMST without wrapping.
+    // v2_lmst_is_gmst_advanced_by_longitude in v2_tests.cpp checks mdcLmst and its wrap.
     CHECK_THAT(LocalStellarTime(Cy(t), -78.4678 * kDeg) - g,
                WithinAbs(-78.4678 / 360.0 * 86400.0, 1e-6));
 }
