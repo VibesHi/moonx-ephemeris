@@ -9,7 +9,7 @@ namespace mdc::astro
 {
 
 // IAU abbreviations, case-insensitive alphabetical: the public constellation index.
-const char* const kConstellationAbbrev[kConstellationCount] = {
+const ConstellationAbbreviations kConstellationAbbrev = {
     "And", "Ant", "Aps", "Aql", "Aqr", "Ara", "Ari", "Aur", "Boo", "Cae", "Cam",
     "Cap", "Car", "Cas", "Cen", "Cep", "Cet", "Cha", "Cir", "CMa", "CMi", "Cnc",
     "Col", "Com", "CrA", "CrB", "Crt", "Cru", "Crv", "CVn", "Cyg", "Del", "Dor",
@@ -21,10 +21,10 @@ const char* const kConstellationAbbrev[kConstellationCount] = {
 };
 
 // Aries ... Pisces with Ophiuchus between Scorpius and Sagittarius: the 13-sign zodiac index.
-const unsigned char kZodiacConstellation[kZodiacSignCount] = {6, 77, 37, 21, 45, 85, 47, 71, 58, 76, 11, 4, 66};
+const ZodiacIndices kZodiacConstellation = {6, 77, 37, 21, 45, 85, 47, 71, 58, 76, 11, 4, 66};
 
 // {RA low, RA high} in seconds of time, Dec low in arcminutes, constellation; in Roman's order.
-const ConstellationBand kConstellationBands[kConstellationBandCount] = {
+const ConstellationBands kConstellationBands = {{
     // clang-format off
     {    0, 86400,  5280, 83}, // UMi
     {28800, 52200,  5190, 83}, // UMi
@@ -384,6 +384,6 @@ const ConstellationBand kConstellationBands[kConstellationBandCount] = {
     {12600, 27600, -5100, 52}, // Men
     {    0, 86400, -5400, 57}, // Oct
     // clang-format on
-};
+}};
 
 } // namespace mdc::astro
