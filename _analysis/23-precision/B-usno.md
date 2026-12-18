@@ -189,7 +189,7 @@ Each N counts timed matches. Bold rows pool their four subtypes.
 
 ### The earlier comparison and the ΔT boundary
 
-The split follows [accuracy §5.1](../../docs/accuracy.md#51-the-δt-model--the-dominant-long-term-term).
+The split follows §5.1 of `docs/accuracy.md` at `21337aa`.
 It describes a gradual divergence. The 2020–2030 and final-decade rows overlap the other rows.
 
 | Event | N | Mean s | RMS s | Worst s | Within 30 s | Same minute | USNO time of worst and event or site |
@@ -212,7 +212,7 @@ The largest rise/set difference in the sample is **sunset at 65° N, 0° on 2069
 
 ## What ΔT contributes
 
-The [library's convention](../../docs/conventions.md#3-conventions-this-library-fixes) uses
+The library's convention (§3 of `docs/conventions.md` at `21337aa`) uses
 Espenak–Meeus internally. I mapped the UT1 calendar to the API's uniform seconds
 using `t = (JD_UT1 − 2451545) × 86400 + 64`. This treats its civil input as UT1 for this
 comparison. There is no leap-second count, DUT1 correction or pre-applied ΔT in the input.
@@ -274,7 +274,7 @@ Moon convention difference in the measured TT residual.
 
 ## Rise and set
 
-I used the five locations in [accuracy §3](../../docs/accuracy.md#3-riseset), taking the exact
+I used the five locations in §3 of `docs/accuracy.md` at `21337aa`, taking the exact
 coordinates from [the generator](../../tests/gen_usno_goldens.py), and chose the Greenwich
 meridian for both added latitudes. Latitude and east longitude in degrees are Greenwich
 (51.48, 0), Minsk (53.9006, 27.559), Sydney (−33.8688, 151.2093), Quito (−0.1807, −78.4678),
@@ -390,9 +390,9 @@ span several months, a future revision of USNO's predictions could give differen
 - [IAU SOFA C 2023-10-11, long-name ZIP](https://www.iausofa.org/2023-10-11c),
   2026-12-17, 3,686,708 B, SHA-256 `375729d8c0a254fd27c55484de5c8b83cccef351e1ef19d9cf7f26f5485e5538`.
   The official `t_sofa_c` validation passed.
-- [NASA Goddard ΔT](https://eclipse.gsfc.nasa.gov/SEcat5/deltat.html), Table 2,
-  [text capture](../19-data-provenance/data-provenance-src/sources/astrology/nasa-SE-deltat.txt)
-  dated 2026-12-03, 4,700 B, SHA-256 `98d1ae8e2de860bfe78b77c07978d842cceb0364e8fc29939f5ea12f6a9f0360`.
+- [NASA Goddard ΔT, Table 2](https://eclipse.gsfc.nasa.gov/SEcat5/deltat.html), page dated 2007-02-07.
+  The text capture dated 2026-12-03 was 4,700 B, SHA-256
+  `98d1ae8e2de860bfe78b77c07978d842cceb0364e8fc29939f5ea12f6a9f0360`.
 
 ### Reproduce from the repository root
 
