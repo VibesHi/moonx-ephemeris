@@ -13,6 +13,7 @@
 #include "aspects.h"
 #include "ayanamsa.h"
 #include "chart.h"
+#include "constellation_data.h"
 #include "constellations.h"
 #include "crossings.h"
 #include "eclipses.h"
@@ -155,7 +156,7 @@ double NextZodiacConstellation(double from, Longitude lonAt, double rateMin, dou
     const auto frame = [](double t) {
         return mdc::astro::MeanEclipticToB1875(mdc::TerrestrialTimeDays(UtDays(t)));
     };
-    double starts[mdc::astro::kZodiacSignCount];
+    std::array<double, mdc::astro::kZodiacSignCount> starts;
     mdc::astro::ZodiacStartsMean(frame(from), starts);
     const double meanLon = WrapRad(lonAt(from));
     double offset;
@@ -351,7 +352,7 @@ extern "C"
     {
         if (!ValidTime(t) || !ValidLongitude(lonRad) || !sign || !offsetRad) return Bad();
         const ZodiacFrame z = ZodiacFrameAt(t);
-        double starts[mdc::astro::kZodiacSignCount];
+        std::array<double, mdc::astro::kZodiacSignCount> starts;
         mdc::astro::ZodiacStartsMean(z.frame, starts);
         *sign = mdc::astro::ZodiacSignOf(starts, lonRad - z.dpsiRad, offsetRad);
         return Ok();
@@ -361,8 +362,9 @@ extern "C"
     {
         if (!ValidTime(t) || !starts) return Bad();
         const ZodiacFrame z = ZodiacFrameAt(t);
-        mdc::astro::ZodiacStartsMean(z.frame, starts);
-        for (int k = 0; k < mdc::astro::kZodiacSignCount; ++k) starts[k] = WrapRad(starts[k] + z.dpsiRad);
+        std::array<double, mdc::astro::kZodiacSignCount> mean;
+        mdc::astro::ZodiacStartsMean(z.frame, mean);
+        for (int k = 0; k < mdc::astro::kZodiacSignCount; ++k) starts[k] = WrapRad(mean[k] + z.dpsiRad);
         return Ok();
     }
 
