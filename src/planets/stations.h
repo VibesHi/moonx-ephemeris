@@ -18,14 +18,15 @@ struct Station
     bool retrograde;
 };
 
-// The first station strictly after `fromTt`. The rate is sampled at a per-body step shorter than
-// the body's shortest retrograde or direct arc, then the sign change is solved by the Illinois method
-// to kStationToleranceDays. The search spans 1.5 synodic periods, which always holds two stations.
-// False if it runs out of data (or, never observed, finds no sign change).
+// The first station strictly after `fromTt`. The step limit is 1.5 mean synodic periods divided by
+// the body's scan step, rounded up; 1.5 synodic periods always contain two stations. The scan stops at the first zero rate or sign change and refines
+// a sign change by the Illinois method. False if a rate is unavailable, refinement fails or the scan
+// reaches its limit without finding a station.
 bool NextStation(int index, double fromTt, Station& out);
 
-// The apparent longitude's first crossing of `targetRad` in [aTt, bTt], over which the motion is
-// direct and the crossing is bracketed (the retrograde-cycle shadows). False if not bracketed.
+// The apparent longitude's crossing of `targetRad` in [aTt, bTt) during direct motion (a retrograde
+// cycle's shadow boundary). The signed offset from `targetRad`, wrapped to [-pi, pi], must be <= 0
+// at `aTt` and > 0 at `bTt`. False if the bracket is invalid, data are missing or refinement fails.
 bool LongitudeCrossing(int index, double targetRad, double aTt, double bTt, double& whenTt);
 
 // One retrograde cycle: the pre-shadow begins when the planet, still direct, first reaches the
@@ -38,6 +39,8 @@ struct RetrogradeCycle
 };
 
 // The cycle whose retrograde station is the first one strictly after `fromTt`.
+// False if the search cannot find the retrograde and direct stations in order, evaluate their
+// longitudes or find both shadow crossings.
 bool NextRetrogradeCycle(int index, double fromTt, RetrogradeCycle& out);
 
 // A sign change: the apparent ecliptic longitude crosses a multiple of 30 degrees. `sign` (0 Aries ..
@@ -50,15 +53,17 @@ struct Ingress
     bool retrograde;
 };
 
-// The first sign change strictly after `fromTt`, in either direction of motion. The longitude is
-// monotonic between stations, so the search walks the rate's scan grid, splits it at each station
-// (solved as NextStation does) and looks for the next boundary in the current direction of motion on
-// each monotonic piece; a boundary that a station turns back from without reaching is not crossed. A
-// longitude exactly on a boundary is on it: the next boundary ahead is the target. False if the search
-// runs out of data first.
+// The first sign change strictly after `fromTt`, in either direction of motion. The search skips
+// intervals where the body's rate bound rules out a crossing. Elsewhere it finds stations as
+// NextStation does and splits scan steps there. On each monotonic piece it targets the next boundary
+// in the direction of motion; a piece that starts exactly on a boundary targets the next one, not
+// that one. Turning back short of
+// a boundary does not count as a crossing. False if data are missing, the crossing is not bracketed,
+// refinement of a station or crossing fails or the search reaches its limit.
 bool NextZodiacIngress(int index, double fromTt, Ingress& out);
 
-// Every solver above ends when its bracket is this short: 1 s.
+// Bracket width tolerance for refinement (1 s). An exact zero also ends refinement successfully.
+// Refinement fails if an evaluation fails or the bracket is still too wide at the iteration limit.
 constexpr double kStationToleranceDays = 1.0 / 86400.0;
 
 } // namespace mdc::planets
