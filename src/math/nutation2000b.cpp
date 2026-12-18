@@ -129,7 +129,9 @@ void PositionNutation(double tt, double& dpsiArcsec, double& depsArcsec)
     // Each required angle is the difference of two of these short sums.
     struct Wave { double c, s; };
     const auto wave = [](double x) { return Wave{std::cos(x), std::sin(x)}; };
-    Wave z[6 + sizeof steps / sizeof steps[0]] = {{1, 0}, wave(el), wave(elp), wave(f + om), wave(d), wave(om)};
+    std::array<Wave, 6 + sizeof steps / sizeof steps[0]> z = {
+        Wave{1, 0}, wave(el), wave(elp), wave(f + om), wave(d), wave(om),
+    };
     const auto difference = [&](const unsigned char* pair) {
         const auto a = z[pair[0]], b = z[pair[1]];
         return Wave{a.c * b.c + a.s * b.s, a.s * b.c - a.c * b.s};
