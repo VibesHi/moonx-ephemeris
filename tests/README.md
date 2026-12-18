@@ -196,7 +196,7 @@ python3 -I tests/gen_usno_seasons.py
   `tests/.usno_cache/` by default. The script fetches missing or empty entries.
   `/api/moon/phases/year` supplies UT minutes for [usno_phases.h](goldens/usno_phases.h).
   `kUsnoPhases` covers 1997 and 2020–2030. `phase_pre2000_enumeration_1997` checks
-  September through November. For 2020–2030, `phase_current_accuracy_documented` matches
+  September through November. For 2020–2030, `phase_usno_2020_2030_raw_error_statistics` matches
   events of the same kind within a day and computes the mean and RMS of the raw errors.
   `kUsnoPhasesFar` holds 2055, 2070, 2085 and 2100 separately for the
   [ΔT comparison](phase_tests.cpp) of mean time differences and matching minutes.
