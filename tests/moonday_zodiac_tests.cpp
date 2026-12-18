@@ -13,8 +13,8 @@ static int RiseCountAt(double t, double lonDeg = 0.0, double latDeg = 51.48) {
 }
 
 TEST_CASE("moonday_risecount_known_value_greenwich", "[moonday]") {
-    // USNO new moon 2026-01-18 19:52 UT; by Jan 20 noon two moonrises have passed → day 3
-    // (verified by probe 2026-09-02).
+    // The USNO new moon on 2026-01-18 at 19:52 UT starts day 1. By noon UTC on January 20,
+    // two moonrises at Greenwich bring the count to day 3.
     CHECK(RiseCountAt(Eng(2026, 1, 20, 12)) == 3);
 }
 
@@ -23,8 +23,8 @@ TEST_CASE("moonday_risecount_day1_right_after_new_moon", "[moonday]") {
 }
 
 TEST_CASE("moonday_risecount_increments_across_a_moonrise", "[moonday]") {
-    // Engine's own next rise after 2026-01-20 12:00 Greenwich is ~2026-01-21 09:17 UT
-    // (pinned exactly by the characterization golden) — the day number steps there.
+    // Check day 3 before moonrise at Greenwich and day 4 after it. The characterization
+    // test compares the rise time to the snapshot with a tolerance for rounding.
     CHECK(RiseCountAt(Eng(2026, 1, 21, 8, 47)) == 3);
     CHECK(RiseCountAt(Eng(2026, 1, 21, 9, 47)) == 4);
 }
@@ -35,8 +35,9 @@ TEST_CASE("moonday_risecount_plausible_range", "[moonday]") {
 }
 
 TEST_CASE("moonday_counts_short_polar_intervals", "[moonday]") {
-    // DE441 + SOFA gives 21 rises since the September 27 new moon, including
-    // one short passage above and two short passages below the horizon.
+    // At 68° N, 0° longitude, expect lunar day 22 at noon UTC on 2000-10-20: an independent
+    // DE441 + SOFA calculation gives 21 rises since the 2000-09-27 new moon, including one short
+    // passage above and two short passages below the horizon.
     CHECK(RiseCountAt(Eng(2000, 10, 20, 12), 0, 68) == 22);
 }
 
@@ -110,11 +111,8 @@ TEST_CASE("zodiac_sequence_contract", "[zodiac]") {
         // strictly forward, spacing = 30° at lunar rates
         CHECK(when > prevWhen);
         if (i) CHECK_THAT((when - prevWhen) / 86400.0, InRange(1.9, 2.9));
-        // The Moon's longitude at the reported instant is on the boundary. Band history, tightening
-        // only: 0.02 (bisection, 60 s bracket) -> 0.002 (G26, 5 s bracket + midpoint) -> 0.0001
-        // (2026-09-03, _analysis/12: bracketed secant with a final linear polish; measured worst
-        // residual ~1e-6 deg over 643 ingresses, so this keeps ~80x margin). Current-state
-        // assertion — it may only ever tighten.
+        // At the reported ingress time, the Moon's longitude must be within 0.0001°
+        // of the sign boundary, accounting for the wrap at 360°.
         double lam, bet, dist;
         CHECK(mdcMoonEcliptic(when, &lam, &bet, &dist) == 0);
         CHECK_THAT(std::remainder(lam / kDeg - lonDeg, 360.0), WithinAbs(0.0, 0.0001));
