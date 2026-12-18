@@ -124,9 +124,11 @@ for i, key in enumerate(['GMST', 'LMST', 'GAST', 'LAST']):
     show(key, (v[:, i]-clock[:, i+2]+day/2) % day-day/2, clock[:, 0])
 c04 = np.loadtxt(DATA/'iers/c04.txt')
 v = probe('c04', zip((c04[:, 4]-51544.5)*day+64, c04[:, 7]))
-for lo, hi in [(1962, 1971), (1972, 1999), (2000, 2019), (2020, 2026)]:
+# The last era runs to the file's last day, so a newer download extends it.
+for lo, hi in [(1962, 1971), (1972, 1999), (2000, 2019), (2020, int(c04[-1, 0]))]:
     mask = (c04[:, 0] >= lo) & (c04[:, 0] <= hi)
     show('C04 '+str(lo), v[mask, 4], c04[mask, 4])
+print('C04 end %04d-%02d-%02d' % tuple(int(x) for x in c04[-1, :3]), flush=True)
 for tag in ['phase', 'season', 'rise/set', 'new']:
     data = []
     for r in rows:
