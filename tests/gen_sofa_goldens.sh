@@ -22,3 +22,4 @@ clang -std=c99 -O2 -w -I"$SRC" "$SRC/t_sofa_c.c" "$WORK"/*.o -lm -o "$WORK/t_sof
 clang -std=c99 -O2 -I"$SRC" tests/gen_sofa_goldens.c "$WORK"/*.o -lm -o "$WORK/gen"
 "$WORK/gen" > tests/goldens/sofa_astro.h
 echo "wrote tests/goldens/sofa_astro.h ($(grep -c '^    {' tests/goldens/sofa_astro.h) rows); temp build left in $WORK"
+python3 -I tests/fingerprints.py record sofa_astro  # the sources behind this output
