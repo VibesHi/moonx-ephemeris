@@ -48,25 +48,26 @@ TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
 }
 
 TEST_CASE("riseset_civil_day_start_matches_before_and_after_noon", "[riseset]") {
-    // CivilDayStart maps 09:00 and 15:00 in Minsk (UTC+3) to the same local midnight.
-    // The test passes that midnight to the daily calls as the window start.
+    // CivilDayStart maps 09:00 and 15:00 in New York (UTC-4 on this date) to the same local
+    // midnight. The test passes that midnight to the daily calls as the window start.
     double srMorning, ssD, mrD, msD, srAfternoon;
-    const double minskLon = 27.5590 * kDeg, minskLat = 53.9006 * kDeg;
+    const double nyLon = -74.0060 * kDeg, nyLat = 40.7128 * kDeg;
     {   // 09:00 local
-        const double w = CivilDayStart(Eng(2026, 3, 10, 6), 3.0);
-        (void)mdcSunRiseSet(w, minskLon, minskLat, &srMorning, &ssD);
-        (void)mdcMoonRiseSet(w, minskLon, minskLat, &mrD, &msD);
+        const double w = CivilDayStart(Eng(2026, 3, 10, 13), -4.0);
+        (void)mdcSunRiseSet(w, nyLon, nyLat, &srMorning, &ssD);
+        (void)mdcMoonRiseSet(w, nyLon, nyLat, &mrD, &msD);
     }
     {   // 15:00 local
-        const double w = CivilDayStart(Eng(2026, 3, 10, 12), 3.0);
-        (void)mdcSunRiseSet(w, minskLon, minskLat, &srAfternoon, &ssD);
+        const double w = CivilDayStart(Eng(2026, 3, 10, 19), -4.0);
+        (void)mdcSunRiseSet(w, nyLon, nyLat, &srAfternoon, &ssD);
     }
-    // Both queries fall on Minsk's Mar 10, so both must return Mar 10's sunrise, identically.
-    CHECK_THAT(srMorning, InRange(Eng(2026, 3, 10), Eng(2026, 3, 11)));
-    CHECK_THAT(srAfternoon, InRange(Eng(2026, 3, 10), Eng(2026, 3, 11)));
+    // Both queries fall on New York's Mar 10 (04:00 to 04:00 UTC), so both must return that
+    // day's sunrise, identically.
+    CHECK_THAT(srMorning, InRange(Eng(2026, 3, 10, 4), Eng(2026, 3, 11, 4)));
+    CHECK_THAT(srAfternoon, InRange(Eng(2026, 3, 10, 4), Eng(2026, 3, 11, 4)));
     CHECK(srMorning == srAfternoon);
     // If the Moon rises, its rise must fall within the same local day.
-    CHECK((std::isnan(mrD) || (mrD >= Eng(2026, 3, 9, 21) && mrD < Eng(2026, 3, 10, 21))));
+    CHECK((std::isnan(mrD) || (mrD >= Eng(2026, 3, 10, 4) && mrD < Eng(2026, 3, 11, 4))));
 }
 
 TEST_CASE("riseset_polar_night_all_nan", "[riseset]") {
@@ -254,7 +255,7 @@ TEST_CASE("riseset_next_rise_within_the_30h_horizon", "[riseset]") {
 namespace {
 struct RsSite { const char* name; double lonDeg; double latDeg; };
 const RsSite kWindowSites[] = {
-    {"greenwich", 0.0000, 51.4800},    {"minsk", 27.5590, 53.9006},
+    {"greenwich", 0.0000, 51.4800},    {"new_york", -74.0060, 40.7128},
     {"quito", -78.4678, -0.1807},      {"sydney", 151.2093, -33.8688},
     {"tromso", 18.9560, 69.6496},      {"southpolar", 0.0000, -69.6496},
     {"dateline_e", 179.9000, 20.0000}, {"dateline_w", -179.9000, -20.0000},
