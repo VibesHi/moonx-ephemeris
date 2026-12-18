@@ -25,12 +25,12 @@ import sys
 from collections import Counter
 
 PLACES = {
-    "Greenwich": (51.48, 0.0), "Minsk": (53.9006, 27.559),
+    "Greenwich": (51.48, 0.0), "New_York": (40.7128, -74.006),
     "Sydney": (-33.8688, 151.2093), "Quito": (-0.1807, -78.4678),
     "Tromso": (69.6496, 18.956), "60N": (60.0, 0.0), "65N": (65.0, 0.0),
 }
 # Adjacent days requested only to verify midnight date assignment, never scored.
-CHECKS = [("Minsk", "1848-04-27"), ("Minsk", "1871-08-27")]
+CHECKS = [("New_York", "2021-05-08"), ("New_York", "2048-08-09")]
 P = ("New Moon", "First Quarter", "Full Moon", "Last Quarter")
 S = ("March equinox", "June solstice", "September equinox", "December solstice")
 R = ("Sunrise", "Sunset", "Moonrise", "Moonset")
@@ -96,7 +96,7 @@ def inputs(root):
     for name, _ in requests():
         obj = data[name] = json.loads((root / name).read_bytes())
         if name in checks:
-            print(name, [(e["phen"], e["time"]) for e in obj["properties"]["data"]["moondata"]])
+            print(name, [(e["phen"], e["time"]) for k in ("sundata", "moondata") for e in obj["properties"]["data"][k]])
     return data
 
 
