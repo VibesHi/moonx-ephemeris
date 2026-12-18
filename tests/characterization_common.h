@@ -4,7 +4,7 @@
 // intended change to engine output and review the diff.
 //
 // Instants are in engine seconds. Angles are in radians except for fields ending in `Deg`,
-// which use degrees. Distances are in kilometres. GMST, LMST and GAST are in sidereal seconds.
+// which use degrees. Distances are in kilometres. GMST, LMST, GAST and LAST are in sidereal seconds.
 // The golden records NaN as NAN, including absent rises and sets. CharClose matches a NaN
 // only with another NaN.
 #pragma once
@@ -14,6 +14,7 @@
 #include "../src/mdc_planets.h"
 #include <array>
 #include <cmath>
+#include <iterator>
 
 struct CharScenario {
     const char* name;
@@ -219,6 +220,67 @@ inline int ComputeOctantSequence(double from, int n, CharOctantEvent* out) {
         from = when + 60;
     }
     return i;
+}
+
+// In kCharScenarios order, store local apparent sidereal time, the next moonrise and lunar
+// day start, then the Moon's IAU constellation, 13-sign zodiac sign and offset into that sign.
+struct CharSky {
+    double last, nextRise, nextDayStart;
+    int constellation, sign;
+    double offset;
+};
+
+inline bool ComputeSky(const CharScenario& s, CharSky& sky) {
+    const double lon = s.lonDeg * kDeg, lat = s.latDeg * kDeg;
+    return mdcLast(s.t, lon, &sky.last) == 0 &&
+           mdcMoonNextRise(s.t, lon, lat, &sky.nextRise) == 0 &&
+           mdcNextLunarDayStart(s.t, lon, lat, &sky.nextDayStart) == 0 &&
+           mdcConstellation(s.t, s.moonLon, s.moonLat, &sky.constellation) == 0 &&
+           mdcZodiacConstellation(s.t, s.moonLon, &sky.sign, &sky.offset) == 0;
+}
+
+// For 2026-01-01 then 1700-06-01, store the 13 sign starts from Aries through Pisces,
+// the Moon's next crossing of 120 degrees, then the Moon's and Sun's next entries
+// into a zodiac constellation (time, sign entered).
+inline const double kCharZodiacDates[] = {Eng(2026, 1, 1), Eng(1700, 6, 1)};
+struct CharZodiacCrossings {
+    std::array<double, 13> starts;
+    double moon120, moonWhen;
+    int moonSign;
+    double sunWhen;
+    int sunSign;
+};
+
+inline bool ComputeZodiacCrossings(double from, CharZodiacCrossings& c) {
+    return mdcZodiacConstellationStarts(from, c.starts.data()) == 0 &&
+           mdcNextMoonLongitude(from, 120.0 * kDeg, &c.moon120) == 0 &&
+           mdcNextMoonZodiacConstellation(from, &c.moonWhen, &c.moonSign) == 0 &&
+           mdcNextSunZodiacConstellation(from, &c.sunWhen, &c.sunSign) == 0;
+}
+
+// The benchmark's first 12-point chart with default rules. Store each matching pair
+// in index order, followed by its rule index and signed orb.
+inline bool ComputeAspects(std::array<MdcAspect, 66>& out, int& found) {
+    constexpr double t = 820454464.0; // kT0 in bench/bench.cpp
+    double lon[12];
+    for (int i = 0; i < 12; ++i)
+        lon[i] = std::fmod(t * 1e-7 * (i + 1), 2 * kPi);
+    return mdcAspects(lon, 12, nullptr, 0, out.data(), out.size(), &found) == 0;
+}
+
+// Store January 2026 phases in time order (time, kind), then those strictly between
+// the first and last phases. Use this build's exact event times for both open endpoints.
+struct CharPhaseRange {
+    int count;
+    MdcPhaseEvent events[8];
+};
+
+inline bool ComputePhaseRanges(CharPhaseRange& month, CharPhaseRange& interior) {
+    if (mdcPhasesInRange(Eng(2026, 1, 1), Eng(2026, 2, 1), month.events,
+                         std::size(month.events), &month.count) != 0 || month.count < 2)
+        return false;
+    return mdcPhasesInRange(month.events[0].when, month.events[month.count - 1].when,
+                            interior.events, std::size(interior.events), &interior.count) == 0;
 }
 
 // Allow for rounding differences across builds. Callers can raise the tolerance with `absTol`
