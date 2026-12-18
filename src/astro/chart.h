@@ -19,7 +19,9 @@ double MidheavenLongitude(double ramc, double eps);
 // line where the horizon and ecliptic planes meet that points east, which holds at every latitude:
 // inside the polar circles the usual closed form returns the western end (the Descendant) for part
 // of each day, and the poles need no tan(lat). Equivalently, (Ascendant - Midheaven) mod 2pi lies
-// in (0, pi). If the two planes coincide (zenith exactly on the ecliptic pole, a measure-zero
+// in (0, pi), except where neither end points strictly east (at the poles, and at isolated
+// instants inside the polar circles): the line's first end is kept and the difference can be
+// exactly 0 or pi. If the two planes coincide (zenith exactly on the ecliptic pole, a measure-zero
 // instant at |lat| = pi/2 - eps) the Ascendant is taken as Midheaven + pi/2.
 double AscendantLongitude(double ramc, double eps, double lat);
 
