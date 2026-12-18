@@ -19,6 +19,12 @@ about the library. Skip only the steps that do not apply.
 2. **Contract.** Before coding, write down the definition, units, frame, time scale, supported date
    range, edge cases and failure codes. They go in [docs/conventions.md](docs/conventions.md) and in
    the function's header comment. Changing a statement already in conventions.md is a breaking change.
+   - Version (`MDC_VERSION_*` in [src/mdc.h](src/mdc.h)), compared with the latest `v*` tag: a
+     breaking change, including a removed or changed function, raises the major version; a new
+     function raises the minor version; any other change to what the library computes raises the
+     patch. Raise it once per release, in the first change that needs it, and reset the lower
+     parts to 0. `tests/check_exports.sh` fails when functions were added or removed since the tag
+     and the version was not raised to match.
 3. **Code and data.**
    - Every public function has a header comment (`src/mdc.h`, `src/mdc_astro.h`,
      `src/mdc_planets.h`) that says what it returns and when it fails.
