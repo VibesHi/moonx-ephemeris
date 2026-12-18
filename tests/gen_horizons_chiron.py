@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
-"""Regenerate tests/goldens/horizons_chiron.h: JPL Horizons' 2060 Chiron, the planets module's check of its
-Chiron series (_analysis/16 section 23). From the files of tools/planets/fetch_horizons_chiron.sh in
-DIR (JPL's small-body solution, 1600-01-01 .. 2500-01-01, its integration span):
+"""Regenerate tests/goldens/horizons_chiron.h from JPL Horizons data for 2060 Chiron.
+The planets module uses these tables to check its Chiron series.
+
+Run both commands from the repository root, using an existing empty directory for DIR.
+  bash tools/planets/fetch_horizons_chiron.sh DIR
+  python3 -I tests/gen_horizons_chiron.py DIR
+
+The fetch script sets the vector request boundaries and observer options. The input files
+cover JPL's small-body integration span for Chiron (1600-01-01 .. 2500-01-01).
   vec_1..5.txt      daily barycentric ICRF positions, au, TDB: kVectors keeps 400 seeded random days
-                    (the source the series was fitted to, so the packed data is checked against it);
+                    (the test checks the packed data against the positions used for the fit);
   q1.txt            astrometric ICRF RA/Dec (light time only) + distance, every 97 d over the span:
                     kAstrometric keeps every 4th row;
   q31.txt           apparent ecliptic of date + distance, 1962-2026 every 5 d: kApparent keeps every
                     7th row (Horizons' frame follows the measured pole there);
   q31h_<year>.txt   apparent ecliptic of date, hourly, from 1600, 2019 and 2492: kStations, timed as
                     tests/gen_horizons_stations.py times the planets'.
-Checksums are printed and written into the golden.
-usage (repo root): python3 -I tests/gen_horizons_chiron.py DIR"""
+
+The golden header records each input file's SHA-256 digest and the last solution reference
+found in the inputs. The generator does not verify the digests or the solution. It prints
+the output path and the row count for each table."""
 import hashlib, os, sys
 import numpy as np
 
