@@ -6,14 +6,16 @@ export PS_OUT="$T/solar" PM_OUT="$T/lunar" PS_DE="$D" VECLIB_MAXIMUM_THREADS=1
 B=$PWD/_analysis/23-probes
 J=$B/J
 mkdir -p "$PS_OUT/src/sun" "$PM_OUT"
-cp "$J/VSOP87B.subset" "$PS_OUT/VSOP87B.ear"
-cp src/sun/solar_series.cpp "$PS_OUT/src/sun/"
-cp -R src "$PM_OUT/"
+# Set VSOP87B_SUBSET to a local copy of the subset described in J-combined.md.
+cp "${VSOP87B_SUBSET:-$J/VSOP87B.subset}" "$PS_OUT/VSOP87B.ear"
+# PS parses the old Earth tables. Build both references from the same revision.
+git archive 21337aa -- src | tar -xf - -C "$PM_OUT"
+cp "$PM_OUT/src/sun/solar_series.cpp" "$PS_OUT/src/sun/"
 "$S/t_sofa_c"
 clang++ -O3 -std=c++17 -I"$H" "$J/rotation.cpp" "$S/libsofa_c.a" -o "$T/rotation"
 "$T/rotation" > "$T/rot"
-clang++ -O2 -std=c++17 -Isrc -I"$H" -shared "$B/PS/ref.cpp" src/math/{frames,nutation,deltat}.cpp \
-  "$S/libsofa_c.a" -o "$PS_OUT/ref.dylib"
+clang++ -O2 -std=c++17 -I"$PM_OUT/src" -I"$H" -shared "$B/PS/ref.cpp" \
+  "$PM_OUT"/src/math/{frames,nutation,deltat}.cpp "$S/libsofa_c.a" -o "$PS_OUT/ref.dylib"
 python3 -B "$J/train.py" sun
 (
  cd "$PM_OUT"
