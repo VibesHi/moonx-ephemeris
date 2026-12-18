@@ -318,7 +318,7 @@ tests/gen_de441_moon.sh "$MOON_DIR"
   [fit](gen_de441_moon.cpp) uses only `domain.txt`. The program prints fitted
   lunar argument coefficients, the eccentricity term and residuals by era to stdout.
   The script leaves the library sources unchanged. Its coefficients differ slightly from the
-  committed `kArgumentFix`; read the note there before replacing them.
+  committed `kArgumentFit`; read the note there before replacing them.
   See [the Sun and Moon tools](../tools/sunmoon/README.md) for the fitted series
   and Earth orientation data in `src/`.
 
