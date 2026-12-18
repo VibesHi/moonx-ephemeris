@@ -20,11 +20,8 @@ void MoonPos(double time, double& lambda, double& beta, double& distance)
     // Keep the half-open interval for zodiac boundary arithmetic.
     lambda = norm(moon.lonDeg * Deg(), 360 * Deg());
     beta = moon.latDeg * Deg();
-    // au -> mean-distance ratio, through the same au the series' sine-parallax was converted with
-    // (kKmPerAu, math/utils.h), so the round trip is exact. (mdc.cpp's IAU-2012 astronomical unit
-    // differs by 9 m and is used only for the Sun's public distance.) 384 400 km is the Moon's
-    // mean distance; core.cpp, mcobject.cpp and mdc.cpp each spell the same divisor to convert
-    // this ratio back into kilometres.
+    // Convert au to units of the Moon's mean distance (384 400 km) using the same
+    // au scale (kKmPerAu) as the lunar series.
     distance = moon.distAu * (kKmPerAu / 384400.0);
 }
 } // namespace mdc
