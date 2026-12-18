@@ -54,7 +54,7 @@ astro_time_t PinnedTt(double tt) {
     return t;
 }
 
-// Track both the largest difference and how often the last bit differs.
+// Track the largest difference and count samples that fail the exact comparison.
 struct Stat {
     const char* name;
     const char* unit;
@@ -188,12 +188,15 @@ TEST_CASE("oracle_port_reproduces_the_reference_engine", "[oracle]") {
     CheckAngle(s.moonLat);
     CheckDistance(s.moonDist);
 
-    // DeltaT: same polynomial, same branches, same literals — bit-identical at every level.
-    CheckDistance(s.deltaT); // metres tolerance reused as 1 s — far looser than the measured 0
+    // Both TT differences are in seconds. For reception TT, all builds reuse the
+    // numeric distance limit as a tolerance of 1 s.
+    CheckDistance(s.deltaT);
 
-    // Only the native -O2 build matches the engine's optimization settings.
-    // Other builds can contract multiply-adds differently and use the same
-    // angular and distance bounds without requiring identical rounding.
+    // All builds check angles and distances against tolerances. Strict builds also
+    // require exact agreement for the Moon's angles and distance, the Sun's angles
+    // and both TT values. Only strict builds check TT at shifted UT. Strict builds are the native
+    // -O2 run, which matches the engine's optimization settings; other builds can contract
+    // multiply-adds differently.
 #ifdef MDC_ORACLE_STRICT
     CHECK(s.moonLon.notBitEqual == 0);
     CHECK(s.moonLat.notBitEqual == 0);
@@ -218,7 +221,7 @@ TEST_CASE("oracle_position_funnels_match_the_reference_engine", "[oracle]") {
     long engineErrors = 0;
 
     constexpr long kSamples = 20000;
-    // 1900-2100 in Julian centuries of engine time, the range the public API is measured on.
+    // The second compatibility sample covers 1900-2100 in Julian centuries of engine time.
     constexpr double kLo = -3155673600.0 / mdc::kJulianCenturySeconds;
     constexpr double kHi = 3155673600.0 / mdc::kJulianCenturySeconds;
 
