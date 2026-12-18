@@ -20,7 +20,8 @@ the [USNO definition](https://aa.usno.navy.mil/faq/moon_phases).
 
 `mdcNextPhaseAfter` finds the first event strictly after its input.
 `mdcPhasesInRange` returns events inside the open interval `(t0, t1)`.
-If the buffer fills, resume at the last returned time plus 60 seconds.
+If `capacity > 0` and the buffer fills, set `t0` to the last returned time
+plus 60 seconds. Continue only if `t0 < t1`.
 Location affects how an instant is displayed on a calendar.
 
 ## 2. How the search stops
@@ -40,7 +41,7 @@ physical event time. See [measured accuracy](accuracy.md).
 
 ## 3. Age and the reset
 
-`mdcMostRecentNewMoon(t)` includes a new moon at `t`. It forms the seed
+`mdcMostRecentNewMoon` includes a new moon at its input time. It forms the seed
 from an integer lunation index and checks neighbouring lunations when
 needed. `mdcMoonAge` is `(t − mostRecentNewMoon) / 86400` days. At a returned
 new moon the age is zero. Crossing the reset changes the age by almost
@@ -49,14 +50,16 @@ a complete lunation, so avoid rounding the input before looking up age.
 
 ## 4. Eight sectors
 
-`mdcPhaseOctant` takes the integer part of `E / 45°`. The half-open sectors,
+`mdcPhaseOctant` takes the integer part of `E / 45°`. If the division
+rounds up to 8, the function caps the result at 7. The half-open sectors,
 in order, are new, waxing crescent, first quarter, waxing gibbous, full,
 waning gibbous, last quarter and waning crescent. These are intervals
 beginning at the boundaries. Even boundaries in `mdcNextOctantAfter` come
 from the quarter search. Odd boundaries solve `45° + 90° k`. The function
 returns the earlier candidate and the sector entered. Use the returned
 sector at the event itself because floating-point evaluation can place
-the angle on either side. Resume at `when + 60`.
+the angle on either side. Resume at `when + 60` only if that start time
+is finite and within the supported input range.
 
 ## 5. Display quantities
 
