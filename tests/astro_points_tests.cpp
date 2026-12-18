@@ -1,7 +1,7 @@
 // ASTRO module points: the Lahiri ayanamsa (mdcAyanamsa) against the Indian Astronomical Ephemeris
 // 2026 (goldens/iae_ayanamsa.h, tests/gen_iae_ayanamsa.sh) and IAU SOFA's general precession; the
 // Moon's mean node (mdcMoonNode kind 0) against SOFA's Omega; the true (osculating) node against JPL
-// DE441 (goldens/de441_moon_node.h). Design and measurements: _analysis/16 section 15.
+// DE441 (goldens/de441_moon_node.h).
 #include "testing.h"
 #include "../src/mdc_astro.h"
 #include "../src/astro/ayanamsa.h"
@@ -34,16 +34,15 @@ double EngineOfJdTt(double jdTt) {
         ut = tt - (mdc::TerrestrialTimeDays(ut) - ut);
     return EngineOfJdUt(ut + 2451545.0);
 }
-// Current-state band for |true node - DE441|, the whole domain (measured 2026-10-20 over 42 577 epochs by
-// _analysis/16-probes/node_vs_de441.cpp: RMS 3.6-6.1" in every era, worst 20.3"). Before the core Moon's
-// DE441 correction (_analysis/16 section 21) the bands were 45" (1500-2500), 80" (1000-3000) and 950"
-// (-2000): the old series' drift, enlarged ~11x (1/sin i) in the node. The band may only tighten.
+// Maximum absolute difference in true node longitude from DE441 at matched TT, in arcseconds.
+// The band may only tighten.
 constexpr double kNodeBandArcsec = 22.0;
 } // namespace
 
 TEST_CASE("astro_general_precession_is_sofa_p06e_over_the_whole_domain", "[astro]") {
-    // TRUTH: the same polynomial (Capitaine et al. 2003). The IAE's misprinted t^4 coefficient would
-    // show here as 550" at -2000.
+    // SOFA's iauP06e gives the IAU 2006 general precession in longitude (p_A) in radians. Both use
+    // the Capitaine et al. (2003) polynomial; the IAE's misprinted t^4 coefficient
+    // (src/astro/ayanamsa.h) would fail here far from J2000.
     double worst = 0;
     for (const auto& r : sofa_astro::kRows)
         worst = std::fmax(worst, std::fabs(mdc::astro::GeneralPrecessionArcsec(r.tt) - r.p06ePa * kAs));
@@ -52,8 +51,8 @@ TEST_CASE("astro_general_precession_is_sofa_p06e_over_the_whole_domain", "[astro
 }
 
 TEST_CASE("astro_lahiri_mean_ayanamsa_reproduces_the_iae_printed_values", "[astro]") {
-    // TRUTH: the IAE's own definition at its own epochs (J2000.0, 2026.0, 2027.0 = Jan 0.0 TT), to its
-    // printed 0.01" (plus half a unit of rounding).
+    // Compare with the IAE's printed mean ayanamsa at J2000.0, 2026.0 and 2027.0 (January 0.0 TT
+    // of each year for the last two), within its printed 0.01" plus half a unit of rounding.
     for (const auto& m : iae_ayanamsa::kMean) {
         const double ours = mdc::astro::LahiriMeanArcsec(m.jdTt - 2451545.0);
         INFO(Str("JD %.1f TT: ours %.4f\", IAE %.2f\"", m.jdTt, ours, m.arcsec));
@@ -62,7 +61,8 @@ TEST_CASE("astro_lahiri_mean_ayanamsa_reproduces_the_iae_printed_values", "[astr
 }
 
 TEST_CASE("astro_true_ayanamsa_matches_the_iae_table", "[astro]") {
-    // The IAE 2026 true-ayanamsa table has 136 entries printed to 0.1".
+    // kTrue holds the IAE 2026 table's entries dated before 2027-02-13, printed to 0.1";
+    // tests/gen_iae_ayanamsa.sh says why the later entries are left out.
     // The difference includes table rounding and the choice of nutation.
     double sum2 = 0, worst = 0;
     for (const auto& r : iae_ayanamsa::kTrue) {
@@ -91,8 +91,8 @@ TEST_CASE("astro_true_ayanamsa_is_the_mean_plus_the_nutation_in_longitude", "[as
 }
 
 TEST_CASE("astro_mean_node_is_sofa_faom03_over_the_whole_domain", "[astro]") {
-    // TRUTH: IERS 2010 eq. 5.43, the polynomial SOFA's iauFaom03 implements; and its rate is the
-    // polynomial's derivative.
+    // SOFA's iauFaom03 gives the mean node longitude (IERS 2010 eq. 5.43).
+    // Check the rate against a central difference of the library's longitude.
     double worst = 0, worstRate = 0;
     for (const auto& r : sofa_astro::kRows) {
         worst = std::fmax(worst, std::fabs(WrapPi(mdc::astro::MeanNodeLongitude(r.tt) - r.faom03)));
@@ -108,7 +108,7 @@ TEST_CASE("astro_mean_node_is_sofa_faom03_over_the_whole_domain", "[astro]") {
 }
 
 TEST_CASE("astro_node_rates_are_the_derivatives_of_the_returned_longitudes", "[astro]") {
-    // TRUTH (the API's definition of the rate), for both kinds, by central difference over +-h.
+    // Check both node rates against central differences of the longitudes returned by mdcMoonNode.
     double worst[2] = {0, 0};
     for (double years = -1999.0; years <= 2999.0; years += 37.3) {
         const double t = (years - 2000.0) * 365.25 * 86400.0;
@@ -127,7 +127,7 @@ TEST_CASE("astro_node_rates_are_the_derivatives_of_the_returned_longitudes", "[a
 }
 
 TEST_CASE("astro_true_node_tracks_de441", "[astro]") {
-    // Current state (kNodeBandArcsec), at matched TT.
+    // The same limit applies to the modern, wide and full-domain grids.
     double sum2 = 0, worstModern = 0, worstAll = 0;
     std::size_t n = 0;
     const auto check = [&](const auto& span, bool modern) {
@@ -157,13 +157,13 @@ TEST_CASE("astro_points_api_contract", "[astro]") {
     const double t = 26.8 * 365.25 * 86400.0;
     double a = -1, lon = -1, rate = 0, dpsi, deps;
     REQUIRE(mdcAyanamsa(t, 0, &a) == 0);
-    CHECK_THAT(a * kAs / 3600.0, InRange(24.2, 24.3)); // 2026.8: 24 deg 13-14'
+    CHECK_THAT(a * kAs / 3600.0, InRange(24.2, 24.3));
     for (int kind : {0, 1}) {
         REQUIRE(mdcMoonNode(t, kind, &lon, &rate) == 0);
         CHECK_THAT(lon, InRange(0.0, kTwoPiT - 1e-15));
         CHECK(std::isfinite(rate));
     }
-    // The mean node regresses at 19.35 deg/year. Its longitude includes position nutation.
+    // The mean node regresses. Its longitude includes position nutation.
     REQUIRE(mdcMoonNode(t, 0, &lon, &rate) == 0);
     CHECK_THAT(rate * 365.25 * 180.0 / 3.14159265358979323846, InRange(-19.36, -19.34));
     const double tt = mdc::TerrestrialTimeDays((t - 64.0) / 86400.0);
