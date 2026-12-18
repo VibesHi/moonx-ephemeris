@@ -63,12 +63,3 @@ TEST_CASE("utils_dms_sign_propagates_to_minutes_seconds", "[utils]") {
     // carry its sign — DMS(-0.0, 30) is +0.5°, not −0.5°.
     CHECK_THAT(DMS(-0.0, 30) / Deg(), WithinAbs(0.5, 1e-12));
 }
-
-TEST_CASE("utils_hms_scales_hours_but_not_minutes", "[utils]") {
-    CHECK_THAT(HMS(1) / Deg(), WithinAbs(15.0, 1e-12));
-    CHECK_THAT(HMS(24) / Deg(), WithinAbs(360.0, 1e-12));
-    // Trap: minutes are NOT scaled by 15 — HMS(1, 30) is 15.5°, not the 22.5° that
-    // "1h30m of time" would be. (This made the
-    // since-removed TimeEquationRad 15x too small.)
-    CHECK_THAT(HMS(1, 30) / Deg(), WithinAbs(15.5, 1e-12));
-}

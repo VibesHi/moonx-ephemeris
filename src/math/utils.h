@@ -42,8 +42,6 @@ constexpr bool TimeSupported(double tSec) noexcept
 
 double DMS(double deg, double min = 0, double sec = 0);
 
-double HMS(double hours, double min = 0, double sec = 0);
-
 // radians per degree; constexpr literal is bit-identical to the former atan(1)/45
 constexpr double Deg() noexcept
 {

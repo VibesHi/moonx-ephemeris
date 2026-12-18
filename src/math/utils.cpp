@@ -25,9 +25,4 @@ double DMS(double deg, double min, double sec)
     deg += sign * sec / 3600;
     return Deg() * deg;
 }
-
-double HMS(double hours, double min, double sec)
-{
-    return DMS(hours * 15, min, sec);
-}
 } // namespace mdc
