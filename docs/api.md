@@ -64,20 +64,37 @@ return NaN with success. Resume next-rise and next-day-start searches at the
 returned time. To advance through an empty window, use its upper limit and stop
 at the domain endpoint.
 
-**Phases.** `mdcPhasesInRange` uses `t0 < when < t1`. Supply a non-null
-buffer even for zero capacity. A full buffer can mean more events remain.
-With positive capacity, advance `t0` to the last `when + 60` and continue
-only while `t0 < t1`. A returned event can round to either side of an angular
-boundary. Use its kind or sector directly.
+**Phase ranges.** `mdcPhasesInRange` uses `t0 < when < t1`. Capacity must
+be nonnegative. Supply both `out` and `count` even at zero capacity.
+An invalid time, negative capacity or null pointer returns 5. With
+otherwise valid arguments, `t1 <= t0` returns 3. If a buffer of positive
+capacity fills, more events may remain. Set `t0` to 60 seconds after the
+last `when` and continue only while `t0 < t1`. Use each event's `kind`
+directly: `when` can round to either side of the quarter.
 
-**Other forward searches.** The intent is strictly after the input. Resume
-phase, octant, longitude, sign, station and eclipse searches 60 seconds after
-the result. For a retrograde cycle use its retrograde station plus 60 seconds.
-Core phase, octant and longitude searches and astro event searches may return
-an instant beyond the input domain. A backward new moon can precede its lower
-limit. Check a returned time before feeding it to another call. For a failed
-numerical search, check for a nonfinite time even on success. Planet searches
-return 5 if they need to leave their span.
+**Other forward searches.** Check that the event time is finite before
+reading its label, even on success. If `mdcNextPhaseAfter`,
+`mdcNextOctantAfter` or either eclipse search runs out of candidates,
+it returns 0 with NaN for `when` or `peak` and −1 for `kind` or `octant`.
+Use the returned phase kind or octant directly for a finite event.
+Rounding can put the time on either side of an angular boundary.
+
+These searches look for the first event strictly after `from`. An equal
+longitude target requests the next revolution. In `mdcNextMoonLongitude`,
+a crossing just ahead can round back to `from`. The astro module treats
+a target or sign boundary at most 10⁻¹² rad ahead as already reached and
+searches for the next revolution or the following boundary.
+If `mdcNextMoonLongitude` or an astro longitude or sign search cannot
+bracket the crossing, it returns 0 with NaN for `when`.
+See [equal targets and rounding](moon-days-and-zodiac.md#search-and-continuation).
+
+Resume phase, octant, longitude, sign, station and eclipse searches
+60 seconds after the event. For a retrograde cycle use its retrograde
+station plus 60 seconds. Check that the new start is in range. Core phase,
+octant and longitude searches and astro event searches may return an
+instant beyond the input domain. A backward new moon can precede its lower
+limit. Planet searches instead return 5 for an out-of-range result,
+missing ephemeris data or a failed search.
 
 ## Astro module
 
@@ -95,23 +112,30 @@ return 5 if they need to leave their span.
 | `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal` | Next crossing of apparent longitude minus the moving model-0 ayanamsa |
 | `mdcNextSolarEclipse`, `mdcNextLunarEclipse` | Greatest eclipse time and kind |
 | `mdcAspects` | Matching pairs of input longitudes, winning rule and signed orb |
-| `mdcConstellation` | IAU constellation of a true-of-date ecliptic longitude and latitude |
-| `mdcZodiacConstellation` | Sign at zero latitude and angular offset from its start |
-| `mdcZodiacConstellationStarts` | Thirteen longitudes in zodiac order for the requested instant |
-| `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation` | Next moving sign boundary and sign entered |
+| `mdcConstellation` | Constellation index (0–87) for a true-of-date ecliptic longitude and latitude |
+| `mdcZodiacConstellation` | Sign index (0–12) at zero latitude and angular offset from its start |
+| `mdcZodiacConstellationStarts` | Thirteen start longitudes by sign index at the requested instant |
+| `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation` | Time of the next moving boundary crossing and index of the sign entered |
 
 **Houses.** System 0 is Placidus, which trisects semi-diurnal and semi-nocturnal
 arcs. When |latitude| ≥ π/2 − true obliquity it uses system 1, Porphyry,
 which trisects quadrants in longitude. Check `systemUsed`. System 2, Whole
 Sign, starts at the beginning of the sign containing the Ascendant.
 Use origin 0 for tropical signs or the ayanamsa for sidereal signs. All
-systems validate the origin, even when they ignore it.
+systems require `signOriginRad` in [−π, 2π], even when they ignore it.
 
-**Aspects.** Supply up to 65,536 longitudes. A pair qualifies if its
-shorter-arc separation is within the rule's orb of the rule angle. Both
-rule values must be in [0, π]. The smallest absolute deviation wins,
-with the first rule winning a tie. Edge and tie comparisons allow 10⁻¹² rad.
-`rules = NULL` and `ruleCount = 0` select these defaults in order.
+**Aspects.** Supply 0 to 65,536 ecliptic longitudes in [−π, 2π].
+`ruleCount` and `capacity` must be nonnegative. Always supply `found`.
+`lonRad`, `rules` and `out` may be null only when their respective sizes
+(`count`, `ruleCount` and `capacity`) are zero. Invalid sizes, missing
+required pointers or invalid array values return 5.
+
+A pair qualifies if its shorter-arc separation is within the rule's orb
+of the rule angle. Both rule values must be in [0, π]. The smallest
+absolute deviation wins, with the first rule winning a tie. Edge and tie
+comparisons allow 10⁻¹² rad. With `ruleCount = 0`, a non-null `rules`
+selects no rules. Pass `rules = NULL` and `ruleCount = 0` to use these
+defaults in order.
 
 | Rule index | Name | Angle | Orb |
 |---:|---|---:|---:|
@@ -139,13 +163,37 @@ The constants are those of NASA's Five Millennium Canons: the Sun's radius
 for penumbral contact and 0.272281 for umbral contact; for lunar eclipses
 the Earth's shadow enlarged by Danjon's factor 1.01. The lunar kinds use
 the Moon's radius 0.2725076 (the IAU 1982 value, also named by the solar
-canon) instead of the lunar canon's 0.2724880: about 0.13 km apart, which
-can change a borderline penumbral or partial kind.
+canon) instead of the lunar canon's 0.2724880. The two differ by 0.0000196
+Earth radii, 0.125 km at the canons' equatorial radius of 6378.137 km, which
+can change a borderline penumbral or partial classification.
 
-**Constellation indices** (`mdcConstellation`): the IAU abbreviations in case-insensitive alphabetical
-order. `Ser` is Serpens, both halves (Caput and Cauda), one of the IAU's 88. The 13-sign zodiac's
-signs are these constellations: Aries 6, Taurus 77, Gemini 37, Cancer 21, Leo 45, Virgo 85, Libra 47,
-Scorpius 71, Ophiuchus 58, Sagittarius 76, Capricornus 11, Aquarius 4, Pisces 66.
+**Constellation inputs.** `mdcConstellation` and `mdcZodiacConstellation`
+take ecliptic longitude in [−π, 2π]. `mdcConstellation` also takes ecliptic
+latitude in [−π/2, π/2]. Both return 5 for coordinates outside these ranges.
+
+**Sign indices.** In the 13-sign zodiac, `sign` and `signEntered` use
+indices 0–12. `starts[k]` is the longitude where sign `k` begins. The
+last column gives the `mdcConstellation` index at zero latitude.
+
+| Sign index | Sign | Constellation index |
+|---:|---|---:|
+| 0 | Aries | 6 |
+| 1 | Taurus | 77 |
+| 2 | Gemini | 37 |
+| 3 | Cancer | 21 |
+| 4 | Leo | 45 |
+| 5 | Virgo | 85 |
+| 6 | Libra | 47 |
+| 7 | Scorpius | 71 |
+| 8 | Ophiuchus | 58 |
+| 9 | Sagittarius | 76 |
+| 10 | Capricornus | 11 |
+| 11 | Aquarius | 4 |
+| 12 | Pisces | 66 |
+
+**Constellation indices.** `mdcConstellation` numbers the 88 IAU
+abbreviations in case-insensitive alphabetical order. `Ser` covers
+both halves of Serpens (Caput and Cauda).
 
 |  |  |  |  |  |  |  |  |
 |---|---|---|---|---|---|---|---|
@@ -165,19 +213,23 @@ Scorpius 71, Ophiuchus 58, Sagittarius 76, Capricornus 11, Aquarius 4, Pisces 66
 
 [mdc_planets.h](../src/mdc_planets.h) accepts NAIF codes 1 Mercury,
 2 Venus, 4 Mars, 5 Jupiter, 6 Saturn, 7 Uranus, 8 Neptune, 9 Pluto and
-2002060 Chiron. Codes 4–9 identify system barycentres, which differ from the
-planet's centre by at most about 0.1″ (Pluto, pulled by Charon; Jupiter 0.08″
-or less). Chiron is limited
-to 1600-01-01 through 2500-01-01 TDB, with enough coverage required for
-the retarded position and any additional samples or search.
+2002060 Chiron. Codes 4–9 identify system barycentres, the centres of
+mass of each planet and its moons.
+
+Chiron's ephemeris spans 1600-01-01 through 2500-01-01 TDB. Each position
+or search step needs data at the evaluation time (the anchor) and at
+emission, one light time earlier. For a longitude rate, the ±1 h samples
+share Earth's segment at the anchor and Chiron's segment selected by the
+first sample's light-time calculation. The sample times need no separate
+segment lookups.
 
 | Function | Outputs |
 |---|---|
 | `mdcPlanetEcliptic` | Geocentric apparent longitude, latitude and retarded distance. Includes light time, solar deflection even behind the disc, aberration and the shared position frame |
-| `mdcPlanetLongitudeRate` | Radians per day from a centred ±1 h difference. Negative means retrograde |
+| `mdcPlanetLongitudeRate` | Radians per TT day from a centred ±1 h difference. Negative means retrograde |
 | `mdcNextPlanetStation` | Next reversal of ecliptic longitude, kind 1 turning retrograde or 2 turning direct |
 | `mdcNextRetrogradeCycle` | First cycle with retrograde station after the input. Returns pre-shadow start, both stations, post-shadow end and station longitudes |
-| `mdcNextPlanetZodiacIngress` | Next 30° crossing, tropical sign entered (0 Aries through 11 Pisces) and retrograde flag (1 for decreasing longitude). Resuming at `when + 60` skips no crossing: two crossings of one boundary closer than 60 s would need a station within about 0.00004″ of it, and the closest in the domain is 0.27″ |
+| `mdcNextPlanetZodiacIngress` | Next 30° crossing, tropical sign entered (0 Aries through 11 Pisces) and retrograde flag (1 for decreasing longitude). Resume at `when + 60` |
 
 A pre-shadow starts when the planet first reaches its later direct-station
 longitude. The post-shadow ends when it passes its retrograde-station
