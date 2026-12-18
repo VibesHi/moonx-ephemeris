@@ -46,12 +46,14 @@ if [ -n "$UNCOVERED" ]; then
 fi
 
 # Lint every shipping translation unit across all library modules (MDC_SRCS in sources.sh).
+# Keep clang-tidy's stderr and exit status: a crash or compile failure with no findings must fail.
+STATUS=0
 OUT=$("$TIDY" --quiet \
     --header-filter="$HEADER_FILTER" \
     $MDC_SRCS \
-    -- -std=c++17 -I. "${EXTRA[@]}" 2>/dev/null || true)
+    -- -std=c++17 -I. "${EXTRA[@]}" 2>&1) || STATUS=$?
 
 echo "$OUT"
 COUNT=$(echo "$OUT" | grep -cE 'warning:|error:' || true)
-echo "clang-tidy findings: $COUNT"
-[ "$COUNT" -eq 0 ]
+echo "clang-tidy findings: $COUNT, exit status: $STATUS"
+[ "$COUNT" -eq 0 ] && [ "$STATUS" -eq 0 ]
