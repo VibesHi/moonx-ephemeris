@@ -1,0 +1,53 @@
+#!/bin/bash
+# Print the linked sizes in docs/performance.md#linked-size for the current sources: for each row
+# (core; core + astro; all three modules) the three Mach-O sections and their sum, and the .wasm
+# bytes. The method is the one docs/performance.md describes. Needs clang++ and `size` on macOS,
+# and em++ on PATH with a writable emscripten cache (set EM_CACHE as for tests/check_wasm_split.sh).
+# Outputs go to tests/.build/sizes.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. "$(dirname "$0")/sources.sh"
+OUT=tests/.build/sizes
+mkdir -p "$OUT"
+
+exports() { # the functions the given public headers declare, as an emscripten export list
+    local list
+    list=$(cat "$@" | grep -oE 'MDC_API int mdc[A-Za-z]+' | awk '{print "\"_" $3 "\""}' | paste -sd, -)
+    echo "[$list,\"_malloc\",\"_free\"]"
+}
+
+native() { # name, sources...
+    local name=$1
+    shift
+    clang++ -std=c++17 -Os -ffunction-sections -fdata-sections -Wl,-dead_strip -shared "$@" \
+        -o "$OUT/$name.dylib"
+    size -m "$OUT/$name.dylib" | awk -v n="$name" '
+        /^Segment __TEXT/ {seg = "TEXT"} /^Segment __DATA_CONST/ {seg = "DATA_CONST"} /^Segment __DATA:/ {seg = "DATA"}
+        /Section __text:/ && seg == "TEXT" {t = $3}
+        /Section __const:/ && seg == "TEXT" {tc = $3}
+        /Section __const:/ && seg == "DATA_CONST" {dc = $3}
+        END {printf "%-12s __text %d  __TEXT,__const %d  __DATA_CONST,__const %d  native subtotal %d\n", n, t, tc, dc, t + tc + dc}'
+}
+
+wasm() { # name, export list, sources...
+    local name=$1 ex=$2
+    shift 2
+    rm -f "$OUT/$name.js" "$OUT/$name.wasm"
+    em++ -std=c++17 -Oz -fno-exceptions -fno-rtti -I. "$@" -o "$OUT/$name.js" \
+        -s MODULARIZE=1 -s WASM=1 -s EXPORT_NAME=Mdc -s 'ENVIRONMENT=web,node' \
+        -s 'EXPORTED_RUNTIME_METHODS=["getValue","setValue"]' -s "EXPORTED_FUNCTIONS=$ex"
+    printf '%-12s WebAssembly %d\n' "$name" "$(wc -c < "$OUT/$name.wasm" | tr -d ' ')"
+}
+
+# shellcheck disable=SC2086 # the source lists are whitespace-separated paths (no spaces in paths)
+native core $MDC_CORE_SRCS
+# shellcheck disable=SC2086
+native core+astro $MDC_CORE_SRCS $MDC_ASTRO_SRCS
+# shellcheck disable=SC2086
+native all $MDC_SRCS
+# shellcheck disable=SC2086
+wasm core "$(exports src/mdc.h)" $MDC_CORE_SRCS
+# shellcheck disable=SC2086
+wasm core+astro "$(exports src/mdc.h src/mdc_astro.h)" $MDC_CORE_SRCS $MDC_ASTRO_SRCS
+# shellcheck disable=SC2086
+wasm all "$(exports src/mdc.h src/mdc_astro.h src/mdc_planets.h)" $MDC_SRCS
