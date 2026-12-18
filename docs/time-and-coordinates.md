@@ -29,8 +29,9 @@ TT to TDB. The input API takes neither Julian dates nor TDB.
 
 The input interval is [−126230400000, 31557600000] engine seconds. The
 [accuracy page](accuracy.md) gives ΔT by era and the shorter Chiron span.
-The library has no time zone or civil calendar. A rise/set window is always
-86,400 seconds. For a civil day with a clock change, use the actual UTC
+The library has no time zone or civil calendar. The nominal rise/set window
+is 86,400 seconds, clipped at the upper time limit.
+For a civil day with a clock change, use the actual UTC
 endpoints, filter results and cover any remaining interval.
 
 ## Which nutation applies
