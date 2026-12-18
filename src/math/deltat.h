@@ -11,10 +11,8 @@ namespace mdc
 // docs/time-and-coordinates.md and kEngineEpochToUtSeconds in math/utils.h for the bridge from
 // engine seconds).
 //
-// KNOWN LIMITATION, measured and recorded (audit G57, README "Accuracy status"): this model reads
-// +5.87 s high for 2026 and drifts to +23.78 s by 2050. It is kept here unchanged because the port
-// is a transcription, not a re-derivation; replacing it is its own decision
-// (_analysis/09-port-vs-vendor.md, "Open question").
+// See "ΔT and calendar time" in docs/accuracy.md for a comparison with observed ΔT and
+// the limits of ΔT forecasts.
 double DeltaTSeconds(double ut);
 
 // Terrestrial Time as a day number on the same origin as `ut`: tt = ut + ΔT/86400.
