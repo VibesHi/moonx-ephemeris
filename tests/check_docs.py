@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """Fail when the documentation falls out of step with the code (CONTRIBUTING.md, steps 3-6).
 
-- Every relative link in a public Markdown file points to an existing file, and every #anchor
-  to a heading or an <a id> in that file.
+- Every relative link in a public Markdown file or LICENSE points to an existing file, and every
+  #anchor to a heading or an <a id> in that file. Every repository path these files name exists.
+- The public headers are the three below, and each MDC_API declaration is an int-returning mdc...
+  function, the form the export, size and documentation checks read.
 - Every public function (MDC_API in src/mdc.h, src/mdc_astro.h, src/mdc_planets.h) is described
   in docs/api.md and docs/sources.md, measured in tests/bench/bench.cpp and docs/performance.md,
-  and called by the characterization snapshot and the thread-safety check.
+  and called by the characterization snapshot and the thread-safety check. Every mdc... name in
+  those pages is a declared function.
 - Every measured figure that another page repeats is still in its home, docs/accuracy.md or
-  docs/performance.md. Thousands separators are ignored.
+  docs/performance.md; an "RMS / worst" pair must be a pair there (a / b, adjacent table columns
+  or "a RMS and b worst"). Thousands separators are ignored. Which quantity a pair belongs to is
+  not checked: read the repeat against its home.
 - Every golden in tests/goldens/ is described in tests/README.md, every test file is in its
-  table, every page in docs/ is listed in docs/README.md, and the vendored code in
-  tests/third_party/ matches the SHA-256 its README pins.
+  table, every page in docs/ (subfolders included) is listed in docs/README.md, and each README
+  in tests/third_party/ pins the SHA-256 of every vendored source file, which must match.
 Run from anywhere: python3 tests/check_docs.py
 """
 import hashlib
@@ -69,7 +74,7 @@ def anchors(path):
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 anchor_cache = {}
-for md in public_markdown():
+for md in public_markdown() + ["LICENSE"]:
     in_code = False
     for number, line in enumerate(text(md).splitlines(), 1):
         if line.lstrip().startswith("```"):
@@ -93,10 +98,37 @@ for md in public_markdown():
                 if anchor not in anchor_cache[rel]:
                     errors.append(f"{md}:{number}: no heading for #{anchor} in {rel}")
 
+# --- Repository paths named in public files ----------------------------------------------------
+# A path under src/, tests/, tools/ or docs/ must exist, from the root or from the page's folder.
+# Build folders, globs and placeholders (XXXXXX, YEAR, a trailing _) are not paths.
+for page in public_markdown() + ["LICENSE"]:
+    for number, line in enumerate(text(page).splitlines(), 1):
+        for named in re.findall(r"(?<![\w/.$-])((?:src|tests|tools|docs)/[\w./-]*\w)(?![\w/*-])", line):
+            if named.startswith(("tests/.build", "tests/.usno_cache")) or re.search(r"XXXX|YEAR|_$", named):
+                continue
+            if not (ROOT / named).exists() and not ((ROOT / page).parent / named).exists():
+                errors.append(f"{page}:{number}: names {named}, which does not exist")
+
 # --- Public functions --------------------------------------------------------------------------
+PUBLIC_HEADERS = ["src/mdc.h", "src/mdc_astro.h", "src/mdc_planets.h"]
+found_headers = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "src").glob("mdc*.h"))
+if found_headers != sorted(PUBLIC_HEADERS):
+    errors.append(f"src/: the public headers are {', '.join(found_headers)}. Add a new module's header to the "
+                  "lists in tests/check_docs.py, tests/check_exports.sh, tests/check_wasm_split.sh and "
+                  "tests/measure_sizes.sh (CONTRIBUTING.md, new module)")
+for header in PUBLIC_HEADERS:
+    for number, line in enumerate(text(header).splitlines(), 1):
+        if re.search(r"\bMDC_API\b", line) and not line.lstrip().startswith("#") \
+                and not re.search(r"MDC_API\s+int\s+mdc[A-Z]\w*\s*\(", line):
+            errors.append(f"{header}:{number}: a public function must return int and be named mdc...: the "
+                          "export, size and documentation checks read only that form")
 functions = sorted(set(re.findall(r"MDC_API\s+int\s+(mdc[A-Za-z0-9]+)\s*\(",
-                                  "".join(text(h) for h in ("src/mdc.h", "src/mdc_astro.h",
-                                                            "src/mdc_planets.h")))))
+                                  "".join(text(h) for h in PUBLIC_HEADERS))))
+for page in public_markdown() + ["LICENSE"]:
+    for number, line in enumerate(text(page).splitlines(), 1):
+        for name in re.findall(r"\bmdc[A-Z]\w*", line):
+            if name not in functions:
+                errors.append(f"{page}:{number}: {name} is not a public function (removed or renamed?)")
 # mdcVersion only reports the header's version macros: it has no data source, output or cost.
 homes = {
     "docs/api.md": set(),
@@ -138,9 +170,19 @@ def measured(n):
     return len(n) >= 4
 
 
-home_numbers = set()
+home_numbers, home_pairs = set(), set()
 for home in ("docs/accuracy.md", "docs/performance.md"):
-    home_numbers.update(normalise(n) for n in re.findall(NUMBER, text(home)))
+    body = text(home)
+    home_numbers.update(normalise(n) for n in re.findall(NUMBER, body))
+    # RMS / worst pairs: "a / b", "a RMS and b worst", or adjacent number columns of a table row.
+    home_pairs.update((normalise(a), normalise(b)) for a, b in re.findall(rf"({NUMBER})\s*/\s*({NUMBER})", body))
+    home_pairs.update((normalise(a), normalise(b))
+                      for a, b in re.findall(rf"({NUMBER})\S*\s+RMS and ({NUMBER})\S*\s+worst", body))
+    for row in body.splitlines():
+        if row.startswith("|"):
+            cells = [normalise(c.strip()) for c in row.strip("|").split("|")]
+            numbers = [c for c in cells if re.fullmatch(r"\d+(?:\.\d+)?", c)]
+            home_pairs.update(zip(numbers, numbers[1:]))
 # Pages that repeat measurements. api.md and conventions.md hold definitions and cite accuracy.md
 # instead (CONTRIBUTING.md, "Where each kind of statement goes"); references.md holds citations.
 repeating = ["README.md"] + [p for p in public_markdown() if p.startswith("docs/")
@@ -156,6 +198,11 @@ for page in repeating:
                     errors.append(f"{page}:{number}: {raw.strip()} is not in docs/accuracy.md or "
                                   "docs/performance.md (update the repeat, or list a defined "
                                   "constant in tests/check_docs.py)")
+            a, b = (normalise(raw) for raw in pair)
+            if b and (a, b) not in home_pairs and all(n in home_numbers for n in (a, b)):
+                errors.append(f"{page}:{number}: {pair[0].strip()} / {pair[1].strip()} is not a pair in "
+                              "docs/accuracy.md or docs/performance.md (the two figures come from different "
+                              "measurements)")
 
 # --- Goldens and pages -------------------------------------------------------------------------
 tests_readme = text("tests/README.md")
@@ -165,16 +212,23 @@ for golden in sorted((ROOT / "tests/goldens").glob("*.h")):
 for suite in sorted((ROOT / "tests").glob("*_tests.cpp")):
     if suite.name not in tests_readme:
         errors.append(f"tests/README.md: does not list tests/{suite.name} in its table")
-# Vendored code must be the version its README pins (lines "SHA-256  file", "upstream" ones aside).
+# Vendored code must be the version its README pins (lines "SHA-256  file", "upstream" ones aside),
+# and the README must pin every vendored source file.
 for readme in sorted((ROOT / "tests/third_party").glob("*/README.md")):
+    pinned = set()
     for sha, name, tag in re.findall(r"\b([0-9a-f]{64})\s+([\w.-]+)[ \t]*(\w*)", readme.read_text()):
         vendored = readme.parent / name
+        pinned.add(name)
         if tag != "upstream" and (not vendored.is_file() or hashlib.sha256(vendored.read_bytes()).hexdigest() != sha):
             errors.append(f"{vendored.relative_to(ROOT)}: does not match the SHA-256 in {readme.relative_to(ROOT)}")
+    for vendored in sorted(readme.parent.iterdir()):
+        if vendored.suffix in (".c", ".cpp", ".h", ".hpp") and vendored.name not in pinned:
+            errors.append(f"{readme.relative_to(ROOT)}: does not pin the SHA-256 of {vendored.name}")
 index = text("docs/README.md")
-for page in sorted((ROOT / "docs").glob("*.md")):
-    if page.name != "README.md" and f"({page.name}" not in index:
-        errors.append(f"docs/README.md: does not list docs/{page.name}")
+for page in sorted((ROOT / "docs").rglob("*.md")):
+    rel = page.relative_to(ROOT / "docs").as_posix()
+    if rel != "README.md" and f"({rel}" not in index:
+        errors.append(f"docs/README.md: does not list docs/{rel}")
 
 # --- Scripts -----------------------------------------------------------------------------------
 # The docs run shell scripts directly (tools/accuracy/build.sh ...), so a script with a #! line
