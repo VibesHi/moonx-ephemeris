@@ -7,16 +7,22 @@ declination in the equinox B1875.0. Every value is a whole second of time (RA) o
 
 Sources, both from CDS (tools/constellations/README.md: where to fetch them, and their SHA-256):
   VI/42 data.dat      Roman, N. G. 1987, PASP 99, 695: the boundaries as 357 bands (RA low, RA high
-                      in hours, southern declination in degrees, constellation), sorted so that the
-                      FIRST band with RA low <= RA < RA high and Dec low <= Dec names the constellation
-                      of a B1875 position. Printed to 1e-4 h and 1e-4 deg, so RA is rounded by up to
-                      0.18 s of time (2.7" of arc).
+                      in hours, southern declination in degrees, constellation). For a B1875 position,
+                      the first matching band gives the constellation. A band matches if
+                      RA low <= RA < RA high and Dec low <= Dec. Printed to 1e-4 h and 1e-4 deg, so
+                      RA is rounded by up to 0.18 s of time (2.7" of arc).
   VI/49 bound_18.dat  Davenhall & Leggett 1989: every boundary vertex in B1875, to 1e-5 h and 1e-5 deg.
 
-The generator restores each of Roman's values to the whole second or arcminute it rounds (refusing any
-that is not within 0.2 s or 0.01'), and checks the result against VI/49: every value is one of its
-vertices, and along every boundary segment of VI/49 the search gives the constellation on exactly one
-side. Constellations are numbered 0..87 by IAU abbreviation, case-insensitive alphabetical order.
+The generator restores each of Roman's values to the nearest whole second or arcminute, rejecting
+values more than 0.2 s or 0.01' away. It checks both RA limits against the set of VI/49 vertex RAs
+and each southern declination against the set of VI/49 vertex declinations. The coordinates can
+come from different vertices.
+
+The generator skips repeated points and the internal Octans closure along 0 h. At the midpoint of
+each remaining VI/49 segment, it samples one point on each side of the boundary. The search must
+return the polygon's constellation at exactly one of the two points.
+
+Constellations are numbered 0..87 by IAU abbreviation, case-insensitive alphabetical order.
 
 usage (repo root):
   python3 -I -B tools/constellations/gen_constellations.py DATA_DAT BOUND_18_DAT src/astro/constellation_data.cpp
@@ -82,11 +88,12 @@ def check_against_vi49(rows, pts):
     for ra_lo, ra_hi, dec_lo, name in rows:
         for v in (ra_lo, ra_hi):
             if v not in ras:
-                raise SystemExit('RA %d s (%s) is not a VI/49 vertex' % (v, name))
+                raise SystemExit('no VI/49 vertex has RA %d s (%s)' % (v, name))
         if dec_lo not in decs:
-            raise SystemExit("Dec %d' (%s) is not a VI/49 vertex" % (dec_lo, name))
-    # Each segment between successive vertices of one constellation (the last joins the first): offset
-    # 0.01" either side of its midpoint; the search must give that constellation on exactly one side.
+            raise SystemExit("no VI/49 vertex has Dec %d' (%s)" % (dec_lo, name))
+    # Join each polygon's last vertex to its first. Skip repeated points and the internal Octans closure.
+    # At each remaining segment's midpoint, sample 0.01" on either side of the boundary.
+    # Exactly one sample must match the polygon's constellation.
     eps_s, eps_m = 0.01 / 15.0, 0.01 / 60.0
     checked = 0
     i = 0
