@@ -10,7 +10,7 @@
 #   modern.txt  '2020-01-01'  '2030-01-01'   '1973 m'     (1.37 d)
 #   wide.txt    '1700-01-01'  '2300-01-01'   '15840 m'    (11 d)
 #   domain.txt  'JD991000.5'  'JD2816000.5'  '131487 m'   (91.3 d; years -2000 ... +2997)
-# (Horizons is TLS-blocked in the development sandbox: fetch unsandboxed.) Checksums of the 2026-10-20
+# Save each response in HORIZONS_DIR under the filename shown above. Checksums of the 2026-10-20
 # fetch are pinned below; the golden keeps every 6th modern epoch and every 50th of the other two.
 set -euo pipefail
 cd "$(dirname "$0")/.."
