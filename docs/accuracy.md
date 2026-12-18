@@ -545,4 +545,4 @@ Astronomical Ephemeris linked in [references](references.md).
 - Running the [test suite](../tests/README.md) checks the library against
   pinned reference values from these sources.
 
-The full-interval sweeps on this page are not yet packaged as a public tool.
+The full-interval sweeps on this page are not packaged as a public tool.
