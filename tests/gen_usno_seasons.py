@@ -2,6 +2,7 @@
 """Regenerate tests/goldens/usno_seasons.h from USNO's Astronomical Applications seasons service
 (https://aa.usno.navy.mil/api/seasons; UT, rounded to the minute; data 1700-2100): every equinox and
 solstice, 1604 instants. Responses are cached in tests/.usno_cache/ (gitignored, disposable).
+The script checks the event count and records the SHA-256 digest of the responses without verifying it.
 Run from the repo root: python3 -I tests/gen_usno_seasons.py   (network: aa.usno.navy.mil)"""
 import datetime, hashlib, json, os, time, urllib.error, urllib.request
 
@@ -13,7 +14,7 @@ def get(url, name):
     if os.path.exists(path):
         with open(path) as f:
             return json.load(f)
-    # USNO occasionally drops a TLS handshake (repo note: transient); retry a few times, then fail loudly.
+    # On URLError, retry up to four times with increasing delays, then propagate the error.
     for attempt in range(5):
         try:
             d = json.load(urllib.request.urlopen(url, timeout=30))
@@ -48,8 +49,9 @@ with open(out, 'w') as f:
             '// (UT, rounded to the minute). Do not edit. Columns: UT Julian date of the printed minute; kind\n'
             '// (0 March equinox, 1 June solstice, 2 September equinox, 3 December solstice: the Sun\'s apparent\n'
             '// longitude reaches kind * 90 deg); the printed instant. USNO\'s instants after ~2025 rest on its\n'
-            '// predicted Delta-T, which it revises: responses fetched %s, SHA-256 of the 401 (canonical JSON,\n'
-            '// in year order) %s.\n#pragma once\n\nnamespace usno_seasons\n{\n'
+            '// predicted Delta-T, which it revises. Cache file modification dates (UTC) %s.\n'
+            '// SHA-256 of the 401 responses in year order (JSON with sorted keys)\n'
+            '// %s.\n#pragma once\n\nnamespace usno_seasons\n{\n'
             % (' .. '.join(sorted({datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime('%Y-%m-%d') for t in fetched})),
                digest.hexdigest())
             + 'struct Row { double jdUt; int kind; const char* when; };\n// clang-format off\nconstexpr Row kRows[] = {\n')
