@@ -78,3 +78,4 @@ OUT=tests/goldens/de441_moon_node.h
 } > "$OUT"
 cp "$WORK"/*.node "$HZ"/
 echo "wrote $OUT ($(grep -c '^    {' "$OUT") rows); full node lists copied to $HZ/*.node; temp build left in $WORK"
+python3 -I tests/fingerprints.py record de441_moon_node  # the sources behind this output
