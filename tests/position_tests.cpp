@@ -199,7 +199,7 @@ TEST_CASE("position_api_stellar_time_matches_transform_layer", "[position]") {
     CHECK(mdcGmst(t, &g) == 0);
     CHECK_THAT(g, WithinAbs(GlobalStellarTime(Cy(t)), 1e-9));
     // LocalStellarTime adds the longitude offset in seconds to GMST without wrapping.
-    // v2_lmst_is_gmst_advanced_by_longitude in v2_tests.cpp checks mdcLmst and its wrap.
+    // api_lmst_is_gmst_advanced_by_longitude in api_tests.cpp checks mdcLmst and its wrap.
     CHECK_THAT(LocalStellarTime(Cy(t), -78.4678 * kDeg) - g,
                WithinAbs(-78.4678 / 360.0 * 86400.0, 1e-6));
 }
