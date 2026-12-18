@@ -12,28 +12,37 @@ Where else to look:
 
 ## 1. Time
 
-- **Input and output time** is engine seconds. `t = 0` is 2000-01-01T11:58:56Z: J2000.0 TT
-  expressed in the UTC of 1999–2005 (when TT − UTC was exactly 64.184 s), rounded to the whole
-  second. The engine-time to UT bridge is therefore exactly **64 s**. For Unix time,
+- **Input instants and event times** are in engine seconds. `t = 0` is 2000-01-01T11:58:56Z,
+  J2000.0 TT expressed in UTC and rounded to the nearest second. At the epoch TT − UTC was
+  exactly 64.184 s. The engine-time to UT bridge is therefore exactly **64 s**. For Unix time,
   `t = unixSeconds − 946727936`.
+- **Other time units.** `mdcMoonAge` gives elapsed days. `mdcGmst`, `mdcLmst`, `mdcGast` and
+  `mdcLast` give sidereal seconds in [0, 86400). `mdcMoonNode` and `mdcPlanetLongitudeRate`
+  give longitude rates in radians per day.
 - **The input clock is read as UT1.** Positions are evaluated at Terrestrial Time, reached
   internally with the **Espenak–Meeus ΔT model**. Never apply ΔT before calling. Passing UTC leaves
   DUT1 (under 0.9 s while leap seconds exist) in the sidereal clocks and the horizon.
-- **Supported domain:** −40 … +10 Julian centuries from the epoch, about −2000 … +3000, the ΔT
-  model's published coverage in whole centuries. Outside it, and for NaN or ±infinity, every
-  time-taking function returns `ArgumentRange`. The exact endpoint rules for searches are in
-  [api.md](api.md#continuation-and-endpoint-rules).
+- **Supported inputs** span −40 through +10 Julian centuries from the epoch, inclusive, about
+  −2000 to +3000: the ΔT model's published range, −1999 through +3000, rounded to whole
+  centuries. The [first model TT date](accuracy.md#domain-and-unmeasured-effects) is −2001-12-03
+  (proleptic Gregorian), slightly before that range.
+  Functions return `ArgumentRange` for out-of-range times, NaN or ±infinity. Some core and
+  astro searches can return events outside that interval. See the
+  [search endpoint rules](api.md#continuation-and-endpoint-rules).
 
-**The ΔT convention: the published instant, not the physical one.** TT − UTC is known exactly
-from the leap-second count, and the Espenak–Meeus model does not reproduce it: it reads several
-seconds high today, and the gap grows. From 1700 through about 2055, USNO's published phase times
-match this model to within their minute rounding, so the model gives the instant almanacs print.
-After about 2055 USNO's times no longer follow the model, and USNO does not publish the prediction
-it uses; the library gives the model's instant there. The library has no option for the physical
-instant. Sizes: [accuracy.md](accuracy.md#δt-and-calendar-time).
+**Clock times use the model throughout.** There is no option to supply measured ΔT. The model
+differs from observed ΔT by several seconds today, so clock times are not the physical instant.
+In 2000–2055
+the RMS difference between unrounded library phase times and USNO's printed UT minutes is close
+to that expected from [minute rounding alone](accuracy.md#published-almanacs). The largest
+difference exceeds half a minute. The RMS difference grows in 2056–2100. USNO does not publish
+the effective ΔT it uses. See the [comparison by era](accuracy.md#δt-and-calendar-time).
 
 ## 2. Frames
 
+- **Angles and distances** are in radians and kilometres. Periodic angles normally wrap to
+  [0, 2π). Input longitudes, including targets, are in [−π, 2π] and latitudes in [−π/2, π/2].
+  Geographic longitude is east-positive and latitude north-positive. Both poles are valid.
 - **Positions** of the Sun, the Moon and the planets are **apparent and geocentric** (light time,
   aberration and, for the planets, the Sun's light bending included), on the **true ecliptic and
   equinox of date**.
@@ -41,13 +50,14 @@ instant. Sizes: [accuracy.md](accuracy.md#δt-and-calendar-time).
   nutation**: the 77 IAU 2000B terms evaluated with the IERS Conventions 2010 polynomial arguments
   and the IAU 2006 adjustment. Every position, chart angle, house cusp, node, ayanamsa and
   constellation boundary uses it, so they are mutually consistent.
-- **`mdcNutation`, `mdcGast` and `mdcLast`** are IAU 2000B exactly as the IAU defines it (linear
-  arguments, as SOFA `iauNut00b`). Reconstructing a position from `mdcNutation` can therefore differ
-  from the library's own position by up to about 1″.
+- **`mdcNutation`** gives IAU 2000B nutation with linear arguments and fixed planetary offsets,
+  as in SOFA `iauNut00b`. **`mdcGast` and `mdcLast`** use this nutation for IAU 2006 apparent
+  sidereal time. Reconstructing a position with `mdcNutation` can give a different result.
 - **`mdcGmst` and `mdcLmst`** are mean sidereal time by the IAU 1982 formula, on the input clock.
-- **The chart's meridian** (RAMC, the Ascendant, the Midheaven, the houses) uses the apparent
-  rotation with the position nutation, so it can differ from `mdcLast` converted to radians by up to
-  about 1″.
+- **The chart's meridian** (RAMC, and from it the Ascendant, the Midheaven and the house cusps)
+  uses apparent rotation with the position nutation. RAMC can therefore differ from `mdcLast`
+  converted to radians. See the
+  [clock and chart measurements](accuracy.md#clocks-chart-angles-and-astrology).
 - **`mdcMoonEquatorial`** rotates the apparent ecliptic position by the true obliquity (IAU 2006 mean
   obliquity plus the position nutation in obliquity).
 - **Distances:** the Moon's is the geometric distance at reception; the Sun's and the planets' are
@@ -68,9 +78,9 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   that longitude difference, **starting at the quarter events**, numbered 0 new, 1 waxing crescent,
   2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent. A
   quarter event of kind k begins sector 2k; the even boundaries are the same instants as the phases.
-- **Age** (`mdcMoonAge`): time elapsed since the most recent new moon. `mdcMostRecentNewMoon`
-  includes its input: passed a new moon it returned, it returns that same instant, and the age
-  there is 0.
+- **Age** (`mdcMoonAge`) is the time elapsed since the most recent new moon. `mdcMostRecentNewMoon`
+  returns the latest new moon at or before its input, which can precede the input domain. Passed
+  an in-range new moon it returned, it returns that same instant, and `mdcMoonAge` there gives 0.
 - **Lit fraction** (`mdcPhaseInfo`): the lit fraction of the disc, from the phase angle of the
   Sun–Moon–Earth triangle on the apparent directions and the distances above. The Sun's latitude is
   neglected in this triangle. The phase fraction is the longitude difference in turns.
@@ -90,42 +100,56 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
 - **Next moonrise** (`mdcMoonNextRise`): the first moonrise strictly after `from`, through 30 hours
   later or the domain end, whichever comes first; NaN when there is none. Resume at the returned
   time to get the next one.
-- **Lunar day** (`mdcLunarDayNumber`): day 1 begins at the new moon; each moonrise after it begins
-  the next day, until the next new moon. A moonrise at exactly `t` counts. The day depends on the
-  place.
+- **Lunar day** (`mdcLunarDayNumber`) is 1 plus the number of local moonrises after the most
+  recent new moon through `t`. A rise at `t` counts unless it coincides with the new moon.
 - **Next lunar day start** (`mdcNextLunarDayStart`): the earlier of the next new moon and the next
   moonrise, both strictly after `from`, within the same 30 hours. A new moon starts day 1 even when
   no moonrise precedes it, as in polar winter. NaN when neither falls in the window. Resume at the
   returned time.
 - **Tropical sign changes** (`mdcNextZodiacIngress`): the Moon's apparent longitude crossing a
   multiple of 30°, counted from the true equinox of date; no ayanamsa.
-- **Longitude crossings** (`mdcNextMoonLongitude`): the next instant the Moon's apparent longitude
-  equals the caller's target. A sidereal boundary is the caller's target plus the caller's
-  ayanamsa; the core encodes none.
+- **Longitude crossings.** `mdcNextMoonLongitude` finds the next time the Moon's apparent longitude
+  reaches the caller's target. Adding an ayanamsa to the target once gives a fixed offset.
+  For a moving Lahiri boundary, use `mdcNextMoonLongitudeSidereal` (§4).
 
-Searches stop when their correction falls below 0.01 s (phases, sectors, sign and longitude
-crossings) or 0.1 ms (rise and set). Paging and continuation rules:
-[api.md](api.md#continuation-and-endpoint-rules).
+**Search limits.** Phase, octant, sign and longitude searches stop refining a candidate when the
+correction falls below 0.01 s in magnitude or the iteration limit is reached. The limit is 12
+iterations for phases and octants and 30 for sign and longitude crossings. A phase or octant
+estimate can fall on either side of the boundary. Use the returned kind or octant.
+
+The [rise and set scanner](rise-set.md#how-the-scanner-finds-short-intervals) subdivides intervals
+that might hide a crossing only while they are wider than 0.1 ms. Once it brackets a crossing,
+it returns the right endpoint when no representable time remains between the endpoints or after
+48 iterations. See the [paging and continuation rules](api.md#continuation-and-endpoint-rules).
 
 ## 4. Astro module (`mdc_astro.h`)
 
-- **The Ascendant** is the ecliptic point on the **eastern** horizon at every latitude, so
-  (Ascendant − MC) mod 2π ∈ (0, π). Inside the polar circles some charting software reports the
-  western point for part of each day; this library never does.
+- **The Ascendant** comes from the intersection of the ecliptic and the horizon. Let
+  `d = north ecliptic pole × zenith`. If `d` is zero, the planes coincide and the library uses
+  (Midheaven + π/2) mod 2π. Otherwise the east projection of `d` selects the point. A positive
+  projection selects `d` and a negative one selects `−d`. In either case the point lies on the
+  eastern horizon and (Ascendant − Midheaven) mod 2π ∈ (0, π). At zero projection neither point
+  is strictly east and the library keeps `d`. A zero projection occurs only at or inside the polar
+  circles. Near one, and at the poles, rounding can make the difference exactly 0 or π.
 - **Placidus is undefined for |latitude| ≥ 90° − true obliquity.** There `mdcHouseCusps` uses
   Porphyry and reports it in `systemUsed`. It never returns approximate Placidus cusps.
-- **The ayanamsa is the true one**: Lahiri's mean value (23°51′25.53″ at J2000 plus IAU 2006 general
-  precession) plus the position nutation in longitude. A sidereal longitude is the library's
-  apparent longitude minus it, exactly, for the Sun, the Moon, the planets and the chart angles.
-- **The lunar node:** mean, the IERS Conventions 2010 expression plus the position nutation; true,
-  the osculating node, where the plane of the Moon's instantaneous geocentric orbit (from the
-  library's Moon position and velocity) crosses the ecliptic. Node and ayanamsa **rates are the
-  derivatives of the returned longitudes**.
-- **A sidereal crossing** is where (published longitude − `mdcAyanamsa`) reaches the target, the
-  same subtraction a caller makes, with the ayanamsa's own motion included.
-- **Aspects:** the shorter arc between two ecliptic longitudes is within the orb of the aspect
-  angle, \|separation − angle\| ≤ orb, with no whole-degree truncation. The closest rule wins; on a
-  tie, the first. Defaults and custom rules: [api.md](api.md#astro-module).
+- **The true Lahiri ayanamsa** is the mean value (23°51′25.53″ at J2000 plus IAU 2006 general
+  precession) plus the position nutation in longitude. `mdcAyanamsa` returns only this signed
+  angle. Subtract it from an apparent ecliptic longitude to obtain the sidereal longitude.
+- **The ascending lunar node.** `mdcMoonNode` gives its longitude and rate. The mean node uses
+  the IERS Conventions 2010 polynomial plus position nutation in longitude. Its rate is the
+  polynomial's derivative plus a centred difference of the nutation at ±1 TT hour. The true
+  (osculating) node is where the Moon's instantaneous orbit crosses the ecliptic northward.
+  To find this node and its rate, the library estimates velocity and acceleration by central
+  differences of the Moon's apparent geocentric position at `t` and `t ± 3600` engine seconds.
+- **A sidereal crossing** occurs when the Sun's or Moon's apparent longitude minus the moving
+  ayanamsa reaches the target. The search subtracts the mean values because the common nutation
+  in longitude cancels.
+- **Aspects** use the shorter arc between two ecliptic longitudes, without rounding to whole
+  degrees. Rule angles and orbs are in [0, π]. A rule matches if
+  \|separation − angle\| ≤ orb + 10⁻¹² rad. A later match replaces the current one only if it
+  reduces the absolute deviation by more than 10⁻¹² rad. The earlier rule wins ties within that
+  tolerance. See [defaults and custom rules](api.md#astro-module).
 - **Eclipses:** the instant of greatest eclipse and its type, by the definitions of NASA's Five
   Millennium Canons. Lunar: the Earth's shadow enlarged by Danjon's rule, as in NASA's lunar canon, with the Moon's radius
   ratio 0.2725076 (the IAU 1982 value; NASA's lunar canon uses 0.2724880, which can change a
@@ -137,15 +161,19 @@ crossings) or 0.1 ms (rise and set). Paging and continuation rules:
   table (1987, CDS VI/42) with each value restored to Delporte's exact second or arcminute. The
   position is moved to B1875.0 with IAU 2006 precession, the position nutation removed first. The
   FK4 frame of the 1875 coordinates is not modelled separately.
-- **The 13-sign zodiac** (`mdcZodiacConstellation`): the constellation containing the **ecliptic
-  point** at the given longitude, latitude ignored. For the Sun that is the Sun's constellation; the
-  Moon and the planets can lie in another, which `mdcConstellation` gives. Over the whole domain the
+- **The 13-sign zodiac** (`mdcZodiacConstellation`) uses the constellation at the given longitude
+  and zero latitude. The Sun's sign describes its ecliptic projection. Near a boundary even the
+  Sun's small latitude, which the library does not publish, can place it in a different
+  constellation. The Moon and the planets can lie in another constellation; pass their longitude
+  and latitude to `mdcConstellation`. Over the whole domain the
   ecliptic passes through exactly 13 constellations. The signs are fixed to the stars: their starts
   move about 1.4° a century, and they are unequal, 6° to 44° wide
   (`mdcZodiacConstellationStarts`).
 - **A change of sign in that zodiac** (`mdcNextSunZodiacConstellation`,
-  `mdcNextMoonZodiacConstellation`) is the instant the body's longitude equals the start of the next
-  sign at that same instant, so it is exactly where `mdcZodiacConstellation` changes.
+  `mdcNextMoonZodiacConstellation`) occurs when the body's longitude reaches the moving start of
+  the next sign. The search treats a boundary at most 10⁻¹² rad ahead at `from` as already reached.
+  The estimate in `when` can fall slightly before the crossing, so `mdcZodiacConstellation` can
+  still give the old sign. On success with a finite `when`, use `signEntered` for the new sign.
 
 ## 5. Planets module (`mdc_planets.h`)
 
@@ -153,11 +181,14 @@ crossings) or 0.1 ms (rise and set). Paging and continuation rules:
   bending (SOFA `iauLd`, applied behind the solar disc too), annual aberration (`iauAb`), then the
   frame of §2. Bodies are NAIF codes; 4–9 are DE441's **system barycentres** (the planet with its
   moons).
-- **Chiron** (NAIF 2002060) exists only over JPL's integration span, 1600–2500. Outside it the
-  answer is `ArgumentRange`, never an extrapolation.
-- **The station, cycle and sign-change searches never answer outside the domain** (or Chiron's
-  span): they return `ArgumentRange`, where the core's and astro's searches may answer past the
-  domain top.
+- **Planet inputs and returned events** must lie within the domain (§1), including all four times
+  of a retrograde cycle. **Chiron** (NAIF 2002060) is further limited to JPL's integration span,
+  1600-01-01 through 2500-01-01 TDB. A position also needs the body at emission, one light time
+  earlier. Out-of-range times and unavailable ephemeris data give `ArgumentRange`.
+- **Longitude rates** in radians per TT day use a centred difference of apparent longitudes
+  one TT hour before and after the requested instant. Both samples use the same ephemeris
+  segments for Earth and the body to avoid a jump at a join. A sample can fall slightly outside
+  the selected segment.
 - **A station** is where the apparent **ecliptic longitude** stops and reverses. Almanacs such as
   NAOJ's use right ascension, which gives a different instant.
 - **A retrograde cycle's pre-shadow** begins when the planet, still direct, first reaches the
@@ -170,10 +201,11 @@ crossings) or 0.1 ms (rise and set). Paging and continuation rules:
 
 ## 6. What this library does not claim
 
-- **Not an ephemeris of record.** The Sun, the Moon and the planets reproduce JPL DE441 within the
-  figures of [accuracy.md](accuracy.md), compared at Terrestrial Time; they are not DE441 itself.
-- **Clock times carry the ΔT convention** (§1): the instant almanacs print from 1700 to about 2055,
-  the model's own after that, never the physical instant.
+- **Not an ephemeris of record.** Positions come from the library's own series and fits, not from
+  JPL DE441 or Horizons. The [position comparisons](accuracy.md#positions) at equal
+  Terrestrial Time use JPL DE441 for the Sun, Moon and planets and JPL Horizons for Chiron.
+- **Clock times depend on the ΔT model** (§1). They can differ from observed times and from
+  published almanac times.
 - **Not valid outside the declared domain**, by construction (§1).
 - **The local sky is airless and at sea level** (§2); rise and set use the standard thresholds
   (§3). Weather, terrain and observer height are not modelled.
