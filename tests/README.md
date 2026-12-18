@@ -86,6 +86,7 @@ tests/check_wasm_split.sh       # compare core-only WebAssembly builds with em++
 tests/measure_sizes.sh          # the linked sizes in docs/performance.md (macOS, needs em++)
 tests/check_public_links.sh     # public files must not name the working record (CONTRIBUTING.md, step 7)
 tests/check_side_builds.sh      # the demo, benchmark, generators and tools still compile (run_tests.sh runs it)
+ACCURACY_SOFA=build/accuracy/out/sofa/src tests/check_side_builds.sh   # also the accuracy sweeps that include SOFA
 python3 -I tests/check_docs.py  # links, each function's homes, repeated figures (run_tests.sh runs it)
 ```
 
@@ -468,6 +469,24 @@ year. The eight windows in [nasa_eclipses.h](goldens/nasa_eclipses.h) are
 `[−1990, −1970)`, `[−1000, −980)`, `[0, 20)`, `[1000, 1020)`, `[1500, 1520)`,
 `[1900, 2100)`, `[2500, 2520)` and `[2970, 2990)`. The test converts library instants
 to TT Julian dates to compare peaks and checks eclipse kinds and list membership.
+
+### Values stated in the tests
+
+Three tests state their reference values inline. The `tests` group of the
+[accuracy sweeps](../tools/accuracy/README.md) prints each from pinned inputs:
+
+- [astro_eclipses_tests.cpp](astro_eclipses_tests.cpp): the DE441 peaks and kinds of eight
+  solar eclipses decided by a contact margin under 11 km, a solar near miss and the two
+  lunar extremes in `[1000, 1020)`;
+- [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp): the DE441 moonrises at 68° N, 0° E
+  from the 2000-09-27 new moon to noon UT on 2000-10-20;
+- [astro_constellations_tests.cpp](astro_constellations_tests.cpp): the J2000.0 zodiac
+  constellation starts from CDS VI/49 `bound_20.dat`.
+
+```bash
+tools/accuracy/run.sh "$DATA" "$OUT" eclipses   # the tests group reads its census
+tools/accuracy/run.sh "$DATA" "$OUT" tests
+```
 
 ## Characterization
 
