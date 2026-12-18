@@ -1,11 +1,12 @@
 #!/bin/bash
-# MODULES gate (since 3.2.0, _analysis/16 section 11): a WASM build that exports only the core
-# (mdc.h) must be BYTE-IDENTICAL whether it is given the core sources alone or every module's
-# sources. That proves the other modules cost a core-only client nothing — the linker drops them
-# entirely — independently of the emsdk version (an absolute byte count would move with every
-# emscripten release; the identity does not). The full build's size is printed for docs/performance.md.
+# Check the WebAssembly module split. Export the core API (mdc.h) from two builds, one with
+# only the core sources and one with all modules' sources. With the installed Emscripten
+# toolchain and the flags below, the two .wasm files must be byte-identical: the linker drops
+# the other modules, so they add nothing to a core-only build. Unlike a byte count, the identity
+# does not move with the Emscripten release.
+# The full build's size is printed for docs/performance.md.
 #
-# Flags: -Oz -fno-exceptions -fno-rtti, MODULARIZE. Needs em++ on PATH and
+# All builds use -Oz -fno-exceptions -fno-rtti and -s MODULARIZE=1. Needs em++ on PATH and
 # a writable emscripten cache (set EM_CACHE to a copy if the install's cache is read-only).
 set -euo pipefail
 cd "$(dirname "$0")/.."
