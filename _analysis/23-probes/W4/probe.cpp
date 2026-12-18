@@ -152,6 +152,12 @@ double reference(const char* de441,double t,double target,int body,bool geometri
 }
 int main(int argc,char **argv) {
     if(argc==1) {sofa();return 0;}
+    const bool sidereal=!strcmp(argv[1],"sun") || !strcmp(argv[1],"moon");
+    const bool seasons=!strcmp(argv[1],"seasons");
+    if((sidereal || seasons) && (argc<3 || !*argv[2])) {
+        fprintf(stderr,"usage: %s %s <DE441 file>\n",argv[0],argv[1]);
+        return 1;
+    }
     double t,x;
     while(scanf("%lf %lf",&t,&x)==2) {
         if(!strcmp(argv[1],"clock")){
@@ -187,7 +193,7 @@ int main(int argc,char **argv) {
             double a,p,q,m,b;
             assert(!mdcAyanamsa(t,0,&a) && !mdcNutation(t,&p,&q,&m,&b));
             printf("%.10f %.10f\n",a*as,(a-p)*as);
-        } else if(!strcmp(argv[1],"sun") || !strcmp(argv[1],"moon")){
+        } else if(sidereal){
             double w,lon,lat,km,a,p,q,m,b,dp,de;
             bool moon=!strcmp(argv[1],"moon");
             if(moon) assert(!mdcNextMoonLongitudeSidereal(t,0,x*rad,&w));
@@ -204,8 +210,8 @@ int main(int argc,char **argv) {
             double error=gap(w)/rate;
             mdc::Nutation2000B(mdc::TerrestrialTimeDays((w-64)/D),dp,de);
             double tt=w-64+mdc::DeltaTSeconds((w-64)/D);
-            double app=reference(tt,x*rad,moon?301:10,false,true);
-            double geo=moon?reference(tt,x*rad,301,true,true):app;
+            double app=reference(argv[2],tt,x*rad,moon?301:10,false,true);
+            double geo=moon?reference(argv[2],tt,x*rad,301,true,true):app;
             printf("%.8f %.7f %.7f %.7f %.7f %.7f\n",w,mdc::DeltaTSeconds((w-64)/D),error,
                    (dp/as-p)/rate,app-geo,tt-app);
         } else if(!strcmp(argv[1],"offset")){
@@ -226,7 +232,7 @@ int main(int argc,char **argv) {
             double ay;
             assert(!mdcAyanamsa(tropical,0,&ay));
             printf("%.8f %.1f %.8f %.9f\n",tropical,target/rad,(hi+lo)/2,(initial+ay)*as);
-        } else if(!strcmp(argv[1],"seasons")){
+        } else if(seasons){
             double lon,dist;
             assert(!mdcSunEcliptic(t,&lon,&dist));
             int angle=(int(lon/(rad*15))+1)*15%360;
@@ -236,7 +242,7 @@ int main(int argc,char **argv) {
                 assert(w>t && std::isfinite(w));
                 if(w>mdc::kMaxSupportedTimeSeconds)break;
                 double delta=mdc::DeltaTSeconds((w-64)/D),tt=w-64+delta;
-                printf("%d %.8f %.9f %.8f\n",angle,w-64,delta,tt-reference(tt,angle*rad,10,false,false));
+                printf("%d %.8f %.9f %.8f\n",angle,w-64,delta,tt-reference(argv[2],tt,angle*rad,10,false,false));
                 t=w+60;
                 angle=(angle+15)%360;
             }
