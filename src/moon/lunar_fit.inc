@@ -1,4 +1,4 @@
-    // Apparent Moon correction, slow terms and Q304, with reception range.
+    // Apparent Moon, slow terms and 304 periodic terms fitted to DE441 over the lunar series, with reception range.
     // tools/sunmoon/generate.py — generated, do not edit.
     // The generator uses the DE441 slice (SHA-256 e2db998d8ae82ecc6e635011e77380a5e012aa2f1a8d35e4a5a0d7b671316f5b),
     // IAU SOFA 2023-10-11 and VSOP87B Earth rows (solar frequency seeds only).
