@@ -1,8 +1,10 @@
-// TOOL ONLY — never part of a shipping build. The planets module's ephemeris interface
-// (src/planets/ephemeris.h) answered from JPL's raw DE441 records instead of the packed data: link
-// this INSTEAD OF ephemeris.cpp + planet_data.cpp, call LoadRawDe441() first, and the module's own
-// apparent-place chain and solvers run on exact DE441. tools/planets/gen_stations.cpp uses it to
-// produce truth for the compressed data to be measured against (_analysis/16 section 22).
+// This tool-only backend computes barycentric positions and velocities from JPL's raw DE441
+// records; no library build includes it.
+// The station and ingress generators use it to compare results from raw and packed data with
+// the same apparent-place calculations and solvers.
+//
+// For the raw build of each tool, link this file in place of ephemeris.cpp and planet_data.cpp.
+// Call LoadRawDe441() before running the solvers. See tools/planets/README.md for build commands.
 //
 // The file is whole 32-day records of linux_m13000p17000.441 (tools/planets/de441.py documents the
 // layout; header records, if present, are skipped).
