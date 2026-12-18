@@ -12,25 +12,23 @@ namespace
 {
 
 constexpr double kPi = 3.14159265358979323846;
-// Half-step of the central difference for the longitude rate, days. Both points are evaluated on the
-// same segments (apparent.h, ApparentEclipticPair), so no segment join enters. The truncation error is
-// ~0.02"/day away from the Sun (Mercury 0.022", Venus 0.015", Mars-Pluto within 0.005"); near
-// conjunction, where the light deflection changes steeply, it reaches ~1.5"/day (mdc_planets.h). A station is never there (stations sit at large elongation), and
-// there its effect on the instant is <= 2 s.
+// The longitude rate uses a central difference at ±1 h. ApparentEclipticPair evaluates both points
+// on the same segments to avoid differencing across a join. See docs/accuracy.md for measured
+// errors in longitude rates and station times. The rate is least accurate near conjunction, where
+// the light deflection changes steeply; stations sit at large elongation, away from it.
 constexpr double kRateHalfStepDays = 1.0 / 24.0;
-// Iteration cap of the Illinois refinement: from a bracket of at most a scan step (<= 20 d) to 1 s
-// takes about 25 halvings in the worst case; Illinois converges far faster (census: _analysis/16
-// section 22). The cap only guarantees termination.
+// Cap Illinois iterations to guarantee termination. Station and ingress brackets span at most one
+// scan step. Shadow brackets can span several retrograde durations.
 constexpr int kMaxRefine = 100;
-// Where a search for the NEXT station starts after one just found: 60 s past it, the API's documented
-// enumeration step. (At the station itself the rate is ~0 with either sign, so starting there could
-// find the same station again.)
+// Start the search for the next station 60 s past the last one, as the API specifies, to avoid
+// finding the same station again.
 constexpr double kPastStationDays = 60.0 / 86400.0;
 
-// Per series: the scan step and the mean synodic period, days. The step is under half the body's
-// shortest retrograde arc (Mercury's, about 21 days, is the shortest), so no sign change is skipped.
-// The Earth-Moon barycentre (index 2) is not a published body. Chiron's synodic period is from JPL's
-// osculating mean motion, 0.019552262 deg/day (its eccentric orbit moves it by a few days).
+// Scan step and mean synodic period in days for each series. Each step is under half the body's
+// shortest retrograde arc, so one step cannot hold two stations. Stations and ingresses use the
+// same scan step. The station search rounds 1.5 periods up to a whole number of steps.
+// The Earth-Moon barycentre (index 2) is not a published body. Chiron's synodic period is from
+// JPL's osculating mean motion, 0.019552262 deg/day.
 constexpr std::array<double, kSeriesCount> kScanStepDays = {4.0, 8.0, 0.0, 10.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0};
 constexpr std::array<double, kSeriesCount> kSynodicDays = {115.88, 583.92, 0.0,    779.94, 398.88,
                                                            378.09, 369.66, 367.49, 366.73, 372.65};
@@ -42,7 +40,8 @@ double ApparentLongitude(int index, double tt, bool& ok)
     return a.lonRad;
 }
 
-// Illinois (modified regula falsi) on f over [a, b] with f(a), f(b) of opposite signs; to `tol`.
+// Use Illinois (modified regula falsi) to narrow the root bracket [a, b] to kStationToleranceDays.
+// f(a) and f(b) must have opposite signs.
 template <typename F> bool Solve(F f, double a, double fa, double b, double fb, double& root)
 {
     int side = 0;
@@ -52,7 +51,7 @@ template <typename F> bool Solve(F f, double a, double fa, double b, double fb, 
         bool ok = false;
         const double fc = f(c, ok);
         if (!ok) return false;
-        if (fc == 0) // exactly on the root (it happens: near a station the rate is ~1e-15 rad/day)
+        if (fc == 0) // exactly on the root
         {
             root = c;
             return true;
@@ -99,8 +98,7 @@ bool NextStation(int index, double fromTt, Station& out)
     bool ok = false;
     double a = fromTt, fa = rate(a, ok);
     if (!ok) return false;
-    // A station exactly at `from` is not after it: start the scan just past it. (The rate is ~1e-15
-    // rad/day near a station, so an exact zero does happen.)
+    // Skip a station exactly at `fromTt` so the result is strictly after it.
     if (fa == 0)
     {
         a = fromTt + kStationToleranceDays;
@@ -113,7 +111,7 @@ bool NextStation(int index, double fromTt, Station& out)
         const double b = a + stepDays;
         const double fb = rate(b, ok);
         if (!ok) return false;
-        if (fb == 0 || (fa > 0) != (fb > 0)) // fa is never 0 here: a sample on the station ends the scan
+        if (fb == 0 || (fa > 0) != (fb > 0)) // a sample on the station ends the scan
         {
             double root = b;
             if (fb != 0 && !Solve(rate, a, fa, b, fb, root)) return false;
@@ -143,27 +141,27 @@ namespace
 {
 
 constexpr double kSignRad = kPi / 6;
-// Termination only: the longest stay in one sign is Pluto's ~32 years (Taurus); a 40-year search
-// always reaches a crossing inside the data.
+// Start ingress scan steps only within 40 years of `fromTt`. The search fails if it runs out of
+// data or exhausts the scan without finding a crossing. No body stays in one sign that long, so the
+// limit only guarantees termination.
 constexpr double kMaxIngressSearchDays = 40 * 365.25;
-// Per series: an upper bound of |apparent longitude rate|, deg/day: the largest found sampling the
-// whole data every 12 h (Chiron: its span), plus 5 % (_analysis/17). Mercury's peak is 2.20493 deg/day
-// at superior conjunction; the peaks are days wide, so 12 h sampling misses under 0.1 % of them.
+// An upper bound on the absolute apparent longitude rate for each series, deg/day: the largest rate
+// found by sampling the whole data every 12 h, plus 5 %. The ingress jump below is safe only while
+// this is a true upper bound.
 constexpr std::array<double, kSeriesCount> kMaxRateDegPerDay = {2.32, 1.33, 0.0,   0.84,  0.26,
                                                                 0.14, 0.068, 0.043, 0.043, 0.156};
 
 // How far `lon` is past boundary k (longitude k * 30 deg) in direction `dir`: negative before it. The
 // boundary choice and the crossing's bracket both use this one function, so the compiler's contraction
 // of k * kSignRad into a fused multiply-add cannot make them disagree on a longitude that sits exactly
-// on the rounded boundary (_analysis/17 section 8).
+// on the rounded boundary.
 double PastBoundary(double lon, int k, int dir)
 {
     return dir * std::remainder(lon - k * kSignRad, 2 * kPi);
 }
 
-// The next boundary (index k, may be -1 or 12) from `lon` in direction `dir`, and the distance to it,
-// > 0. A longitude exactly on a boundary is on it. (No tolerance: the input is a time, and the computed
-// longitude is itself a staircase with ~1e-11 rad steps, _analysis/17.)
+// The next boundary (index k, may be -1 or 12) from `lon` in direction `dir`, and the distance to it.
+// Require a strictly positive distance with no tolerance, skipping a boundary exactly at `lon`.
 int BoundaryAhead(double lon, int dir, double& distance)
 {
     int k = static_cast<int>(std::floor(lon / kSignRad)) + (dir > 0 ? 1 : 0);
@@ -204,7 +202,7 @@ bool NextZodiacIngress(int index, double fromTt, Ingress& out)
             ra = rate(a, ok);
             if (!ok) return false;
         }
-        la = ApparentLongitude(index, t, ok); // the longitude AT t decides the next boundary
+        la = ApparentLongitude(index, t, ok); // the longitude at t decides the next boundary
         if (!ok) return false;
         dir = ra > 0 ? 1 : -1;
         k = BoundaryAhead(la, dir, distance);
@@ -234,8 +232,9 @@ bool NextZodiacIngress(int index, double fromTt, Ingress& out)
     const double endTt = fromTt + kMaxIngressSearchDays;
     while (a < endTt)
     {
-        // Far from every boundary the body cannot reach one sooner than that distance at its fastest
-        // motion, stations or not: jump there and start afresh, instead of walking the grid.
+        // Estimate the time to the nearer boundary at the assumed maximum rate. If it exceeds
+        // two scan steps, jump ahead by that time and check the direction again. No boundary can
+        // be reached sooner, whatever stations fall in between.
         const double inSign = std::fmod(la, kSignRad);
         const double reachDays = std::fmin(inSign, kSignRad - inSign) / maxRate;
         if (reachDays > 2 * stepDays)
@@ -248,7 +247,7 @@ bool NextZodiacIngress(int index, double fromTt, Ingress& out)
         if (!ok) return false;
         const double lb = ApparentLongitude(index, b, ok);
         if (!ok) return false;
-        if (rb != 0 && (rb > 0) == (dir > 0)) // no station in (a, b]: one monotonic piece
+        if (rb != 0 && (rb > 0) == (dir > 0)) // treat (a, b] as one monotonic piece
         {
             advance += dir * std::remainder(lb - la, 2 * kPi);
             if (advance >= distance) return solveCrossing(a, b);
@@ -291,9 +290,9 @@ bool NextRetrogradeCycle(int index, double fromTt, RetrogradeCycle& out)
     if (!ok) return false;
     const double lonD = ApparentLongitude(index, d.tt, ok);
     if (!ok) return false;
-    // Pre-shadow: before the retrograde station the planet moves direct, from below lonD up to lonR.
-    // The retrograde arc is shorter than the direct arc that precedes it, so stepping back one
-    // retrograde duration at a time brackets the crossing within a few steps.
+    // To bracket the pre-shadow crossing of lonD, step back from the retrograde station
+    // one retrograde duration at a time. The retrograde arc is shorter than the direct arc before
+    // it, so a few steps bracket the crossing.
     const double arc = d.tt - s.tt;
     double a = s.tt;
     for (int i = 0; i < 8; ++i)
