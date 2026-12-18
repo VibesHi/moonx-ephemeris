@@ -24,7 +24,7 @@ For a calendar, the most consequential error is a missing event. **Seven solar p
 
 ## Method and limits
 
-**Public calls.** Starting at −40 Julian centuries in engine seconds, [public.cpp](../23-probes/W3/public.cpp) calls [`mdcNextSolarEclipse` and `mdcNextLunarEclipse`](../../src/mdc_astro.h#L92) separately. It checks status, strict order and kind, then continues from peak + 60 s through the first answer beyond +10 centuries. A second query at exactly the upper limit returns that same last answer for each body. One second later the call rejects the input. The normal build uses the full source list. A second build includes [the implementation](../../src/astro/eclipses.cpp) unchanged in the probe’s translation unit to inspect the private distances. Their 23,960 public output rows compare byte for byte. A separate local minimization on all retained syzygies reproduces the public kinds, including absences, inside the query range.
+**Public calls.** Starting at −40 Julian centuries in engine seconds, [public.cpp](../23-probes/W3/public.cpp) calls [`mdcNextSolarEclipse` and `mdcNextLunarEclipse`](../../src/mdc_astro.h#L113-L114) separately. It checks status, strict order and kind, then continues from peak + 60 s through the first answer beyond +10 centuries. A second query at exactly the upper limit returns that same last answer for each body. One second later the call rejects the input. The normal build uses the full source list. A second build includes [the implementation](../../src/astro/eclipses.cpp) unchanged in the probe’s translation unit to inspect the private distances. Their 23,960 public output rows compare byte for byte. A separate local minimization on all retained syzygies reproduces the public kinds, including absences, inside the query range.
 
 **Boundaries.** The valid engine interval maps to JD UT 990544.999259… through 2816794.999259…, or −2001-12-19 through 3000-01-08 on the catalogues’ mixed calendar. Three returned events of each body precede NASA’s start. The last valid calls reach the total solar eclipse on **3000-04-26** and the penumbral lunar eclipse on **3000-05-10**. NASA’s remaining three events are unreachable because the query would have to follow those peaks. Both DE441 and a private geometry check agree with the listed kinds.
 
@@ -554,7 +554,7 @@ These ledgers include every M–J, D–J and J★–J disagreement. The [solar](
 
 All numbers below are **seconds**. Worst is the signed residual with largest absolute value. The date identifies the event on the TT calendar defined above. Sample counts refer to pairs, with kind mismatches retained. For any event listed by only one authority, R still supplies the independently solved nearest approach. Comparing its time does not imply the cone intersected Earth or the Moon.
 
-I recovered JD TT as `2451545 + TerrestrialTimeDays((peak − 64)/86400)` using [M’s own clock](../../src/math/deltat.h). NASA TD is TT to the precision printed. Neither NASA’s ΔT nor a modern UTC offset belongs in this subtraction. N−R independently checks the [ephemeris explanation in §11](../../docs/accuracy.md#L640). G replaces only R’s apparent Moon with its instantaneous geometric Moon.
+I recovered JD TT as `2451545 + TerrestrialTimeDays((peak − 64)/86400)` using [M’s own clock](../../src/math/deltat.h). NASA TD is TT to the precision printed. Neither NASA’s ΔT nor a modern UTC offset belongs in this subtraction. N−R independently checks the ephemeris explanation in §11 of `21337aa:docs/accuracy.md` (lines 648–652). G replaces only R’s apparent Moon with its instantaneous geometric Moon.
 
 ### Solar TT
 
@@ -717,7 +717,7 @@ NASA prints whole seconds of ΔT. **M−N UT = M−N TT + ΔT N−M** using each
 
 ## Gamma and magnitude
 
-[Both C signatures](../../src/mdc_astro.h#L92) expose **peak and kind only** besides status. There is no public gamma or magnitude field to score. In particular the private solar `gamma` is unsigned and computed after stretching. NASA’s gamma is a signed distance in equatorial Earth radii on the unstretched plane. The solar catalogue reports an apparent diameter ratio for central events and an obscured diameter fraction for partials. The km clearances above test contact directly and are not eclipse magnitudes.
+[Both C signatures](../../src/mdc_astro.h#L113-L114) expose **peak and kind only** besides status. There is no public gamma or magnitude field to score. In particular the private solar `gamma` is unsigned and computed after stretching. NASA’s gamma is a signed distance in equatorial Earth radii on the unstretched plane. The solar catalogue reports an apparent diameter ratio for central events and an obscured diameter fraction for partials. The km clearances above test contact directly and are not eclipse magnitudes.
 
 <details>
 <summary>Diagnostic comparisons over all NASA rows, including missing events</summary>
