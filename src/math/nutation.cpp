@@ -8,10 +8,7 @@ namespace mdc
 // Source: Capitaine, Wallace & Chapront (2003), A&A 412, 567 —
 //   ε_A = 84381.406″ − 46.836769″ t − 0.0001831″ t² + 0.00200340″ t³
 //                    − 0.000000576″ t⁴ − 0.0000000434″ t⁵,        t = Julian centuries TT from J2000.
-// Written as a Horner nest, innermost coefficient first, which is how the value this library has
-// always produced was computed. (The obliquity series this repo used to carry was the IAU 1980 one
-// and had its cubic term's sign flipped — defect D11; the positive t³ coefficient above is the
-// independent confirmation that closed it.)
+// Evaluate the polynomial with Horner's method, starting with the coefficient of t⁵.
 double MeanObliquityDeg(double tt)
 {
     const double t = tt / 36525.0;
