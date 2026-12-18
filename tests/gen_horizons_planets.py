@@ -17,7 +17,7 @@ It prints the output path and row counts. Sampling starts at the first row of ea
 stride of EVERY31 for q31 and EVERY1 for q1. The generator also keeps apparent rows with estimated
 solar elongation below 1 deg for the test's separate band behind the Sun's disk.
 usage (repo root): python3 -I tests/gen_horizons_planets.py DIR EVERY31 EVERY1"""
-import datetime, hashlib, math, os, re, sys
+import datetime, hashlib, math, os, re, subprocess, sys
 
 
 def gregorian_year(jd):
@@ -81,3 +81,6 @@ with open(out, 'w') as f:
             % (' '.join(map(str, bodies)), every31, spans['q31'], every1, spans['q1'],
                '\n'.join('//   ' + s for s in sums), '\n'.join(arrays['q31']), '\n'.join(arrays['q1'])))
 print('wrote %s (%d apparent, %d astrometric rows)' % (out, len(arrays['q31']), len(arrays['q1'])))
+# Record the sources behind this output (tests/fingerprints.py).
+subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fingerprints.py'),
+                'record', 'horizons_planets'], check=True)
