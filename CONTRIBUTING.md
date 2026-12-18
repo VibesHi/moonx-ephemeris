@@ -39,8 +39,11 @@ about the library. Skip only the steps that do not apply.
      and when a golden, a file marked as generated, a generator or a fetch script has no entry
      there. Give each new generator an entry; the generator, or its README recipe, records it.
      State in a generated file's first lines which generator wrote it and that it must not be
-     edited. Contributors without a generator's inputs leave the check failing and say so in the
-     pull request; a maintainer reruns it.
+     edited. Every input is public and each recipe downloads it, so anyone can rerun what the
+     check names. Two exceptions: the size table needs the toolchain it names (Apple clang on
+     macOS and Emscripten), and `chiron_data.cpp` cannot be reproduced exactly
+     ([tools/planets](tools/planets/README.md#chiron)). Leave those failing and say so in the pull
+     request; a maintainer reruns them.
    - Add each new library source to its module's list in [tests/sources.sh](tests/sources.sh), and
      each new test file to `MDC_TESTS` there and to the table in [tests/README.md](tests/README.md)
      (the test run fails on an unlisted `*_tests.cpp` or one missing from that table). Shell scripts
