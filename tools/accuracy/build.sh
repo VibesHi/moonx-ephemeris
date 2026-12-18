@@ -29,6 +29,8 @@ fi
 # The library, built once with the flags the published figures used (-O3, assertions on).
 cd "$ROOT"
 . tests/sources.sh
+# The sources of this build, which tables.py --compare records when the published rows match.
+python3 -I -B tests/fingerprints.py snapshot accuracy_reference > "$OUT/sources.tsv"
 mkdir -p "$OUT/obj"
 for f in $MDC_SRCS; do
     clang++ -std=c++17 -O3 -Isrc -c "$f" -o "$OUT/obj/${f##*/}.o"
