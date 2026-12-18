@@ -10,7 +10,7 @@ printed unit. All 120 Ascendants agree within 1′. Of the 480 intermediate cusp
 
 The comparison uses the systems' own literature. No astronomical authority supplies
 these cusps. The public [header](../../src/mdc_astro.h#L44-L56) and
-[conventions](../../docs/conventions.md#L245-L247) specify three systems.
+[conventions](../../docs/conventions.md#6-what-this-library-does-not-claim) specify three systems.
 Longitudes increase in zodiacal order. The Ascendant is the eastern horizon
 intersection, the Midheaven (MC) the upper meridian intersection, and the IC the
 point opposite the MC.
@@ -47,7 +47,7 @@ point opposite the MC.
   time. The origin is 0 for tropical signs or the caller's sidereal offset. The
   first boundary is 0° Cancer in the example.
 
-The library [switches to Porphyry](../../src/astro/chart.cpp#L118-L119) and reports
+The library [switches to Porphyry](../../src/astro/chart.cpp#L119-L120) and reports
 the system used when Placidus is requested at |φ| ≥ 90° − ε, where ε is the
 obliquity. Some ecliptic points then graze the horizon or have no rise or set.
 This fallback and the choice of
@@ -106,7 +106,7 @@ MC degree from 0° to 345°. This spans the day at the actual printed times, fro
    9°08′ Cancer, and `Le3.2` is 3.2° Leo. A digit alone in a minor column inherits
    the last whole degree, with sign changes taken from the page.
 3. I linked [`chart.cpp`](../../src/astro/chart.cpp) unchanged and called the same
-   `mdc::astro::HouseCusps` as [`mdcHouseCusps`](../../src/astro/mdc_astro.cpp#L216-L229).
+   `mdc::astro::HouseCusps` as [`mdcHouseCusps`](../../src/astro/mdc_astro.cpp#L224-L238).
    I used θ = printed LST seconds × 15″, Dalton's ε, the row's numerical latitude
    directly and sign origin 0. Each result reported Placidus. Applying table B to
    the row label would correct it twice. This tests the spherical calculation at
@@ -206,7 +206,7 @@ or Whole Sign.
 
 ## Reproduction and provenance
 
-From the repository root, with the task scratch directory present, run
+From the repository root, with `$E` a scratch directory holding the inputs, run
 
 ```sh
 E="$TMPDIR/p23/E"
