@@ -64,6 +64,16 @@ jobs:
       - name: Check that only mdc* API symbols are exported with -fvisibility=hidden
         run: tests/check_exports.sh
 
+  cmake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure and build the three libraries and the demo with CMake, then run the demo
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          ./build/mcApi-demo > /dev/null
+
   # The emscripten and android-ndk jobs build with the toolchains clients use for the web and
   # Android, so an assumption that holds only for one compiler or math library fails here.
   emscripten:
