@@ -8,10 +8,12 @@
   and called by the characterization snapshot and the thread-safety check.
 - Every measured figure that another page repeats is still in its home, docs/accuracy.md or
   docs/performance.md. Thousands separators are ignored.
-- Every golden in tests/goldens/ is described in tests/README.md, and every page in docs/ is
-  listed in docs/README.md.
+- Every golden in tests/goldens/ is described in tests/README.md, every test file is in its
+  table, every page in docs/ is listed in docs/README.md, and the vendored code in
+  tests/third_party/ matches the SHA-256 its README pins.
 Run from anywhere: python3 tests/check_docs.py
 """
+import hashlib
 import pathlib
 import re
 import subprocess
@@ -160,6 +162,15 @@ tests_readme = text("tests/README.md")
 for golden in sorted((ROOT / "tests/goldens").glob("*.h")):
     if golden.name not in tests_readme:
         errors.append(f"tests/README.md: does not describe tests/goldens/{golden.name}")
+for suite in sorted((ROOT / "tests").glob("*_tests.cpp")):
+    if suite.name not in tests_readme:
+        errors.append(f"tests/README.md: does not list tests/{suite.name} in its table")
+# Vendored code must be the version its README pins (lines "SHA-256  file", "upstream" ones aside).
+for readme in sorted((ROOT / "tests/third_party").glob("*/README.md")):
+    for sha, name, tag in re.findall(r"\b([0-9a-f]{64})\s+([\w.-]+)[ \t]*(\w*)", readme.read_text()):
+        vendored = readme.parent / name
+        if tag != "upstream" and (not vendored.is_file() or hashlib.sha256(vendored.read_bytes()).hexdigest() != sha):
+            errors.append(f"{vendored.relative_to(ROOT)}: does not match the SHA-256 in {readme.relative_to(ROOT)}")
 index = text("docs/README.md")
 for page in sorted((ROOT / "docs").glob("*.md")):
     if page.name != "README.md" and f"({page.name}" not in index:
