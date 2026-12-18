@@ -5,7 +5,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
+#include <cstdint> // IWYU pragma: keep (std::int16_t in lunar_fit.inc)
 
 namespace mdc
 {
