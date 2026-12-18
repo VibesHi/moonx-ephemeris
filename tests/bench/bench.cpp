@@ -21,10 +21,10 @@ constexpr int kReps = 7;
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kDay = 86400.0;
 
-// Start time (2025-12-31 12:00 UTC) in engine seconds and default location (Minsk).
+// Start time (2025-12-31 12:00 UTC) in engine seconds and default location (Greenwich).
 constexpr double kT0 = 820454464.0;
-const double kLon = 27.5590 * kPi / 180.0;
-const double kLat = 53.9006 * kPi / 180.0;
+const double kLon = 0.0 * kPi / 180.0;
+const double kLat = 51.48 * kPi / 180.0;
 
 double gSink = 0.0;
 
@@ -73,6 +73,7 @@ int main()
     Time("mdcSunEcliptic", [&](double t) { mdcSunEcliptic(t, &a, &b); Sink(a); });
     Time("mdcMoonEquatorial", [&](double t) { mdcMoonEquatorial(t, &a, &b, &c); Sink(a); });
     Time("mdcElongation", [&](double t) { mdcElongation(t, &a); Sink(a); });
+    Time("mdcElongationPrecise", [&](double t) { mdcElongationPrecise(t, &a); Sink(a); });
     Time("mdcMoonSemidiameter", [&](double t) { mdcMoonSemidiameter(t, &a); Sink(a); });
     Time("mdcSunSemidiameter", [&](double t) { mdcSunSemidiameter(t, &a); Sink(a); });
     Time("mdcPhaseOctant", [&](double t) {
@@ -83,6 +84,7 @@ int main()
     Time("mdcPhaseInfo", [&](double t) { mdcPhaseInfo(t, &a, &b); Sink(a); });
     Time("mdcEarthshine", [&](double t) { mdcEarthshine(t, &a); Sink(a); });
     Time("mdcMoonHorizontal", [&](double t) { mdcMoonHorizontal(t, kLon, kLat, &a, &b); Sink(a); });
+    Time("mdcSunHorizontal", [&](double t) { mdcSunHorizontal(t, kLon, kLat, &a, &b); Sink(a); });
     Time("mdcMoonBrightLimbAngle",
          [&](double t) { mdcMoonBrightLimbAngle(t, kLon, kLat, &a); Sink(a); });
 
@@ -231,6 +233,12 @@ int main()
          [&](double t) { mdcNextZodiacIngress(t, &a, &b); Sink(a); });
     Time("mdcNextMoonLongitude (search)",
          [&](double t) { mdcNextMoonLongitude(t, 2.1, &a); Sink(a); });
+    // One synodic month holds four principal phases, or five when the window catches one twice.
+    Time("mdcPhasesInRange (one month)", [&](double t) {
+        MdcPhaseEvent ev[8];
+        mdcPhasesInRange(t, t + 29.530589 * kDay, ev, 8, &n);
+        Sink(ev[0].when);
+    });
     Time("mdcMoonRiseSet (scan)",
          [&](double t) { mdcMoonRiseSet(t, kLon, kLat, &a, &b); Sink(a); });
     Time("mdcSunRiseSet (scan)", [&](double t) { mdcSunRiseSet(t, kLon, kLat, &a, &b); Sink(a); });
