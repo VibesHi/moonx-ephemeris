@@ -669,7 +669,7 @@ our calculation. NAOJ’s minute tables do not reveal its deflection prescriptio
 
 ### What changed in the probe
 
-[The library](../../src/planets/apparent.cpp#L212-L234) iterates planetary light
+The library (`21337aa:src/planets/apparent.cpp`, lines 212–234) iterates planetary light
 time three times, then forms unit directions `p` from Earth to the retarded planet,
 `q` from the Sun to that planet, and `e` from the Sun to Earth. It reconstructs
 the Sun from barycentric Earth minus heliocentric Earth. With Sun–Earth distance
@@ -701,8 +701,9 @@ still one minute.
 
 At the stock root and again at the printed centre, the probe computed great-circle
 separation with SOFA `iauSeps`, including the solar latitude from
-[`ApparentSunEcliptic`](../../src/sun/solar_series.cpp#L425). It used the public
-longitudes, planetary latitude and [`mdcSunSemidiameter`](../../src/core.cpp#L172)
+`ApparentSunEcliptic` (`21337aa:src/sun/solar_series.cpp`, line 425). It used the public
+longitudes, planetary latitude and `mdcSunSemidiameter` (via `SunSemidiameterAt`
+in `21337aa:src/core.cpp`, line 172)
 for the apparent radius, `asin(695700 km / apparent Sun distance)`. Bend is the
 angle from `p` to the deflected vector measured by `iauSepp`. The two coordinate
 changes are Stock minus Off in the final apparent frame at the **same instant**.
