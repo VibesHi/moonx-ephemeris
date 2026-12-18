@@ -18,8 +18,6 @@ namespace mdc
 // port is finished and the vendored reference is gone.
 // ---------------------------------------------------------------------------------------------
 
-// Arcseconds in a full turn (360 × 3600), the modulus for the nutation arguments.
-constexpr double kArcsecPerTurn = 1296000.0;
 // Radians per arcsecond: π / (180 × 3600).
 constexpr double kArcsecToRad = 4.848136811095359935899141e-6;
 // Radians per degree: π / 180.
@@ -32,16 +30,6 @@ constexpr double kRadToDeg = 57.295779513082321;
 // IAU 2006 (P03) precession: Capitaine, Wallace & Chapront (2003), "Expressions for IAU 2000
 // precession quantities", A&A 412, 567 — the ε_A polynomial, with ε0 = 84381.406″.
 double MeanObliquityDeg(double tt);
-
-// Nutation in longitude (Δψ) and obliquity (Δε), both in ARCSECONDS, at Terrestrial Time `tt`.
-//
-// IAU 2000B: McCarthy & Luzum (2003), "An abridged model of the precession-nutation of the
-// celestial pole", Celest. Mech. Dyn. Astr. 85, 37 — the same model NOVAS implements as `nu2000k`.
-// APPROXIMATION, inherited deliberately and recorded here rather than silently: only the five
-// largest lunisolar terms of that model are evaluated (arguments Ω, 2(F−D+Ω), 2(F+Ω), 2Ω, l′),
-// not its full 77. The constant offsets −0.000135″ and +0.000388″ are IAU 2000B's own planetary
-// bias, which the model publishes as fixed values rather than as a series.
-void Nutation2000B(double tt, double& dpsiArcsec, double& depsArcsec);
 
 // Shared position model. Polynomial Delaunay arguments, truncated luni-solar series,
 // fixed planetary offsets and IAU 2006 adjustment. Returns arcseconds at TT.
