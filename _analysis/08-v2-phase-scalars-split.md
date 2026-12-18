@@ -60,7 +60,7 @@ today. After a tag it costs a deprecation cycle. This is the last cheap moment.
 2. **It matches what the quantities are.** Phase fraction and illuminated fraction are instantaneous
    properties of one instant, and share one ephemeris evaluation. Age is *event-relative* — it is
    defined by a search for a previous event, like every other event function here.
-3. **B's cost is a contract regression.** `docs/api-v2.md` and `src/mdc.h` both state, without
+3. **B's cost is a contract regression.** `d9b3fec:docs/api-v2.md` and `src/mdc.h` both state, without
    exception, that a null output pointer returns `ArgumentRange`; `tests/v2_tests.cpp`'s
    `v2_every_out_param_is_null_checked` asserts it across all 19 entry points. Carving out one
    optional parameter would make the rule "null is an error, except here", which is exactly the kind
@@ -92,7 +92,7 @@ formula, as decided in the accuracy phase.
 3. Tests: split `v2_phase_scalars_are_true_geometry` accordingly, keep the bit-exact
    `age == (t − mostRecentNewMoon)/86400` assertion against the new function, and extend
    `v2_every_out_param_is_null_checked` to the new entry point.
-4. Docs: `api-v2.md` (function table, and the per-call cost note that currently warns
+4. Docs: `d9b3fec:docs/api-v2.md` (function table, and the per-call cost note that currently warns
    `mdcPhaseInfo` is no longer O(1)), `accuracy.md` §4, `README.md`'s performance bullet.
 5. No characterization change: the golden covers v1 only.
 
