@@ -19,7 +19,7 @@ PDF=$(find "$WORK/zip" -name '*.pdf' | head -1)
 [ -n "$PDF" ] || { echo "no PDF in $ZIP"; exit 1; }
 swiftc -O -module-cache-path "$WORK/modules" tests/gen_iae_pdfpages.swift -o "$WORK/pdfpages"
 "$WORK/pdfpages" "$PDF" 0 481 > "$WORK/pages.txt"
-python3 -I _analysis/16-probes/iae_parse_table.py "$WORK/pages.txt" > "$WORK/table.txt"
+python3 -I tests/gen_iae_parse_table.py "$WORK/pages.txt" > "$WORK/table.txt"
 
 OUT=tests/goldens/iae_ayanamsa.h
 {
