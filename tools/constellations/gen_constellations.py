@@ -146,17 +146,17 @@ def main(roman_path, bound18_path, out):
              "// Davenhall & Leggett's B1875 vertices (CDS VI/49 bound_18.dat): %d boundary segments." % segments,
              '#include "constellation_data.h"', '', 'namespace mdc::astro', '{', '',
              '// IAU abbreviations, case-insensitive alphabetical: the public constellation index.',
-             'const char* const kConstellationAbbrev[kConstellationCount] = {']
+             'const ConstellationAbbreviations kConstellationAbbrev = {']
     for i in range(0, len(names), 11):
         lines.append('    ' + ' '.join('"%s",' % n for n in names[i:i + 11]))
     lines += ['};', '',
               '// Aries ... Pisces with Ophiuchus between Scorpius and Sagittarius: the 13-sign zodiac index.',
-              'const unsigned char kZodiacConstellation[kZodiacSignCount] = {%s};' % ', '.join(map(str, zodiac)), '',
+              'const ZodiacIndices kZodiacConstellation = {%s};' % ', '.join(map(str, zodiac)), '',
               "// {RA low, RA high} in seconds of time, Dec low in arcminutes, constellation; in Roman's order.",
-              'const ConstellationBand kConstellationBands[kConstellationBandCount] = {', '    // clang-format off']
+              'const ConstellationBands kConstellationBands = {{', '    // clang-format off']
     for ra_lo, ra_hi, dec_lo, name in rows:
         lines.append('    {%5d, %5d, %5d, %2d}, // %s' % (ra_lo, ra_hi, dec_lo, index[name], name))
-    lines += ['    // clang-format on', '};', '', '} // namespace mdc::astro', '']
+    lines += ['    // clang-format on', '}};', '', '} // namespace mdc::astro', '']
     with open(out, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
     print('wrote %s: %d bands, %d constellations, %d VI/49 segments checked, zodiac indices %s'
