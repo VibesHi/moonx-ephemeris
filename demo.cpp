@@ -54,6 +54,7 @@ double CivilDayStart(double t, double tz)
 
 int main()
 {
+    // Unix seconds: `time` is 1997-10-10 18:25:36 UTC and `riseFrom` 2023-07-29 16:21:50 UTC.
     const double time = 876507936 - kEpochSeconds;
     const double tz = 3.0;
     const double lonRad = 27.5589717 * kPi / 180.0;
