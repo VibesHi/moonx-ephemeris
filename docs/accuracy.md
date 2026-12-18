@@ -383,9 +383,9 @@ DE event sweeps extend beyond these printed samples.
 | NAOJ solar terms, −2001…2999 TT | 120,002 | 17.32 / 30.74 | 17.32 / 30.00 |
 | NAOJ phases, sampled years TT | 14,649 | 17.30 / 30.51 | 17.30 / 30.00 |
 | NAOJ right-ascension stations, sampled years TT | 4,794 | 18.20 / 55.63 | 17.30 / 30.40 |
-| NAOJ Sun–planet angles, sampled years TT | 7,365 | 21.49 / 633.48 | 21.49 / 634.38 |
+| NAOJ Sun–planet angles, sampled years TT | 7,365 | 21.49 / 633.61 | 21.49 / 634.38 |
 | NAOJ phases, sampled years UT | 14,648 | 132.78 / 600.53 | 132.78 / 600.42 |
-| NAOJ Sun–planet angles, sampled years UT | 7,364 | 133.02 / 623.78 | 133.01 / 624.67 |
+| NAOJ Sun–planet angles, sampled years UT | 7,364 | 133.02 / 623.90 | 133.01 / 624.67 |
 | NAOJ Pluto conjunctions and oppositions, 2009–2027, UT + printed ΔT | 37 | 19.42 / 30.05 | 19.44 / 29.94 |
 | IMCCE phases, supported start through 2100, UTC converted to TT | 202,894 | 189.68 / 596.64 | 189.68 / 596.76 |
 | IMCCE phases, 1900–2100 subset | 9,945 | 0.592 / 2.430 | 0.531 / 2.138 |
@@ -402,7 +402,7 @@ The planet comparison solves longitude conjunctions, oppositions and
 quadratures from position calls. The largest discrepancy is the Venus
 conjunction on 2016-06-06 behind the solar disc. DE supports the library
 there. The full interval yields 134,375 relative-angle crossings with
-0.603 / 9.951 s against DE using the Horizons occultation convention.
+0.600 / 9.951 s against DE using the Horizons occultation convention.
 Mercury and Venus contribute conjunctions, Mars through Neptune all four
 angles, Pluto conjunctions and oppositions.
 
@@ -546,5 +546,6 @@ Astronomical Ephemeris linked in [references](references.md).
   library against JPL Horizons output.
 - Running the [test suite](../tests/README.md) checks the library against
   pinned reference values from these sources.
-
-The full-interval sweeps on this page are not packaged as a public tool.
+- The [accuracy sweeps](../tools/accuracy/README.md) download the inputs of
+  this page, check them against pinned SHA-256 digests, rerun every
+  comparison and print each table in the form shown here.
