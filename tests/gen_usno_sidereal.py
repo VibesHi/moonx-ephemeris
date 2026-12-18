@@ -2,11 +2,13 @@
 """Regenerate tests/goldens/usno_sidereal.h from USNO's Astronomical Applications sidereal-time
 service (https://aa.usno.navy.mil/api/siderealtime; input UT1; output to 0.0001 s; data 1800-2050).
 41 instants, one every ~6.25 years at varying times of day, at Greenwich.
+The script records the SHA-256 digest of the canonical JSON responses in the header.
+It does not verify the digest against a pinned value.
 Run from the repo root: python3 -I tests/gen_usno_sidereal.py   (network: aa.usno.navy.mil)"""
 import datetime, hashlib, json, os, time, urllib.error, urllib.request
 
 def get(url):
-    # USNO occasionally drops a TLS handshake (repo note: transient); retry a few times, then fail loudly.
+    # On URLError, retry up to four times with increasing delays, then re-raise the error.
     for attempt in range(5):
         try:
             return json.load(urllib.request.urlopen(url, timeout=30))
