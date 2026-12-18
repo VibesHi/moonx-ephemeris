@@ -165,6 +165,21 @@ for page in sorted((ROOT / "docs").glob("*.md")):
     if page.name != "README.md" and f"({page.name}" not in index:
         errors.append(f"docs/README.md: does not list docs/{page.name}")
 
+# --- Scripts -----------------------------------------------------------------------------------
+# The docs run shell scripts directly (tools/accuracy/build.sh ...), so a script with a #! line
+# must be committed executable. Sourced files such as tests/sources.sh have no #! line.
+try:
+    staged = subprocess.run(["git", "ls-files", "-s", "*.sh"], cwd=ROOT, capture_output=True,
+                            text=True, check=True).stdout.splitlines()
+except (OSError, subprocess.CalledProcessError):
+    staged = []
+for line in staged:
+    mode, path = line.split()[0], line.split("\t", 1)[1]
+    if path.startswith("_") or mode == "100755":
+        continue
+    if (ROOT / path).read_bytes().startswith(b"#!"):
+        errors.append(f"{path}: has a #! line but is not executable (git update-index --chmod=+x)")
+
 if errors:
     print("check_docs: FAILED")
     for e in errors:
