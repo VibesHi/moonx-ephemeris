@@ -1,8 +1,6 @@
-// ASTRO module aspects (mdcAspects): checked against the DEFINITION of an orb — two points are in
-// aspect when the shorter arc between their longitudes is within the orb of the aspect angle,
-// |separation - angle| <= orb — with the default rule set of _analysis/16 section 12. There is no
-// ephemeris here, so there is no external oracle: every expectation below is the definition.
-// Design: _analysis/16 section 17.
+// mdcAspects matches two ecliptic longitudes when |separation - angle| <= orb, where separation
+// is the shorter arc between them. See docs/conventions.md for the definition and docs/api.md
+// for the default rules. No ephemeris is involved, so every expectation is the definition itself.
 #include "testing.h"
 #include "../src/mdc_astro.h"
 #include <array>
@@ -28,7 +26,7 @@ std::vector<MdcAspect> Aspects(const std::vector<double>& lonDeg, const MdcAspec
 } // namespace
 
 TEST_CASE("astro_aspects_default_set_by_the_orb_definition", "[astro]") {
-    // TRUTH: each default window is [angle - orb, angle + orb], inclusive; nothing else is an aspect.
+    // Each default rule matches separations from angle - orb to angle + orb, inclusive.
     struct Case {
         double sepDeg;
         int rule; // -1: no aspect
@@ -57,7 +55,7 @@ TEST_CASE("astro_aspects_default_set_by_the_orb_definition", "[astro]") {
 }
 
 TEST_CASE("astro_aspects_use_the_shorter_arc_and_a_signed_orb", "[astro]") {
-    // TRUTH: separation is the shorter arc, across 0/360 too; the orb is separation - angle.
+    // Separation is the shorter arc, even across 0 degrees. The signed orb is separation - angle.
     auto f = Aspects({355.0, 2.0}); // 7 deg apart across Aries 0
     REQUIRE(f.size() == 1);
     CHECK(f[0].rule == 0);
@@ -73,8 +71,8 @@ TEST_CASE("astro_aspects_use_the_shorter_arc_and_a_signed_orb", "[astro]") {
 }
 
 TEST_CASE("astro_aspects_custom_rules_closest_wins", "[astro]") {
-    // TRUTH: overlapping windows — the rule nearest exact wins, the first listed on a tie; a client's
-    // own set replaces the default entirely.
+    // Custom rules replace the defaults. If several rules match, the angle closest to the
+    // separation wins. The first listed rule wins a tie.
     const MdcAspectRule rules[] = {
         {45.0 * kDeg, 10.0 * kDeg}, {50.0 * kDeg, 10.0 * kDeg}, {47.5 * kDeg, 2.5 * kDeg}};
     auto f = Aspects({0.0, 49.0}, rules, 3); // 4 from 45, 1 from 50, 1.5 from 47.5
@@ -89,8 +87,8 @@ TEST_CASE("astro_aspects_custom_rules_closest_wins", "[astro]") {
 }
 
 TEST_CASE("astro_aspects_match_a_brute_force_reading_of_the_definition", "[astro]") {
-    // TRUTH: 200 sets of 14 deterministic pseudo-random longitudes, the API against the definition
-    // evaluated pair by pair in the test.
+    // For each pair of pseudo-random longitudes, the result must match the one obtained
+    // by applying the default rules in degrees.
     std::uint64_t s = 0x9E3779B97F4A7C15ull;
     const auto next = [&] {
         s = s * 6364136223846793005ull + 1442695040888963407ull;
