@@ -23,8 +23,9 @@ shared nutation table. Most of the planets module is read-only ephemeris
 data. With only core exports the WebAssembly binary was byte-identical
 whether the linker received core sources or all three modules.
 
-To reproduce the native sizes, run in Bash from the repository root.
-For the other rows append `$MDC_ASTRO_SRCS` or substitute `$MDC_SRCS`.
+[tests/measure_sizes.sh](../tests/measure_sizes.sh) prints every figure in the table for the
+current sources. Run it before and after a change. For one native row by hand, run in Bash from
+the repository root, appending `$MDC_ASTRO_SRCS` or substituting `$MDC_SRCS` for the other rows.
 
 ```bash
 . tests/sources.sh
@@ -32,14 +33,12 @@ mkdir -p tests/.build
 clang++ -std=c++17 -Os -ffunction-sections -fdata-sections -Wl,-dead_strip \
     -shared $MDC_CORE_SRCS -o tests/.build/core.dylib
 size -m tests/.build/core.dylib
-bash tests/check_wasm_split.sh
 ```
 
-[The split check](../tests/check_wasm_split.sh) uses `em++ -Oz`, exceptions
-and RTTI disabled, modularized output for web and Node, and exports from
-the selected headers plus `malloc` and `free`. For the middle row use its
-`build` function with both source lists and `exports src/mdc.h src/mdc_astro.h`.
-Linkers, export choices and compiler versions affect sizes.
+The WebAssembly builds, in the script and in [the split check](../tests/check_wasm_split.sh), use
+`em++ -Oz`, exceptions and RTTI disabled, modularized output for web and Node, and exports from
+the selected headers plus `malloc` and `free`. Linkers, export choices and compiler versions
+affect sizes.
 
 ## Native calls
 
