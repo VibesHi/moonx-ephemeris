@@ -262,7 +262,7 @@ TEST_CASE("astro_placidus_falls_back_to_porphyry_where_it_is_undefined", "[astro
 
 TEST_CASE("astro_chart_api_contract", "[astro]") {
     const double nan = std::numeric_limits<double>::quiet_NaN();
-    const double t = 26.8 * 365.25 * 86400.0, lon = 27.559 * kDeg, lat = 53.9006 * kDeg;
+    const double t = 26.8 * 365.25 * 86400.0, lon = -74.006 * kDeg, lat = 40.7128 * kDeg;
     double ramc, asc, mc, dpsi, deps, mobl, tobl;
     REQUIRE(mdcChartAngles(t, lon, lat, &ramc, &asc, &mc) == 0);
     // Local angle = ERA - equation of the origins + longitude. The chart uses position
