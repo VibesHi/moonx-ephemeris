@@ -135,13 +135,13 @@ Frame FrameAt(double tt)
     return f;
 }
 
-// The Moon's geocentric position in the ICRF, au. LunarArgumentCorrection supplies offsets fitted
+// The Moon's geocentric position in the ICRF, au. LunarArgumentFit supplies offsets fitted
 // to DE441 for l0, l, F, D and the eccentricity factor. This vector omits the separate residual
 // fit that MoonBeforeNutation adds for the apparent Moon.
 Vector3 MoonIcrf(double tt, const Frame& f)
 {
     const double centuries = tt / 36525.0;
-    const LunarSeries m = CalcLunarSeries(centuries, LunarArgumentCorrection(centuries));
+    const LunarSeries m = CalcLunarSeries(centuries, LunarArgumentFit(centuries));
     Vector3 ecm;
     ecm.x = m.distAu * std::cos(m.latRad) * std::cos(m.lonRad);
     ecm.y = m.distAu * std::cos(m.latRad) * std::sin(m.lonRad);
