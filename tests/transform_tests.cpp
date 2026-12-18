@@ -12,11 +12,8 @@ static double Cy(double engSeconds) {
 }
 
 TEST_CASE("transform_gmst_matches_published_j2000_value", "[transform]") {
-    // FLIPPED 2026-09-02 (defect D5 / audit G1 fixed). The engine used to feed its TT-flavoured
-    // time into this UT formula and returned +64.18 s too much — 64 s of UT scaled by the
-    // 1.0027379 sidereal/solar ratio. It now shifts to UT first, and at 2000-01-01 12:00:00 UTC
-    // (engine t = +64 s) reproduces the published GMST 67310.548 s = 18:41:50.548 to the
-    // millisecond. Truth assertion: never loosen.
+    // Engine time +64 s corresponds to 2000-01-01 12:00 UT1.
+    // Check GMST against the IAU 1982 value of 67310.548 s with a tolerance of 0.005 s.
     CHECK_THAT(GlobalStellarTime(Cy(64.0)), WithinAbs(67310.548, 0.005));
 }
 
