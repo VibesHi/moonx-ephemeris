@@ -5,7 +5,9 @@ Usage: tables.py GROUP RAW [--compare docs/accuracy.md]
 RAW is OUT/GROUP from run.sh. Tables are printed as Markdown in the published form: the same rows,
 columns and decimals. Figures quoted in the page's prose follow each table as "Text:" lines.
 --compare lists the printed table rows that do not appear verbatim in the given page, so a
-contributor sees at once which published figures moved.
+contributor sees at once which published figures moved, and the figures of the "Text:" lines that
+the page does not quote. When all match, it records the sources the outputs were built from in
+tests/fingerprints.tsv (refused if they have changed since).
 """
 import argparse
 import ast
@@ -13,9 +15,12 @@ from collections import defaultdict
 import math
 from pathlib import Path
 import re
+import subprocess
 import sys
 
+ROOT = Path(__file__).resolve().parents[2]
 SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+FIGURE = re.compile(r"(?<![\w.,])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?")
 
 
 class Stat:
@@ -87,6 +92,7 @@ class Page:
     def __init__(self):
         self.lines = []
         self.rows = []
+        self.pins = []  # (test file, text it must contain): the tests group's pinned values
 
     def table(self, title, header, rows, align=None):
         self.lines += ["", f"### {title}", ""]
@@ -529,10 +535,16 @@ def almanacs(raw, page):
 
 
 def tests(raw, page):
-    for name, title in [("eclipses.txt", "tests/astro_eclipses_tests.cpp"),
-                        ("lunar_day.txt", "tests/moonday_zodiac_tests.cpp"),
-                        ("constellations.txt", "tests/astro_constellations_tests.cpp")]:
-        page.lines += ["", f"### {title}", ""] + (Path(raw) / name).read_text().splitlines()
+    # Each printout, and the forms in which its test pins the values (checked by --compare).
+    for name, title, forms in [
+            ("eclipses.txt", "tests/astro_eclipses_tests.cpp",
+             [(r"^(mdcNext\w+) (\S+) (\d+) ", "check({}, {}, {});"), (r"^miss (\S+) ", "miss = {};")]),
+            ("lunar_day.txt", "tests/moonday_zodiac_tests.cpp", [(r"lunar day (\d+) at", "== {});")]),
+            ("constellations.txt", "tests/astro_constellations_tests.cpp", [(r"^[A-Z]{3}\s+VI/49 (\S+)", "{}")])]:
+        text = (Path(raw) / name).read_text()
+        page.lines += ["", f"### {title}", ""] + text.splitlines()
+        page.pins += [(title, form.format(*m.groups())) for pattern, form in forms
+                      for m in re.finditer(pattern, text, re.M)]
 
 
 GROUPS = {"reference": reference, "houses": houses, "eclipses": eclipses, "almanacs": almanacs, "tests": tests}
@@ -548,12 +560,33 @@ def main():
     GROUPS[args.group](args.raw, page)
     print("\n".join(page.lines).lstrip("\n"))
     if args.compare:
-        published = set(args.compare.read_text(encoding="utf-8").splitlines())
+        text = args.compare.read_text(encoding="utf-8")
+        published = set(text.splitlines())
         moved = [row for row in page.rows if row not in published]
-        print(f"\n{len(page.rows) - len(moved)} of {len(page.rows)} table rows match {args.compare}")
+        # Each figure quoted in a "Text:" line (three or more digits, or a decimal) must appear in
+        # the page as a whole number, since the prose words it differently.
+        quoted = [(figure, line) for line in page.lines if line.startswith("Text: ")
+                  for figure in FIGURE.findall(line) if "." in figure or len(figure.replace(",", "")) >= 3]
+        unquoted = [(f, line) for f, line in quoted if not re.search(rf"(?<![\d.,]){re.escape(f)}(?!\d)", text)]
+        # The tests group's values are pinned in the test files it names, not in the page.
+        unpinned = [(file, pin) for file, pin in page.pins if pin not in (ROOT / file).read_text(encoding="utf-8")]
+        print(f"\n{len(page.rows) - len(moved)} of {len(page.rows)} table rows and "
+              f"{len(quoted) - len(unquoted)} of {len(quoted)} quoted figures match {args.compare}"
+              + (f"; {len(page.pins) - len(unpinned)} of {len(page.pins)} values are pinned in the tests"
+                 if page.pins else ""))
         for row in moved:
             print("differs: " + row)
-        sys.exit(1 if moved else 0)
+        for figure, line in unquoted:
+            print(f"not in the page: {figure} ({line})")
+        for file, pin in unpinned:
+            print(f"not in {file}: {pin}")
+        if moved or unquoted or unpinned:
+            sys.exit(1)
+        # Everything matches: record the sources these outputs were built from (run.sh copies the
+        # build's snapshot into the group's folder), which tests/fingerprints.py then checks.
+        record = [sys.executable, "-I", str(ROOT / "tests" / "fingerprints.py"), "record", f"accuracy_{args.group}",
+                  "--built", str(args.raw / "sources.tsv")]
+        sys.exit(subprocess.run(record).returncode)
 
 
 if __name__ == "__main__":
