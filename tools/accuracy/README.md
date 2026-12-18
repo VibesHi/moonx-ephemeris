@@ -1,0 +1,126 @@
+# tools/accuracy — the sweeps behind docs/accuracy.md
+
+These programs re-measure the figures in [docs/accuracy.md](../../docs/accuracy.md) on the
+library sources of this checkout. Each group prints its tables with the rows, columns and decimals
+of the published page, followed by the figures that the page quotes in its prose. After a library
+change, run the affected groups and compare: `tables.py --compare` names every table row that no
+longer matches the page.
+
+The independent reference is JPL's DE441 with the IAU SOFA 2023-10-11 routines: apparent places
+from SOFA's precession–nutation (`iauPn06a`), light deflection (`iauLd`) and aberration
+(`iauAb`), with light time iterated and the Moon's range geometric at reception. The published
+almanacs are compared at their printed precision.
+
+## Requirements
+
+- `clang` and `clang++` with C++17, `ar`, `unzip`, `gunzip`, `bash`.
+- Python 3 with NumPy and lxml. The Indian Astronomical Ephemeris step also needs PyMuPDF (the
+  figures were made with PyMuPDF 2.2); set `PYTHON` to an interpreter that has it.
+- About 770 MB for the inputs and 790 MB for the build directory.
+
+## Inputs
+
+[fetch.py](fetch.py) downloads what a group needs, checks every file against its SHA-256 and
+never downloads a file that is already present. The digests of the reference group are in
+`fetch.py`; those of the eclipse and almanac groups, with each file's size and URL, are in
+[inputs/](inputs/). JPL Horizons prints the time of the request in its header, so a Horizons
+file is pinned by the digest of its data rows (the lines between `$$SOE` and `$$EOE`). The DE441
+input is records 125225–182977 of `linux_m13000p17000.441` (bytes 1019848688–1490189119),
+requested as a byte range, which covers the library's whole supported interval.
+
+| Group | Inputs | Requests |
+|---|---|---|
+| reference | DE441 slice (470 MB), SOFA `sofa_c-20231011.zip`, CDS VI/42 `data.dat` and VI/49 `bound_18.dat`, `bound_20.dat.gz`, JPL Horizons Chiron and 16 sky tables | 22 |
+| houses | Dalton's 1900 table of houses, transcribed in [dalton.csv](dalton.csv) | none |
+| eclipses | DE441 slice; NASA's Five Millennium Canons of solar and lunar eclipses; NAOJ's eclipse list, 242 pages | 245 |
+| almanacs | DE441 slice; USNO phases, seasons, rise/set and sidereal-time responses; NAOJ annual tables and solar terms; IMCCE OPALE phases; NASA Goddard phase tables; IERS EOP 20u24 C04; Indian Astronomical Ephemeris 2024–2027 | 11,169 |
+| tests | the eclipse inputs and `bound_20.dat.gz` | — |
+
+`fetch.py` sends at most one request per second to USNO, NAOJ, IMCCE and JPL Horizons, so a
+first download of the almanac inputs takes more than three hours. The services may change a
+response for the same query. A digest mismatch stops the download: investigate it before
+replacing a pinned file. The IERS file is published at a URL that IERS updates as new values
+arrive, so a fresh copy will not match its digest. Re-measuring with a newer copy means replacing
+its line in `inputs/almanacs.tsv`, and the most recent era of the ΔT table will move.
+
+## Run
+
+```bash
+D=build/accuracy/data O=build/accuracy/out
+python3 -I tools/accuracy/fetch.py $D reference     # likewise eclipses and almanacs
+tools/accuracy/build.sh $D $O
+tools/accuracy/run.sh $D $O reference
+tools/accuracy/run.sh $D $O houses
+tools/accuracy/run.sh $D $O eclipses
+PYTHON=/path/to/python-with-pymupdf tools/accuracy/run.sh $D $O almanacs
+tools/accuracy/run.sh $D $O tests
+python3 -I tools/accuracy/tables.py reference $O/reference --compare docs/accuracy.md
+```
+
+`build.sh` compiles SOFA unchanged from the ZIP with the flags of SOFA's own makefile and runs
+SOFA's validation program, then compiles the library at `-O3` with assertions on and links every
+program against it. `run.sh` verifies the group's inputs, runs its sweeps (in parallel where they
+are independent), writes the raw outputs, each sweep's log and its wall time (`times.txt`) to
+`OUT/GROUP/`, and prints the tables. `tables.py GROUP OUT/GROUP` prints them again from the raw
+outputs. The almanacs group reads the reference group's outputs, and the tests group reads the
+eclipse group's.
+
+Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
+
+| Step | Wall time | docs/accuracy.md sections |
+|---|---:|---|
+| `build.sh`, first build | 22 s | |
+| reference | 4 min 35 s – 4 min 45 s | Positions; output ranges; local pointing; phase and longitude events; local events and search; 45° N; planets, stations and cycles; clocks; chart angles; definition checks; ΔT sizes |
+| houses | 1 s | Dalton's table |
+| eclipses | 45 s | Eclipses |
+| almanacs | 85 s | USNO; sidereal time; NAOJ, IMCCE and NASA phases; Indian Astronomical Ephemeris; model minus observed ΔT |
+| tests | 1 s | the reference values in the tests, below |
+
+## What each group runs
+
+- **reference.** [positions](src/positions.cpp) compares apparent Sun, Moon and planet places
+  every 6 hours over the supported interval, [chiron](src/chiron.cpp) Chiron against Horizons,
+  and [ranges](src/ranges.cpp) the hourly output extremes. [local_sky](src/local_sky.cpp)
+  compares topocentric pointing, illumination and parallax daily against DE441 and against the
+  Horizons sky tables. [crossings](src/crossings.cpp) solves every phase and every Sun and Moon
+  sign crossing, tropical and by constellation, independently in TT and compares the library's
+  searches;
+  [octant_roots](src/octant_roots.cpp), [new_moons](src/new_moons.cpp) and
+  [definitions](src/definitions.cpp) check octant labels, new-moon lookups and the library's
+  definitions; [sidereal_signs](src/sidereal_signs.cpp) does the same for Lahiri signs.
+  [local_events](src/local_events.cpp) checks rises, sets and lunar days at 19 latitudes from an
+  independent DE441 grid ([local_grid.h](src/local_grid.h)); [lunar_day_stress.py](lunar_day_stress.py)
+  replays annual lunar-day counts; [daily_grid](src/daily_grid.cpp),
+  [continuous_events](src/continuous_events.cpp) and [site_45n](src/site_45n.cpp) check
+  continuous lunar-day starts at 45° N. [rates](src/rates.cpp), [stations](src/stations.cpp) and
+  [ingresses](src/ingresses.cpp) check planet speeds, stations, retrograde cycles and sign
+  changes; [nodes](src/nodes.cpp) the lunar nodes; [frame](src/frame.cpp) nutation, aspects and
+  constellation membership; [clocks](src/clocks.cpp) sidereal time, obliquity and chart angles
+  against SOFA, and the sizes of the ΔT correction.
+- **houses.** [houses.py](houses.py) compares Placidus cusps with Dalton's printed table.
+- **eclipses.** [eclipse_census](src/eclipse_census.cpp) finds every syzygy in DE441 and samples
+  the shadow geometry; [eclipses.py](eclipses.py) classifies it with the NASA canon conventions,
+  joins the library's enumeration ([eclipses_api](src/eclipses_api.cpp)), NASA and NAOJ by
+  lunation and prints counts and peak-time statistics.
+- **almanacs.** [usno.py](usno.py) pairs the library with every USNO phase and season in
+  1700–2100 and with rise and set tables at seven sites; [almanac](src/almanac.cpp) solves the
+  same rises and sets in DE441. [naoj_events](src/naoj_events.cpp), [relative](src/relative.cpp)
+  and [right_ascension](src/right_ascension.cpp) enumerate the events of NAOJ's tables and
+  stations in right ascension; [naoj.py](naoj.py) reads NAOJ's pages, [lists.py](lists.py) the
+  IMCCE and NASA phase lists and [iae.py](iae.py) the Indian Astronomical Ephemeris.
+  [almanacs.py](almanacs.py) joins all of them to the library and to DE441.
+- **tests.** The reference values that the test suite states inline:
+  `eclipses.py --test-cases` for [astro_eclipses_tests.cpp](../../tests/astro_eclipses_tests.cpp),
+  [lunar_day_case](src/lunar_day_case.cpp) for [moonday_zodiac_tests.cpp](../../tests/moonday_zodiac_tests.cpp)
+  and [constellation_starts](src/constellation_starts.cpp) for
+  [astro_constellations_tests.cpp](../../tests/astro_constellations_tests.cpp).
+
+Statistics are pooled from counts, sums and sums of squares, never from rounded RMS values.
+"Worst" is the difference of largest magnitude. Each program's header states its inputs, method
+and output format.
+
+## [SOFA acknowledgement](https://www.iausofa.org/terms-and-conditions)
+
+The reference uses routines from the IAU SOFA Collection, Issue 2023-10-11
+(<https://www.iausofa.org>), compiled unchanged from the downloaded archive. SOFA is not part of
+this repository; the sweeps that link it are tools for measurement, not part of the library.
