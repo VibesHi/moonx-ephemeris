@@ -23,7 +23,7 @@ MDC_SRCS="$MDC_CORE_SRCS $MDC_ASTRO_SRCS $MDC_PLANETS_SRCS"
 MDC_TESTS="tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.cpp \
        tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
        tests/moonday_zodiac_tests.cpp tests/characterization_tests.cpp \
-       tests/v2_tests.cpp tests/oracle_tests.cpp tests/astro_tests.cpp tests/astro_chart_tests.cpp \
+       tests/api_tests.cpp tests/oracle_tests.cpp tests/astro_tests.cpp tests/astro_chart_tests.cpp \
        tests/astro_points_tests.cpp tests/astro_crossings_tests.cpp \
        tests/astro_aspects_tests.cpp tests/astro_eclipses_tests.cpp tests/sun_jpl_tests.cpp \
        tests/moon_jpl_tests.cpp tests/planets_tests.cpp tests/astro_constellations_tests.cpp"
