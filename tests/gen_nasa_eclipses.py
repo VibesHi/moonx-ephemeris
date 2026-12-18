@@ -4,7 +4,7 @@ catalogues 5MCSEcatalog.txt and 5MKLEcatalog.txt from eclipse.gsfc.nasa.gov, che
 Every eclipse whose greatest eclipse falls in the windows below — complete lists, so a test can count
 missing and extra eclipses as well as compare instants (TD) and kinds.
 Run from the repo root: python3 -I tests/gen_nasa_eclipses.py <dir with the two catalogues>"""
-import hashlib, math, os, sys
+import hashlib, math, os, subprocess, sys
 
 PIN = {'5MCSEcatalog.txt': '9967c3ae0e8bd761659c14bf18dce044927f114a71b96e722cea31bfcd97a344',
        '5MKLEcatalog.txt': 'd47586fc9c1c59338f234b3c6634c31744739887169f58d411ac766f3861fcf2'}
@@ -59,3 +59,6 @@ with open(out, 'w') as f:
         f.write('};\n')
     f.write('// clang-format on\n} // namespace nasa_eclipses\n')
 print('wrote %s (%d solar, %d lunar)' % (out, len(rows['S']), len(rows['L'])))
+# Record the sources behind this output (tests/fingerprints.py).
+subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fingerprints.py'),
+                'record', 'nasa_eclipses'], check=True)
