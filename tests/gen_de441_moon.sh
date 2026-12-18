@@ -1,10 +1,11 @@
 #!/bin/bash
-# Fit the core Moon's DE441 correction and regenerate tests/goldens/de441_moon.h (_analysis/16 section 21).
+# Fit lunar argument offsets (l0, l, F, D) and a quadratic eccentricity term to JPL DE441 using
+# only domain.txt. Regenerate tests/goldens/de441_moon.h from all three tables.
 # usage: tests/gen_de441_moon.sh HORIZONS_DIR
 #
-# HORIZONS_DIR holds the three JPL Horizons tables of the geocentric Moon (DE441, ICRF, TT, km) that
-# tests/gen_de441_node.sh documents and fetches: modern.txt (2020-2030), wide.txt (1700-2300),
-# domain.txt (years -2000 ... +2997). Same checksums, pinned below.
+# Supply three JPL Horizons tables of the geocentric Moon (DE441, ICRF, TT, km) in HORIZONS_DIR.
+# The files are modern.txt (2020-2030), wide.txt (1700-2300) and domain.txt (years -2000 ... +2997).
+# tests/gen_de441_node.sh documents the query. Checksums are pinned below.
 #
 # Prints the fitted rows for src/moon/lunar_series.cpp (kArgumentFix, kEccentricityFixT2) and the
 # per-era residual before and after; paste the rows by hand, then rerun the suite. The golden keeps
