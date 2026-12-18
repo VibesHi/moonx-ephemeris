@@ -24,8 +24,9 @@ about the library. Skip only the steps that do not apply.
      `src/mdc_planets.h`) that says what it returns and when it fails.
    - Generated data comes only from a generator under `tools/` or `tests/gen_*`, with the checksums
      of its inputs pinned. Never edit a generated file by hand; rerun its generator.
-   - A new source file goes into [tests/sources.sh](tests/sources.sh), the one source list every
-     build reads.
+   - Add each new library source to its module's list in [tests/sources.sh](tests/sources.sh).
+     Shell scripts, CI jobs and generator builds use these lists. Check separately that the
+     recursive globs in [CMakeLists.txt](CMakeLists.txt) put the source in the same module.
 4. **Tests.**
    - Reference values (goldens) come from the authority, written by a script with pinned inputs,
      over the widest range the authority covers. Limits are measured values rounded up; later they
@@ -43,13 +44,14 @@ about the library. Skip only the steps that do not apply.
      size and speed before and after, with the method in [docs/performance.md](docs/performance.md).
 6. **Document.** Each fact has one home, listed below. A page that repeats a figure must match its
    home; update both in the same change.
-7. **Wording.** Public files are written for outside readers: the README, `docs/`, this file,
-   LICENSE, code comments, and the test and tool guides.
+7. **Wording.** Treat every file outside the working record as public. Write for outside readers.
    - Say what the library does and how close it comes to its reference, with the purpose first.
-   - No history ("previously", "since 3.2.0", dates of past fixes), no internal notes, task or
-     audit IDs, and no links into `_analysis/`.
+   - Omit project history, internal notes and task or audit IDs.
+   - Do not link to the working record from public files. Only `CONTRIBUTING.md` and `AGENTS.md`
+     may name its directory to tell contributors where to put records.
    - Describe fitted models as fits ("fitted to JPL DE441"), not as "corrected".
-8. **Record.** Decisions, probes and raw measurements go in `_analysis/`, which is internal.
+8. **Record.** Put decisions, probes and raw measurements in `_analysis/`, the project's published
+   working record.
 
 ## Where each kind of statement goes
 
@@ -80,9 +82,12 @@ few headline figures, which must match accuracy.md.
    against USNO are either RAW (our instant minus the published, minute-rounded instant) or ROUNDED
    (ours rounded to the minute first, which is what "minute-exact" counts). The two differ by
    design. This applies to every event-time comparison, rise and set included.
-3. **Test an attribution outside the goldens' span before you make it.** The goldens cover 1997 and
-   2020–2030: enough to measure accuracy, too narrow to find its cause, because causes that differ
-   only in their trend look the same over thirty years. The USNO API answers for any year.
+3. **Test a proposed cause across the full range of years the reference service covers.**
+   Different causes can produce similar trends over a short span. Include years outside the
+   golden sample whenever the service provides them. USNO coverage varies by service.
+   The main USNO phase sample covers 1997 and 2020–2030. A separate test compares phase times
+   in 2055, 2070, 2085 and 2100. Other suites cover different spans. See the
+   [test guide](tests/README.md#usno-almanacs-and-sidereal-time) for each suite's coverage.
 4. **Only a published authority, or a measurement made here, is evidence.** Another program's
    output is not: not a fork of this engine, another library or an app. Other software may bound
    our own transforms and approximations against the same model (the test suite compiles
