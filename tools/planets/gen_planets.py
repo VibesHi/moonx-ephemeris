@@ -20,7 +20,7 @@ usage (repo root):
   python3 -I tools/planets/gen_planets.py chiron HZ_DIR OUT.cpp              # Chiron's data TU
 DE441_FILE: whole 32-day records of linux_m13000p17000.441 (a range download is fine).
 HZ_DIR: JPL Horizons' daily vectors of 2060 Chiron, vec_1.txt .. vec_5.txt
-(_analysis/16-probes/fetch_horizons_chiron.sh). Needs numpy.
+(tools/planets/fetch_horizons_chiron.sh). Needs numpy.
 """
 import hashlib, math, os, sys
 import numpy as np

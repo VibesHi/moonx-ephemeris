@@ -3,7 +3,7 @@
 1990-01-01 .. 2050-01-01 TT, taken from JPL Horizons' own hourly APPARENT ecliptic longitude of date
 (quantity 31), the external check of mdcNextPlanetZodiacIngress (_analysis/17).
 
-Input: the files of _analysis/17-probes/fetch_horizons_ingress.sh in DIR, q31h_<body>_<piece>.txt.
+Input: the files of tests/fetch_horizons_ingress.sh in DIR, q31h_<body>_<piece>.txt.
 
 A sign change is a change of floor(longitude / 30 deg) between consecutive hours (the longitude is
 unwrapped first, so 359 -> 0 is a crossing of 0 deg). Around each, a degree-4 polynomial is fitted by

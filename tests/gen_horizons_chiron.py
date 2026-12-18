@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Regenerate tests/goldens/horizons_chiron.h: JPL Horizons' 2060 Chiron, the planets module's check of its
-Chiron series (_analysis/16 section 23). From the files of _analysis/16-probes/fetch_horizons_chiron.sh in
+Chiron series (_analysis/16 section 23). From the files of tools/planets/fetch_horizons_chiron.sh in
 DIR (JPL's small-body solution, 1600-01-01 .. 2500-01-01, its integration span):
   vec_1..5.txt      daily barycentric ICRF positions, au, TDB: kVectors keeps 400 seeded random days
                     (the source the series was fitted to, so the packed data is checked against it);

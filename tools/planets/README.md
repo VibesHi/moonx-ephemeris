@@ -51,9 +51,9 @@ $d/gen_ingresses_raw $d/de441_rec125225_182977.bin $W 2387204.5 2387284.5 278220
 ```
 
 The Horizons golden (`tests/goldens/horizons_planets.h`) comes from `tests/gen_horizons_planets.py`,
-fed by `_analysis/16-probes/fetch_horizons_planets.sh`; the sign-change one
+fed by `tests/fetch_horizons_planets.sh`; the sign-change one
 (`tests/goldens/horizons_ingress.h`) from `tests/gen_horizons_ingress.py`, fed by
-`_analysis/17-probes/fetch_horizons_ingress.sh`. Horizons and `ssd.jpl.nasa.gov` are
+`tests/fetch_horizons_ingress.sh`. Horizons and `ssd.jpl.nasa.gov` are
 TLS-intercepted inside the development sandbox: fetch unsandboxed.
 
 ## Chiron
@@ -61,7 +61,7 @@ TLS-intercepted inside the development sandbox: fetch unsandboxed.
 ```bash
 # JPL Horizons, 2060 Chiron (solution JPL#171), 1600-2500: daily vectors plus the test tables. Unsandboxed.
 d=$(mktemp -d "$TMPDIR/chiron.XXXXXX") || exit 1
-bash _analysis/16-probes/fetch_horizons_chiron.sh $d
+bash tools/planets/fetch_horizons_chiron.sh $d
 python3 -I -B tools/planets/gen_planets.py chiron $d src/planets/chiron_data.cpp
 python3 -I -B tests/gen_horizons_chiron.py $d                  # tests/goldens/horizons_chiron.h
 ```

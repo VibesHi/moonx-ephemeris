@@ -4,6 +4,8 @@
 #   q1.txt        astrometric ICRF RA/Dec + distance, every 97 d over the span
 #   q31.txt       apparent ecliptic of date + distance, 1962-2026 every 5 d
 #   q31h_<w>.txt  apparent ecliptic of date, hourly, three windows (stations)
+# Read by tools/planets/gen_planets.py chiron (the vectors) and tests/gen_horizons_chiron.py (all files).
+# usage: tools/planets/fetch_horizons_chiron.sh DIR   (an empty directory; needs network access to ssd.jpl.nasa.gov)
 set -euo pipefail
 out=$1
 [ -d "$out" ] || { echo "no dir $out"; exit 1; }

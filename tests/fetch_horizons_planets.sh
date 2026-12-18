@@ -2,6 +2,8 @@
 # Fetch JPL Horizons geocentric tables for the planets module's goldens:
 #   q31_<NAIF>.txt  apparent ecliptic of date + distance, EOP era 1962-2026 (Horizons' frame is measured there)
 #   q1_<NAIF>.txt   astrometric ICRF RA/Dec + distance, the whole domain -1999..+2999 (frame-free)
+# Read by tests/gen_horizons_planets.py.
+# usage: tests/fetch_horizons_planets.sh DIR   (an empty directory; needs network access to ssd.jpl.nasa.gov)
 set -euo pipefail
 out=$1
 [ -d "$out" ] || { echo "no dir $out"; exit 1; }

@@ -1,9 +1,9 @@
 #!/bin/bash
 # Fetch JPL Horizons' hourly apparent ecliptic longitude of date (quantity 31) for the sign-change
-# goldens (tests/gen_horizons_ingress.py, _analysis/17): Mercury..Pluto (NAIF 1 2 4..9) and 2060 Chiron,
+# golden (tests/gen_horizons_ingress.py): Mercury..Pluto (NAIF 1 2 4..9) and 2060 Chiron,
 # 1989-12-30 .. 2050-01-03 TT, in 2 500-day pieces (Horizons answers ~68 000 rows per request):
 #   q31h_<NAIF or 2060>_<piece>.txt
-# Horizons is TLS-blocked in the development sandbox: run it unsandboxed. usage: fetch DIR (empty)
+# usage: tests/fetch_horizons_ingress.sh DIR   (an empty directory; needs network access to ssd.jpl.nasa.gov)
 set -euo pipefail
 out=$1
 [ -d "$out" ] || { echo "no dir $out"; exit 1; }
