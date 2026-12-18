@@ -15,7 +15,7 @@ reception**, in kilometres. The same range determines the lunar semidiameter,
 at Terrestrial Time.
 
 1. `CalcLunarSeries` evaluates a compact Brown / Improved Lunar Ephemeris
-   series in the Montenbruck and Pfleger formulation. `LunarArgumentCorrection`
+   series in the Montenbruck and Pfleger formulation. `LunarArgumentFit`
    adjusts mean longitude, anomaly, argument of latitude, elongation and
    the factor on the Sun's anomaly. Periodic terms produce longitude,
    latitude and distance.
