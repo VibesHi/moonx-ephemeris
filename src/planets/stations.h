@@ -19,9 +19,9 @@ struct Station
 };
 
 // The first station strictly after `fromTt`. The step limit is 1.5 mean synodic periods divided by
-// the body's scan step, rounded up; 1.5 synodic periods always contain two stations. The scan stops at the first zero rate or sign change and refines
-// a sign change by the Illinois method. False if a rate is unavailable, refinement fails or the scan
-// reaches its limit without finding a station.
+// the body's scan step, rounded up; 1.5 synodic periods always contain two stations. The scan stops
+// at the first zero rate or sign change and refines a sign change by the Illinois method. False if
+// a rate is unavailable, refinement fails or the scan reaches its limit without finding a station.
 bool NextStation(int index, double fromTt, Station& out);
 
 // The apparent longitude's crossing of `targetRad` in [aTt, bTt) during direct motion (a retrograde
