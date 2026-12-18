@@ -17,10 +17,9 @@ static const double kDaysPerTropicalYear = 365.24217;
 // (kMinSupportedTimeSeconds / kMaxSupportedTimeSeconds in math/utils.h): outside it the polynomials
 // extrapolate and no accuracy statement holds.
 //
-// Espenak & Meeus index the pieces by a decimal year `y` in which y = 2000 corresponds to the civil
-// date 2000-01-15. Converting a day count to that year by mean tropical years — rather than by
-// calendar arithmetic — is the ephemeris convention this library inherited and must preserve
-// bit-for-bit; a calendar-exact `y` would move ΔT, and with it every derived instant.
+// Espenak & Meeus index the pieces by decimal year `y`. The library maps `ut = 14` (2000-01-15
+// at 12:00 UT) to `y = 2000` and measures the offset from that instant in mean tropical years.
+// A calendar-exact `y` would move ΔT, and with it every instant derived from it.
 double DeltaTSeconds(double ut)
 {
     double y, u, u2, u3, u4, u5, u6, u7;
