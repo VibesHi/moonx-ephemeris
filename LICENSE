@@ -116,7 +116,7 @@ SOFTWARE.
   - `src/math/terms.inc` indexes angle differences from the NOVAS nutation multipliers in
     `src/math/nutation2000b.cpp`.
 
-- `src/moon/lunar_series.cpp` — the core's `kArgumentFix` and `kEccentricityFixT2` were fitted by
+- `src/moon/lunar_series.cpp` — the core's `kArgumentFit` and `kEccentricityFitT2` were fitted by
   least squares to DE441 positions from JPL Horizons with `tests/gen_de441_moon.sh`.
 
 - `tests/goldens/nasa_eclipses.h` — test rows from NASA's **Five Millennium Catalogs** of
