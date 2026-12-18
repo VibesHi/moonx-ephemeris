@@ -1,9 +1,10 @@
 #!/bin/bash
 # Compile, without linking, the programs outside the test suite that include library headers: the
-# demo, the benchmark, the Horizons evaluators, the generators and the planet event tools (raw and
-# packed builds). An internal change that breaks one then fails here instead of at its next use.
-# Also compile the sources that tools/sunmoon/generate.py builds, with that driver's strict
-# warning flags, so a new warning fails here instead of at the next refit. The accuracy sweeps in
+# demo, README.md's C example, the benchmark, the Horizons evaluators, the generators and the planet
+# event tools (raw and packed builds). An internal change that breaks one then fails here instead
+# of at its next use. Also compile every source in src/math, src/moon and src/sun, the folders
+# tools/sunmoon/generate.py builds from, with that driver's strict warning flags, so a new warning
+# fails here instead of at the next refit. The accuracy sweeps in
 # tools/accuracy that include IAU SOFA, which is not vendored, are checked only when ACCURACY_SOFA
 # names a directory with sofa.h (tools/accuracy/build.sh extracts one to OUT/sofa/src).
 set -euo pipefail
@@ -24,6 +25,13 @@ compile() { # label, clang++ arguments...
 
 compile demo demo.cpp
 compile benchmark tests/bench/bench.cpp
+# The C example in README.md, compiled as C against the public header.
+awk '/^```c$/ {f = 1; next} /^```/ {f = 0} f' README.md > tests/.build/readme_example.c
+if ! clang -std=c11 -fsyntax-only -Wall -I. tests/.build/readme_example.c > "$LOG" 2>&1; then
+    echo "check_side_builds: the C example in README.md does not compile:"
+    cat "$LOG"
+    FAILED=1
+fi
 for f in tests/horizons/*.cpp; do compile "$f" "$f"; done
 compile tests/gen_characterization.cpp tests/gen_characterization.cpp
 compile tests/gen_de441_moon.cpp tests/gen_de441_moon.cpp
@@ -33,8 +41,9 @@ for tool in gen_stations gen_ingresses; do
 done
 compile tools/planets/ephemeris_raw.cpp -DRAW_BACKEND tools/planets/ephemeris_raw.cpp
 compile tools/sunmoon/check.cpp -I src -I src/math -I src/moon -I src/sun tools/sunmoon/check.cpp
-for f in src/moon/lunar_series.cpp src/math/nutation2000b.cpp src/sun/solar_series.cpp src/math/frames.cpp \
-         src/math/nutation.cpp src/math/utils.cpp src/math/deltat.cpp; do
+# tools/sunmoon/generate.py compiles files from these folders with stricter flags; check them all,
+# so that a renamed or split file is covered too.
+for f in src/math/*.cpp src/moon/*.cpp src/sun/*.cpp; do
     compile "$f (tools/sunmoon flags)" -Wall -Wextra -Werror -pedantic-errors \
         -I src -I src/math -I src/moon -I src/sun "$f"
 done
