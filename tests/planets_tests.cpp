@@ -1,6 +1,7 @@
-// PLANETS module (mdc_planets.h) against JPL and NAOJ (_analysis/16 section 22):
+// PLANETS module (mdc_planets.h) against JPL and NAOJ:
 //   - the packed series against raw DE441 positions (goldens/de441_planets.h, tools/planets/gen_planets.py);
-//   - the apparent places (1962-2026) and astrometric places (the whole domain) against JPL Horizons'
+//   - apparent places (1962-2026) and astrometric places (JD 990600.5 .. 2816237.5 TT, every 29th
+//     row of each body's table) against JPL Horizons
 //     (goldens/horizons_planets.h, tests/gen_horizons_planets.py);
 //   - stations and retrograde cycles against the same solvers run on exact DE441
 //     (goldens/de441_stations.h, tools/planets/gen_stations.cpp with tools/planets/ephemeris_raw.cpp);
@@ -78,11 +79,12 @@ TEST_CASE("planets_packed_series_reproduce_de441", "[planets]") {
 }
 
 TEST_CASE("planets_apparent_places_match_horizons", "[planets]") {
-    // 1962-2026, RMS / worst, arcsec. Of the ~0.055" RMS in longitude, 0.03" is this module's data: the
-    // rest is Horizons' IAU 1976/1980 frame of date against IAU 2006's with its frame bias (_analysis/16
-    // section 22) — a constant equinox offset, and the obliquity constants' 0.043" sin(lon) in latitude. Behind the Sun's
-    // disk (elongation < 0.3 deg) Horizons applies no light deflection and this library applies SOFA's (up
-    // to 2.3" where SOFA's limiter takes over), so those rows have their own band.
+    // Compare apparent ecliptic positions of date, 1962-2026. Horizons adjusts its IAU 1976/1980
+    // frame to the observed pole. The library uses IAU 2006 bias and precession with position nutation.
+    // For solar elongation below 0.3 deg, track the largest absolute residual in either angle
+    // separately: the library keeps SOFA's solar deflection even behind the disc (docs/api.md),
+    // so these rows have their own limit. For the other rows, check RMS and worst angular residuals in arcsec and RMS
+    // distance error in km.
     struct Band {
         int body;
         double lonRms, lonWorst, latRms, latWorst, distRmsKm;
@@ -132,10 +134,10 @@ TEST_CASE("planets_apparent_places_match_horizons", "[planets]") {
 }
 
 TEST_CASE("planets_astrometric_places_match_horizons", "[planets]") {
-    // The whole domain, every 7.7 years, in the ICRF: light time only, so no frame model enters and
-    // this is the module's data and light-time chain alone. RMS / worst, arcsec; distance RMS, km. The
-    // bands are this subsample's (every 29th row); the full set's figures are in _analysis/16 section
-    // 22.4 (planets_horizons_check.cpp).
+    // The Horizons request spans JD 990600.5 .. 2816700.5 TT at 97-day intervals. Starting with
+    // the first row for each body, the generator takes every 29th row through JD 2816237.5 TT.
+    // Compare ICRF directions with light time only, without a frame-of-date rotation.
+    // Check RMS and worst angular separation in arcsec and RMS distance error in km.
     struct Band {
         int body;
         double rms, worst, distRmsKm;
@@ -170,9 +172,9 @@ TEST_CASE("planets_astrometric_places_match_horizons", "[planets]") {
 }
 
 TEST_CASE("planets_stations_match_exact_de441", "[planets]") {
-    // Every station of the golden windows (eleven, -1999..+2999), enumerated through the API, against the
-    // same solver on exact DE441: the same count and kinds, and the instant within the band (what the
-    // compression costs).
+    // Look up one station per DE441 reference and compare its kind and time. For each body, start
+    // one day before the first reference and restart one day before the next reference after a gap
+    // of more than 1000 days. Otherwise search from 60 s after the last station returned.
     for (int series = 0; series < 9; ++series) {
         if (kNaif[series] == 0) continue;
         double worst = 0;
@@ -197,9 +199,10 @@ TEST_CASE("planets_stations_match_exact_de441", "[planets]") {
 }
 
 TEST_CASE("planets_stations_match_horizons", "[planets]") {
-    // Stations timed from JPL Horizons' own hourly apparent longitudes, 2019-2026, where its frame of
-    // date follows the measured pole: an external check of the frame's longitude RATE, which decides a
-    // slow planet's station (tests/gen_horizons_stations.py). Worst |dt| per body, seconds.
+    // Compare station kinds and times with reversals fitted to JPL Horizons' hourly apparent
+    // longitudes, 2019-2026 (tests/gen_horizons_stations.py). Over this span Horizons' frame
+    // follows the measured pole, so this checks the longitude rate that times a slow planet's
+    // station. Worst |dt| per body, seconds.
     struct Band {
         int body;
         double worst;
@@ -230,7 +233,7 @@ namespace {
 // The published definition of a cycle (mdc_planets.h), checked through the public API: the longitude
 // at each station is the one stored, the pre-shadow starts where the planet reaches lonStationDirect,
 // the post-shadow ends where it passes lonStationRetrograde, and the rate has the right sign at each
-// station's side. Crossings are solved to 1 s, which is 0.06" of Mercury's fastest motion.
+// station's side. The solver refines shadow crossings to a 1 s bracket.
 void CheckCycleDefinition(int body, const MdcRetrogradeCycle& c) {
     const auto lonAt = [body](double t) {
         double lon = 0, lat = 0, dist = 0;
@@ -238,7 +241,7 @@ void CheckCycleDefinition(int body, const MdcRetrogradeCycle& c) {
         return lon;
     };
     const auto arcsec = [](double a, double b) { return std::fabs(std::remainder(a - b, 2 * M_PI)) * kArcsecPerRad; };
-    CHECK(arcsec(lonAt(c.stationRetrograde), c.lonStationRetrograde) < 1e-5); // rounding (1.1e-6" on musl)
+    CHECK(arcsec(lonAt(c.stationRetrograde), c.lonStationRetrograde) < 1e-5); // allow for rounding
     CHECK(arcsec(lonAt(c.stationDirect), c.lonStationDirect) < 1e-5);
     CHECK(arcsec(lonAt(c.shadowStart), c.lonStationDirect) < 0.1);
     CHECK(arcsec(lonAt(c.shadowEnd), c.lonStationRetrograde) < 0.1);
@@ -274,10 +277,12 @@ TEST_CASE("planets_retrograde_cycles_match_exact_de441", "[planets]") {
 }
 
 TEST_CASE("planets_right_ascension_stations_match_naoj", "[planets]") {
-    // NAOJ's almanac defines a station by right ascension. Mercury, 2026 (UT to the minute, NAOJ's
-    // Delta-T 69 s; _analysis/16 section 2.3). Source: National Astronomical Observatory of Japan,
-    // Ephemeris Computation Office (eco.mtk.nao.ac.jp/koyomi), (c) NAOJ, free to re-use with that credit. The module's apparent place, carried to the equator of
-    // date, solved for the RA rate's sign change: within NAOJ's rounding plus margin.
+    // NAOJ defines stations by right ascension. Rotate Mercury's apparent position to the equator
+    // of date and find where the rate changes sign. Compare with the 2026 almanac times rounded
+    // to the minute in UT, using NAOJ's 69 s for Delta-T. The limit covers the minute rounding
+    // plus margin.
+    // National Astronomical Observatory of Japan, Ephemeris Computation Office
+    // (eco.mtk.nao.ac.jp/koyomi), (c) NAOJ, free to re-use with that credit.
     const auto ra = [](const mdc::planets::Apparent& a, double tt) {
         const mdc::Vector3 ect{std::cos(a.latRad) * std::cos(a.lonRad), std::cos(a.latRad) * std::sin(a.lonRad),
                                std::sin(a.latRad)};
@@ -316,7 +321,7 @@ TEST_CASE("planets_right_ascension_stations_match_naoj", "[planets]") {
     }
 }
 
-// --- Sign changes (3.3.0, _analysis/17).
+// --- Sign changes.
 
 namespace {
 
@@ -342,15 +347,16 @@ std::vector<Crossing> Ingresses(int body, double t0, double t1) {
 } // namespace
 
 TEST_CASE("planets_zodiac_ingress_matches_horizons", "[planets]") {
-    // Every sign change of Mercury..Pluto and Chiron over 1990-2050, taken from JPL Horizons' hourly
-    // apparent longitudes (tests/gen_horizons_ingress.py), against the API's enumeration from 1990: the
-    // same list, signs and directions. Instants are compared as longitude at the crossing, (Horizons'
-    // instant - ours) x rate = our longitude - Horizons', because Horizons' frame is not ours: IAU
-    // 2006's equinox sits +0.047" from its, and after its Earth-orientation predictions end (the date
-    // its tables state, kEopPredictionEndJd) its frozen frame lets two known errors return: IAU 1976
-    // precession, 0.29965"/century fast (IERS Conventions), and IAU 1980 nutation's 18.6-year term,
-    // the IAU 2000A - 1980 difference -0.0068161" sin(Omega) + 0.0033386" cos(Omega) (SOFA). With that removed, what is left is the data's own error
-    // (_analysis/17 section 4.4). Bands: measured + ~20 %, arcsec.
+    // Check the count, signs and directions against crossings detected in JPL Horizons' hourly
+    // apparent longitudes for Mercury through Pluto and Chiron, 1990-01-01 to 2050-01-01 TT
+    // (end excluded). The generator tests/gen_horizons_ingress.py fits each crossing time and rate.
+    // Multiply (Horizons time - API time) by the fitted rate and subtract the modelled frame
+    // offset in arcsec. Until Horizons' Earth-orientation predictions end (kEopPredictionEndJd) the
+    // IAU 2006 equinox sits a constant 0.047" from Horizons'. After that date Horizons' frozen frame
+    // lets two known errors return: IAU 1976 precession, 0.29965"/century fast (IERS Conventions),
+    // and IAU 1980 nutation's 18.6-year term, the IAU 2000A - 1980 difference
+    // -0.0068161" sin(Omega) + 0.0033386" cos(Omega) (SOFA).
+    // The longitude residual can include both interpolation and solver errors.
     struct Band {
         int body;
         double rms, worst;
@@ -397,10 +403,9 @@ TEST_CASE("planets_zodiac_ingress_matches_exact_de441", "[planets]") {
     // Every sign change in the golden windows (the eleven station windows, -1999..+2999, and the two
     // near-boundary stations), enumerated through the API, against the same solver
     // on exact DE441 (tools/planets/gen_ingresses.cpp): the same crossings, signs and directions. The
-    // difference is compared in longitude, dt x rate: in seconds it is that over the rate, which near a
-    // station (the Saturn pair at 1.78"/day) is minutes for a hundredth of an arcsecond. It is what the
-    // compression costs. Bands: measured + ~20 %, arcsec; the worst ones keep room for the solver's
-    // +-0.5 s at the body's top speed.
+    // time difference can be large near a station, where longitude changes slowly. Multiply it by
+    // the reference rate to compare longitudes in arcsec. The residual includes the effects of
+    // compression and the solver's finite time resolution.
     struct Band {
         int series;
         double rmsArcsec, worstArcsec;
@@ -495,7 +500,7 @@ TEST_CASE("planets_zodiac_ingress_named_cases", "[planets]") {
             REQUIRE(mdcNextPlanetStation(at(m.year, m.month, 1) - 30 * 86400.0, m.body, &when, &kind) == 0);
             REQUIRE(mdcPlanetEcliptic(when, m.body, &lon, &lat, &dist) == 0);
             const double gap = std::fabs(std::remainder(lon, M_PI / 6)) * kArcsecPerRad;
-            CHECK(gap < 150.0); // Pluto 0.85", Chiron 1.13', Mercury 2.15'
+            CHECK(gap < 150.0);
             Crossing c{};
             REQUIRE(mdcNextPlanetZodiacIngress(when - 10 * 86400.0, m.body, &c.when, &c.sign, &c.retrograde) == 0);
             CHECK(std::fabs(c.when - when) > 10 * 86400.0); // no crossing near the station
@@ -504,10 +509,9 @@ TEST_CASE("planets_zodiac_ingress_named_cases", "[planets]") {
 }
 
 TEST_CASE("planets_zodiac_ingress_from_a_longitude_on_the_rounded_boundary", "[planets]") {
-    // Three instants (each the answer of the previous call) whose longitude, on arm64 with fused
-    // multiply-adds, is exactly the double nearest k x 30 deg. The boundary choice and the bracket once
-    // computed that distance differently and disagreed, so these returned ArgumentRange (_analysis/17
-    // section 8). On another build the longitude differs in its last bits; the answer must still exist.
+    // At these starts the longitude can round to the same double as a multiple of 30 deg.
+    // A fused multiply-add can change the last bits of the distance to the boundary. In either
+    // case the search must return a crossing strictly after the start.
     struct Case {
         double from;
         int body;
@@ -522,13 +526,12 @@ TEST_CASE("planets_zodiac_ingress_from_a_longitude_on_the_rounded_boundary", "[p
 }
 
 TEST_CASE("planets_zodiac_ingress_from_either_side_of_a_boundary", "[planets]") {
-    // `from` one representable instant before and after a crossing: before it, the answer is that
-    // crossing, within the solver's 1 s; after it, the next one. Mercury's 2025 entry into Aries,
-    // bisected in TT to the two neighbouring instants whose longitudes straddle 0 deg (the computed
-    // longitude is a staircase there, ~1e-11 rad steps: _analysis/17).
+    // Bisect Mercury's 2025 entry into Aries to find adjacent representable TT instants where the
+    // signed offset from 0 deg goes from negative to nonnegative. From the first, expect this
+    // crossing within 1 s. From the second, expect the next crossing back into Pisces.
     namespace p = mdc::planets;
     p::Ingress first{};
-    REQUIRE(p::NextZodiacIngress(p::kMercury, 2460730.5 - 2451545.0, first)); // from 2025-02-26
+    REQUIRE(p::NextZodiacIngress(p::kMercury, 2460730.5 - 2451545.0, first)); // from 2025-02-24 TT
     REQUIRE((first.sign == 0 && !first.retrograde));
     const auto offset = [](double tt) {
         p::Apparent a{};
@@ -549,7 +552,7 @@ TEST_CASE("planets_zodiac_ingress_from_either_side_of_a_boundary", "[planets]") 
     CHECK(std::fabs(next.tt - lo) * 86400.0 <= 1.0); // this crossing
     CHECK((next.sign == 0 && !next.retrograde));
     REQUIRE(p::NextZodiacIngress(p::kMercury, hi, next));
-    CHECK(next.tt - hi > 20.0); // back into Pisces, 27 days later
+    CHECK(next.tt - hi > 20.0); // back into Pisces
     CHECK((next.sign == 11 && next.retrograde));
 }
 
@@ -564,10 +567,10 @@ TEST_CASE("planets_api_contract", "[planets]") {
         REQUIRE(mdcPlanetEcliptic(t, body, &lon, &lat, &dist) == 0);
         CHECK(lon >= 0);
         CHECK(lon < 2 * M_PI);
-        CHECK(std::fabs(lat) < 0.31); // Pluto's 17 deg is the largest
+        CHECK(std::fabs(lat) < 0.31);
         CHECK(dist > 0.2 * kAuKm);
         REQUIRE(mdcPlanetLongitudeRate(t, body, &rate) == 0);
-        CHECK(std::fabs(rate) < 0.05); // Mercury's fastest is ~2.2 deg/day
+        CHECK(std::fabs(rate) < 0.05);
         REQUIRE(mdcNextPlanetStation(t, body, &when, &kind) == 0);
         CHECK(when > t);
         CHECK((kind == 1 || kind == 2));
@@ -646,7 +649,7 @@ TEST_CASE("planets_api_contract", "[planets]") {
     }
 }
 
-// --- Chiron: JPL's small-body solution over its integration span, 1600-2500 (_analysis/16 section 23).
+// --- Chiron: JPL's small-body solution over its integration span, 1600-2500.
 
 namespace {
 
@@ -674,8 +677,8 @@ TEST_CASE("chiron_packed_series_reproduce_horizons", "[planets]") {
 }
 
 TEST_CASE("chiron_places_match_horizons", "[planets]") {
-    // Astrometric ICRF over 1600-2500 (light time only: the data and the light-time chain) and the
-    // apparent ecliptic of date over 1962-2026 (Horizons' frame: its 0.04" equinox, as for the planets).
+    // Compare astrometric ICRF positions over 1600-2500 (light time only) and apparent ecliptic
+    // positions of date over 1962-2026 in the same frames as the planet comparisons.
     double s = 0, sd = 0, worst = 0;
     long n = 0;
     for (const auto& r : horizons_chiron::kAstrometric) {
