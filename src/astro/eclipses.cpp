@@ -27,16 +27,13 @@ constexpr double kDanjon = 1.01;              // NASA's lunar shadow enlargement
 
 // Mean lunations: Meeus, Astronomical Algorithms (2nd ed.) eq. 49.1 — mean new moon k = 0 at JDE
 // 2451550.09766, mean synodic month 29.530588861 d, plus its T^2, T^3, T^4 terms (T = k / 1236.85
-// centuries; 0.22 d at -2000). Only a search seed: the true syzygy is within ~14 h of it, inside the
-// +-1 d window searched below.
+// centuries). Search for greatest eclipse in a window centred on the mean syzygy.
 constexpr double kMeanNewMoonTt = 2451550.09766 - 2451545.0; // TT days from J2000.0
 constexpr double kSynodicDays = 29.530588861;
-constexpr double kWindowDays = 1.0;
-// A candidate is examined only if the Moon is this close to the ecliptic at the mean syzygy: the
-// eclipse limits are ~1.6 deg (lunar penumbral, solar partial), and the Moon's latitude moves by
-// <= 0.7 deg over the <= 14 h between mean and true syzygy.
+constexpr double kWindowDays = 1.0; // half-width of the search window
+// Skip a lunation if the Moon's absolute ecliptic latitude at mean syzygy exceeds this limit.
 constexpr double kLatitudeLimitRad = 2.6 * 3.14159265358979323846 / 180.0;
-constexpr int kMaxLunations = 30;     // eclipse seasons recur every ~5.9 lunations
+constexpr int kMaxLunations = 30;     // eclipse seasons come about every 5.9 lunations
 constexpr double kToleranceSec = .001; // peak correction and path endpoint bracket
 
 double Dot(const Vec& p, const Vec& q)
@@ -54,7 +51,9 @@ double Norm(const Vec& p)
     return std::sqrt(Dot(p, p));
 }
 
-// Geocentric Moon and Sun, km, and the celestial pole, in the true ecliptic and equinox of date.
+// Geocentric Moon and Sun positions in km. When needPole is true, the positions and the celestial
+// pole use the true ecliptic and equinox of date. The peak search measures distances on mean
+// ecliptic axes of date and ignores the pole.
 struct Geometry
 {
     Vec moon, sun, pole;
@@ -153,7 +152,7 @@ template <typename F> double Minimum(double a, double b, F f)
 }
 
 // Engine seconds of the mean syzygy of lunation k (new moon, or full moon with half = 0.5): its TT,
-// less the library's Delta-T (the +-1 d window absorbs the residual of this one-step inversion).
+// less the library's Delta-T evaluated once at that TT.
 double MeanSyzygySec(double k, double half)
 {
     const double lunation = k + half, t = lunation / 1236.85;
@@ -319,7 +318,7 @@ Eclipse NextEclipse(double fromSec, double half, Distance distance, Kind kind)
         if (k != EclipseKind::None) return Found(peak, k);
     }
     return Found(std::nan(""),
-                 EclipseKind::None); // never observed: eclipse seasons recur every ~5.9 lunations
+                 EclipseKind::None); // No eclipse found after fromSec within the lunation limit.
 }
 
 } // namespace
