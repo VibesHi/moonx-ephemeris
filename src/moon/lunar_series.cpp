@@ -32,7 +32,7 @@ constexpr double kArcsecPerRad = 3600.0 * 180.0 / kPi;
 // ---------------------------------------------------------------------------------------------
 // The DE441 argument fit.
 //
-// LunarArgumentCorrection() returns these offsets. The series' mean-argument polynomials stop at
+// LunarArgumentFit() returns these offsets. The series' mean-argument polynomials stop at
 // T², so the series drifts from DE441 away from J2000. The fit adds polynomial offsets to the mean
 // arguments l0, l, F and D, and a T^2 term to the eccentricity factor of the Sun's mean anomaly,
 // which the series has only as linear. The term tables are unchanged. T is in Julian centuries of
@@ -54,7 +54,7 @@ constexpr double kArcsecPerRad = 3600.0 * 180.0 / kPi;
 
 // Rows l0, l, F, D; columns the coefficients of T, T^2, T^3, T^4, arcseconds.
 // clang-format off
-constexpr std::array<std::array<double, 4>, 4> kArgumentFix = {{
+constexpr std::array<std::array<double, 4>, 4> kArgumentFit = {{
     {{ 9.445858672170e-01, -1.656604895237e+00, 1.128210453151e-02, -3.901251857090e-05}}, // l0
     {{-2.068925108647e-01, -1.799511324239e+00, 5.490278073170e-02, -2.283718796558e-04}}, // l
     {{-4.554925836670e+00, -1.662984131208e+00, 2.602130061260e-03, -1.826522047711e-05}}, // F
@@ -62,7 +62,7 @@ constexpr std::array<std::array<double, 4>, 4> kArgumentFix = {{
 }};
 // clang-format on
 // Fitted T^2 coefficient of the eccentricity factor, per Julian century squared.
-constexpr double kEccentricityFixT2 = -7.545012912785e-06;
+constexpr double kEccentricityFitT2 = -7.545012912785e-06;
 
 // Earth's equatorial radius, IERS Conventions (2010) / IAU: a = 6378.1366 km.
 constexpr double kEarthEquatorialRadiusKm = 6378.1366;
@@ -340,12 +340,12 @@ void Planetary(MoonContext& ctx)
 
 } // namespace
 
-LunarArgumentOffsets LunarArgumentCorrection(double centuriesTt)
+LunarArgumentOffsets LunarArgumentFit(double centuriesTt)
 {
     const double t = centuriesTt;
     const auto offset = [t](std::size_t arg)
     {
-        const std::array<double, 4>& c = kArgumentFix[arg];
+        const std::array<double, 4>& c = kArgumentFit[arg];
         return t * (c[0] + t * (c[1] + t * (c[2] + t * c[3]))) / kArcsecPerRad;
     };
     LunarArgumentOffsets out{};
@@ -353,7 +353,7 @@ LunarArgumentOffsets LunarArgumentCorrection(double centuriesTt)
     out.l = offset(1);
     out.f = offset(2);
     out.d = offset(3);
-    out.e = kEccentricityFixT2 * t * t;
+    out.e = kEccentricityFitT2 * t * t;
     return out;
 }
 
@@ -505,7 +505,7 @@ LunarSeries CalcLunarSeries(double centuriesTt, const LunarArgumentOffsets& offs
 LunarSeries MoonBeforeNutation(double tt)
 {
     const double t = tt / 36525.0, u = (t + 15.0) / 25.0;
-    auto series = CalcLunarSeries(t, LunarArgumentCorrection(t));
+    auto series = CalcLunarSeries(t, LunarArgumentFit(t));
     double dl = 0, db = 0, dr = 0;
 #include "lunar_fit.inc"
     series.lonRad += dl * kArcsecToRad;
