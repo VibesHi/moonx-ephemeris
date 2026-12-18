@@ -14,7 +14,7 @@ From the repo root, install the source distribution in a fresh virtual environme
 Grid: 12 instants over the supported domain x 16 places (equator to 89 deg, both polar regimes) x
 Placidus, Porphyry, Whole Sign. Where Swiss Ephemeris refuses Placidus (|lat| >= 90 deg - true
 obliquity) the row records its Porphyry cusps and expects the library's Porphyry fallback."""
-import os
+import os, subprocess, sys
 from importlib.metadata import version
 import swisseph as swe
 
@@ -75,3 +75,6 @@ with open(out, 'w') as f:
             jd, lat, lon, system, fallback, ', '.join('%.10f' % c for c in cusps), asc, mc, armc, eps))
     f.write('};\n// clang-format on\n} // namespace swe_houses\n')
 print('wrote %s (%d rows)' % (out, len(rows)))
+# Record the sources behind this output (tests/fingerprints.py).
+subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fingerprints.py'),
+                'record', 'swe_houses'], check=True)
