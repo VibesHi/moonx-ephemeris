@@ -76,6 +76,13 @@ cmp "$d/planet_data.cpp" src/planets/planet_data.cpp
 for f in de441_planets.h de441_stations.h de441_ingress.h; do
   cmp "$d/$f" "tests/goldens/$f"
 done
+
+# 5. Record the sources behind the four files (tests/fingerprints.py). Each record is refused
+#    until its files match the checkout, so copy reviewed changes in first and run it again.
+python3 -I tests/fingerprints.py record planets_data --same "$d/planet_data.cpp" src/planets/planet_data.cpp \
+  --same "$d/de441_planets.h" tests/goldens/de441_planets.h
+python3 -I tests/fingerprints.py record planets_events --same "$d/de441_stations.h" tests/goldens/de441_stations.h \
+  --same "$d/de441_ingress.h" tests/goldens/de441_ingress.h
 ```
 
 ### Optional DE441 reader check
@@ -139,7 +146,14 @@ SHA256
 python3 -I -B tools/planets/gen_planets.py chiron "$CHIRON_DIR" "$CHIRON_DIR/chiron_data.cpp"
 set +e
 cmp "$CHIRON_DIR/chiron_data.cpp" src/planets/chiron_data.cpp
+python3 -I tests/fingerprints.py record chiron_data --same "$CHIRON_DIR/chiron_data.cpp" src/planets/chiron_data.cpp
 ```
+
+`tests/fingerprints.py` fails the test run when `gen_planets.py`, or a module it imports, changes
+after `chiron_data.cpp` was recorded. Without the saved vectors, the only way to clear it is to
+accept a refit of a fresh download: copy it to `src/planets/chiron_data.cpp`, review the change
+in the Chiron tests and the snapshot, and record it with the same command. The current record
+was made on 2026-12-18 from the checkout as it stood, without the saved vectors.
 
 See the [test guide](../../tests/README.md#planet-and-chiron-tables-from-horizons) for the
 observer inputs and the Horizons goldens for planet positions, stations, Chiron and sign
