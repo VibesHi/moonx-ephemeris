@@ -1,95 +1,119 @@
 # JPL Horizons comparison rig
 
-The measurement behind [_analysis/11-jpl-horizons.md](../../_analysis/11-jpl-horizons.md) — audit
-G40, acceptance criterion 2. Not part of `run_tests.sh`: it needs network access to
-`ssd.jpl.nasa.gov` and takes minutes, so it is run deliberately, not on every build.
+Compare the Sun's and Moon's ecliptic positions, ranges and angular diameters with
+[JPL Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html#specific-quantities). For the Moon,
+you can also compare illumination, right ascension (RA) and declination (Dec). These checks run
+separately from `tests/run_tests.sh`. They need local Horizons observer tables, Python 3 and the
+C++17 evaluators below. Only fetching new tables requires network access.
 
-## Why it is shaped this way
+## What the comparisons measure
 
-**Horizons is queried at Terrestrial Time** (`TIME_TYPE='TT'`), and our side is evaluated at the
-same TT. No ΔT model enters the residual. That separation is the whole point: ΔT is audit G57 and
-is measured on its own ([_analysis/10](../../_analysis/10-delta-t.md)) — conflating the two is what
-made note 10's first conclusion wrong.
+The geocentric tables use Earth's centre (`CENTER='500@399'`) and Terrestrial Time
+(`TIME_TYPE='TT'`). The scripts pass each Julian date in TT to the evaluators. Where a function
+needs UT, the evaluator inverts the [time conversion](../../docs/time-and-coordinates.md) to
+find the UT that gives the requested TT. This keeps differences in ΔT models out of the
+geocentric residuals.
 
-**Two spans, not one.** CONTRIBUTING.md rule 3 forbids attributing a discrepancy without testing
-outside the goldens' span, and this rig is where that rule bites hardest: before 3.2.0 the narrow
-span alone reported a flattering 0.84″ for the Moon, while the wide span revealed the error was a
-parabola reaching 14″ at 1700 (3.2.0's DE441 correction removed it: ≤ 1.3″ in every century). Never
-quote a figure from the narrow run alone.
+The narrow span samples 2020–2030 daily. The wide span samples 1700–2300 every 11 days.
+Compare the wide run's results by century to spot slow drift that a decade can hide.
+See [measured accuracy](../../docs/accuracy.md) for published results and the grids and
+references used there.
 
-## Running it
+## Build the evaluators
+
+Run the examples in one Bash session from the repository root. Both the position and diameter
+scripts look for `horizons_eval` beside themselves. Copy them into the temporary build directory
+so they share that executable.
 
 ```bash
-# 1. Fetch. Needs unsandboxed network (ssd.jpl.nasa.gov is TLS-blocked in the sandbox).
-mkdir -p "$MDC_HZ_DIR"
-for body in 301 10; do                      # 301 = Moon, 10 = Sun
-  curl -sS -o "$MDC_HZ_DIR/jd_$body.txt" \
-   "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='$body'&EPHEM_TYPE=OBSERVER\
-&CENTER='500@399'&START_TIME='2020-01-01'&STOP_TIME='2030-01-01'&STEP_SIZE='1%20d'\
-&TIME_TYPE='TT'&QUANTITIES='31,20'&ANG_FORMAT=DEG&CSV_FORMAT=YES&EXTRA_PREC=YES&CAL_FORMAT=JD"
+hz_build=$(mktemp -d "${TMPDIR:-/tmp}/mdc-horizons.XXXXXXXX") || exit 1
+. tests/sources.sh
+for name in horizons_eval horizons_illum_eq_eval horizons_topo_eval; do
+    clang++ -std=c++17 -O2 -I. "tests/horizons/$name.cpp" $MDC_CORE_SRCS -o "$hz_build/$name"
 done
-# wide_301.txt / wide_10.txt: same URL with START_TIME='1700-01-01' STOP_TIME='2300-01-01'
-# STEP_SIZE='11 d' — 11 days aliases poorly with both the 27.32 d anomalistic and 29.53 d
-# synodic months, so lunar phase coverage stays even.
-# angdiam_301.txt / angdiam_10.txt (3.1.0 semidiameter verification, _analysis/15): same URL with
-# QUANTITIES='13' (target angular diameter). The result header's "Target radii" line states the
-# radius Horizons embeds — read it; horizons_angdiam_compare.py reports the residual both against
-# our radii and against Horizons', which separates any constant term mechanically. (Measured
-# 2026-09-07: the radii are identical on both sides — 1737.4 km, 695 700 km.)
-
-# 2. Build the evaluator against the shipping series.
-clang++ -std=c++17 -O2 -I. tests/horizons/horizons_eval.cpp \
-    src/moon/lunar_series.cpp src/sun/solar_series.cpp \
-    src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp -o tests/horizons/horizons_eval
-
-# 3. Compare.
-MDC_HZ_DIR=... python3 tests/horizons/horizons_compare.py
-MDC_HZ_DIR=... python3 tests/horizons/horizons_angdiam_compare.py   # the semidiameter run
+cp tests/horizons/horizons_compare.py tests/horizons/horizons_angdiam_compare.py "$hz_build/"
 ```
 
-`horizons_compare.py` expects `horizons_eval` beside itself (the build line above puts it there;
-it is gitignored), or adjust `SP` in the script.
+## Fetch the input files
 
-## Illumination and RA/Dec (added 2026-12-03)
-
-`mdcPhaseInfo`'s illuminated fraction and `mdcMoonEquatorial`'s RA/Dec, against Horizons' own
-`Illu%` and apparent RA/Dec, at the same Terrestrial Time:
+Fetch the tables from the [Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html) with
+`curl`. The targets are the Moon (`301`) and Sun (`10`). Horizons answers from its current
+solution, named in the `{source: …}` field of each table's `Target body name` line. The scripts
+do not check digests: when you report a figure, record that solution and a SHA-256 of each file.
+To rerun on tables you already have, set `MDC_HZ_DIR` to their directory and skip the downloads.
 
 ```bash
-# 1. Fetch (unsandboxed, as above): the Moon, QUANTITIES='2,10' (apparent RA/Dec, Illu%).
-curl -sS -o "$MDC_HZ_DIR/q2_10_narrow.txt" \
- "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='301'&EPHEM_TYPE=OBSERVER\
-&CENTER='500@399'&START_TIME='2020-01-01'&STOP_TIME='2030-01-01'&STEP_SIZE='1%20d'\
-&TIME_TYPE='TT'&QUANTITIES='2,10'&ANG_FORMAT=DEG&CSV_FORMAT=YES&EXTRA_PREC=YES&CAL_FORMAT=JD"
-# q2_10_wide.txt: same URL with START_TIME='1700-01-01' STOP_TIME='2300-01-01' STEP_SIZE='11 d'.
+export MDC_HZ_DIR="$hz_build/inputs"
+mkdir -p "$MDC_HZ_DIR"
 
-# 2. Build against the shipping core.
-bash -c '. tests/sources.sh; clang++ -std=c++17 -O2 -I. tests/horizons/horizons_illum_eq_eval.cpp \
-    $MDC_CORE_SRCS -o "$TMPDIR/horizons_illum_eq_eval"'
+fetch_horizons() {
+    local file=$1 body=$2 quantities=$3 start=$4 stop=$5 step=$6
+    curl -fsSG 'https://ssd.jpl.nasa.gov/api/horizons.api' -o "$MDC_HZ_DIR/$file" \
+        -d "format=text&EPHEM_TYPE=OBSERVER&COMMAND='$body'&CENTER='500@399'" \
+        -d "START_TIME='$start-01-01'&STOP_TIME='$stop-01-01'&STEP_SIZE='$step'" \
+        -d "TIME_TYPE='TT'&QUANTITIES='$quantities'&ANG_FORMAT=DEG&CAL_FORMAT=JD" \
+        -d 'CSV_FORMAT=YES&EXTRA_PREC=YES'
+}
 
-# 3. Compare.
-python3 -I tests/horizons/horizons_illum_eq_compare.py "$TMPDIR/horizons_illum_eq_eval" \
+fetch_horizons jd_301.txt        301 31,20 2020 2030 1d
+fetch_horizons jd_10.txt          10 31,20 2020 2030 1d
+fetch_horizons wide_301.txt      301 31,20 1700 2300 11d
+fetch_horizons wide_10.txt        10 31,20 1700 2300 11d
+fetch_horizons angdiam_301.txt   301 13    2020 2030 1d
+fetch_horizons angdiam_10.txt     10 13    2020 2030 1d
+fetch_horizons q2_10_narrow.txt  301 2,10  2020 2030 1d
+fetch_horizons q2_10_wide.txt    301 2,10  1700 2300 11d
+```
+
+## Geocentric positions and angular diameters
+
+```bash
+python3 -I "$hz_build/horizons_compare.py"
+python3 -I "$hz_build/horizons_angdiam_compare.py"
+```
+
+**Position and range (31, 20).** The script subtracts Horizons from the library values.
+It reports differences in apparent ecliptic longitude and latitude of date in arcseconds
+and range differences in kilometres. Both directions include light time. The script uses
+the first lunar position and ignores the extra `moonlt_*` columns.
+
+The [Moon's range](../../docs/moon-position.md) is geometric at reception. The
+[Sun's range](../../docs/sun-position.md) and Horizons quantity 20 for both bodies include
+light time. The lunar range residual therefore includes a difference in range conventions.
+
+**Angular diameter (13).** The script checks that the first radius on each `Target radii` line
+matches the corresponding library radius and that both tables cover the same dates. It reports
+one set of full-diameter residuals per body in arcseconds.
+
+## Lunar illumination and RA/Dec
+
+`mdcPhaseInfo` supplies the illuminated fraction for comparison with `Illu%` (10).
+`mdcMoonEquatorial` rotates the apparent lunar direction by the true obliquity of date to
+obtain RA and Dec (2). The script reports illumination differences in percentage points
+and angular differences in arcseconds.
+
+```bash
+python3 -I tests/horizons/horizons_illum_eq_compare.py "$hz_build/horizons_illum_eq_eval" \
+    "$MDC_HZ_DIR/q2_10_narrow.txt"
+python3 -I tests/horizons/horizons_illum_eq_compare.py "$hz_build/horizons_illum_eq_eval" \
     "$MDC_HZ_DIR/q2_10_wide.txt" --by-century
 ```
 
-Measured 2026-12-03 (the result header names DE441; `Illu%` is printed to 5 decimals):
+## Topocentric altitude and azimuth
 
-| span | illumination, ours − JPL | RA·cos δ | δ |
-|---|---|---|---|
-| 2020–2030, 1 d (n = 3 654) | RMS 0.0017 pp, worst +0.0029 pp | RMS 1.37″, worst −4.66″ | RMS 4.31″, worst +9.77″ |
-| 1700–2300, 11 d (n = 19 923) | RMS 0.0017 pp, worst −0.0031 pp, the same in every century | RMS 1.38″, worst −5.43″ | RMS 4.47″, worst +9.91″ |
+Pass east-positive longitude and north-positive geodetic latitude in degrees for a sea-level
+site. Supply one Julian date in TT per line on standard input.
 
-The δ figure is mostly the mean-obliquity frame pairing ([docs/accuracy.md](../../docs/accuracy.md)
-§5.2), not position error.
+```bash
+printf '%s\n' 2451545.0 2451545.25 | "$hz_build/horizons_topo_eval" 30 50
+```
 
-## What the residuals do and do not contain
+The evaluator writes CSV with columns `jd_tt,moon_alt_deg,moon_az_deg,sun_alt_deg,sun_az_deg`.
+Angles are airless, with azimuth measured eastward from north. If either calculation fails,
+the evaluator skips that date.
 
-| | contains | does NOT contain |
-|---|---|---|
-| Moon | series error **+ the light-time term we omit** (G11) | ΔT, topocentric parallax |
-| Sun | series error, full apparent chain incl. the 499 s retardation | ΔT, solar parallax |
-
-Both sides are **geocentric** in the runs above. Topocentric outputs (G17/G18/G56) were measured
-on 2026-09-03 with `horizons_topo_eval.cpp`: `CENTER='coord@399'`, `QUANTITIES='4'`,
-`APPARENT='AIRLESS'`, three sites over 2026 at 6 h steps, altitude RMS 0.45′–1.45′
-([_analysis/11](../../_analysis/11-jpl-horizons.md) §9). Its comparison script was not committed.
+For the example site, request each target at the same TT dates with `CENTER='coord@399'`,
+`COORD_TYPE='GEODETIC'`, `SITE_COORD='30,50,0'`, `QUANTITIES='4'` and `APPARENT='AIRLESS'`.
+No comparison script is supplied for these tables. Match rows by date and compare Horizons
+azimuth and elevation with the evaluator's azimuth and altitude. Matching TT alone leaves
+possible differences in UT1, which sets Earth's rotation.
