@@ -152,8 +152,7 @@ python3 -I tests/fingerprints.py record chiron_data --same "$CHIRON_DIR/chiron_d
 `tests/fingerprints.py` fails the test run when `gen_planets.py`, or a module it imports, changes
 after `chiron_data.cpp` was recorded. Without the saved vectors, the only way to clear it is to
 accept a refit of a fresh download: copy it to `src/planets/chiron_data.cpp`, review the change
-in the Chiron tests and the snapshot, and record it with the same command. The current record
-was made on 2026-12-18 from the checkout as it stood, without the saved vectors.
+in the Chiron tests and the snapshot, and record it with the same command.
 
 See the [test guide](../../tests/README.md#planet-and-chiron-tables-from-horizons) for the
 observer inputs and the Horizons goldens for planet positions, stations, Chiron and sign
