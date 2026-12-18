@@ -5,9 +5,8 @@
 namespace mdc
 {
 
-// asin's domain is [-1, 1]. e2q's argument is a sum of products of sines and cosines: each term is
-// within range, but the sum can exceed 1 by an ulp when the true declination is within an ulp of
-// ±90°. Some libms return NaN for asin(1 + ulp), others a finite value; clamping gives ±π/2 on all.
+// Near a celestial pole, rounding in e2q can push sinDelta just outside [-1, 1].
+// Clamp it to asin's domain to return the limiting declination of ±π/2.
 static double SafeAsin(double x)
 {
     if (x <= -1.0) return -3.14159265358979323846 / 2;
@@ -24,13 +23,8 @@ static double GetUTC(double time)
 
 double GlobalStellarTime(double time)
 {
-    // Sidereal time is a function of UT, not of the engine's TT-flavoured scale. The engine's
-    // origin sits kEngineEpochToUtSeconds (64 s) before 2000-01-01T12:00 UT, and feeding the
-    // unshifted value into the IAU-1982 polynomial produced a constant +64.18 s sidereal bias —
-    // 64 s of UT times the 1.0027379 sidereal/solar ratio — i.e. +0.267° of hour angle on every
-    // horizontal position and rise/set scan (defect D5, audit G1).
-    // Verified after the shift: GMST(2000-01-01 12:00:00 UTC) = 67310.548 s = 18:41:50.548,
-    // matching the published value exactly.
+    // The engine epoch precedes 2000-01-01 12:00 UT1, the origin for the GMST polynomial.
+    // Convert the offset to Julian centuries before subtracting it.
     time -= kEngineEpochToUtSeconds / (86400.0 * 36525.0);
     const double t = time * 36525;
     const double T = time;
