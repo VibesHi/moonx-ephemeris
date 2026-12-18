@@ -2,14 +2,14 @@
 #ifndef MDC_MATH_DELAUNAY_MULTIPLES_H
 #define MDC_MATH_DELAUNAY_MULTIPLES_H
 
-// INTERNAL. cos and sin of the integer multiples -4..+4 of the five Delaunay arguments
-// (l, l', F, D, Omega), built once per evaluation by the angle-sum identity, so that a series term's
-// cos/sin is a product of table entries instead of a trigonometric call — the technique
-// moon/lunar_series.cpp uses (its co/si tables and AddThe). Both series that use it (math/nutation2000b.cpp, astro/sidereal.cpp) need multiples up to
-// 4 only, which each table checks at compile time (MaxDelaunayMultiple).
+// Internal. The tables store the cosine and sine of integer multiples -4..+4 of the five
+// Delaunay arguments (l, l', F, D, Omega). The constructor uses angle-sum identities
+// to build the tables once per evaluation. For a series term, Of() combines entries
+// using the same identities, as AddThe does in moon/lunar_series.cpp.
 //
-// Against direct sin/cos of the summed argument the results agree to a few ulps (IAU 2000B vs SOFA
-// stays at rounding level, tests/astro_tests.cpp); the cost is in docs/performance.md.
+// Both math/nutation2000b.cpp and astro/sidereal.cpp use MaxDelaunayMultiple to check
+// the multiplier range at compile time. See tests/astro_tests.cpp for comparisons of
+// the final nutation and apparent sidereal time results with SOFA.
 #include <array>
 #include <cmath>
 #include <cstddef>
