@@ -1,10 +1,32 @@
 """Generate in scratch, compile, size, and optionally measure one real core per strategy."""
+from hashlib import sha256
 from pathlib import Path
 import pickle, re, subprocess as sp, sys, glob
 import numpy as np
 data=pickle.load(open('fit.pkl','rb'))
-source=Path('src/moon/lunar_series.cpp').read_text()
-nut=Path('src/math/nutation2000b.cpp').read_text()
+source=Path('src/moon/lunar_series.cpp').read_text(encoding='utf-8')
+nut=Path('src/math/nutation2000b.cpp').read_text(encoding='utf-8')
+
+# PM-moon.md records this snapshot. run.sh copies src/ into scratch without Git metadata.
+BASELINE='21337aac4d523573d39427ce4d64e463f5de81be'
+def check_baseline():
+    for path,text,digest in (
+        ('src/moon/lunar_series.cpp',source,'65819c9d706a9e6cb6a6632220d1b1fc1c0150b837724d66dfca4caa3fc92221'),
+        ('src/math/nutation2000b.cpp',nut,'a25ab57730c70c121dd215f6bc93694086c301ff81b3d32e2e8fecd55d63f234'),
+    ):
+        if sha256(text.encode()).hexdigest()!=digest:
+            raise ValueError(f'PM variants require src/ from {BASELINE}. {path} differs.')
+
+def split_once(s,marker):
+    count=s.count(marker)
+    if count!=1:
+        raise ValueError(f'lunar_series.cpp: expected exactly one {marker!r}, found {count}')
+    return s.split(marker,1)
+
+def replace_once(s,old,new):
+    before,after=split_once(s,old)
+    return before+new+after
+
 def num(a):return repr(float(a))
 def poly(a):
     s=num(a[-1])
@@ -49,9 +71,10 @@ def psi(n):
     return s+'dp*=1e-7*(1.+.4697e-6-2.7774e-6*t);'
 
 def make(slow='',ile=0,fft=0,nut=0,light='',off=0,dist=False,fast=True,raw=False,mode='vector'):
+    check_baseline()
     if not fast and not raw and not light and not off and not dist:return source
     s='#include "../math/nutation2000b.h"\n'+source
-    if raw:s=s.replace('return EclipticGeoMoon(tt, LunarArgumentCorrection(tt / 36525.0));','return EclipticGeoMoon(tt, {});')
+    if raw:s=replace_once(s,'return EclipticGeoMoon(tt, LunarArgumentCorrection(tt / 36525.0));','return EclipticGeoMoon(tt, {});')
     block='    const double u=(centuriesTt+15.)/25.; double dl=0,db=0,dr=0;\n'
     if slow=='ret':
         data['ret']=pickle.load(open('retime.pkl','rb'))['ret']
@@ -63,13 +86,15 @@ def make(slow='',ile=0,fft=0,nut=0,light='',off=0,dist=False,fast=True,raw=False
         if slow=='ret':terms=pickle.load(open('retime.pkl','rb'))['freq']
         assert len(terms)>=fft
         body,call=generate(terms[:fft],mode)
-        s=s.replace('LunarSeries CalcLunarSeries(',body+'\nLunarSeries CalcLunarSeries(')
+        marker='LunarSeries CalcLunarSeries('
+        s=replace_once(s,marker,body+'\n'+marker)
         block+=call
     if off:block+='dl+='+num(off)+';\n'
     if dist:block+='dr+='+num(data["meanrange"])+';\n'
     block+='out.lonRad+=dl/kArcsecPerRad;out.latRad+=db/kArcsecPerRad;out.distAu+=dr/kKmPerAu;\n'
     if slow!='ret':
-        s=s.replace('    return out;\n}\n\nMoonEcliptic EclipticGeoMoon(double tt)',block+'    return out;\n}\n\nMoonEcliptic EclipticGeoMoon(double tt)')
+        marker='    return out;\n}\n\nMoonEcliptic EclipticGeoMoon(double tt)'
+        s=replace_once(s,marker,block+marker)
     if light:
         # Keep geometric range, change direction only.
         if light=='exact':
@@ -77,9 +102,9 @@ def make(slow='',ile=0,fft=0,nut=0,light='',off=0,dist=False,fast=True,raw=False
         if light=='fixed':extra='series.lonRad-=.702847/kArcsecPerRad;'
         if slow=='ret':
             extra+=' double centuriesTt=tt/36525.; auto& out=series;\n'+block
-        s=s.replace('const LunarSeries series = CalcLunarSeries(tt / 36525.0, offsets);','LunarSeries series = CalcLunarSeries(tt / 36525.0, offsets);'+extra)
+        s=replace_once(s,'const LunarSeries series = CalcLunarSeries(tt / 36525.0, offsets);','LunarSeries series = CalcLunarSeries(tt / 36525.0, offsets);'+extra)
     if fast:
-        s=s.split('    // ECM spherical ->')[0]+psi(nut)+'''
+        s=split_once(s,'    // ECM spherical ->')[0]+psi(nut)+'''
     return {360.*Frac((series.lonRad+dp/kArcsecPerRad)/kTwoPi),series.latRad*kRadToDeg,series.distAu};
 }
 } // namespace mdc
