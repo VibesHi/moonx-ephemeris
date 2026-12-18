@@ -1,22 +1,36 @@
 #!/usr/bin/env python3
-"""Regenerate tests/goldens/horizons_ingress.h: every sign change of Mercury..Pluto and 2060 Chiron over
-1990-01-01 .. 2050-01-01 TT, taken from JPL Horizons' own hourly APPARENT ecliptic longitude of date
-(quantity 31), the external check of mdcNextPlanetZodiacIngress (_analysis/17).
+"""Regenerate tests/goldens/horizons_ingress.h for the test of mdcNextPlanetZodiacIngress.
+Find sign changes of Mercury..Pluto and 2060 Chiron in JPL Horizons' hourly apparent ecliptic
+longitude of date (quantity 31) from 1990-01-01 up to but excluding 2050-01-01 TT.
 
-Input: the files of tests/fetch_horizons_ingress.sh in DIR, q31h_<body>_<piece>.txt.
+Run both commands from the repo root, starting with an empty directory DIR.
+  tests/fetch_horizons_ingress.sh DIR
+  python3 -I tests/gen_horizons_ingress.py DIR
+
+The fetch script requests one observer table per body and piece with this query.
+  https://ssd.jpl.nasa.gov/api/horizons.api?format=text&EPHEM_TYPE=OBSERVER&CENTER='500@399'
+  &TIME_TYPE='TT'&QUANTITIES='31'&ANG_FORMAT=DEG&CSV_FORMAT=YES&EXTRA_PREC=YES&CAL_FORMAT=JD
+  &COMMAND='<command>'&START_TIME='JD <start>'&STOP_TIME='JD <stop>'&STEP_SIZE='1 h'
+It saves each table as q31h_<body>_<piece>.txt. The command is the body number (1, 2, 4..9) or
+'2060;' for Chiron (body 2060). The range includes two extra days at each end for the fit.
+Piece 0 starts at JD 2447890.5 TT. Each piece spans 2500 days except the last, which ends at
+JD 2469809.5 TT. Pieces 1..8 each start at the preceding piece's last hour. The generator merges
+rows by JD.
+
+The generator records each matching file's name and SHA-256 digest in the golden. It does not
+verify the digests, the set of pieces or hourly coverage. It checks that all tables give the same
+prediction end date on their "EOP coverage" lines and records that date for the test's frame model:
+Horizons' frame of date is IAU 1976/1980, corrected to the measured pole up to that date and held
+at its last correction after it (the Horizons manual).
 
 A sign change is a change of floor(longitude / 30 deg) between consecutive hours (the longitude is
-unwrapped first, so 359 -> 0 is a crossing of 0 deg). Around each, a degree-4 polynomial is fitted by
-least squares to the longitudes within +-12 h, and the crossing is its root inside the hour; its
-derivative there is the rate the golden records (arcsec/day). The printed 1e-7 deg is 0.4 s of a body
-moving 77"/day, Pluto's mean rate at its crossings. Horizons' frame is IAU 1976/1980, corrected to the
-measured pole from 1962 until about 78 days ahead and held at its last correction after that (the
-Horizons manual), so these instants differ from the library's IAU 2006 frame by a longitude offset
-over the rate: the test compares longitudes at the crossing, not seconds. The end of Horizons'
-predictions, from each table's "EOP coverage" line (all must agree), is written into the golden: the
-test's frame model changes there. A crossing pair inside one
-hour would be invisible here; the closest pair in the span is 1.6 days apart (_analysis/17).
-usage (repo root): python3 -I tests/gen_horizons_ingress.py DIR"""
+unwrapped first, so 359 -> 0 is a crossing of 0 deg). If a body crosses a boundary and returns
+between samples, the hourly comparison misses both crossings.
+
+For each change, the generator fits a degree-4 polynomial by least squares to 12 hourly longitudes
+on each side of the crossing. The crossing time is when the fit reaches the boundary within that
+hour. The golden records the derivative there as the rate (arcsec/day). The test multiplies the
+time difference by this rate and subtracts the frame offset to compare longitudes."""
 import datetime, glob, hashlib, os, re, sys
 import numpy as np
 
