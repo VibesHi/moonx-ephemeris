@@ -22,7 +22,7 @@ speed. The results feed `docs/sources.md` (the trust page) and `docs/accuracy.md
 3. **Don't touch the library.** Leave `src/`, `tests/`, `docs/`, `tools/` and the top-level files
    alone. To try a variant, copy the sources into your probe folder. Don't run any git command that
    writes (commit, add, stash, checkout, reset, restore).
-4. **Write only to your own places:**
+4. **Write only to your own places.** Set `TMPDIR` to the scratch directory of your choice.
    - `_analysis/23-precision/<ID>.md`: the result;
    - `_analysis/23-probes/<ID>/`: scripts and small inputs, reproducible;
    - `$TMPDIR/p23/<ID>/`: downloads and raw output.
@@ -43,8 +43,8 @@ speed. The results feed `docs/sources.md` (the trust page) and `docs/accuracy.md
 
 - **DE441 slice:** `$TMPDIR/de441/de441_rec125225_182977.bin`
   (470 340 432 B). These are records 125225–182977 of JPL's `linux_m13000p17000.441`, and cover
-  −2000…+3000. The reader is in `tools/planets/de441.py`; usage is in
-  `_analysis/21-probes/moon_sun_study.py`.
+  −2000…+3000. The Moon and Sun study used the DE441 reader in
+  `tools/planets/de441.py`.
 - **IAU SOFA, C release 2023-10-11:** `sofa_c-20231011.zip` from https://www.iausofa.org/2023-10-11c
   (3 686 708 B, SHA-256 `375729d8c0a254fd27c55484de5c8b83cccef351e1ef19d9cf7f26f5485e5538`, fetched
   2026-12-17). The site no longer serves the `.tar.gz` that `tests/gen_sofa_goldens.sh` pins. The
