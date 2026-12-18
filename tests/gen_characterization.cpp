@@ -214,5 +214,68 @@ int main() {
         }
         std::printf("};\n");
     }
+
+    // Local times and the Moon's constellation and zodiac position, one row per scenario.
+    std::printf("\ninline const CharSky kCharSky[] = {\n");
+    for (const auto& s : scenarios) {
+        CharSky sky{};
+        if (!ComputeSky(s, sky)) return 1;
+        std::printf("    {");
+        for (double v : {sky.last, sky.nextRise, sky.nextDayStart}) {
+            P(v);
+            std::printf(", ");
+        }
+        std::printf("%d, %d, ", sky.constellation, sky.sign);
+        P(sky.offset);
+        std::printf("},  // %s\n", s.name);
+    }
+    std::printf("};\n");
+
+    // Sign starts, lunar longitude crossing and Moon and Sun entries, in kCharZodiacDates order.
+    std::printf("\ninline const CharZodiacCrossings kCharZodiacCrossings[] = {\n");
+    for (double from : kCharZodiacDates) {
+        CharZodiacCrossings c{};
+        if (!ComputeZodiacCrossings(from, c)) return 1;
+        std::printf("    {{");
+        for (std::size_t i = 0; i < c.starts.size(); ++i) {
+            P(c.starts[i]);
+            std::printf(i + 1 < c.starts.size() ? ", " : "},\n     ");
+        }
+        P(c.moon120);
+        std::printf(", ");
+        P(c.moonWhen);
+        std::printf(", %d, ", c.moonSign);
+        P(c.sunWhen);
+        std::printf(", %d},\n", c.sunSign);
+    }
+    std::printf("};\n");
+
+    // One row per matching pair, in the order returned by the default rules.
+    std::array<MdcAspect, 66> aspects{};
+    int found = 0;
+    if (!ComputeAspects(aspects, found)) return 1;
+    std::printf("\ninline const MdcAspect kCharAspects[] = {\n");
+    for (int i = 0; i < found; ++i) {
+        const auto& a = aspects[i];
+        std::printf("    {%d, %d, %d, ", a.a, a.b, a.rule);
+        P(a.orbRad);
+        std::printf("},\n");
+    }
+    std::printf("};\n");
+
+    // January, then the open interval between its first and last phases.
+    CharPhaseRange month{}, interior{};
+    if (!ComputePhaseRanges(month, interior)) return 1;
+    std::printf("\ninline const CharPhaseRange kCharPhaseRanges[] = {\n");
+    for (const auto* range : {&month, &interior}) {
+        std::printf("    {%d, {\n", range->count);
+        for (int i = 0; i < range->count; ++i) {
+            std::printf("        {");
+            P(range->events[i].when);
+            std::printf(", %d},\n", range->events[i].kind);
+        }
+        std::printf("    }},\n");
+    }
+    std::printf("};\n");
     return 0;
 }
