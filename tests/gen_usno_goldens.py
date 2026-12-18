@@ -17,6 +17,7 @@ import datetime
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import textwrap
 import urllib.request
@@ -186,3 +187,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # Record the sources behind this output (tests/fingerprints.py).
+    subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fingerprints.py"),
+                    "record", "usno_goldens"], check=True)
