@@ -56,9 +56,10 @@ int main()
 {
     // Unix seconds: `time` is 1997-10-10 18:25:36 UTC and `riseFrom` 2023-07-29 16:21:50 UTC.
     const double time = 876507936 - kEpochSeconds;
-    const double tz = 3.0;
-    const double lonRad = 27.5589717 * kPi / 180.0;
-    const double latRad = 53.9006 * kPi / 180.0;
+    // Greenwich, 51.48° N, 0° E; times are printed in UTC.
+    const double tz = 0.0;
+    const double lonRad = 0.0 * kPi / 180.0;
+    const double latRad = 51.48 * kPi / 180.0;
     const double riseFrom = 1690664400.0 - kEpochSeconds - 4 * 3600.0 - 40 * 60.0 + 110;
 
     std::cout << std::fixed << std::setprecision(6);
