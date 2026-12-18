@@ -1,3 +1,5 @@
+// Run this directory's run.py in a tree with src/ and tests/sources.sh from 21337aa.
+// check() uses that revision's GeometricSunEcliptic to compare the Sun and Moon at the same TT.
 // The runner builds this against the private copy and IAU SOFA iauNut00b.
 #define kArcsecToRad pnScale
 #define kArcsecPerTurn pnTurn
