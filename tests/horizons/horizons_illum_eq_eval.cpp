@@ -1,7 +1,6 @@
 // Evaluate this library's Moon illuminated fraction (mdcPhaseInfo) and apparent equatorial position
 // (mdcMoonEquatorial) at pinned Terrestrial Time, for comparison against JPL Horizons
-// QUANTITIES='2,10' (apparent RA/Dec and Illu%). Added 2026-12-03, so that these two outputs are
-// measured against JPL rather than only against astronomy-engine.
+// QUANTITIES='2,10' (apparent RA/Dec and Illu%).
 //
 // Usage:  horizons_illum_eq_eval   < list of JD(TT), one per line
 //
@@ -9,9 +8,9 @@
 // t = ut*86400 + 64, so both sides are evaluated at the same Terrestrial Time and no ΔT enters the
 // residual.
 //
-// WHAT THE RESIDUAL CONTAINS. For RA/Dec: the mean-obliquity frame pairing (accuracy.md §5.2), the
-// Moon's omitted light-time (G11) and the series error. For illumination: the phase-angle formula
-// and the position error of both bodies.
+// The Moon's apparent geocentric direction includes light time. mdcMoonEquatorial rotates it
+// by the true obliquity to give RA/Dec on the true equator and equinox of date. See "Positions"
+// in docs/accuracy.md for measured RA/Dec differences against JPL DE441.
 #include <cmath>
 #include <cstdio>
 
