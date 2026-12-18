@@ -117,8 +117,9 @@ constexpr std::array<Term, 66> kSTerms = {{
 // clang-format on
 static_assert(MaxDelaunayMultiple(kSTerms) <= DelaunayMultiples::kMax, "multiples table too small");
 
-// Fundamental arguments of the nutation theory: IERS 2010 eq. 5.43 (Delaunay, arcseconds, t in
-// Julian centuries TDB) and eq. 5.44 (planetary mean longitudes and general precession, radians).
+// Fundamental arguments of nutation from IERS 2010 eq. 5.43 (Delaunay, arcseconds) and eq. 5.44
+// (planetary mean longitudes and general precession, radians). The published expressions take t
+// in Julian centuries of TDB from J2000.0. The caller uses TT as an approximation to TDB.
 using Arguments = std::array<double, 14>;
 Arguments FundamentalArguments(double t)
 {
