@@ -20,7 +20,9 @@ reasons. Neither figure is a guarantee for a particular civil date.
 
 - Each pair is **RMS / largest absolute difference**. N counts comparisons,
   including outliers unless a row explicitly identifies a subset. Angular
-  differences use the shortest arc. ″ means arcseconds, pp percentage points.
+  differences use the shortest arc. Longitude and right-ascension differences
+  are coordinate differences, not multiplied by cos(latitude) or
+  cos(declination). ″ means arcseconds, pp percentage points.
   Times are seconds. Samples establish observed errors, not bounds.
 - **Full** means the supported interval, about −2000…3000, with astronomical
   year numbers. The [exact limits](#limits) matter near the endpoints.
