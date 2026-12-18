@@ -2,16 +2,14 @@
 #ifndef MDC_CORE_H
 #define MDC_CORE_H
 
-// INTERNAL — no API-stability promise; embedders must use the public surfaces (mdc.h, or the
-// deprecated mcapi.h). The stateless computation core (refactor decision A3, design
-// _analysis/05-v2-api-design.md).
-// Every function is a pure function of its arguments: no state, no caching, thread-safe.
-// Internal units here mirror the engine's native ones: radians, engine-seconds (consumer J2000
-// epoch), Moon distance as a fraction of the mean distance, Sun distance in AU. The public v2
-// surface (mdc.h/mdc.cpp) converts distances to kilometers and validates inputs.
+// Internal interface for Sun and Moon calculations. It may change without notice.
+// Embedders should include mdc.h for the core and mdc_astro.h or mdc_planets.h
+// for the corresponding optional modules.
 //
-// The quirk-free algorithms are mechanical extractions of the v1 expressions (same math, same
-// evaluation order); v1 (mcobject.cpp) keeps its own pinned layer untouched until its removal.
+// These functions keep no state or cache. Concurrent calls are safe with separate outputs.
+// Angles are in radians. Instants are in engine seconds since 2000-01-01T11:58:56Z.
+// Lunar distance is a fraction of the mean Earth–Moon distance. Solar distance is in AU.
+// The public wrappers in mdc.cpp validate inputs and convert distances to kilometers.
 
 namespace mdc::core
 {
