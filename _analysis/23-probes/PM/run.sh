@@ -10,7 +10,8 @@ P="$root/_analysis/23-probes/PM"
 test "$(shasum -a 256 "$DE" | cut -d' ' -f1)" = e2db998d8ae82ecc6e635011e77380a5e012aa2f1a8d35e4a5a0d7b671316f5b
 test "$(shasum -a 256 "$SOFA" | cut -d' ' -f1)" = d9c10833cae8b4d9361a0ffda31ec361fd1262362025bec4d4e51a880150ace2
 mkdir "$W"
-cp -R src "$W/"
+# build.py edits the sources as measured, at 21337aa, and checks their digests.
+git archive 21337aa -- src | tar -xf - -C "$W"
 tar -xzf "$SOFA" -C "$W"
 S="$W/sofa/20231011/c/src"
 (
