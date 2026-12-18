@@ -30,9 +30,4 @@ double HMS(double hours, double min, double sec)
 {
     return DMS(hours * 15, min, sec);
 }
-
-double sec(double s)
-{
-    return s / 3600 * Deg();
-}
 } // namespace mdc

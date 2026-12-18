@@ -72,9 +72,3 @@ TEST_CASE("utils_hms_scales_hours_but_not_minutes", "[utils]") {
     // since-removed TimeEquationRad 15x too small.)
     CHECK_THAT(HMS(1, 30) / Deg(), WithinAbs(15.5, 1e-12));
 }
-
-TEST_CASE("utils_sec_converts_arcseconds", "[utils]") {
-    CHECK_THAT(sec(3600) / Deg(), WithinAbs(1.0, 1e-12));
-    CHECK_THAT(sec(-3600) / Deg(), WithinAbs(-1.0, 1e-12));
-    CHECK_THAT(sec(1296000) / Deg(), WithinAbs(360.0, 1e-9));
-}
