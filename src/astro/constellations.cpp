@@ -13,9 +13,10 @@ namespace
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kTwoPi = 2.0 * kPi;
 
-// The boundary each zodiac sign starts on, between the sign before and it. Measured: over the whole
-// supported domain, -2000..+3000, the ecliptic enters each of the 13 signs across the same boundary
-// (_analysis/22 R1; tests/astro_constellations_tests.cpp checks these against Roman's search). A
+// The boundary each zodiac sign starts on, between the sign before and it. Over the supported
+// interval (-2000..+3000) the ecliptic enters each of the 13 signs across the same boundary:
+// tests/astro_constellations_tests.cpp checks both sides of each sign start with Roman's search
+// every 25 years. A
 // meridian is RA in seconds of time; a parallel is declination in arcminutes, which the ecliptic
 // crosses going south (Scorpius) or north (Pisces).
 enum class Edge
