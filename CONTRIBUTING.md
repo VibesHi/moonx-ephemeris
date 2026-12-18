@@ -55,7 +55,8 @@ about the library. Skip only the steps that do not apply.
    - Say what the library does and how close it comes to its reference, with the purpose first.
    - Omit project history, internal notes and task or audit IDs.
    - Do not link to the working record from public files. Only `CONTRIBUTING.md` and `AGENTS.md`
-     may name its directory to tell contributors where to put records.
+     may name its directory, to tell contributors where to put records, and
+     `tests/check_public_links.sh`, which fails the test run when another public file does.
    - Describe fitted models as fits ("fitted to JPL DE441"), not as "corrected".
 8. **Record.** Put decisions, probes and raw measurements in `_analysis/`, the project's published
    working record.
