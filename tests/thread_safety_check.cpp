@@ -34,32 +34,32 @@ void Hammer(int seed)
         (void)mdcMoonAge(t, &c);
         (void)mdcEarthshine(t, &a);
         (void)mdcGmst(t, &a);
-        (void)mdcLmst(t, 0.4810, &a);
+        (void)mdcLmst(t, -1.2916, &a);
         (void)mdcGast(t, &a);
-        (void)mdcLast(t, 0.4810, &a);
+        (void)mdcLast(t, -1.2916, &a);
         { double n1, n2, n3, n4; (void)mdcNutation(t, &n1, &n2, &n3, &n4); }
-        { double r, as, m; (void)mdcChartAngles(t, 0.4810, 0.9408, &r, &as, &m); }
-        { double cu[12]; int used; (void)mdcHouseCusps(t, 0.4810, 0.9408, 0, 0.0, cu, &used); }
+        { double r, as, m; (void)mdcChartAngles(t, -1.2916, 0.7106, &r, &as, &m); }
+        { double cu[12]; int used; (void)mdcHouseCusps(t, -1.2916, 0.7106, 0, 0.0, cu, &used); }
         { double ay, nl, nr; (void)mdcAyanamsa(t, 0, &ay); (void)mdcMoonNode(t, 0, &nl, &nr); (void)mdcMoonNode(t, 1, &nl, &nr); }
         { double p; int k; (void)mdcNextLunarEclipse(t, &p, &k); (void)mdcNextSolarEclipse(t, &p, &k); }
         { double l[3] = {0.1, 2.2, 4.3}; MdcAspect o[3]; int n; (void)mdcAspects(l, 3, nullptr, 0, o, 3, &n); }
         { double w; (void)mdcNextSunLongitude(t, 1.0, &w); (void)mdcNextSunLongitudeSidereal(t, 0, 1.0, &w); (void)mdcNextMoonLongitudeSidereal(t, 0, 1.0, &w); }
         { static const int kBodies[] = {1, 2, 4, 5, 6, 7, 8, 9, 2002060}; // every body, Chiron included
           double l, la, d, r; (void)mdcPlanetEcliptic(t, kBodies[i % 9], &l, &la, &d); (void)mdcPlanetLongitudeRate(t, kBodies[(i + 4) % 9], &r); }
-        (void)mdcMoonHorizontal(t, 0.4810, 0.9408, &a, &b);
-        (void)mdcSunHorizontal(t, 0.4810, 0.9408, &a, &b);
-        (void)mdcMoonBrightLimbAngle(t, 0.4810, 0.9408, &a);
+        (void)mdcMoonHorizontal(t, -1.2916, 0.7106, &a, &b);
+        (void)mdcSunHorizontal(t, -1.2916, 0.7106, &a, &b);
+        (void)mdcMoonBrightLimbAngle(t, -1.2916, 0.7106, &a);
         if ((i % 200) == 0)
         {
             // Sample these calls less often to limit the cost of event searches.
             { double w; int k; MdcRetrogradeCycle c; (void)mdcNextPlanetStation(t, 1, &w, &k); (void)mdcNextRetrogradeCycle(t, 4, &c); }
             { double w; int g, r; (void)mdcNextPlanetZodiacIngress(t, (i / 200) % 2 ? 9 : 2002060, &w, &g, &r); }
-            (void)mdcMoonRiseSet(t, 0.4810, 0.9408, &a, &b);
-            (void)mdcSunRiseSet(t, 0.4810, 0.9408, &a, &b);
-            (void)mdcMoonNextRise(t, 0.4810, 0.9408, &a);
+            (void)mdcMoonRiseSet(t, -1.2916, 0.7106, &a, &b);
+            (void)mdcSunRiseSet(t, -1.2916, 0.7106, &a, &b);
+            (void)mdcMoonNextRise(t, -1.2916, 0.7106, &a);
             int day;
-            (void)mdcLunarDayNumber(t, 0.4810, 0.9408, &day);
-            (void)mdcNextLunarDayStart(t, 0.4810, 0.9408, &a);
+            (void)mdcLunarDayNumber(t, -1.2916, 0.7106, &day);
+            (void)mdcNextLunarDayStart(t, -1.2916, 0.7106, &a);
             int kind = 0;
             (void)mdcNextPhaseAfter(t, &a, &kind);
             MdcPhaseEvent phases[8];
