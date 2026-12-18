@@ -178,7 +178,7 @@ mdcMostRecentNewMoon(s, &previous);    // 13220101.236431453
 mdcMoonAge(s, &days);                  // 29.295802983214617
 ```
 
-At the next representable input, 15751258.614181198, the call returned that value. In [the backward search](../../src/core.cpp#L443), refining from anchor + k × period and refining from the adjacent grid point plus one period can round the seed differently. The [seed check](../23-probes/W2/reset.cpp) found 1,632 differing seeds. Every shift in the refined instant between the day-later and just-after probes had a differing seed. The largest shift was 45.8 µs. A shift to a later instant predicted every previous-month return at s. The strict comparison magnifies this rounding difference. A focused fix to test is to form each neighbouring seed from its integer lunation index with the same expression. Keep the at-or-before rule. No production change was made.
+At the next representable input, 15751258.614181198, the call returned that value. In the backward search (`21337aa:src/core.cpp:443`), refining from anchor + k × period and refining from the adjacent grid point plus one period can round the seed differently. The [seed check](../23-probes/W2/reset.cpp) found 1,632 differing seeds. Every shift in the refined instant between the day-later and just-after probes had a differing seed. The largest shift was 45.8 µs. A shift to a later instant predicted every previous-month return at s. The strict comparison magnifies this rounding difference. A focused fix to test is to form each neighbouring seed from its integer lunation index with the same expression. Keep the at-or-before rule. No production change was made.
 
 ### Published phases and their clocks
 
