@@ -1,16 +1,10 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.13)
 
-# C++ only. The project was `project(mcApi C CXX)` while a C99 dependency (the vendored
-# astronomy-engine) was compiled into the library; that engine now lives under
-# tests/third_party/astronomy/ as a TEST-ONLY ORACLE and is never linked into a shipping build, so
-# the C language and the src/*.c glob that existed solely for it are gone. The shipped library is
-# dependency-free again.
 project(mcApi CXX)
 
-# Modules (since 3.2.0, _analysis/16 section 11): mcApi is the core (mdc.h) and builds alone;
-# mcApiAstro (mdc_astro.h) is everything under src/astro/, mcApiPlanets (mdc_planets.h) everything
-# under src/planets/ (with ~2.1 MB of JPL DE441 data); both depend on the core only. A client links
-# only the modules it uses.
+# These recursive globs group sources by module. Keep each group in sync with tests/sources.sh,
+# which lists sources for shell scripts, CI jobs and generator builds.
+# See docs/architecture.md for module dependencies.
 file(GLOB_RECURSE SOURCE src/*.cpp)
 file(GLOB_RECURSE HEADERS src/*.h)
 file(GLOB_RECURSE ASTRO_SOURCE src/astro/*.cpp)
