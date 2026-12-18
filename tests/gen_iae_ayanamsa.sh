@@ -47,3 +47,4 @@ OUT=tests/goldens/iae_ayanamsa.h
     echo "} // namespace iae_ayanamsa"
 } > "$OUT"
 echo "wrote $OUT ($(grep -c '^    {' "$OUT") rows); temp files left in $WORK"
+python3 -I tests/fingerprints.py record iae_ayanamsa  # the sources behind this output
