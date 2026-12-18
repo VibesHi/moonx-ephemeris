@@ -1,7 +1,6 @@
-// Phase-event enumeration vs USNO goldens + the enumeration contract, including the
-// D7 seed skip pinned EXACTLY as it behaves today. Tolerances document the current
-// truncated-series accuracy (docs/accuracy.md §2) — tighten after the fix:
-// target ≥90% minute-exact, worst ≤ ±1 min (handoff §9).
+// Check phase enumeration and compare event times with USNO's published UT minutes.
+// For 2020–2030, check individual raw errors, their mean and RMS, and the outlier count.
+// See “US Naval Observatory” in docs/accuracy.md for the full almanac comparison.
 #include "testing.h"
 #include "../src/mdc.h"
 #include "goldens/usno_phases.h"
@@ -15,7 +14,7 @@ struct Event {
     int kind;
 };
 
-// All engine events 2019-12..2031-01, enumerated once with a padded start (avoids D7).
+// Enumerate once, padding the 2020–2030 sample at both ends.
 static const std::vector<Event>& EngineEvents() {
     static std::vector<Event> ev = [] {
         std::vector<Event> v;
@@ -38,11 +37,9 @@ static const Event* Match(const UsnoPhase& p) {
     return nullptr;
 }
 
-TEST_CASE("phase_every_usno_2020_2030_matched_within_1min", "[phase]") {
-    // TIGHTENED 2026-09-02 with the position swap: the ±8 min band documented the truncated
-    // series; every one of the 545 events now lands within ±1 min of USNO (raw, unrounded:
-    // −0.58…+0.63 min, re-measured 2026-12-03 — and ±0.5 min of that is USNO publishing rounded
-    // minutes). The band below is ±1.5 min, a margin over that.
+TEST_CASE("phase_usno_2020_2030_raw_error_within_90_seconds", "[phase]") {
+    // Allow ±1.5 minutes for the unrounded engine time minus the published USNO minute. USNO's
+    // minute rounding alone contributes up to 30 s ("Published almanacs" in docs/accuracy.md).
     int matched = 0;
     for (int i = 0; i < kUsnoPhaseCount; ++i) {
         const UsnoPhase& p = kUsnoPhases[i];
@@ -58,13 +55,8 @@ TEST_CASE("phase_every_usno_2020_2030_matched_within_1min", "[phase]") {
     CHECK(matched == 545);
 }
 
-TEST_CASE("phase_current_accuracy_documented", "[phase]") {
-    // FLIPPED 2026-09-02 with the astronomy-engine position swap (audit G6/G9). Was documenting
-    // the truncated-series baseline (mean +1.61, RMS 2.98, 59/545 beyond 5 min); now pins the
-    // fixed engine. Measured on the swapped core: mean +0.058 min, RMS 0.293 min, 0/545 beyond
-    // 5 min — raw (unrounded) error against USNO's published minutes, so ±0.5 min of the spread
-    // is USNO's own rounding. Bands are the measured values plus a small margin and may only
-    // ever tighten (tests/README.md).
+TEST_CASE("phase_usno_2020_2030_raw_error_statistics", "[phase]") {
+    // Report the signed mean, RMS and number of raw errors exceeding five minutes in magnitude.
     double sum = 0, sumSq = 0;
     int n = 0, over5 = 0;
     for (int i = 0; i < kUsnoPhaseCount; ++i) {
@@ -81,20 +73,16 @@ TEST_CASE("phase_current_accuracy_documented", "[phase]") {
     CHECK(n == 545);
     const double mean = sum / n, rms = std::sqrt(sumSq / n);
     WARN(Str("phase err vs USNO: mean %+.2f min, RMS %.2f min, >5min: %d/%d", mean, rms, over5, n));
-    CHECK_THAT(mean, InRange(-0.2, 0.2));  // measured +0.058
-    CHECK_THAT(rms, InRange(0.0, 0.45));   // measured 0.293
-    CHECK(over5 == 0);                     // measured 0/545 (was 59/545)
+
+    // Regression limits for the sample, with mean and RMS in minutes.
+    CHECK_THAT(mean, InRange(-0.2, 0.2));
+    CHECK_THAT(rms, InRange(0.0, 0.45));
+    CHECK(over5 == 0);
 }
 
-TEST_CASE("phase_seed_is_correct_before_the_anchor_D7", "[phase]") {
-    // The OTHER half of D7, found by the post-phase review and fixed 2026-09-03. The quarter-index
-    // fold used abs(k % 8) % 4, i.e. |k| mod 4 — right for starts at or after the FirstNewMoon
-    // anchor (2000-01-06) and WRONG before it, where it swaps quarter indices 1 and 3. That seeded
-    // the cursor up to 0.375 month AFTER the requested start, and since the catch-up recursion only
-    // steps forward, the event in between was lost with no error. A 1995-01 start reported the
-    // 01-16 full moon and never the 01-08 first quarter.
-    // v2's mdcNextPhaseAfter has always folded correctly, so it is the oracle here: for a dense
-    // sweep of pre-anchor starts the two surfaces must name the same first event.
+TEST_CASE("phase_range_first_matches_next_phase_before_anchor", "[phase]") {
+    // Compare the first event in each range with the single-event lookup for starts
+    // in 1960–1999, before the 2000-01-06 grid anchor. Both APIs call core::NextPhaseAfter.
     int checked = 0, mismatches = 0;
     for (int y = 1960; y < 2000; y += 3) {
         for (int mo = 1; mo <= 12; ++mo) {
@@ -131,7 +119,7 @@ TEST_CASE("phase_pre2000_enumeration_1997", "[phase]") {
         const double t = UsnoEng(p);
         bool found = false;
         for (const auto& e : got)
-            if (e.kind == p.kind && std::fabs(e.when - t) <= 90.0) {   // tightened with the swap
+            if (e.kind == p.kind && std::fabs(e.when - t) <= 90.0) {
                 found = true;
                 break;
             }
@@ -152,8 +140,9 @@ TEST_CASE("phase_kinds_cycle_and_spacing", "[phase]") {
 }
 
 TEST_CASE("phase_solver_converges_on_engine_elongation", "[phase]") {
-    // The instants land on the ENGINE's own elongation targets to well under a minute —
-    // proving the published error is the position series, not the solver (handoff §4.2).
+    // For early 2026, check that the engine's elongation at each event is within
+    // 0.01° of the phase target, accounting for wraparound at 360°. This checks the root finder
+    // against the library's own positions, separately from any published almanac.
     int n = 0;
     for (const auto& e : EngineEvents()) {
         if (e.when < Eng(2026, 1, 1) || e.when > Eng(2026, 4, 1)) continue;
@@ -163,21 +152,23 @@ TEST_CASE("phase_solver_converges_on_engine_elongation", "[phase]") {
     CHECK(n >= 11);
 }
 
-// ---- D7: the seed skip, pinned exactly -------------------------------------------------
+// ---- First event by start time ----------------------------------------------------------
 
+// Group starts by the nearest mean quarter on an eight-quarter grid.
+// With the anchor at index 0, index 4 marks every other mean new moon.
 static int SeedIndexMod8(double start) {
     const double m = (start - kFirstNewMoonEng) / kSynodicMonthSec;
     return (int)std::abs(std::lround(4 * m) % 8);
 }
 
-TEST_CASE("phase_seed_correct_outside_the_bad_window", "[phase]") {
-    // Starts whose seed index n != 4 must yield exactly the next engine event.
+TEST_CASE("phase_first_event_for_seed_indices_other_than_4", "[phase]") {
+    // Compare the first event from each sampled start with the full enumeration.
     const auto& ev = EngineEvents();
     int checked = 0;
     for (size_t i = 0; i < ev.size(); i += 7) {
         for (double off : {60.0, 6 * 3600.0, 2 * 86400.0}) {
             const double start = ev[i].when - off;
-            if (SeedIndexMod8(start) == 4) continue; // D7 territory, covered below
+            if (SeedIndexMod8(start) == 4) continue; // Sample index 4 separately.
             const Event* expect = nullptr;
             for (const auto& e : ev)
                 if (e.when >= start) {
@@ -198,33 +189,28 @@ TEST_CASE("phase_seed_correct_outside_the_bad_window", "[phase]") {
     CHECK(checked >= 150);
 }
 
-TEST_CASE("phase_seed_skip_fixed_D7", "[phase]") {
-    // FLIPPED 2026-09-02 (defect D7 / audit G25 fixed by folding the quarter index n == 4 -> 0).
-    // This test used to assert the bug: for a start inside the bad window (seed index 4) whose
-    // new moon sat at/after its mean-grid slot, the enumerator seeded 0.75 month PAST the start
-    // and reported the following LAST QUARTER, silently skipping up to three events. Over
-    // 2020-2030, 23 of the 69 bad-window starts skipped; the other 46 were rescued by the
-    // catch-up recursion. Now every one of them must return the immediate next event.
+TEST_CASE("phase_new_moon_is_first_for_seed_index_4", "[phase]") {
+    // Start one minute before each new moon and keep starts with seed index 4.
+    // The first event in each range should be that same new moon.
     const auto& ev = EngineEvents();
     int checked = 0;
     for (const auto& e : ev) {
-        if (e.kind != 0) continue;                  // new moons only
-        const double start = e.when - 60.0;         // one minute before the new moon
-        if (SeedIndexMod8(start) != 4) continue;    // the formerly-bad window
+        if (e.kind != 0) continue;
+        const double start = e.when - 60.0;
+        if (SeedIndexMod8(start) != 4) continue;
         const auto evs = PhasesInRange(start, start + 40 * 86400.0);
         REQUIRE_FALSE(evs.empty());
         const double when = evs.front().when;
         const int kind = evs.front().kind;
         INFO(Str("start %s -> kind %d at %s", FmtUtc(start).c_str(), kind, FmtUtc(when).c_str()));
-        CHECK(kind == 0);                           // the new moon itself, never a jump ahead
+        CHECK(kind == 0);
         CHECK_THAT(when, WithinAbs(e.when, 90.0));
         ++checked;
     }
-    CHECK(checked >= 30);   // the whole former bad window: 69 starts over 2020-2030
+    CHECK(checked >= 30);
 }
 
-// Truth assertion (post-D7): from ANY start, the first reported event is the engine's own next
-// event — no window, seed index or lunation parity may change that.
+// Sample four offsets before every third event without filtering by seed index.
 TEST_CASE("phase_first_event_is_always_the_next_one", "[phase]") {
     const auto& ev = EngineEvents();
     int checked = 0;
@@ -249,9 +235,9 @@ TEST_CASE("phase_first_event_is_always_the_next_one", "[phase]") {
     CHECK(checked >= 400);
 }
 
-TEST_CASE("phase_padded_enumeration_recovers_from_seed_skip", "[phase]") {
-    // A 40-day look-back pad (> 0.75·SM + SM/8) neutralized D7. Kept after the fix
-    // as a compatibility check: padding must remain harmless.
+TEST_CASE("phase_padded_range_finds_new_moon_after_original_start", "[phase]") {
+    // Begin enumeration 40 days early and discard events before the original start.
+    // The first remaining event should be the selected new moon.
     const auto& ev = EngineEvents();
     int checked = 0;
     for (const auto& e : ev) {
@@ -259,7 +245,8 @@ TEST_CASE("phase_padded_enumeration_recovers_from_seed_skip", "[phase]") {
         const double start = e.when - 60.0;
         if (SeedIndexMod8(start) != 4) continue;
         const double m = (start - kFirstNewMoonEng) / kSynodicMonthSec;
-        if (std::floor(m) != (double)std::lround(m)) continue; // only actual skip cases
+        // Keep index 4 starts in the first half of a mean lunation, where m rounds down.
+        if (std::floor(m) != (double)std::lround(m)) continue;
         double firstAtOrAfter = 0;
         int kindAtOrAfter = -1;
         for (const MdcPhaseEvent& e : PhasesInRange(start - 40 * 86400.0, start + 40 * 86400.0)) {
@@ -278,41 +265,27 @@ TEST_CASE("phase_padded_enumeration_recovers_from_seed_skip", "[phase]") {
 // ---- contract ---------------------------------------------------------------------------
 
 TEST_CASE("phase_enumerate_rejects_empty_range", "[phase]") {
+    // With otherwise valid arguments, equal or reversed endpoints give InvalidDate.
+    // tests/v2_tests.cpp checks that a full buffer gives count == capacity.
     MdcPhaseEvent buf[4];
     int count = -1;
-    CHECK(mdcPhasesInRange(1000.0, 1000.0, buf, 4, &count) == 3); // InvalidDate
+    CHECK(mdcPhasesInRange(1000.0, 1000.0, buf, 4, &count) == 3);
     CHECK(mdcPhasesInRange(1000.0, 999.0, buf, 4, &count) == 3);
 }
 
-// REMOVED with v1 (2026-09-03): phase_complete_always_carries_a_range_checkable_event_D8,
-// phase_complete_with_payload_flavor_D8 and phase_enumeration_needs_no_prior_settime. All three
-// asserted properties of v1's stateful NextPhase CURSOR — the two flavors of its `Complete` status
-// and the fact that enumeration worked on an object with no SetTime. mdcPhasesInRange has no
-// cursor and no object: it fills a caller's buffer and reports a count, so there is no Complete
-// status to disambiguate and nothing to configure beforehand. The behaviour those tests protected
-// cannot regress because the mechanism that could regress is gone.
-
-// ---------------------------------------------------------------------------------------------
-// Audit G57 / _analysis/11 §8: WHERE agreement with USNO ends, and why.
-//
-// Our ΔT comes from the Espenak/Meeus canon. USNO's published times follow it closely through the
-// mid-2050s and then diverge — measured 2026-09-03, USNO's implied ΔT flattens toward ~114 s while
-// the canon's parabola climbs to 202.7 s by 2100. That is NOT an ephemeris error: our Moon
-// longitude at 2100 is 1.10" from JPL Horizons (2.096" before 3.2.0, note 11 §3), worth about 2 s
-// of event time against an observed 87.3 s (88.7 s before 3.2.0; docs/accuracy.md §4).
-//
-// This test exists so the boundary is machine-checked instead of remembered. It is a
-// CURRENT-STATE assertion: the bands encode today's measured divergence so that silent WORSENING
-// fails, and they may only ever tighten. It is not a claim that either side is wrong — ΔT past the
-// observed record is an extrapolation, and two publishers may legitimately differ.
-TEST_CASE("phase_usno_agreement_boundary_is_the_deltat_model_G57", "[phase]") {
+// Compare predicted phase times with USNO for 2055, 2070, 2085 and 2100.
+// The library uses the Espenak–Meeus ΔT. The growing difference comes from the predicted clock,
+// not the sky: DE441 on the same clock differs from USNO by about the same amount. USNO does not
+// publish the effective ΔT for these tables. See “ΔT and calendar time” in docs/accuracy.md.
+TEST_CASE("phase_usno_far_year_mean_error_and_minute_matches", "[phase]") {
+    // For each year, bound the signed mean difference in seconds (engine minus USNO)
+    // and set a minimum percentage of differences that round to zero minutes.
     struct Era { int year; double meanLo, meanHi; double minExactLo; };
-    // measured 2026-09-03 (mean seconds, ours − USNO; minute-exact %), with margin
     const Era eras[] = {
-        {2055, -20.0, +10.0, 70.0},   // measured  -3.4 s, 87.8 %
-        {2070, -55.0, -15.0, 10.0},   // measured -35.5 s, 28.6 %
-        {2085, -80.0, -30.0,  0.0},   //  between the two rows below
-        {2100, -110.0, -65.0, 0.0},   // measured -88.7 s,  0.0 %
+        {2055, -20.0, +10.0, 70.0},
+        {2070, -55.0, -15.0, 10.0},
+        {2085, -80.0, -30.0,  0.0},
+        {2100, -110.0, -65.0, 0.0},
     };
     for (const Era& era : eras) {
         std::vector<double> errs;
