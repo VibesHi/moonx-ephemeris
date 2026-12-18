@@ -1,5 +1,6 @@
-// Rise/set vs USNO goldens (tolerance bands DOCUMENT the current no-refraction convention,
-// docs/rise-set.md §4), plus window anchoring (D4), polar NaN, and self-consistency.
+// Check Sun and Moon rise and set against USNO and exercise the search windows.
+// Upper-limb crossings include a standard 34' refraction allowance.
+// See "The crossing condition" in docs/rise-set.md.
 #include "testing.h"
 #include "../src/mdc.h"
 #include "goldens/usno_riseset.h"
@@ -9,12 +10,7 @@
 using Catch::Matchers::IsNaN;
 using Catch::Matchers::WithinAbs;
 
-// There are no presence exceptions any more. Before the upper-limb fix (D10/G20) the engine's
-// systematic bias pushed three events across a midnight boundary — it reported a moonrise/moonset
-// on a UTC day where USNO lists none (minsk 2026-03-10, tromso 2025-08-15 x2). With the corrected
-// convention the engine agrees with USNO on the PRESENCE of every event in the grid, so the
-// exception list was deleted rather than adjusted.
-
+// On each UTC day, require NaN exactly where the USNO fixture marks an event absent with -1.
 TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
     for (int i = 0; i < kUsnoRiseSetCount; ++i) {
         const UsnoRiseSetDay& r = kUsnoRiseSet[i];
@@ -30,13 +26,10 @@ TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
             short want;
             double lo, hi;
         } evs[] = {
-            // TIGHTENED 2026-09-02 (D10/G20 fixed). Was +0.5..+18.5 / -20..-2 / -0.5..+23 /
-            // -25.5..-2 min, documenting the missing 50' upper-limb convention. Re-measured
-            // 2026-12-03 (docs/rise-set.md): sun rise +0.05 mean (worst +0.49), sun set +0.09
-            // (+0.53), moon rise -0.05 (-0.50), moon set +0.10 (+0.49) — worst case 32 s (35 s
-            // when first measured) across the whole grid INCLUDING the 70°N rows that previously
-            // ran to 23 min. One band for all four; USNO's own minute rounding contributes +-0.5
-            // of it.
+            // For events present in both, compare the unrounded library time with USNO's
+            // printed minute. All four event types allow ±1 minute; USNO's minute rounding alone
+            // contributes up to 30 s. See "US Naval Observatory"
+            // in docs/accuracy.md for the measured errors on 142 printed events in 2024–2027.
             {"sunRise", sr, r.sunRise, -1.0, +1.0},
             {"sunSet", ss, r.sunSet, -1.0, +1.0},
             {"moonRise", mr, r.moonRise, -1.0, +1.0},
@@ -46,7 +39,7 @@ TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
             INFO(Str("%s %04d-%02d-%02d %s", r.location, r.year, r.month, r.day, e.name));
             const bool engineHas = !std::isnan(e.got);
             const bool usnoHas = e.want >= 0;
-            CHECK(engineHas == usnoHas);   // no exceptions: presence now matches USNO everywhere
+            CHECK(engineHas == usnoHas);
             if (!engineHas || !usnoHas) continue;
             const double errMin = (e.got - dayStart) / 60.0 - e.want;
             CHECK_THAT(errMin, InRange(e.lo, e.hi));
@@ -54,12 +47,9 @@ TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {
     }
 }
 
-TEST_CASE("riseset_window_is_the_local_civil_day_D4", "[riseset]") {
-    // FLIPPED 2026-09-02 (defect D4 / audit G21, per fix-plan decision 0.2 — a documented
-    // breaking change). The window used to be anchored on the engine's noon-based origin, so any
-    // query between local 00:00 and 11:59 returned the PREVIOUS calendar day's events: an app
-    // asking "today" at 9 a.m. showed yesterday's sunrise. The window is now the local CIVIL day
-    // containing the queried time, so morning and afternoon queries of the same day agree.
+TEST_CASE("riseset_civil_day_start_matches_before_and_after_noon", "[riseset]") {
+    // CivilDayStart maps 09:00 and 15:00 in Minsk (UTC+3) to the same local midnight.
+    // The test passes that midnight to the daily calls as the window start.
     double srMorning, ssD, mrD, msD, srAfternoon;
     const double minskLon = 27.5590 * kDeg, minskLat = 53.9006 * kDeg;
     {   // 09:00 local
@@ -67,7 +57,7 @@ TEST_CASE("riseset_window_is_the_local_civil_day_D4", "[riseset]") {
         (void)mdcSunRiseSet(w, minskLon, minskLat, &srMorning, &ssD);
         (void)mdcMoonRiseSet(w, minskLon, minskLat, &mrD, &msD);
     }
-    {   // 15:00 local — same civil day, so it must select the same window
+    {   // 15:00 local
         const double w = CivilDayStart(Eng(2026, 3, 10, 12), 3.0);
         (void)mdcSunRiseSet(w, minskLon, minskLat, &srAfternoon, &ssD);
     }
@@ -75,7 +65,7 @@ TEST_CASE("riseset_window_is_the_local_civil_day_D4", "[riseset]") {
     CHECK_THAT(srMorning, InRange(Eng(2026, 3, 10), Eng(2026, 3, 11)));
     CHECK_THAT(srAfternoon, InRange(Eng(2026, 3, 10), Eng(2026, 3, 11)));
     CHECK(srMorning == srAfternoon);
-    // The moon events from the morning query belong to the same civil day as well.
+    // If the Moon rises, its rise must fall within the same local day.
     CHECK((std::isnan(mrD) || (mrD >= Eng(2026, 3, 9, 21) && mrD < Eng(2026, 3, 10, 21))));
 }
 
@@ -116,10 +106,11 @@ TEST_CASE("riseset_events_lie_on_the_upper_limb_horizon_crossing", "[riseset]") 
     // The solar threshold is 50' below the geocentric horizon.
     CHECK_THAT(sunAltAt(sr), WithinAbs(-50.0 / 60.0, 0.08));
     CHECK_THAT(sunAltAt(ss), WithinAbs(-50.0 / 60.0, 0.08));
-    // Moon: 34' + its semidiameter, which ranges 14.7'-16.8' with distance -> -0.81..-0.85 deg.
+    // The lunar semidiameter spans 14.7'-16.8' (docs/accuracy.md), so the centre sits
+    // 0.81°-0.85° below the horizon at the event; the band adds 0.08°.
     CHECK_THAT(moonAltAt(mr), InRange(-0.93, -0.73));
     CHECK_THAT(moonAltAt(ms), InRange(-0.93, -0.73));
-    // and the body is still climbing/sinking through it in the right direction
+    // Check the direction of motion at moonrise, sunrise and sunset.
     CHECK(moonAltAt(mr - 1800) < moonAltAt(mr));
     CHECK(moonAltAt(mr + 1800) > moonAltAt(mr));
     CHECK(sunAltAt(sr - 1800) < sunAltAt(sr));
@@ -129,8 +120,10 @@ TEST_CASE("riseset_events_lie_on_the_upper_limb_horizon_crossing", "[riseset]") 
 }
 
 TEST_CASE("riseset_short_polar_excursions", "[riseset]") {
-    // DE441 + SOFA, conventional spherical limb thresholds, longitude zero.
-    // The Sun sets twice on this date. The short night ends seven minutes after midnight.
+    // Reference times are seconds after UT1 midnight at longitude 0°. They come from JPL DE441
+    // with IAU SOFA, using the crossing convention in docs/rise-set.md (upper limb, spherical
+    // lunar parallax).
+    // In June, check the first sunset and sunrise. The daily API omits any second sunset.
     const double june = Eng(2000, 6, 30);
     double rise, set, next;
     REQUIRE(mdcSunRiseSet(june, 0, 66 * kDeg, &rise, &set) == 0);
@@ -207,14 +200,14 @@ TEST_CASE("riseset_next_rise_nan_in_polar_night", "[riseset]") {
 }
 
 TEST_CASE("riseset_mid_band_latitudes_use_finer_steps", "[riseset]") {
-    // Exercises the 1 h coarse-step bands: Moon 58–62° (Helsinki) and Sun 63–66° (Skellefteå).
+    // The base scan step is one hour for the Moon in Helsinki and the Sun in Skellefteå.
     {
         const double lon = 24.94 * kDeg, lat = 60.17 * kDeg; // Helsinki
         double mr, ms;
         CHECK(mdcMoonRiseSet(Eng(2026, 3, 10), lon, lat, &mr, &ms) == 0);
         CHECK((!std::isnan(mr) && !std::isnan(ms)));
         CHECK_THAT(mr - Eng(2026, 3, 10), InRange(0.0, 86400.0));
-        double nr = 0; // MoonNextRise carries its own copy of the step-band selection
+        double nr = 0; // mdcMoonNextRise and mdcMoonRiseSet share RiseSetScan.
         CHECK(mdcMoonNextRise(Eng(2026, 3, 10, 12), lon, lat, &nr) == 0);
         CHECK((std::isnan(nr) || nr > Eng(2026, 3, 10, 12)));
     }
@@ -227,25 +220,18 @@ TEST_CASE("riseset_mid_band_latitudes_use_finer_steps", "[riseset]") {
 }
 
 TEST_CASE("riseset_southern_hemisphere_utc_window", "[riseset]") {
-    // Sydney (UTC+10) scanned with tz=0: within the UTC day the SET comes in the UTC morning
-    // and the RISE in the UTC evening (local winter ~7:00/17:00 +10h). Both must be found —
-    // the southern-hemisphere scan bug fixed in c5c4a7a must stay fixed.
-    double sr, ss;   // tz 0 → UTC-day window 2026-06-21
+    // In Sydney (UTC+10) this UTC day starts at 10:00 local. Sunset falls in the UTC
+    // morning and the following sunrise in the UTC evening.
+    double sr, ss;
     CHECK(mdcSunRiseSet(Eng(2026, 6, 21), 151.2093 * kDeg, -33.8688 * kDeg, &sr, &ss) == 0);
     CHECK((!std::isnan(sr) && !std::isnan(ss)));
-    CHECK_THAT(ss - Eng(2026, 6, 21), InRange(5 * 3600.0, 9 * 3600.0));   // set ~07:0x UTC
-    CHECK_THAT(sr - Eng(2026, 6, 21), InRange(19 * 3600.0, 23 * 3600.0)); // rise ~21:0x UTC
+    CHECK_THAT(ss - Eng(2026, 6, 21), InRange(5 * 3600.0, 9 * 3600.0));
+    CHECK_THAT(sr - Eng(2026, 6, 21), InRange(19 * 3600.0, 23 * 3600.0));
 }
 
-TEST_CASE("riseset_next_rise_horizon_is_a_flat_30h_G23", "[riseset]") {
-    // ADDED 2026-09-03. The G23 fix replaced a step-dependent horizon (24 h + 2 latitude-dependent
-    // steps, i.e. 24.25 h above 62° but 27 h at mid-latitude — shortest exactly where the Moon
-    // stays down longest) with a flat 30 h. That constant is published in six documents and in
-    // src/mdc.h, and the post-phase review showed by mutation that reverting it left the entire
-    // suite green: nothing asserted it. This does.
-    // Witness: Helsinki, the latitude two other tests already use. From 2026-01-02 11:04:05 UT the
-    // next moonrise is 25.4 h away — inside 30 h, outside the old bound — and it is an ordinary
-    // rise, not a graze: the Moon climbs to +34° afterwards.
+TEST_CASE("riseset_next_rise_within_the_30h_horizon", "[riseset]") {
+    // In Helsinki the next moonrise falls more than 24.5 hours after this start, so a one-day
+    // search would miss it; mdcMoonNextRise searches 30 hours (docs/api.md).
     const double lon = 24.94 * kDeg, lat = 60.17 * kDeg;
     const double from = Eng(2026, 1, 2, 11, 4, 5);
     double rise = 0;
@@ -253,30 +239,18 @@ TEST_CASE("riseset_next_rise_horizon_is_a_flat_30h_G23", "[riseset]") {
     REQUIRE_FALSE(std::isnan(rise));
     const double hours = (rise - from) / 3600.0;
     INFO(Str("next rise %.3f h after the query", hours));
-    CHECK(hours > 24.5);    // the old step-dependent bound would have missed it
-    CHECK(hours < 30.0);    // and it must be inside the documented horizon
-    // (this used to cross-check v1 and v2 against each other; with v1 removed the constant has
-    // one home, and the bounds above are what pin it)
-    // And the Moon really is up afterwards: not a grazing event.
+    CHECK(hours > 24.5);
+    CHECK(hours < 30.0);
+    // Four hours later the Moon should be well above the horizon.
     double alt = 0, az = 0;
     CHECK(mdcMoonHorizontal(rise + 4 * 3600.0, lon, lat, &alt, &az) == 0);
     CHECK(alt / kDeg > 5.0);
 }
 
-// ---------------------------------------------------------------------------------------------
-// Audit G24: the rise/set window contract. The register carried this for four phases as an
-// OUTSTANDING defect — "the scan probes t = 86400 exactly, so an event can bisect to the window
-// end, nominally outside [start, start+86400)". Measured 2026-09-03, it is NOT reachable, and the
-// reason is structural: the bisection's upper bound starts at the last probe and only ever
-// decreases, and the loop exits on a ~14 s bracket, so the returned midpoint is always several
-// seconds inside. Over 16 000 windows / 26 571 events the closest any event came to the window end
-// was 15.820 s INSIDE it.
-//
-// This test pins that. It is a TRUTH assertion — the half-open window is a documented contract, so
-// the bound may never be loosened. It also carries the site grid the coverage audit found missing:
-// a southern polar site, both sides of the date line, and every latitude band of BOTH step
-// selectors (Moon: |lat| > 62 -> 900 s, > 58 -> 3600 s, else 10800 s; Sun: > 66, > 63, else),
-// including latitudes sitting exactly on each threshold.
+// Check the Sun and Moon at 20 sites. Pair each of the first 40 UTC days of 2026
+// with the following day. The sites cover both polar regions, both sides of the date line and
+// each scanner step band in docs/rise-set.md (Moon 58°/62°, Sun 63°/66°), including latitudes
+// exactly on each threshold.
 namespace {
 struct RsSite { const char* name; double lonDeg; double latDeg; };
 const RsSite kWindowSites[] = {
@@ -293,7 +267,7 @@ const RsSite kWindowSites[] = {
 };
 } // namespace
 
-TEST_CASE("riseset_events_stay_inside_the_half_open_window_G24", "[riseset]") {
+TEST_CASE("riseset_events_stay_inside_the_half_open_window", "[riseset]") {
     constexpr double kDay = 86400.0;
     double closestToEnd = -1e30;   // most positive = closest to (or past) the window end
     long events = 0;
@@ -314,7 +288,7 @@ TEST_CASE("riseset_events_stay_inside_the_half_open_window_G24", "[riseset]") {
                 REQUIRE(call(w0, r0, s0) == 0);
                 REQUIRE(call(w1, r1, s1) == 0);
 
-                // INV1 — every event lies in [windowStart, windowStart + 86400).
+                // The daily window includes its start and excludes its end.
                 for (double e : {r0, s0}) {
                     if (std::isnan(e)) continue;
                     ++events;
@@ -322,17 +296,17 @@ TEST_CASE("riseset_events_stay_inside_the_half_open_window_G24", "[riseset]") {
                     CHECK(e < w0 + kDay);
                     closestToEnd = std::max(closestToEnd, e - (w0 + kDay));
                 }
-                // INV2 — consecutive windows never report the same physical event, which is what
-                // a window-end leak would look like to a consumer: the same rise on two days.
+                // A leak at the window end would report the same event in two adjacent windows.
+                // On this grid, events in adjacent windows are at least a minute apart.
                 for (double a : {r0, s0})
                     for (double b : {r1, s1})
                         if (!std::isnan(a) && !std::isnan(b)) CHECK(std::fabs(a - b) >= 60.0);
             }
         }
     }
-    // The grid really did produce events, not all-NaN. 1 600 windows x 2 possible events = 3 200
-    // ceiling; the polar sites contribute long NaN runs, and the measured count is 2 604.
+    // Require enough events to exercise the bounds even with gaps at polar sites.
     REQUIRE(events > 2400);
+    // This sample requires a gap of more than one second. The API sets no minimum gap.
     INFO(Str("closest approach to the window end: %+.3f s", closestToEnd));
     CHECK(closestToEnd < -1.0);
 }
