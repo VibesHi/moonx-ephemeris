@@ -37,7 +37,8 @@ TEST_CASE("moonday_risecount_plausible_range", "[moonday]") {
 TEST_CASE("moonday_counts_short_polar_intervals", "[moonday]") {
     // At 68° N, 0° longitude, expect lunar day 22 at noon UTC on 2000-10-20: an independent
     // DE441 + SOFA calculation gives 21 rises since the 2000-09-27 new moon, including one short
-    // passage above and two short passages below the horizon.
+    // passage above and two short passages below the horizon. tools/accuracy/run.sh ... tests
+    // prints this calculation (see tools/accuracy/README.md).
     CHECK(RiseCountAt(Eng(2000, 10, 20, 12), 0, 68) == 22);
 }
 
