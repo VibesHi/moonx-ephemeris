@@ -213,3 +213,71 @@ TEST_CASE("characterization_planet_ingress_match_snapshot", "[char][planets]") {
         CHECK(CharClose(got[k], kCharPlanetIngress[k], k % 3 == 0 ? 1.0 : 0.0));
     }
 }
+
+TEST_CASE("characterization_sky_matches_snapshot", "[char][astro]") {
+    static_assert(std::size(kCharSky) == std::size(kCharScenarios), "one sky row per scenario");
+    for (std::size_t i = 0; i < std::size(kCharScenarios); ++i) {
+        const auto& s = kCharScenarios[i];
+        const auto& want = kCharSky[i];
+        CharSky got{};
+        INFO(s.name);
+        REQUIRE(ComputeSky(s, got));
+        CHECK(CharClose(got.last, want.last));
+        CHECK(CharClose(got.nextRise, want.nextRise, 1e-4));
+        CHECK(CharClose(got.nextDayStart, want.nextDayStart, 1e-4));
+        CHECK(got.constellation == want.constellation);
+        CHECK(got.sign == want.sign);
+        CHECK(CharClose(got.offset, want.offset));
+    }
+}
+
+TEST_CASE("characterization_zodiac_crossings_match_snapshot", "[char][astro]") {
+    static_assert(std::size(kCharZodiacCrossings) == std::size(kCharZodiacDates), "one row per date");
+    for (std::size_t i = 0; i < std::size(kCharZodiacDates); ++i) {
+        const auto& want = kCharZodiacCrossings[i];
+        CharZodiacCrossings got{};
+        INFO(FmtUtc(kCharZodiacDates[i]));
+        REQUIRE(ComputeZodiacCrossings(kCharZodiacDates[i], got));
+        for (std::size_t k = 0; k < got.starts.size(); ++k) {
+            INFO(Str("sign %zu", k));
+            CHECK(CharClose(got.starts[k], want.starts[k]));
+        }
+        CHECK(CharClose(got.moon120, want.moon120));
+        CHECK(CharClose(got.moonWhen, want.moonWhen));
+        CHECK(got.moonSign == want.moonSign);
+        CHECK(CharClose(got.sunWhen, want.sunWhen));
+        CHECK(got.sunSign == want.sunSign);
+    }
+}
+
+TEST_CASE("characterization_aspects_match_snapshot", "[char][astro]") {
+    std::array<MdcAspect, 66> got{};
+    int found = 0;
+    REQUIRE(ComputeAspects(got, found));
+    REQUIRE(found == static_cast<int>(std::size(kCharAspects)));
+    for (int i = 0; i < found; ++i) {
+        const auto& want = kCharAspects[i];
+        INFO(Str("aspect %d", i));
+        CHECK(got[i].a == want.a);
+        CHECK(got[i].b == want.b);
+        CHECK(got[i].rule == want.rule);
+        CHECK(CharClose(got[i].orbRad, want.orbRad));
+    }
+}
+
+TEST_CASE("characterization_phase_ranges_match_snapshot", "[char]") {
+    CharPhaseRange ranges[2]{};
+    static_assert(std::size(kCharPhaseRanges) == std::size(ranges), "month and open interval");
+    REQUIRE(ComputePhaseRanges(ranges[0], ranges[1]));
+    for (std::size_t i = 0; i < std::size(ranges); ++i) {
+        const auto& got = ranges[i];
+        const auto& want = kCharPhaseRanges[i];
+        INFO(Str("range %zu", i));
+        REQUIRE(got.count == want.count);
+        for (int k = 0; k < got.count; ++k) {
+            INFO(Str("phase %d", k));
+            CHECK(CharClose(got.events[k].when, want.events[k].when));
+            CHECK(got.events[k].kind == want.events[k].kind);
+        }
+    }
+}
