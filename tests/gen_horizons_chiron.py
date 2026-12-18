@@ -20,7 +20,7 @@ cover JPL's small-body integration span for Chiron (1600-01-01 .. 2500-01-01).
 The golden header records each input file's SHA-256 digest and the last solution reference
 found in the inputs. The generator does not verify the digests or the solution. It prints
 the output path and the row count for each table."""
-import hashlib, os, re, sys
+import hashlib, os, re, subprocess, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -87,3 +87,6 @@ with open(out, 'w') as f:
                '\n'.join(apparent), '\n'.join(station_rows)))
 print('wrote %s (%d vectors, %d astrometric, %d apparent, %d stations)'
       % (out, len(vectors), len(astrometric), len(apparent), len(station_rows)))
+# Record the sources behind this output (tests/fingerprints.py).
+subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fingerprints.py'),
+                'record', 'horizons_chiron'], check=True)
