@@ -1,5 +1,3 @@
-# Codifies the repo's existing style (Allman braces, 4-space indent) — chosen to minimize
-# reformat churn, not to impose a house style. See _analysis/04-architecture-refactor-plan.md A8.
 BasedOnStyle: LLVM
 Standard: c++17
 IndentWidth: 4
