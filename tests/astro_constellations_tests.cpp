@@ -1,10 +1,7 @@
-// ASTRO module constellations (mdcConstellation, mdcZodiacConstellation, mdcZodiacConstellationStarts,
-// mdcNextSunZodiacConstellation, mdcNextMoonZodiacConstellation; src/astro/constellations.h): the IAU
-// boundaries (Delporte 1930) found by Roman's (1987) method. Oracles: Roman's eight worked examples
-// (CDS VI/42 ReadMe); Davenhall & Leggett's J2000 boundaries (CDS VI/49 bound_20.dat), an independent
-// digitization precessed with other software; for the closed-form zodiac starts, the method itself:
-// Roman's search along the ecliptic; and for the next-change searches, their definition and a scan.
-// Design and measurements: _analysis/22-constellations.md.
+// Check IAU constellation lookups (Delporte 1930) against Roman's worked examples (CDS VI/42 ReadMe)
+// and zodiac starts against Davenhall and Leggett's J2000 boundaries (CDS VI/49 bound_20.dat).
+// Compare the closed-form starts with Roman's search along the ecliptic and the Sun and Moon
+// crossing times with scans of mdcZodiacConstellation. See docs/references.md for the catalogues.
 #include "testing.h"
 #include "../src/mdc_astro.h"
 #include "../src/astro/constellations.h"
@@ -58,9 +55,8 @@ struct Lcg {
 } // namespace
 
 TEST_CASE("astro_constellation_roman_worked_examples", "[astro]") {
-    // TRUTH: the eight examples of Roman's ReadMe (CDS VI/42), positions for the equinox 1950.0, taken
-    // here as mean equator and equinox of B1950.0 (JD 2433282.42345905 TT) and run through the
-    // library's own chain: mean ecliptic of date -> B1875.0 -> the bands.
+    // Treat the eight positions in Roman's CDS VI/42 ReadMe as relative to the mean equator and
+    // equinox of B1950.0. Convert them to the mean ecliptic of date for lookup in the B1875.0 bands.
     const double tt1950 = 2433282.42345905 - 2451545.0;
     const mdc::astro::Frame1875 f = mdc::astro::MeanEclipticToB1875(tt1950);
     const double eps = mdc::MeanObliquityDeg(tt1950) * kDeg;
@@ -82,9 +78,9 @@ TEST_CASE("astro_constellation_roman_worked_examples", "[astro]") {
 }
 
 TEST_CASE("astro_constellation_every_band_and_the_poles", "[astro]") {
-    // TRUTH: the table's own structure. Roman's bands are sorted by southern declination, highest first,
-    // and every value is a whole second or arcminute, so a point half an arcminute above a band's
-    // southern edge, mid-way across its RA range, is that band's constellation.
+    // Roman's bands are ordered by southern declination, highest first. Each southern edge lies
+    // on a whole arcminute, so sample half an arcminute above it at the midpoint of the RA range
+    // and expect that band's constellation.
     for (const mdc::astro::ConstellationBand& b : mdc::astro::kConstellationBands) {
         const double raHours = 0.5 * (b.raLo + b.raHi) / 3600.0, decDeg = (b.decLo + 0.5) / 60.0;
         INFO(Str("band %s RA %d..%d s, Dec >= %d'", Name(b.index).c_str(), b.raLo, b.raHi, b.decLo));
@@ -103,11 +99,12 @@ TEST_CASE("astro_constellation_every_band_and_the_poles", "[astro]") {
 }
 
 TEST_CASE("astro_zodiac_constellation_starts_j2000_against_vi49", "[astro]") {
-    // TRUTH: CDS VI/49 bound_20.dat (Davenhall & Leggett; the 2024 version), the boundaries precessed to
-    // J2000 with the SCAR/Starlink software: where the mean ecliptic of J2000.0 crosses them, interpolated
-    // between VI/49's points either side of it (the curvature of the two parallels removed; probe
-    // _analysis/22-probes/j2000_vs_vi49.cpp). Measured 2026-12-16: ours is 0.23" to 0.64" short of every
-    // one, the old FK4 frame VI/49 converted from, which the library does not model (_analysis/22 R4).
+    // The reference starts come from the J2000 boundaries in CDS VI/49 bound_20.dat. To find each
+    // crossing, interpolate between the nearest boundary points on either side of the J2000.0 mean
+    // ecliptic, accounting for curvature where the boundary follows a parallel of declination.
+    // VI/49 is an independent digitization, precessed to J2000 by its authors; the 0.7" limit
+    // allows for that sub-arcsecond difference. The library does not model the FK4 frame of the
+    // 1875 coordinates (docs/conventions.md).
     const double vi49Deg[kZodiacSignCount] = {28.686967,  53.417129,  90.140013,  117.987935, 138.038413,
                                               173.850818, 217.810105, 241.047314, 247.637789, 266.237651,
                                               299.656099, 327.487634, 351.650106};
@@ -121,11 +118,11 @@ TEST_CASE("astro_zodiac_constellation_starts_j2000_against_vi49", "[astro]") {
 }
 
 TEST_CASE("astro_zodiac_constellation_starts_are_where_romans_search_changes", "[astro]") {
-    // TRUTH: Roman's search itself, walked along the ecliptic. Every 25 years over the whole domain:
-    // just before each closed-form start the search gives the previous sign, just after it this one,
-    // and at every 0.1 deg in between, the sign the starts say: the ecliptic crosses no boundary but
-    // these 13 and enters no constellation outside the zodiac's 13 (a 0.001 deg scan found the same,
-    // _analysis/22 R1). Signs are 6 to 45 deg wide.
+    // Every 25 years from -2000 through 3000, check that Roman's search gives the previous sign
+    // 1e-9 rad before each closed-form start and the new sign 1e-9 rad after it, and that each
+    // sign is more than 6 and less than 45 deg wide.
+    // Separately, compare the search with the sign given by the starts every 0.1 deg along the
+    // ecliptic, skipping points less than 1e-9 rad from any start.
     double narrowest = 2 * kPi, widest = 0;
     for (int year = -2000; year <= 3000; year += 25) {
         const double tt = (year - 2000) * 365.25;
@@ -159,8 +156,8 @@ TEST_CASE("astro_zodiac_constellation_starts_are_where_romans_search_changes", "
 }
 
 TEST_CASE("astro_zodiac_constellation_public_functions_agree", "[astro]") {
-    // TRUTH: the definitions. The sign is the constellation of the ecliptic point (latitude 0); the offset
-    // is the distance past that sign's start. Position nutation carries mean starts to the true equinox.
+    // The sign is the constellation at zero ecliptic latitude. The offset is the longitude past
+    // that sign's start. Nutation in longitude carries the mean starts to the true equinox.
     Lcg rng;
     for (int i = 0; i < 2000; ++i) {
         const double t = mdc::kMinSupportedTimeSeconds +
@@ -217,7 +214,7 @@ TEST_CASE("astro_constellation_argument_validation", "[astro]") {
         CHECK(search(mdc::kMaxSupportedTimeSeconds + 1, &d, &i) == 5);
         CHECK(search(t, nullptr, &i) == 5);
         CHECK(search(t, &d, nullptr) == 5);
-        // At the domain top the answer may lie past it, but it is an answer.
+        // A search at the upper time limit must return a finite time beyond that limit.
         REQUIRE(search(mdc::kMaxSupportedTimeSeconds, &d, &i) == 0);
         CHECK(d > mdc::kMaxSupportedTimeSeconds);
         CHECK(std::isfinite(d));
@@ -225,8 +222,8 @@ TEST_CASE("astro_constellation_argument_validation", "[astro]") {
 }
 
 namespace {
-// The two searchable bodies: the search, the longitude it follows, its worst residual at the answer
-// (the bounds of the library's other longitude searches, docs/accuracy.md section 11), and a scan step.
+// kBodies sets each body's angular residual limit in radians and scan step in seconds.
+// For measured timing errors, see "Phase and longitude events" in docs/accuracy.md.
 struct Body {
     const char* name;
     int (*search)(double, double*, int*);
@@ -256,9 +253,9 @@ int SignAt(const Body& b, double t) {
 } // namespace
 
 TEST_CASE("astro_zodiac_constellation_searches_land_on_the_next_start", "[astro]") {
-    // TRUTH: the definition. At the answer the longitude equals the entered sign's start at that instant;
-    // a second before, the body is in the sign before; a second after, in the entered one, which is the
-    // sign after the one it was in at `from`.
+    // At the returned time, the body's longitude must match the next sign's start within tolerance.
+    // One second earlier the body must still be in the sign it occupied at `from`. One second later
+    // it must be in the next sign.
     for (const Body& b : kBodies) {
         Lcg rng;
         for (int i = 0; i < 400; ++i) {
@@ -280,10 +277,10 @@ TEST_CASE("astro_zodiac_constellation_searches_land_on_the_next_start", "[astro]
 }
 
 TEST_CASE("astro_zodiac_constellation_searches_match_a_scan", "[astro]") {
-    // TRUTH: an independent scan of mdcZodiacConstellation along the body's longitude (the Sun every 6 h
-    // for two years, the Moon every 10 min for 60 days) in six eras. Enumerating the search from the
-    // scan's start (from when + 60) finds every change the scan finds, in order, each inside the scan
-    // step that brackets it, and nothing else.
+    // In six eras, sample mdcZodiacConstellation at the Sun's longitude every 6 h for two years
+    // and at the Moon's every 10 min for 60 days. Search from the first sample, then resume 60 s
+    // after each result. For each change in scan order, the search must return the same sign
+    // and a time within the step that brackets the change.
     for (const Body& b : kBodies) {
         for (int year : {-1990, -500, 1000, 1950, 2026, 2990}) {
             const double t0 = Eng(year, 1, 1);
@@ -310,16 +307,19 @@ TEST_CASE("astro_zodiac_constellation_searches_match_a_scan", "[astro]") {
             double when = 0;
             int entered = -1;
             REQUIRE(b.search(from, &when, &entered) == 0);
-            CHECK(when > t0 + span - b.scanStepSec); // no change the scan missed
+            // The search finds no change the scan missed: the next result must be strictly after
+            // the start of the final scan step. It can still fall within that step.
+            CHECK(when > t0 + span - b.scanStepSec);
         }
     }
 }
 
 TEST_CASE("astro_zodiac_constellation_searches_at_a_start", "[astro]") {
-    // TRUTH: the documented rule. Continuing from when + 60 gives the following sign's start, never a
-    // revolution later (no sign lasts 50 days for the Sun or 4 for the Moon). From the answer itself, the
-    // answer is strictly later: the same crossing a fraction of a millisecond on (the answer may sit that
-    // far before it), or the next start. From a millisecond before the answer, the same answer.
+    // Resuming 60 s after a crossing must find the following sign's start, more than 1 h later
+    // and within 50 days (Sun) or 4 days (Moon): signs are at most 44 deg wide
+    // (docs/conventions.md), so never a revolution later. Searching from the
+    // returned time must give a strictly later time, either the same crossing less than 1 ms later
+    // or the following start. Searching from 1 ms earlier must recover the same crossing.
     for (const Body& b : kBodies) {
         INFO(b.name);
         double when = 0;
