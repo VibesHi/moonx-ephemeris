@@ -22,10 +22,11 @@ about the library. Skip only the steps that do not apply.
    the function's header comment. Changing a statement already in conventions.md is a breaking change.
    - Version (`MDC_VERSION_*` in [src/mdc.h](src/mdc.h)), compared with the latest `v*` tag: a
      breaking change, including a removed or changed function, raises the major version; a new
-     function raises the minor version; any other change to what the library computes raises the
-     patch. Raise it once per release, in the first change that needs it, and reset the lower
-     parts to 0. `tests/check_exports.sh` fails when functions were added or removed since the tag
-     and the version was not raised to match.
+     function, or a new option an existing function accepts (a house system, an ayanamsa), raises
+     the minor version; any other change to what the library computes raises the patch. Raise it
+     once per release, in the first change that needs it, and reset the lower parts to 0.
+     `tests/check_exports.sh` fails when functions were added or removed since the tag and the
+     version was not raised to match; it cannot see a new option. See [Releases](#releases).
 3. **Code and data.**
    - Every public function has a header comment (`src/mdc.h`, `src/mdc_astro.h`,
      `src/mdc_planets.h`) that says what it returns and when it fails.
@@ -34,32 +35,40 @@ about the library. Skip only the steps that do not apply.
      Never edit a generated file by hand; rerun its generator. After changing a generator or a
      module it imports, rerun it and commit the new output with it, or state that it came out
      byte-identical. [tests/fingerprints.py](tests/README.md#generated-files-and-their-sources)
-     fails the test run until you do, and when a golden or generator has no entry there: add one
-     for each new generator, and have it record its sources when it runs.
+     fails the test run until you do, when a generated file was edited after it was generated,
+     and when a golden, a file marked as generated, a generator or a fetch script has no entry
+     there. Give each new generator an entry; the generator, or its README recipe, records it.
+     State in a generated file's first lines which generator wrote it and that it must not be
+     edited. Contributors without a generator's inputs leave the check failing and say so in the
+     pull request; a maintainer reruns it.
    - Add each new library source to its module's list in [tests/sources.sh](tests/sources.sh), and
      each new test file to `MDC_TESTS` there and to the table in [tests/README.md](tests/README.md)
-     (the test run fails on an unlisted `*_tests.cpp`). Shell scripts and CI jobs use these lists.
-     `tools/sunmoon/generate.py` and the [tools/planets](tools/planets/README.md#regenerate) recipe
-     name their sources, so update them when you rename or split one.
-     [CMakeLists.txt](CMakeLists.txt), which CI builds, assigns each source to a module by its
-     folder; the test run fails when the lists in sources.sh disagree with the folders.
+     (the test run fails on an unlisted `*_tests.cpp` or one missing from that table). Shell scripts
+     and CI jobs use these lists. `tools/sunmoon/generate.py` and the
+     [tools/planets](tools/planets/README.md#regenerate) recipe name the files they compile, so
+     update them when you rename or split one; their fingerprints cover the whole folders, so a
+     new file is a source either way. [CMakeLists.txt](CMakeLists.txt), which CI builds, assigns
+     each source to a module by its folder; the test run fails when the lists in sources.sh
+     disagree with the folders.
 4. **Tests.**
    - Reference values (goldens) come from the authority, written by a script with pinned inputs,
      over the widest range the authority covers. Limits are measured values rounded up; later they
      may only tighten.
+   - A bug fix comes with a test that fails before the fix and passes after it.
    - The characterization snapshot changes only for an intended output change: run
      `tests/regen_characterization.sh` and review the diff value by value. Add each new public
      function to it ([characterization_common.h](tests/characterization_common.h) and
-     [gen_characterization.cpp](tests/gen_characterization.cpp)) and to the concurrent calls in
-     [thread_safety_check.cpp](tests/thread_safety_check.cpp).
+     [gen_characterization.cpp](tests/gen_characterization.cpp)), compare every new field in
+     [characterization_tests.cpp](tests/characterization_tests.cpp), and add the function to the
+     concurrent calls in [thread_safety_check.cpp](tests/thread_safety_check.cpp).
    - Some generated files are computed with the library's own sources, so the suite cannot see
-     when they are stale; `tests/fingerprints.py` fails the test run instead and names them. After
-     changing the core sources, `src/planets/apparent.cpp` or `src/planets/stations.cpp`, rerun the
-     event tools for `de441_stations.h` and `de441_ingress.h`
-     ([tools/planets](tools/planets/README.md#regenerate)). After changing `src/math/`, `src/moon/`
-     or `src/sun/`, rerun the four fitted includes
-     ([tools/sunmoon](tools/sunmoon/README.md#regenerate-and-compare)) and replace the spot-check
-     table there with the driver's printout. Commit what moved and report by how much.
+     when they are stale; `tests/fingerprints.py` fails the test run instead, names each one and
+     the recipe that regenerates it. After changing the core sources or `src/planets/`, that is
+     the event tools for `de441_stations.h` and `de441_ingress.h`
+     ([tools/planets](tools/planets/README.md#regenerate)); after changing `src/math/`,
+     `src/moon/` or `src/sun/`, the four fitted includes
+     ([tools/sunmoon](tools/sunmoon/README.md#regenerate-and-compare)), whose README table must
+     then match the driver's printout. Commit what moved and report by how much.
    - Run the gates: `tests/run_tests.sh`, `tests/check_exports.sh`, `tests/check_wasm_split.sh` and
      the [Android NDK build](tests/README.md#android-ndk), which CI also runs
      ([.github/workflows/tests.yml](.github/workflows/tests.yml)). For changes to shared code add
@@ -81,11 +90,13 @@ about the library. Skip only the steps that do not apply.
      performance.md, whenever a change can move them.
 6. **Document.** Each fact has one home, listed below. A page that repeats a figure must match its
    home; update both in the same change. `tests/check_docs.py`, run by `tests/run_tests.sh`, fails
-   when a link or anchor breaks, when a public function is missing from `docs/api.md`,
-   `docs/sources.md`, `docs/performance.md`, the benchmark, the snapshot or the thread-safety
-   check, when a measured figure repeated in another page is no longer in `docs/accuracy.md` or
-   `docs/performance.md`, and when a golden or page is not indexed. It cannot tell whether the
-   words are still true: read the pages your change affects.
+   when a link, an anchor or a repository path named in a public page or LICENSE is broken, when a
+   public function is missing from `docs/api.md`, `docs/sources.md`, `docs/performance.md`, the
+   benchmark, the snapshot or the thread-safety check, when a page names an `mdc...` function that
+   does not exist, when a measured figure or RMS / worst pair repeated in another page is not in
+   `docs/accuracy.md` or `docs/performance.md`, and when a golden, test file or page is not
+   indexed. It cannot tell whether the words are still true, or whether a repeated pair belongs
+   to the quantity it is quoted for: read the pages your change affects.
 7. **Wording.** Treat every file outside the working record as public. Write for outside readers.
    - Say what the library does and how close it comes to its reference, with the purpose first.
    - Omit project history, internal notes and task or audit IDs.
@@ -109,17 +120,28 @@ only by the author and the reviewer.
 |---|---|
 | New public function | Header comment in `src/mdc*.h`. [docs/api.md](docs/api.md) (checked). Contract in [docs/conventions.md](docs/conventions.md). [docs/sources.md](docs/sources.md): whose method and data compute it, what it was checked against and the headline agreement, linked to accuracy.md (presence checked). The measurement in [docs/accuracy.md](docs/accuracy.md) from [tools/accuracy](tools/accuracy/README.md) or a new sweep there. Goldens and tests. Snapshot and thread-safety check (checked). Benchmark case and [docs/performance.md](docs/performance.md) row (checked), sizes from `tests/measure_sizes.sh`. [README.md](README.md) module table when it adds a kind of result. Minor version (checked). |
 | Change to what an existing function computes | Snapshot, regenerated and reviewed (checked: the test run fails until then). Goldens computed from library sources and the fitted includes (step 4; checked). Affected tools/accuracy groups, then every figure that moved in accuracy.md (checked) and its repeats in sources.md and README.md (repeats checked). Sizes (checked) and timings in performance.md. The topic page if the method changed. conventions.md if a definition changed, which makes it a breaking change (major version); otherwise the patch version. |
-| New data source, generator or golden | Generator under `tools/` or `tests/gen_*` with pinned inputs, and its README. Its entry in [tests/fingerprints.py](tests/fingerprints.py) (checked). [tests/README.md](tests/README.md) for a golden (checked). [LICENSE](LICENSE): credit and the source's reuse terms. [docs/references.md](docs/references.md): citation. sources.md: where the result's data comes from. |
-| New source file, module or build step | [tests/sources.sh](tests/sources.sh) (checked against the folders and the test files), [CMakeLists.txt](CMakeLists.txt) (CI builds it), the source lists in `tools/sunmoon/generate.py` and the tools/planets recipe, [docs/architecture.md](docs/architecture.md) for modules, README.md for build steps. |
-| Third-party code in `tests/third_party/` | Its README there: version, source link and SHA-256 (checked), and any local patch. [LICENSE](LICENSE). |
-| A new gate or CI job | [.github/workflows/tests.yml](.github/workflows/tests.yml), the gate list in step 4 and the commands in [tests/README.md](tests/README.md). |
+| New data source, generator or golden | Generator under `tools/` or `tests/gen_*` with pinned inputs, any fetch script (`fetch_*`), and its README. Their entry in [tests/fingerprints.py](tests/fingerprints.py) (checked). [tests/README.md](tests/README.md) for a golden (checked). [LICENSE](LICENSE): credit and the source's reuse terms. [docs/references.md](docs/references.md): citation. sources.md: where the result's data comes from. |
+| New option on an existing function | Its header comment and [docs/api.md](docs/api.md). [docs/conventions.md](docs/conventions.md). sources.md and accuracy.md for the option's method and measurement. A snapshot scenario and tests that use it. A benchmark case and performance.md row when its cost differs. README.md "Not included" if it was listed there. Minor version. |
+| Removed or renamed function | Header, api.md, sources.md, performance.md and every page naming it (an unknown name is checked), the benchmark, the snapshot and thread-safety check (they stop compiling), tests, accuracy.md rows and the sweep that printed them, README.md's example (checked: it is compiled), LICENSE if it names the file. Major version (checked). |
+| New source file, split or rename | [tests/sources.sh](tests/sources.sh) (checked against the folders and the test files), [CMakeLists.txt](CMakeLists.txt) (CI builds it), the files named by `tools/sunmoon/generate.py` and the tools/planets recipe, LICENSE where it names the file (checked), README.md for build steps. |
+| New module (`src/<name>/` and `src/mdc_<name>.h`) | Everything in the row above, the header lists in `tests/check_docs.py`, `tests/check_exports.sh`, `tests/check_wasm_split.sh` and `tests/measure_sizes.sh` (checked: a new public header fails until then), the source list in `tests/fingerprints.py`, CMakeLists.txt, [docs/architecture.md](docs/architecture.md), README.md's module table and performance.md's size table. |
+| Third-party code in `tests/third_party/` | Its README there: the SHA-256 of every vendored source file (checked), version, source link and any local patch. [LICENSE](LICENSE). |
+| A new gate or CI job | [.github/workflows/tests.yml](.github/workflows/tests.yml), the gate list in step 4, the commands in [tests/README.md](tests/README.md), and the gate lists in README.md and docs/architecture.md. |
 | Documentation only | The statement's home (below), its repeats (figures checked), [docs/README.md](docs/README.md) for a new page (checked). |
+
+## Releases
+
+1. Raise `MDC_VERSION_*` in `src/mdc.h` (step 2) in the first change after a release that needs it.
+   `tests/check_exports.sh` compares the exported functions with the latest `v*` tag.
+2. The version lines count as code for `tests/fingerprints.py`, and they move the linked sizes, so
+   rerun what it names, starting with `tests/measure_sizes.sh`.
+3. With every gate passing, tag the release commit `vMAJOR.MINOR.PATCH`, matching the macros.
 
 ## Where each kind of statement goes
 
 | Statement | Home |
 |---|---|
-| What a function does, its arguments and return codes | Its header comment and [docs/api.md](docs/api.md) |
+| What a function does, its arguments and return codes | [docs/api.md](docs/api.md); the header comment summarises it. Keep both in step (not checked) |
 | Definition, units, frames, time scale, supported range, edge cases | [docs/conventions.md](docs/conventions.md) |
 | A measured figure, with era, N, RMS / worst and method | [docs/accuracy.md](docs/accuracy.md) |
 | Where a result's data and formulas come from, and its headline agreement | [docs/sources.md](docs/sources.md) |
