@@ -9,6 +9,9 @@ deleted, the numbers outlived their reproducibility (docs/performance.md, openin
 Most probes use the test-only copy of astronomy-engine v2.1.19 under
 `tests/third_party/astronomy/` for comparison.
 
+Build each probe against the commit its section of note 16 names. Later commits removed functions
+that some probes call, such as `mdc::Nutation2000B` and `SolarSeries::vecAu`.
+
 ## Layout and commands
 
 The scripts take one work directory `W` holding `W/probe` (binaries), `W/hz` and `W/hzvec`
