@@ -55,6 +55,7 @@ tools/accuracy/run.sh $D $O eclipses
 PYTHON=/path/to/python-with-pymupdf tools/accuracy/run.sh $D $O almanacs
 tools/accuracy/run.sh $D $O tests
 python3 -I tools/accuracy/tables.py reference $O/reference --compare docs/accuracy.md
+# likewise houses, eclipses, almanacs and tests
 ```
 
 `build.sh` compiles SOFA unchanged from the ZIP with the flags of SOFA's own makefile and runs
@@ -63,7 +64,14 @@ program against it. `run.sh` verifies the group's inputs, runs its sweeps (in pa
 are independent), writes the raw outputs, each sweep's log and its wall time (`times.txt`) to
 `OUT/GROUP/`, and prints the tables. `tables.py GROUP OUT/GROUP` prints them again from the raw
 outputs. The almanacs group reads the reference group's outputs, and the tests group reads the
-eclipse group's.
+eclipse group's; `run.sh` refuses to start either unless those outputs come from the same build.
+
+The test run fails, through [tests/fingerprints.py](../../tests/fingerprints.py), when the library,
+a sweep program or script, or a pinned input has changed since a group's figures were last
+confirmed. `build.sh` notes the sources it compiled. `tables.py --compare` checks every printed
+table row and every figure of the "Text:" lines against `docs/accuracy.md` (for the tests group,
+each value against the test that pins it), lists what moved, and records the group's sources once
+everything matches. It refuses to record if the sources have changed since the build.
 
 Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
 
