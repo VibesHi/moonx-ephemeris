@@ -1,33 +1,28 @@
 #!/bin/bash
-# Thread-safety gate: v2 (mdc*) is documented thread-safe BY CONSTRUCTION, so prove it under
-# ThreadSanitizer instead of asserting it. Any data race — ours or one carried in by a vendored
-# dependency — fails this gate.
-#
-# History: vendoring astronomy-engine introduced exactly one real race (upstream's non-atomic
-# `_CalcMoonCount`, incremented on every Moon calculation), removed by a recorded local patch.
-# That engine is no longer part of the library — it is a test-only oracle under
-# tests/third_party/astronomy/ — so the race it carried can no longer reach a shipping build at
-# all. What this gate now proves is the stronger and simpler statement: OUR OWN ephemeris, which
-# replaced it, is race-free. The ported series and frame layer hold no mutable state, cache
-# nothing, and take no locks; this is where that claim is checked rather than asserted.
+# Check for data races while four threads exercise selected mdc* calls.
+# A clean run means ThreadSanitizer detected no races on the paths exercised.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . "$(dirname "$0")/sources.sh"
 mkdir -p tests/.build
 
-# Every shipping source, all instrumented — there is no uninstrumented dependency left to hide a
-# race behind.
+# Instrument the driver and all shipping sources listed in tests/sources.sh.
 SRCS="$MDC_SRCS"
 
 clang++ -std=c++17 -O1 -g -fsanitize=thread -I. \
     tests/thread_safety_check.cpp $SRCS -o tests/.build/tsan_check
 
-OUT=$(tests/.build/tsan_check 2>&1 || true)
-echo "$OUT" | grep -v '^$' | tail -20
-RACES=$(echo "$OUT" | grep -c "WARNING: ThreadSanitizer" || true)
-echo "ThreadSanitizer race reports: $RACES"
-if [ "$RACES" -ne 0 ]; then
-    echo "run_tsan: FAILED — v2's documented thread-safety contract is violated."
+STATUS=0
+OUT=$(tests/.build/tsan_check 2>&1) || STATUS=$?
+printf '%s\n' "$OUT" | sed '/^$/d' | tail -20
+REPORTS=$(printf '%s\n' "$OUT" | awk '/(WARNING|FATAL): ThreadSanitizer/ {n++} END {print n+0}')
+echo "ThreadSanitizer reports: $REPORTS"
+if [ "$STATUS" -ne 0 ]; then
+    echo "run_tsan: FAILED — tsan_check exited with status $STATUS."
+    exit "$STATUS"
+fi
+if [ "$REPORTS" -ne 0 ]; then
+    echo "run_tsan: FAILED — ThreadSanitizer reported a warning or fatal error."
     exit 1
 fi
-echo "run_tsan: OK (v2 surface race-free across 4 concurrent threads)"
+echo "run_tsan: OK (no races detected on the paths exercised)"
