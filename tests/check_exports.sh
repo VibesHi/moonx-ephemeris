@@ -49,6 +49,17 @@ echo "check_exports: mdc_astro.h compiles as C11"
 "$CC" -x c -std=c11 -fsyntax-only -include src/mdc_planets.h tests/.build/chdr.c
 echo "check_exports: mdc_planets.h compiles as C11"
 
+# The export lists below and in check_wasm_split.sh are read from "MDC_API int mdc..." lines, so a
+# public function declared without MDC_API would drop out of the exports unnoticed.
+UNMARKED=$(grep -nE '^[[:space:]]*[A-Za-z_][A-Za-z0-9_ ]*[ *]mdc[A-Z][A-Za-z0-9]*[[:space:]]*\(' \
+               src/mdc.h src/mdc_astro.h src/mdc_planets.h | grep -v 'MDC_API' || true)
+if [ -n "$UNMARKED" ]; then
+    echo "check_exports: FAILED — public declarations without MDC_API:"
+    echo "$UNMARKED"
+    exit 1
+fi
+echo "check_exports: OK (every public function is declared with MDC_API)"
+
 # The core must build and link without other modules and export exactly the functions
 # declared in mdc.h. Read the declarations from the header so the check covers new functions.
 # An undefined symbol must fail these links. Apple's linker refuses one in a shared library by
