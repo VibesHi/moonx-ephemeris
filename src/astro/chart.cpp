@@ -13,8 +13,8 @@ constexpr double kPi = 3.14159265358979323846;
 constexpr double kTwoPi = 6.283185307179586476925287;
 constexpr double kSign = kPi / 6; // 30 deg
 
-// Placidus root search: stop at this bracket width or step (radians of longitude, ~2e-9"), or
-// after kMaxIterations — a cap the 2026-10-20 census never reached (_analysis/16 section 14).
+// The Placidus search stops at an exact root, when the bracket width or step size is at most
+// kTolerance radians of longitude, or after kMaxIterations iterations.
 constexpr double kTolerance = 1e-14;
 constexpr int kMaxIterations = 100;
 
@@ -86,8 +86,9 @@ double AscendantLongitude(double ramc, double eps, double lat)
     // In equatorial coordinates of date: zenith z = (cos lat cos ramc, cos lat sin ramc, sin lat),
     // ecliptic pole k = (0, -sin eps, cos eps), east point e = (-sin ramc, cos ramc, 0). The planes
     // meet along d = k x z; in ecliptic coordinates d = (-(sin ramc cos eps cos lat + sin eps sin lat),
-    // cos lat cos ramc, 0), and d.e = cos lat cos eps + sin lat sin eps sin ramc. The Ascendant is
-    // the end of +-d with d.e > 0.
+    // cos lat cos ramc, 0), and d.e = cos lat cos eps + sin lat sin eps sin ramc. If the planes
+    // coincide (d = 0), use Midheaven + pi/2 for the Ascendant. Otherwise choose d when d.e >= 0
+    // and -d when d.e < 0.
     const double sr = std::sin(ramc), cr = std::cos(ramc);
     const double se = std::sin(eps), ce = std::cos(eps);
     const double sl = std::sin(lat), cl = std::cos(lat);
@@ -113,7 +114,7 @@ HouseSystem HouseCusps(HouseSystem system, double ramc, double eps, double lat, 
 
     const double mc = MidheavenLongitude(ramc, eps);
     const double ic = Wrap(mc + kPi);
-    const double upper = Wrap(asc - mc); // MC -> Ascendant, in (0, pi)
+    const double upper = Wrap(asc - mc); // MC -> Ascendant
     const double lower = Wrap(ic - asc); // Ascendant -> IC
     const HouseSystem used =
         (system == HouseSystem::Placidus && std::fabs(lat) >= kPi / 2 - eps) ? HouseSystem::Porphyry : system;
