@@ -1,5 +1,5 @@
-// v2 (mdc.h) surface tests: input validation, bit-equivalence to v1 where quirk-free,
-// window semantics, no-D7 proof, and truth tests for the two corrected functions.
+// Test input validation, event windows and search order in the public API in mdc.h.
+// Compare event times with USNO and check lunar geometry independently using vectors.
 #include "testing.h"
 #include "../src/mdc.h"
 #include "goldens/usno_phases.h"
@@ -13,16 +13,11 @@ using Catch::Matchers::WithinAbs;
 
 namespace
 {
-// Degrees to radians for test inputs. The literal is kept rather than switched to kDeg so the
-// exact bit pattern of every location argument in this file is unchanged by the removal of v1 —
-// it was originally here to match v1's SetLocation conversion for bitwise cross-checks, and
-// changing it now would perturb measured tolerances for no reason.
+// Convert degrees to radians in the order deg / 180 * π. The order affects rounding.
 constexpr double kTestPi = 3.14159265358979323846;
 double Rad(double deg) { return deg / 180 * kTestPi; }
-// Engine time of the UTC midnight starting the day that contains `engSec`. The engine epoch sits
-// 43136 s after a UTC midnight (2000-01-01T11:58:56Z = midnight + 11h58m56s), so UTC day starts are
-// congruent to -43136 mod 86400. Updated 2026-09-02: this used to subtract 43200, matching v1's
-// old NOON-anchored window (defect D4), which is now the local civil day.
+// Find the UTC midnight starting the day that contains `engSec`. The engine epoch
+// (2000-01-01T11:58:56Z) is 43136 s after midnight, so UTC days start at −43136 mod 86400.
 constexpr double kEpochFromUtcMidnight = 12 * 3600.0 - 64.0;   // 43136
 double UtcDayStart(double engSec) {
     return std::floor((engSec + kEpochFromUtcMidnight) / 86400.0) * 86400.0 - kEpochFromUtcMidnight;
@@ -41,7 +36,7 @@ TEST_CASE("v2_version_matches_header", "[v2]") {
 TEST_CASE("v2_validation_rejects_bad_inputs", "[v2]") {
     double a = 0, b = 0;
     int i = 0;
-    CHECK(mdcElongation(std::nan(""), &a) == 5);              // non-finite time (native D16 fix)
+    CHECK(mdcElongation(std::nan(""), &a) == 5);              // non-finite time
     CHECK(mdcElongation(INFINITY, &a) == 5);
     CHECK(mdcElongation(Eng(2026, 1, 1), nullptr) == 5);      // null out-param
     CHECK(mdcMoonHorizontal(Eng(2026, 1, 1), 0.0, 2.0, &a, &b) == 5);   // |lat| > pi/2
@@ -61,12 +56,13 @@ TEST_CASE("v2_riseset_usno_grid_within_documented_bands", "[v2]") {
         double sr, ss, mr, ms;
         CHECK(mdcSunRiseSet(dayStart, Rad(r.lonDeg), Rad(r.latDeg), &sr, &ss) == 0);
         CHECK(mdcMoonRiseSet(dayStart, Rad(r.lonDeg), Rad(r.latDeg), &mr, &ms) == 0);
-        struct { double got; short want; double lo, hi; } evs[] = {   // tightened with D10/G20
+        struct { double got; short want; double lo, hi; } evs[] = {   // error limits in minutes
             {sr, r.sunRise, -1.0, +1.0}, {ss, r.sunSet, -1.0, +1.0},
             {mr, r.moonRise, -1.0, +1.0}, {ms, r.moonSet, -1.0, +1.0},
         };
         for (auto& e : evs) {
-            if (std::isnan(e.got) || e.want < 0) continue;   // presence parity covered by the v1 test
+            // riseset_usno_grid_within_documented_bands checks whether each event occurs.
+            if (std::isnan(e.got) || e.want < 0) continue;
             const double errMin = (e.got - dayStart) / 60.0 - e.want;
             INFO(Str("%s %04d-%02d-%02d", r.location, r.year, r.month, r.day));
             CHECK_THAT(errMin, InRange(e.lo, e.hi));
@@ -75,28 +71,28 @@ TEST_CASE("v2_riseset_usno_grid_within_documented_bands", "[v2]") {
 }
 
 TEST_CASE("v2_next_phase_has_no_seed_skip", "[v2]") {
-    // The D7 proof: for every start where v1's enumerator SKIPS ~3 events, v2 returns the
-    // immediate next event (the new moon just after the start).
+    // Start one hour before each of the first 12 USNO new moons from 2020 onward.
+    // The first phase returned must be that new moon, within 10 minutes of the printed time.
     int proved = 0;
     for (int i = 0; i < kUsnoPhaseCount && proved < 12; ++i) {
         const UsnoPhase& p = kUsnoPhases[i];
         if (p.kind != 0 || p.year < 2020) continue;
         const double usnoNm = Eng(p.year, p.month, p.day, p.hour, p.minute);
-        const double start = usnoNm - 3600.0;   // just before a new moon, wherever it falls
+        const double start = usnoNm - 3600.0;
         double when = 0;
         int kind = -1;
         CHECK(mdcNextPhaseAfter(start, &when, &kind) == 0);
         INFO(Str("start %s -> kind %d at %s", FmtUtc(start).c_str(), kind, FmtUtc(when).c_str()));
-        CHECK(kind == 0);                                   // never the D7 last-quarter jump
-        CHECK_THAT(when, WithinAbs(usnoNm, 10 * 60.0));     // the very next new moon
+        CHECK(kind == 0);
+        CHECK_THAT(when, WithinAbs(usnoNm, 10 * 60.0));
         ++proved;
     }
     CHECK(proved == 12);
 }
 
 TEST_CASE("v2_phase_accuracy_against_usno", "[v2]") {
-    // Same core, new surface: USNO stats must stay inside the documented v1 bands. Retuned
-    // 2026-09-02 with the position swap; measured mean over this 2024+2026 subset: +0.102 min.
+    // For the 2024 and 2026 phases, subtract the printed USNO time from the unrounded
+    // event time. Check the individual signed errors and their mean in minutes.
     double sum = 0;
     int n = 0;
     for (int i = 0; i < kUsnoPhaseCount; ++i) {
@@ -129,7 +125,9 @@ TEST_CASE("v2_polar_nan_semantics", "[v2]") {
 }
 
 TEST_CASE("v2_earthshine_truths", "[v2]") {
-    // cos^2(e/2): complementary to the Moon's illuminated fraction, max at new moon, min at full.
+    // Earthshine complements the Moon's lit fraction. It is (1 − cos i)/2, where i is
+    // the phase angle at the Moon. mdcElongation, by contrast, is the geocentric longitude
+    // difference Moon − Sun.
     for (double t = Eng(2026, 1, 1); t < Eng(2026, 3, 1); t += 6 * 3600.0) {
         double es = -1, ph, age, lum;
         CHECK(mdcEarthshine(t, &es) == 0);
@@ -141,20 +139,16 @@ TEST_CASE("v2_earthshine_truths", "[v2]") {
     double esNew, esFull;
     (void)mdcEarthshine(Eng(2026, 1, 18, 19, 52), &esNew);    // USNO new moon
     (void)mdcEarthshine(Eng(2026, 1, 3, 10, 3), &esFull);     // USNO full moon
-    // Bands widened 2026-09-02 with the phase-angle correction (audit G12/G14): the extremes are
-    // no longer exactly 1 and 0. A "full moon" is defined by ecliptic LONGITUDE opposition, at
-    // which the true phase angle is a few degrees off 0 (the Moon is normally above or below the
-    // ecliptic and the Sun is at finite distance), so the Moon is not quite 100 % lit and Earth
-    // seen from it is not quite 0 % lit. That difference is the defect this fix corrects.
+    // At opposition in longitude the Moon can lie above or below the ecliptic, so even
+    // a full moon need not be fully lit. Latitude also matters at new moon.
     CHECK(esNew > 0.995);
     CHECK(esFull < 0.005);
 }
 
 TEST_CASE("v2_bright_limb_angle_vector_crosscheck", "[v2]") {
-    // Independent derivation: recover both geocentric directions as ENU unit
-    // vectors, project the Sun direction onto the Moon's tangent plane, and measure the angle
-    // from the local-zenith direction toward increasing azimuth. Pure vector algebra — no
-    // shared spherical-trig with the implementation. Must agree everywhere the Moon is up.
+    // Sample Minsk every two hours on March 8–21, 2026, keeping lunar altitudes ≥ 0.1 rad.
+    // Recover both geocentric directions as east-north-up unit vectors. Project the Sun
+    // onto the Moon's tangent plane and measure from the zenith toward increasing azimuth.
     const double lon = Rad(27.5590), lat = Rad(53.9006);
     int checked = 0;
     for (double t = Eng(2026, 3, 8); t < Eng(2026, 3, 22); t += 7200.0) {
@@ -194,19 +188,10 @@ TEST_CASE("v2_bright_limb_angle_vector_crosscheck", "[v2]") {
     CHECK(checked >= 40);
 }
 
-// ---------------------------------------------------------------------------------------------
-// ADDED 2026-09-02 — the gaps this phase's own delivery audit found (G38, G39) plus the new
-// behaviour that deserves pinning. Everything below carries a measurement date and a measured
-// number; nothing here is a smoke test.
-// ---------------------------------------------------------------------------------------------
-
 TEST_CASE("v2_sun_ecliptic_truth_at_usno_cardinal_instants", "[v2]") {
-    // Audit G38: mdcSunEcliptic shipped for a whole phase with ZERO tests — a public v2 function
-    // the suite never called once, hidden by a coverage report that was not reading it. Truth
-    // oracle and band are the same ones position_tests.cpp uses for the v1/internal path: at USNO's
-    // 2026 equinox/solstice instants the Sun's apparent longitude is exactly k·90°, and the
-    // measured residual over the four is −1.58″…+0.99″ (2026-12-03; −1.57″ before 3.2.0), of
-    // which ±1″ is USNO's own minute-rounded instant — the Sun moves ~2.5″ per minute.
+    // Use USNO's four minute-rounded equinox and solstice times for 2026. Check the
+    // Sun's apparent longitude against the corresponding multiple of 90° within ±2.5 arcsec.
+    // The Sun moves about 2.5″ per minute, so this allows for USNO's rounding to the minute.
     struct {
         double t, targetDeg;
         const char* name;
@@ -221,20 +206,20 @@ TEST_CASE("v2_sun_ecliptic_truth_at_usno_cardinal_instants", "[v2]") {
         CHECK(mdcSunEcliptic(c.t, &lonRad, &distKm) == 0);
         const double errArcsec = std::remainder(lonRad / kDeg - c.targetDeg, 360.0) * 3600.0;
         INFO(Str("%s: lon=%.9f deg err=%+.4f arcsec dist=%.1f km", c.name, lonRad / kDeg, errArcsec, distKm));
-        CHECK_THAT(errArcsec, InRange(-2.5, 2.5));   // measured worst 1.58″
-        CHECK_THAT(lonRad, InRange(0.0, 2 * kPi));   // documented half-open range
-        // and the distance is a real Sun distance at every one of them, not a stray AU value
+        CHECK_THAT(errArcsec, InRange(-2.5, 2.5));
+        // The API wraps longitude to [0, 2π). InRange accepts both endpoints here.
+        CHECK_THAT(lonRad, InRange(0.0, 2 * kPi));
+        // Check the distance scale in kilometres.
         CHECK_THAT(distKm, InRange(147.0e6, 152.2e6));
     }
 }
 
 TEST_CASE("v2_sun_ecliptic_distance_spans_perihelion_to_aphelion", "[v2]") {
-    // The kilometre conversion is the only arithmetic mdcSunEcliptic adds over the core, so it gets
-    // an external truth check rather than a round-trip: swept daily across 2026 the extremes must
-    // be the published perihelion and aphelion distances, at the right times of year.
-    // Measured 2026-09-02: min 147 099 842 km on day 3 (Jan 4), max 152 088 043 km on day 187
-    // (Jul 7); published values 147.098e6 km and 152.098e6 km. Over a 1997-2030 five-day sweep the
-    // extremes widen only to 147 091 839 / 152 104 422 km.
+    // Check seasonal ranges for solar distance and daily motion. By Kepler's second law the
+    // daily motion peaks at perihelion and is least at aphelion, which ties the distance output
+    // to the longitude output. Sample daily from
+    // January 1, 2026 (day 0) through January 1, 2027 (day 365). Index each longitude
+    // step by its ending day.
     double mn = 1e30, mx = 0, slowest = 99, fastest = -99, prevLon = -1;
     int mnDay = -1, mxDay = -1, slowestDay = -1, fastestDay = -1;
     for (int d = 0; d <= 365; ++d) {
@@ -267,11 +252,8 @@ TEST_CASE("v2_sun_ecliptic_distance_spans_perihelion_to_aphelion", "[v2]") {
     CHECK_THAT(mx, InRange(152.05e6, 152.15e6));
     CHECK_THAT(mnDay, InRange(0, 8));       // perihelion in early January
     CHECK_THAT(mxDay, InRange(180, 190));   // aphelion in early July
-    // Kepler's second law ties the distance output to the longitude output: the Sun's apparent
-    // daily motion is fastest at perihelion and slowest at aphelion, with the published range
-    // 0.9533°–1.0193° per day. Measured 2026-09-02: slowest 0.953228°/d on day 183 (early July),
-    // fastest 1.019175°/d on day 365 (early January) — the same days as the distance extremes,
-    // which a wrong distance scale could not reproduce.
+    // Check daily motion in degrees per day with its own seasonal windows. Expect the
+    // smallest step near the start of July and the largest near either end of the year.
     CHECK_THAT(slowest, WithinAbs(0.9533, 0.002));
     CHECK_THAT(fastest, WithinAbs(1.0193, 0.002));
     CHECK_THAT(slowestDay, InRange(178, 192));
@@ -279,9 +261,8 @@ TEST_CASE("v2_sun_ecliptic_distance_spans_perihelion_to_aphelion", "[v2]") {
 }
 
 TEST_CASE("v2_sun_ecliptic_validation_contract", "[v2]") {
-    // The other half of G38: the shipped-untested function must honour the same validation contract
-    // as the rest of the v2 surface — non-finite time, out-of-domain time and any null out-param
-    // are ArgumentRange (5), and nothing is written through a null pointer.
+    // mdcSunEcliptic must return ArgumentRange (5) for a non-finite or out-of-range time
+    // or either null output pointer. Rejected calls must leave both outputs unchanged.
     double lonRad = -1, distKm = -1;
     const double t = Eng(2026, 1, 1);
     constexpr double kCentury = 86400.0 * 36525.0;   // the domain is −40…+10 of these, see below
@@ -299,9 +280,9 @@ TEST_CASE("v2_sun_ecliptic_validation_contract", "[v2]") {
 }
 
 TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
-    // Audit G39. mdc.cpp's branch coverage sat at 55 % because most of these arms had never been
-    // taken: the surface's whole job is validation, so every null-pointer arm of every entry point
-    // is exercised here rather than the two or three that happened to be sampled.
+    // Each null output below must give ArgumentRange (5). The bad-input case covers
+    // mdcElongation and mdcLunarDayNumber. The mdcSunEcliptic and mdcLmst validation
+    // cases check their own outputs.
     const double t = Eng(2026, 1, 20, 12);
     const double lon = Rad(0.0), lat = Rad(51.48);
     double a = 0, b = 0, c = 0;
@@ -346,7 +327,8 @@ TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
     CHECK(mdcNextZodiacIngress(t, &a, nullptr) == 5);
     CHECK(mdcNextLunarDayStart(t, lon, lat, nullptr) == 5);
 
-    // the 3.1.0 additions (_analysis/15)
+    // Check null outputs for mdcPhaseOctant, mdcNextOctantAfter, mdcMoonSemidiameter,
+    // mdcSunSemidiameter and mdcNextMoonLongitude.
     CHECK(mdcPhaseOctant(t, nullptr) == 5);
     CHECK(mdcNextOctantAfter(t, nullptr, &i) == 5);
     CHECK(mdcNextOctantAfter(t, &a, nullptr) == 5);
@@ -354,8 +336,7 @@ TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
     CHECK(mdcSunSemidiameter(t, nullptr) == 5);
     CHECK(mdcNextMoonLongitude(t, 1.0, nullptr) == 5);
 
-    // ...and the non-finite/out-of-domain time arm of every one of them, which is the other half of
-    // the same guard expression. Out-of-domain uses the documented −40…+10 Julian centuries.
+    // Test non-finite times and the nearest values outside −40…+10 Julian centuries.
     constexpr double kCentury = 86400.0 * 36525.0;
     const double inf = INFINITY;   // INFINITY is a float; the list below must deduce double
     const double tooEarly = std::nextafter(-40.0 * kCentury, -inf);
@@ -382,7 +363,7 @@ TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
         CHECK(mdcNextLunarDayStart(bad, lon, lat, &a) == 5);
         CHECK(mdcPhasesInRange(bad, t, ev, 4, &i) == 5);   // t0 and t1 are checked separately
         CHECK(mdcPhasesInRange(t, bad, ev, 4, &i) == 5);
-        // the 3.1.0 additions (_analysis/15)
+        // Invalid inputs for octants, semidiameters and lunar longitude crossings.
         CHECK(mdcPhaseOctant(bad, &i) == 5);
         CHECK(mdcNextOctantAfter(bad, &a, &i) == 5);
         CHECK(mdcMoonSemidiameter(bad, &a) == 5);
@@ -390,8 +371,7 @@ TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
         CHECK(mdcNextMoonLongitude(bad, 1.0, &a) == 5);
         CHECK(mdcNextMoonLongitude(t, bad, &a) == 5);   // the target is validated like a longitude
     }
-    // ...and the target's range boundary, one ulp outside on both ends (mirrors the location
-    // contract: longitudes accept [-pi, 2*pi] inclusive).
+    // The target accepts [−π, 2π] radians. Check each endpoint and one ulp beyond it.
     CHECK(mdcNextMoonLongitude(t, std::nextafter(-kTestPi, -1e9), &a) == 5);
     CHECK(mdcNextMoonLongitude(t, std::nextafter(2 * kTestPi, 1e9), &a) == 5);
     CHECK(mdcNextMoonLongitude(t, -kTestPi, &a) == 0);
@@ -399,10 +379,8 @@ TEST_CASE("v2_every_out_param_is_null_checked", "[v2]") {
 }
 
 TEST_CASE("v2_location_range_contract", "[v2]") {
-    // v2 takes RADIANS and accepts only physical values — unlike v1, whose degree range wrapped
-    // 180…360 back onto the western hemisphere. Documented in mdc.h: longitude [−π, 2π] inclusive
-    // (the radian mirror of v1's historical range), latitude [−π/2, +π/2] with BOTH poles valid.
-    // Every boundary is checked from both sides, one ulp apart.
+    // Longitude accepts [−π, 2π] radians and latitude [−π/2, π/2], including both poles.
+    // Check each endpoint, one ulp beyond it and non-finite inputs.
     const double t = Eng(2026, 1, 20, 12);
     double a = 0, b = 0;
     CHECK(mdcMoonHorizontal(t, -kPi, 0.5, &a, &b) == 0);                             // lower edge in
@@ -416,7 +394,7 @@ TEST_CASE("v2_location_range_contract", "[v2]") {
     CHECK(mdcMoonHorizontal(t, 0.0, std::nan(""), &a, &b) == 5);                     // non-finite lat
     CHECK(mdcMoonHorizontal(t, std::nan(""), 0.5, &a, &b) == 5);                     // non-finite lon
     CHECK(mdcMoonHorizontal(t, INFINITY, 0.5, &a, &b) == 5);
-    // the same predicate guards every location-taking entry point
+    // These functions also use ValidLocation to reject a non-finite latitude.
     int day = 0;
     CHECK(mdcSunHorizontal(t, 0.0, std::nan(""), &a, &b) == 5);
     CHECK(mdcMoonBrightLimbAngle(t, 0.0, std::nan(""), &a) == 5);
@@ -428,19 +406,13 @@ TEST_CASE("v2_location_range_contract", "[v2]") {
 }
 
 TEST_CASE("v2_supported_time_domain_boundaries", "[v2]") {
-    // NEW CONTRACT, pinned 2026-09-02 (audit G47). The ephemeris runs on the Espenak/Meeus ΔT
-    // model, whose published coverage is the "Five Millennium Canon of Solar Eclipses"
-    // (−1999…+3000); the library implements that as −40…+10 Julian centuries from its epoch and
-    // rejects anything outside with ArgumentRange. This matters because the ephemeris will NOT
-    // self-report a limit — verified this phase that it returns Success with plausible-looking
-    // values from year −3000 to +10000 and finite garbage at t = 1e30 — so the boundary is ours to
-    // enforce and ours to test. The constants below are recomputed from the DOCUMENTED centuries
-    // rather than read from the header, so a silent change to the header fails here.
+    // Derive the bounds in seconds from the documented −40 and +10 Julian centuries
+    // independently of the library constants (basis: "Domain and unmeasured effects" in
+    // docs/accuracy.md). Both endpoints must give finite results.
     constexpr double kCentury = 86400.0 * 36525.0;
     constexpr double kMin = -40.0 * kCentury;
     constexpr double kMax = 10.0 * kCentury;
     double a = 0;
-    // exactly on the boundary: accepted, and it really computes (no NaN slipping through)
     CHECK(mdcElongation(kMin, &a) == 0);
     CHECK(std::isfinite(a));
     CHECK(mdcElongation(kMax, &a) == 0);
@@ -449,10 +421,10 @@ TEST_CASE("v2_supported_time_domain_boundaries", "[v2]") {
     CHECK_THAT(a, InRange(0.0, 86400.0));
     CHECK(mdcGmst(kMax, &a) == 0);
     CHECK_THAT(a, InRange(0.0, 86400.0));
-    // one ulp past either end: rejected
+    // One ulp past either end must give ArgumentRange (5).
     CHECK(mdcElongation(std::nextafter(kMin, -INFINITY), &a) == 5);
     CHECK(mdcElongation(std::nextafter(kMax, INFINITY), &a) == 5);
-    // and the published coverage the boundary was chosen for is inside it
+    // Check calendar dates inside and outside the interval at both ends.
     CHECK(mdcElongation(Eng(-1999, 1, 1), &a) == 0);
     CHECK(mdcElongation(Eng(3000, 1, 1), &a) == 0);
     CHECK(mdcElongation(Eng(-2100, 1, 1), &a) == 5);
@@ -460,14 +432,11 @@ TEST_CASE("v2_supported_time_domain_boundaries", "[v2]") {
 }
 
 TEST_CASE("v2_mid_band_latitudes_scan_the_v2_core", "[v2]") {
-    // Audit G39: the rise/set scan picks its coarse step from latitude, and the MIDDLE band of
-    // both scans — Moon 58°–62° (1 h step) and Sun 63°–66° (1 h step) — needs entering explicitly.
-    // This used to cross-check the v2 core bitwise against v1's own copy of the step selection in
-    // mcobject.cpp; with v1 removed there is one implementation, and what remains is the physical
-    // definition of the event, which is the assertion that always carried the weight.
+    // Both sites select a one-hour coarse step for the body under test. Check the
+    // altitude at each reported rise and set against the upper-limb convention.
     const double dayStart = Eng(2026, 3, 10);
     {
-        // Helsinki 60.17°N — Moon mid band.
+        // Helsinki, 60.17°N. The Moon uses a one-hour step for 58° < |latitude| ≤ 62°.
         const double lon = Rad(24.94), lat = Rad(60.17);
         double rise = 0, set = 0, nextRise = 0;
         CHECK(mdcMoonRiseSet(dayStart, lon, lat, &rise, &set) == 0);
@@ -476,8 +445,8 @@ TEST_CASE("v2_mid_band_latitudes_scan_the_v2_core", "[v2]") {
                  FmtUtc(nextRise).c_str()));
         CHECK_THAT(rise - dayStart, InRange(0.0, 86400.0));
         CHECK_THAT(set - dayStart, InRange(0.0, 86400.0));
-        // The WGS84 centre altitude should be close to the spherical
-        // upper-limb threshold, minus 34′ and the lunar semidiameter.
+        // The WGS84 altitude of the Moon's centre should be close to the spherical
+        // rise/set threshold of −34′ minus the lunar semidiameter.
         for (double when : {rise, set, nextRise}) {
             double alt = 0, az = 0;
             (void)mdcMoonHorizontal(when, lon, lat, &alt, &az);
@@ -492,12 +461,12 @@ TEST_CASE("v2_mid_band_latitudes_scan_the_v2_core", "[v2]") {
         CHECK(altBefore < 0);
     }
     {
-        // Skellefteå 64.75°N — Sun mid band (the Moon takes the 15 min band at this latitude).
+        // Skellefteå, 64.75°N. The Sun uses a one-hour step for 63° < |latitude| ≤ 66°.
         const double lon = Rad(20.95), lat = Rad(64.75);
         double rise = 0, set = 0;
         CHECK(mdcSunRiseSet(dayStart, lon, lat, &rise, &set) == 0);
         INFO(Str("sun rise %s set %s", FmtUtc(rise).c_str(), FmtUtc(set).c_str()));
-        CHECK_THAT((set - rise) / 3600.0, InRange(10.5, 11.7));   // measured 11.121 h near equinox
+        CHECK_THAT((set - rise) / 3600.0, InRange(10.5, 11.7));   // daylight hours
         // Topocentric solar altitude includes parallax at the geocentric −50′ threshold.
         for (double when : {rise, set}) {
             double alt = 0, az = 0;
@@ -509,15 +478,14 @@ TEST_CASE("v2_mid_band_latitudes_scan_the_v2_core", "[v2]") {
 }
 
 TEST_CASE("v2_phases_in_range_capacity_contract", "[v2]") {
-    // Audit G39: the capacity-exhausted exit of mdcPhasesInRange had never been taken — every
-    // existing call had room to spare, so the loop only ever left through the "past t1" break. The
-    // header documents a continuation protocol for exactly this case; it is asserted here.
+    // Compare four-event pages with the full list of 2026 phases. A full page signals
+    // that more events may remain.
     MdcPhaseEvent all[64];
     int nAll = 0;
     CHECK(mdcPhasesInRange(Eng(2026, 1, 1), Eng(2027, 1, 1), all, 64, &nAll) == 0);
-    CHECK(nAll >= 48);   // ~4 events per lunation x 12.4 lunations
+    CHECK(nAll >= 48);   // at least twelve sets of four quarter events
 
-    // A short buffer fills exactly and stops: *count == capacity is the "there may be more" signal.
+    // The first page must match the first four events exactly.
     MdcPhaseEvent page[4];
     int n = -1;
     CHECK(mdcPhasesInRange(Eng(2026, 1, 1), Eng(2027, 1, 1), page, 4, &n) == 0);
@@ -526,15 +494,15 @@ TEST_CASE("v2_phases_in_range_capacity_contract", "[v2]") {
         CHECK(page[i].when == all[i].when);
         CHECK(page[i].kind == all[i].kind);
     }
-    // The documented continuation — t0 = last.when + 60, past the 60 s solver tolerance — resumes
-    // exactly where the page ended, with no gap and no repeat.
+    // Resume 60 s after the last event as specified in mdc.h. The next page must start
+    // with the fifth event. Phase refinement has a separate step threshold of 0.01 s.
     MdcPhaseEvent next[4];
     int n2 = -1;
     CHECK(mdcPhasesInRange(page[3].when + 60, Eng(2027, 1, 1), next, 4, &n2) == 0);
     CHECK(n2 == 4);
     CHECK(next[0].when == all[4].when);
     CHECK(next[0].kind == all[4].kind);
-    // Zero capacity is a legal request for nothing, not an error; a negative one is ArgumentRange.
+    // Zero capacity succeeds with a count of zero. Negative capacity gives ArgumentRange.
     int nZero = -1;
     CHECK(mdcPhasesInRange(Eng(2026, 1, 1), Eng(2027, 1, 1), page, 0, &nZero) == 0);
     CHECK(nZero == 0);
@@ -544,13 +512,8 @@ TEST_CASE("v2_phases_in_range_capacity_contract", "[v2]") {
 }
 
 TEST_CASE("v2_zodiac_ingress_wraps_through_zero_aries", "[v2]") {
-    // Audit G39: the 360°→0° boundary rewrite in the ingress search had never been taken through
-    // the v2 core — every sampled start had the Moon below 330°, so the "next multiple of 30" never
-    // came out as 360. This is also the branch the norm() clamp (G54) protects: with the old
-    // unclamped norm a longitude an ulp below 0° Aries reported as 360°, and the search returned the
-    // ingress AFTER the imminent one, ~2.3 days late.
-    // Measured 2026-09-02: from 2026-01-21 07:00 UT the Moon is at 330.094°, and the next ingress is
-    // 0° Aries at 2026-01-23 13:25 UT, 2.267 days later.
+    // Start with the Moon in the last 30° of longitude. The next ingress crosses
+    // 360°, which mdcNextZodiacIngress must report as 0° Aries.
     const double from = Eng(2026, 1, 21, 7, 0);
     double moonLon = 0, moonLat = 0, moonKm = 0;
     CHECK(mdcMoonEcliptic(from, &moonLon, &moonLat, &moonKm) == 0);
@@ -560,13 +523,14 @@ TEST_CASE("v2_zodiac_ingress_wraps_through_zero_aries", "[v2]") {
     CHECK(mdcNextZodiacIngress(from, &when, &boundary) == 0);
     INFO(Str("from %s (lon %.4f deg) -> %s at %.6f deg", FmtUtc(from).c_str(), moonLon / kDeg,
              FmtUtc(when).c_str(), boundary / kDeg));
-    CHECK(boundary == 0.0);   // 360 rewritten to 0, not returned as 360
+    CHECK(boundary == 0.0);
     CHECK_THAT((when - from) / 86400.0, InRange(1.9, 2.9));
-    // and the Moon really is on 0° Aries there, within the ingress search's ~1 s exit
+    // Check the wrapped longitude at the returned time to within 0.02° of Aries.
+    // The solver tests the size of its time step against 0.01 s.
     double lonAt = 0, latAt = 0, kmAt = 0;
     CHECK(mdcMoonEcliptic(when, &lonAt, &latAt, &kmAt) == 0);
     CHECK_THAT(std::remainder(lonAt, 2 * kPi) / kDeg, WithinAbs(0.0, 0.02));
-    // the same wrap two lunations later, so this is the rule and not one lucky instant
+    // Repeat the wrap check with starts in February and March.
     for (double f : {Eng(2026, 2, 17, 15, 0), Eng(2026, 3, 17, 0, 0)}) {
         double w = 0, bnd = -1;
         CHECK(mdcNextZodiacIngress(f, &w, &bnd) == 0);
@@ -576,12 +540,8 @@ TEST_CASE("v2_zodiac_ingress_wraps_through_zero_aries", "[v2]") {
 }
 
 TEST_CASE("v2_lunar_day_start_takes_the_new_moon_branch", "[v2]") {
-    // Audit G39: mdcNextLunarDayStart returns the EARLIER of the next new moon and the next
-    // moonrise, and only the moonrise arm had ever been taken through the v2 core. Day 1 of the
-    // traditional count starts at the new moon, so the other arm is the one that defines the cycle.
-    // Measured 2026-09-02 at Greenwich/51.48°N: from 2026-02-17 09:00 UT the boundary is the new
-    // moon at 12:01:06 UT (USNO publishes 12:01), while the next moonrise is not until
-    // 2026-02-18 07:32 UT — 19.5 h later.
+    // For both Greenwich starts the new moon precedes the next moonrise, so it
+    // marks the start of lunar day 1.
     const double lon = Rad(0.0), lat = Rad(51.48);
     struct {
         double from, usnoNewMoon;
@@ -598,15 +558,13 @@ TEST_CASE("v2_lunar_day_start_takes_the_new_moon_branch", "[v2]") {
         INFO(Str("from %s -> start %s (next rise %s, %.2f h later)", FmtUtc(c.from).c_str(),
                  FmtUtc(start).c_str(), FmtUtc(nextRise).c_str(), (nextRise - start) / 3600.0));
         CHECK(start > c.from);
-        CHECK(start < nextRise);   // the new-moon arm, not the moonrise arm (measured 19.5 h / 12.8 h apart)
-        // It IS a new moon, by the defining property rather than by bit-equality: the elongation
-        // there is zero. Measured 2026-09-02: 1.3e−5° and 2.1e−5°. Bit-equality would be the wrong
-        // assertion — the backward solver is seeded from `from`, so a differently seeded call
-        // converges to a root up to its own 0.05 s correction tolerance away (measured 8.6 ms and
-        // 45.9 ms apart here), which is far below the 60 s the events are quoted to.
+        CHECK(start < nextRise);
+        // Check for zero elongation within 0.001°. mdcMostRecentNewMoon refines a seed
+        // from the integer lunation index. Allow 1 s against that lookup and 60 s
+        // against the minute-rounded USNO time.
         CHECK_THAT(std::remainder(elongAtStart, 2 * kPi) / kDeg, WithinAbs(0.0, 0.001));
         CHECK_THAT(start, WithinAbs(newMoon, 1.0));
-        CHECK_THAT(start, WithinAbs(c.usnoNewMoon, 60.0));   // measured 6.0 s / 4.7 s from USNO
+        CHECK_THAT(start, WithinAbs(c.usnoNewMoon, 60.0));
     }
 }
 
@@ -633,34 +591,19 @@ TEST_CASE("v2_lunar_day_number_counts_the_partial_final_hour", "[v2]") {
 }
 
 TEST_CASE("v2_phase_scalars_are_true_geometry", "[v2]") {
-    // The three phase-scalar corrections shipped 2026-09-02, each pinned by the property the old
-    // formula broke. Window: 2026-01-01…2026-07-01, 3 h steps (1448 samples); all numbers below
-    // were measured over exactly this window on 2026-09-02.
+    // Sample every three hours from January through June 2026.
     //
-    // (a) illuminatedFraction is (1 + cos i)/2 on the TRUE phase angle i — the Sun-Moon-Earth angle
-    //     AT the Moon — replacing sin²(elongation/2), which used the ecliptic-LONGITUDE difference
-    //     and so ignored both the Moon's latitude and the Sun's finite distance (audit G12).
-    //     Checked against an INDEPENDENT reconstruction: build the geocentric Moon and Sun position
-    //     vectors from the public ecliptic outputs and take the angle between the Moon→Sun and
-    //     Moon→Earth directions. That is vector algebra only — it shares none of the
-    //     implementation's plane-triangle identity tan i = R sin ψ/(D − R cos ψ). The Sun's
-    //     ecliptic latitude is taken as zero, which is the same assumption the implementation
-    //     makes (mdcSunEcliptic reports no latitude). Worst deviation measured: 4.4e−16, i.e.
-    //     rounding. The superseded sin²(e/2) differs by up to 0.2109 pp over the same window —
-    //     six orders of magnitude larger than the tolerance, so this really does discriminate.
-    // (b) earthshine is the exact complement, (1 − cos i)/2, off the SAME phase angle: the sum is
-    //     1.0 BIT-EXACTLY, not merely to 1e−12. Measured: 1448 of 1448 samples.
-    // (c) ageDays is elapsed time since the ACTUAL new moon (USNO's definition), not
-    //     phaseFraction x 29.53 mean days. Pinned as the identity it now satisfies and the old
-    //     formula could not: ageDays == (t − mdcMostRecentNewMoon(t))/86400, bit-exact in 1448 of
-    //     1448 samples. The two definitions differ by up to 18.46 h across this window.
+    // (a) Reconstruct the lit fraction (1 + cos i)/2 independently from the public ecliptic
+    //     positions. Set solar latitude to zero as in the library. The normalised dot
+    //     product of the Moon→Sun and Moon→Earth vectors gives cos i.
+    // (b) Earthshine and the Moon's lit fraction must sum to exactly one.
+    // (c) Divide the seconds elapsed since the most recent new moon by 86400 to get age in days.
     int n = 0, sumExact = 0, ageExact = 0, statusOr = 0;
     double worstVector = 0, worstVsOldFormula = 0, worstIllum = -1, worstAge = -1;
     for (double t = Eng(2026, 1, 1); t < Eng(2026, 7, 1); t += 3 * 3600.0) {
         double phase = 0, ageDays = 0, illum = 0, earthshine = 0, elong = 0, newMoon = 0;
         double moonLon = 0, moonLat = 0, moonKm = 0, sunLon = 0, sunKm = 0;
-        // statuses are OR-ed and asserted once: 1448 iterations x 6 calls would otherwise bury the
-        // measured results under nine thousand identical passing assertions
+        // Combine all seven statuses per sample so one check catches any failed call.
         statusOr |= mdcPhaseInfo(t, &phase, &illum);
         statusOr |= mdcMoonAge(t, &ageDays);
         statusOr |= mdcEarthshine(t, &earthshine);
@@ -697,15 +640,16 @@ TEST_CASE("v2_phase_scalars_are_true_geometry", "[v2]") {
     CHECK(statusOr == 0);
     INFO(Str("worstVector=%.3e sumExact=%d/%d ageExact=%d/%d vsOld=%.6f maxAge=%.4f", worstVector,
              sumExact, n, ageExact, n, worstVsOldFormula, worstAge));
-    CHECK_THAT(worstVector, WithinAbs(0.0, 1e-12));   // measured 4.4e−16
+    CHECK_THAT(worstVector, WithinAbs(0.0, 1e-12));
     CHECK(sumExact == n);                             // bit-exact, no tolerance
     CHECK(ageExact == n);                             // bit-exact, no tolerance
-    CHECK(worstVsOldFormula > 0.002);                 // measured 0.002109 — the fix is visible
+    // The longitude-only estimate sin²(elongation/2) ignores lunar latitude and solar distance.
+    CHECK(worstVsOldFormula > 0.002);
     CHECK(worstIllum <= 0.5);                         // illuminated fraction never leaves [0, 1]
-    CHECK_THAT(worstAge, InRange(29.0, 29.9));        // measured max 29.678 d; synodic months vary
+    CHECK_THAT(worstAge, InRange(29.0, 29.9));        // maximum sampled age in days
 
-    // The two age definitions really do diverge: measured max 18.46 h over this window, at
-    // 2026-02-04 11:30 UT. (v1 keeps the old formula by owner decision; see the note above.)
+    // Sample January and February 2026 every 30 minutes. Find the largest gap in hours
+    // between elapsed age and the estimate from phase fraction times 29.53 days.
     double worstAgeGap = 0;
     for (double t = Eng(2026, 1, 1); t < Eng(2026, 3, 1); t += 1800.0) {
         double phase = 0, ageDays = 0, illum = 0;
@@ -717,8 +661,8 @@ TEST_CASE("v2_phase_scalars_are_true_geometry", "[v2]") {
 }
 
 TEST_CASE("v2_bright_limb_angle_geometry_sanity", "[v2]") {
-    // Waxing crescent, evening, northern mid-latitudes: the Sun sits below and azimuth-ahead of
-    // the Moon, so the lit limb points down-and-westward: chi in (pi/2, pi).
+    // On this Minsk evening the Sun is below the waxing crescent. Check that the
+    // bright limb points down toward increasing azimuth, with chi in [π/2, π].
     const double t = Eng(2026, 1, 22, 17, 0);   // ~4 days after new moon, Minsk evening
     const double lon = Rad(27.5590), lat = Rad(53.9006);
     double altM, azM, altS, azS, chi;
@@ -731,14 +675,10 @@ TEST_CASE("v2_bright_limb_angle_geometry_sanity", "[v2]") {
     CHECK_THAT(chi, InRange(kPi / 2, kPi));
 }
 
-// ---------------------------------------------------------------------------------------------
-// Carried over from api_tests.cpp when v1 was removed (2026-09-03). Everything else in that file
-// asserted v1's OBJECT MODEL — buffer lifecycle, gating before SetTime, cache invalidation — none
-// of which exists on a stateless surface. These two assert behaviour, not plumbing.
-
 TEST_CASE("v2_elongation_precise_folds_when_waning", "[v2]") {
-    // The precise elongation must be folded into the waning half, not left as the raw acos, or a
-    // waning Moon reports the same value as the waxing Moon at the same illumination.
+    // For a waning Moon, mdcElongationPrecise returns 2π minus the angular separation.
+    // Both elongations must exceed π at this instant. Without the fold a waning Moon would read
+    // the same as a waxing Moon of equal illumination.
     const double t = Eng(2026, 1, 10, 12);   // waning: e in (180, 360) degrees
     double e = 0, ep = 0;
     CHECK(mdcElongation(t, &e) == 0);
@@ -748,33 +688,27 @@ TEST_CASE("v2_elongation_precise_folds_when_waning", "[v2]") {
 }
 
 TEST_CASE("v2_next_lunar_day_start_terminates_at_the_domain_edge", "[v2]") {
-    // Regression test carried over from v1, where the equivalent call once SPUN FOREVER on valid
-    // input near the top of the supported domain: it probed forward a synodic month at a time and
-    // ignored the range rejection, so the loop never advanced. v1's copy is gone, but the core
-    // walk it wrapped is shared, so the property still needs pinning here.
-    // If this ever regresses the suite HANGS rather than fails, which is the loudest possible
-    // signal; that is deliberate. Truth assertion — termination may never be "relaxed".
+    // The lunar day search must return success even at the upper time limit. If the search
+    // ever fails to terminate, this test hangs instead of failing.
+    // The search stops at that limit or after 30 hours, whichever comes first.
     const double domainMax = 10.0 * 86400.0 * 36525.0;   // +10 Julian centuries, the documented top
     const double lon = 0.0, lat = Rad(51.48);
     for (double offset : {10 * 86400.0, 3 * 86400.0, 43200.0, 0.0}) {
         double when = 0;
         INFO(Str("from = domainMax - %.0f s", offset));
         CHECK(mdcNextLunarDayStart(domainMax - offset, lon, lat, &when) == 0);
-        // Either a real boundary or NaN (the documented "no such event"), but it must RETURN and
-        // must never invent a time outside the supported domain.
+        // Expect a boundary no later than the limit or NaN if the window contains none.
         CHECK((std::isnan(when) || when <= domainMax));
     }
-    // The ordinary case is unaffected: a boundary within a lunar day of the query.
+    // For the January 15 start, check that the boundary falls between January 15 and 17.
     double when = 0;
     CHECK(mdcNextLunarDayStart(Eng(2026, 1, 15), lon, lat, &when) == 0);
     CHECK_THAT(when, InRange(Eng(2026, 1, 15), Eng(2026, 1, 17)));
 }
 
 TEST_CASE("v2_lmst_is_gmst_advanced_by_longitude", "[v2]") {
-    // mdcLmst restored the one capability that would otherwise have been lost with v1
-    // (mcGetLocalStellarTime). It is GMST plus the observer's longitude, east-positive, wrapped
-    // into [0, 86400) — the wrap being the only thing the entry point adds over the transform
-    // layer, and the thing a caller would most easily get wrong.
+    // Add east-positive longitude expressed in sidereal seconds to GMST and wrap to
+    // [0, 86400). At zero longitude LMST must equal GMST exactly.
     for (double t : {Eng(2026, 3, 10, 6), Eng(1997, 10, 10), Eng(2100, 7, 1)}) {
         double g = 0;
         REQUIRE(mdcGmst(t, &g) == 0);
@@ -811,12 +745,12 @@ TEST_CASE("v2_lmst_validation_contract", "[v2]") {
     CHECK(mdcLmst(Eng(2026, 1, 1), -kPi, &out) == 0);                // inclusive lower bound
 }
 
-// ---- the 3.1.0 additions: octant, semidiameter, generic longitude crossing (_analysis/15) ----
+// ---- Phase octants, angular semidiameters and lunar longitude crossings ----
 
 TEST_CASE("v2_phase_octant_convention_truths", "[v2]") {
-    // The octant convention (conventions.md section 2): half-open 45-degree elongation sectors
-    // starting AT the quarter events, so a quarter event of kind k begins octant 2k. Truth
-    // assertions; the +-300 s probes clear the phase solver's 60 s tolerance with 5x margin.
+    // The eight phases in docs/conventions.md are half-open 45° sectors of elongation.
+    // A quarter event of kind k starts octant 2k. Probe 300 s on either side to avoid
+    // classifying a rounded boundary time.
     double from = Eng(2026, 1, 1);
     for (int i = 0; i < 10; ++i) {
         double when = 0;
@@ -829,7 +763,7 @@ TEST_CASE("v2_phase_octant_convention_truths", "[v2]") {
         CHECK(oct == (2 * kind + 7) % 8);
         from = when + 60;
     }
-    // The scalar cycles +1 mod 8, monotonically, across a lunation (hourly sweep).
+    // Sample March 2026 hourly. Each change must advance one octant modulo eight.
     int prev = -1;
     for (int h = 0; h <= 24 * 31; ++h) {
         int oct = -1;
@@ -841,10 +775,8 @@ TEST_CASE("v2_phase_octant_convention_truths", "[v2]") {
 }
 
 TEST_CASE("v2_next_octant_even_boundaries_are_the_phase_events", "[v2]") {
-    // By construction (the octant solver composes NextPhaseAfter for even boundaries), the even
-    // instants are the SAME doubles mdcNextPhaseAfter returns — bit-identical, not merely close.
-    // Octants alternate odd/even and advance +1 mod 8; spacing band measured over 2020-2030:
-    // 3.177..4.164 d (current-state band with margin).
+    // Check the order and spacing of 16 successive boundaries starting in January 2026.
+    // Even boundaries use NextPhaseAfter, so their times must match the quarter events exactly.
     double from = Eng(2026, 1, 1), phaseFrom = Eng(2026, 1, 1);
     double prevWhen = 0;
     int prevOct = -1;
@@ -872,11 +804,9 @@ TEST_CASE("v2_next_octant_even_boundaries_are_the_phase_events", "[v2]") {
 }
 
 TEST_CASE("v2_next_octant_finds_the_true_first_boundary", "[v2]") {
-    // Independent verification: the true first boundary after `from` is found by scanning
-    // mdcPhaseOctant (2 h steps, then bisection) — no solver code shared — and must agree with
-    // mdcNextOctantAfter in both octant and instant. Probes span the WHOLE domain including both
-    // edges, because the mean-grid drift that the solver's seeding guard absorbs is largest there
-    // (measured domain-wide: up to 1.35 d against the 1.5 d guard; _analysis/15).
+    // The 25 starts include the lower limit (−40 Julian centuries) and approach the
+    // upper limit (+10). Find the first change in mdcPhaseOctant independently with
+    // a two-hour scan, then bisect the bracket to a width of at most 1 s.
     constexpr double kCentury = 86400.0 * 36525.0;
     for (int i = 0; i <= 24; ++i) {
         const double from = -40.0 * kCentury + (49.99 * kCentury) * i / 24.0 + i * 54321.0;
@@ -886,7 +816,7 @@ TEST_CASE("v2_next_octant_finds_the_true_first_boundary", "[v2]") {
         int o0 = -1;
         REQUIRE(mdcPhaseOctant(from, &o0) == 0);
         double a = from, b = from;
-        for (int s = 1; s <= 12 * 50; ++s) {   // 2 h steps; a boundary lies within ~4.2 d
+        for (int s = 1; s <= 12 * 50; ++s) {   // up to 50 days
             b = from + s * 7200.0;
             int o = -1;
             REQUIRE(mdcPhaseOctant(b, &o) == 0);
@@ -904,16 +834,19 @@ TEST_CASE("v2_next_octant_finds_the_true_first_boundary", "[v2]") {
         INFO(Str("probe %d from %.0f: solver oct %d @%.0f, scan oct %d @%.0f", i, from, oct, when,
                  trueOct, b));
         CHECK(oct == trueOct);
-        // both carry solver/scan tolerance (60 s Newton exit; the scalar flips within it)
+        // Allow 180 s between the solver time and the upper end of the scan bracket.
+        // Secant refinement stops when the step magnitude falls below 0.01 s or
+        // the iteration count reaches 12.
         CHECK_THAT(when, WithinAbs(b, 180.0));
     }
 }
 
 TEST_CASE("v2_semidiameter_is_asin_on_the_published_distance", "[v2]") {
-    // Truth: the semidiameter IS asin(R/d) on the distance the position surface publishes —
-    // recomputed here from the public calls, bit-identical. Bands are the measured 2020-2030
-    // ranges with margin (moon 14.687..16.750 arcmin, sun 15.724..16.260 measured).
-    const double kMoonR = 1737.4, kSunR = 695700.0;   // IAU mean radius; IAU 2015 B3 nominal
+    // Recompute each angular semidiameter as asin(R/d) using the public distance in km.
+    // Check exact agreement in radians and the range in arcminutes.
+    // km: the Moon's mean radius (NASA Moon Fact Sheet); the Sun's nominal radius (IAU 2015
+    // Resolution B3).
+    const double kMoonR = 1737.4, kSunR = 695700.0;
     for (int d = 0; d < 366; ++d) {
         const double t = Eng(2026, 1, 1) + d * 86400.0 + d * 977.0;
         double sd = 0, lon = 0, lat = 0, distKm = 0;
@@ -930,25 +863,20 @@ TEST_CASE("v2_semidiameter_is_asin_on_the_published_distance", "[v2]") {
 }
 
 TEST_CASE("v2_next_moon_longitude_contract", "[v2]") {
-    // The generic crossing solver (_analysis/15 section 4). Probes span the WHOLE domain — the
-    // rate-envelope bracket must hold at the eras where the series and the envelope were never
-    // tuned, not just the modern decade. Bands are measured values with margin (4 000
-    // whole-domain probes, 2026-09-07 review re-measurement): residual worst 4.2e-8 deg,
-    // agreement with the zodiac solver at 30-degree targets worst 4.4 ms, revolution length
-    // 27.223..27.451 d.
+    // Use 40 starts on a grid from −40 to +9.9 Julian centuries, adding i × 98765 s
+    // to start i. Check a zodiac boundary and a separate longitude target at each start.
     constexpr double kCross_Century = 86400.0 * 36525.0;
     for (int i = 0; i < 40; ++i) {
         const double from = -40.0 * kCross_Century + (49.9 * kCross_Century) * i / 39.0 + i * 98765.0;
-        // (a) at an ingress boundary target it agrees with the ingress solver
+        // (a) The crossing time must agree with the next zodiac ingress within 0.5 s.
         double whenZ = 0, boundary = 0, whenL = 0;
         REQUIRE(mdcNextZodiacIngress(from, &whenZ, &boundary) == 0);
         REQUIRE(mdcNextMoonLongitude(from, boundary, &whenL) == 0);
         INFO(Str("probe %d from %.0f boundary %.1f deg", i, from, boundary / kTestPi * 180));
         CHECK_THAT(whenL, WithinAbs(whenZ, 0.5));
-        // (b) it lands on an arbitrary target: strictly after, residual inside the band. Near
-        // the domain top the returned instant may lie past it (the documented month-scale
-        // overshoot), where the position surface rightly rejects — asserting the crossing
-        // status is still 0 there, the residual leg just cannot be evaluated.
+        // (b) The crossing must follow the start. When mdcMoonEcliptic accepts the
+        // returned time, check that the wrapped longitude error is below 1e−5°. Near the upper
+        // limit the returned time can lie past it, and mdcMoonEcliptic then rejects it.
         const double target = std::fmod(i * 2.399963, 2 * kTestPi);
         double when = 0;
         REQUIRE(mdcNextMoonLongitude(from, target, &when) == 0);
@@ -966,13 +894,9 @@ TEST_CASE("v2_next_moon_longitude_contract", "[v2]") {
     REQUIRE(mdcMoonEcliptic(t0, &lam, &lat, &dist) == 0);
     REQUIRE(mdcNextMoonLongitude(t0, lam, &when) == 0);
     CHECK_THAT((when - t0) / 86400.0, InRange(27.0, 27.7));
-    // (d) a target one ulp AHEAD of the current longitude has TWO faithful answers, decided by
-    // whether that radian ulp survives the solver's internal degree conversion: the crossing is
-    // sub-representable, answered essentially at `probe` (the internal offset is strictly
-    // positive but `probe + t` may round to `probe` itself — this is where the solver's
-    // mean-rate fallback fires, measured correct to ~1e-13 deg), or the ulp vanishes and the
-    // exactly-equal reading answers one revolution out. Both outcomes occur across -O0/-O2
-    // builds of the same code (_analysis/15); the contract admits both.
+    // (d) For a target one ulp ahead, the crossing time can round back to `probe`.
+    // If conversion to degrees rounds the target to the current longitude instead,
+    // the search returns the next revolution. Accept either outcome.
     for (double probe : {Eng(2024, 2, 2), Eng(2026, 4, 10), Eng(2028, 11, 30)}) {
         REQUIRE(mdcMoonEcliptic(probe, &lam, &lat, &dist) == 0);
         REQUIRE(mdcNextMoonLongitude(probe, std::nextafter(lam, 7.0), &when) == 0);
