@@ -206,13 +206,23 @@ any mismatch before replacing reference data.
 ### Generated files and their sources
 
 [fingerprints.py](fingerprints.py) lists every generated file in the repository: each golden
-here, the fitted data under `src/` and the measured tables in `docs/accuracy.md` and
-`docs/performance.md`. For each one, [fingerprints.tsv](fingerprints.tsv) records a digest of
-every source it was computed from: the generator, the modules it imports, the library files it
-compiles and the headers they include, and for the accuracy sweeps their pinned inputs. Comments
-and blank lines in code do not count. `run_tests.sh` runs `python3 -I tests/fingerprints.py check`,
-which fails when one of those sources has changed since the file was generated, and when a golden
-or generator has no entry. The message names the file and the recipe that regenerates it.
+here, the fitted data under `src/`, and the generated parts of hand-written files (the measured
+tables in `docs/accuracy.md` and `docs/performance.md`, the spot-check table in the Sun and Moon
+README and the values the accuracy sweeps pin in three test files). For each one,
+[fingerprints.tsv](fingerprints.tsv) records:
+
+- a digest of every source it was computed from: the generator, the modules it imports, the
+  library files it compiles and the headers they include, its fetch script, the code blocks of
+  the README section that regenerates it, and for the accuracy sweeps their pinned inputs.
+  Comments and blank lines in code do not count;
+- a digest of each generated file as its generator wrote it;
+- for a generated part, each printed line or figure it must still contain.
+
+`run_tests.sh` runs `python3 -I tests/fingerprints.py check`, which fails when a source has
+changed since the file was generated, when a generated file was edited afterwards, when a printed
+line or figure is gone, and when a golden, a file whose first lines say it is generated, a
+generator or a fetch script has no entry. The message names the file and the recipe that
+regenerates it.
 
 The generators write their own entry when they run. The Sun and Moon driver, the planet recipe,
 `tests/measure_sizes.sh` and `tools/accuracy/tables.py --compare` write it only once the fresh
@@ -224,8 +234,8 @@ the check failing and say so in the change.
 ### USNO almanacs and sidereal time
 
 Use Python 3 with access to the [USNO API](https://aa.usno.navy.mil/data/api) for uncached
-requests. None of these scripts verifies a response digest. The sidereal and seasons
-headers record SHA-256 over JSON with sorted keys in request order. Compare the hashes before
+requests. None of these scripts verifies a response digest. Every header they write records
+SHA-256 over the JSON responses, with sorted keys, in request order. Compare the hashes before
 and after regeneration.
 
 ```bash
