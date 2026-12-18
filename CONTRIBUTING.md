@@ -33,14 +33,16 @@ about the library. Skip only the steps that do not apply.
      of fixed input files; for live services, record the response digests in the output's header.
      Never edit a generated file by hand; rerun its generator. After changing a generator or a
      module it imports, rerun it and commit the new output with it, or state that it came out
-     byte-identical.
+     byte-identical. [tests/fingerprints.py](tests/README.md#generated-files-and-their-sources)
+     fails the test run until you do, and when a golden or generator has no entry there: add one
+     for each new generator, and have it record its sources when it runs.
    - Add each new library source to its module's list in [tests/sources.sh](tests/sources.sh), and
      each new test file to `MDC_TESTS` there and to the table in [tests/README.md](tests/README.md)
      (the test run fails on an unlisted `*_tests.cpp`). Shell scripts and CI jobs use these lists.
      `tools/sunmoon/generate.py` and the [tools/planets](tools/planets/README.md#regenerate) recipe
-     name their sources, so update them when you rename or split one. Check that the recursive
-     globs in [CMakeLists.txt](CMakeLists.txt) put the source in the same module (CI builds with
-     CMake).
+     name their sources, so update them when you rename or split one.
+     [CMakeLists.txt](CMakeLists.txt), which CI builds, assigns each source to a module by its
+     folder; the test run fails when the lists in sources.sh disagree with the folders.
 4. **Tests.**
    - Reference values (goldens) come from the authority, written by a script with pinned inputs,
      over the widest range the authority covers. Limits are measured values rounded up; later they
@@ -50,9 +52,10 @@ about the library. Skip only the steps that do not apply.
      function to it ([characterization_common.h](tests/characterization_common.h) and
      [gen_characterization.cpp](tests/gen_characterization.cpp)) and to the concurrent calls in
      [thread_safety_check.cpp](tests/thread_safety_check.cpp).
-   - Some generated files are computed with the library's own sources, and the tests can still
-     pass when they are stale. After changing the core sources, `src/planets/apparent.cpp` or
-     `src/planets/stations.cpp`, rerun the event tools for `de441_stations.h` and `de441_ingress.h`
+   - Some generated files are computed with the library's own sources, so the suite cannot see
+     when they are stale; `tests/fingerprints.py` fails the test run instead and names them. After
+     changing the core sources, `src/planets/apparent.cpp` or `src/planets/stations.cpp`, rerun the
+     event tools for `de441_stations.h` and `de441_ingress.h`
      ([tools/planets](tools/planets/README.md#regenerate)). After changing `src/math/`, `src/moon/`
      or `src/sun/`, rerun the four fitted includes
      ([tools/sunmoon](tools/sunmoon/README.md#regenerate-and-compare)) and replace the spot-check
@@ -68,11 +71,14 @@ about the library. Skip only the steps that do not apply.
      narrower, say why; where it is a sample, extend it. Report N, RMS and worst, the era and the
      method. [tools/accuracy](tools/accuracy/README.md) re-runs the full-interval sweeps behind
      [docs/accuracy.md](docs/accuracy.md) and prints its tables; run the groups a change affects
-     and update every figure that moved.
+     and update every figure that moved. The test run fails until each group whose sources changed
+     has been rerun and `tables.py --compare` has found all its rows in the page.
    - Cost: give a new function a case in [tests/bench/bench.cpp](tests/bench/bench.cpp). Measure
      size and speed before and after, with the method in [docs/performance.md](docs/performance.md).
      Almost any change to library sources moves the linked sizes: run `tests/measure_sizes.sh`
-     before and after, and update the table when a figure moves.
+     before and after, and update the table when a figure moves. The test run fails until it has
+     found every size in the table. Timings are not checked: re-measure them, with the method in
+     performance.md, whenever a change can move them.
 6. **Document.** Each fact has one home, listed below. A page that repeats a figure must match its
    home; update both in the same change. `tests/check_docs.py`, run by `tests/run_tests.sh`, fails
    when a link or anchor breaks, when a public function is missing from `docs/api.md`,
@@ -102,9 +108,11 @@ only by the author and the reviewer.
 | Change | Files to update |
 |---|---|
 | New public function | Header comment in `src/mdc*.h`. [docs/api.md](docs/api.md) (checked). Contract in [docs/conventions.md](docs/conventions.md). [docs/sources.md](docs/sources.md): whose method and data compute it, what it was checked against and the headline agreement, linked to accuracy.md (presence checked). The measurement in [docs/accuracy.md](docs/accuracy.md) from [tools/accuracy](tools/accuracy/README.md) or a new sweep there. Goldens and tests. Snapshot and thread-safety check (checked). Benchmark case and [docs/performance.md](docs/performance.md) row (checked), sizes from `tests/measure_sizes.sh`. [README.md](README.md) module table when it adds a kind of result. Minor version (checked). |
-| Change to what an existing function computes | Snapshot, regenerated and reviewed (checked: the test run fails until then). Goldens computed from library sources and the fitted includes (step 4). Affected tools/accuracy groups, then every figure that moved in accuracy.md and its repeats in sources.md and README.md (repeats checked). The topic page if the method changed. conventions.md if a definition changed, which makes it a breaking change (major version); otherwise the patch version. |
-| New data source, generator or golden | Generator under `tools/` or `tests/gen_*` with pinned inputs, and its README. [tests/README.md](tests/README.md) for a golden (checked). [LICENSE](LICENSE): credit and the source's reuse terms. [docs/references.md](docs/references.md): citation. sources.md: where the result's data comes from. |
-| New source file, module or build step | [tests/sources.sh](tests/sources.sh) (a missing test file is checked), [CMakeLists.txt](CMakeLists.txt) (CI builds it), the source lists in `tools/sunmoon/generate.py` and the tools/planets recipe, [docs/architecture.md](docs/architecture.md) for modules, README.md for build steps. |
+| Change to what an existing function computes | Snapshot, regenerated and reviewed (checked: the test run fails until then). Goldens computed from library sources and the fitted includes (step 4; checked). Affected tools/accuracy groups, then every figure that moved in accuracy.md (checked) and its repeats in sources.md and README.md (repeats checked). Sizes (checked) and timings in performance.md. The topic page if the method changed. conventions.md if a definition changed, which makes it a breaking change (major version); otherwise the patch version. |
+| New data source, generator or golden | Generator under `tools/` or `tests/gen_*` with pinned inputs, and its README. Its entry in [tests/fingerprints.py](tests/fingerprints.py) (checked). [tests/README.md](tests/README.md) for a golden (checked). [LICENSE](LICENSE): credit and the source's reuse terms. [docs/references.md](docs/references.md): citation. sources.md: where the result's data comes from. |
+| New source file, module or build step | [tests/sources.sh](tests/sources.sh) (checked against the folders and the test files), [CMakeLists.txt](CMakeLists.txt) (CI builds it), the source lists in `tools/sunmoon/generate.py` and the tools/planets recipe, [docs/architecture.md](docs/architecture.md) for modules, README.md for build steps. |
+| Third-party code in `tests/third_party/` | Its README there: version, source link and SHA-256 (checked), and any local patch. [LICENSE](LICENSE). |
+| A new gate or CI job | [.github/workflows/tests.yml](.github/workflows/tests.yml), the gate list in step 4 and the commands in [tests/README.md](tests/README.md). |
 | Documentation only | The statement's home (below), its repeats (figures checked), [docs/README.md](docs/README.md) for a new page (checked). |
 
 ## Where each kind of statement goes
