@@ -97,7 +97,8 @@ once at reception. The reference omits gravitational ray bending and Shapiro del
 to whole days, from JD 990545 to 2816795 (about −2000 to +3000). These dates lie off both
 training grids. The driver prints RMS and largest absolute differences from the
 [DE441 and SOFA calculation](reference.cpp), including `iauPn06a` nutation. These are sample
-errors against the model. They do not bound physical uncertainty over five millennia.
+errors against the model. They do not bound physical uncertainty over five millennia. The
+library's accuracy figures are in [docs/accuracy.md](../../docs/accuracy.md#positions).
 
 | Quantity | RMS | Largest absolute difference |
 |---|---:|---:|
