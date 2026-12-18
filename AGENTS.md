@@ -10,6 +10,8 @@ Before changing code, generated data, tests or documentation, read
   era, sample size and method.
 - Run the gates in the checklist before reporting a change as done. Report a failing gate with its
   output; do not loosen a limit to make it pass.
+- End with the checklist's Review step: for each row of "What each kind of change touches" that
+  applies, list each file it names and say whether you updated it or why it needed no change.
 - Keep build outputs in `tests/.build/`, in the gitignored `build/` that README's CMake commands
   use, or outside the repository.
 - `_analysis/` holds the project's published working record. Never link to it from a public file.
