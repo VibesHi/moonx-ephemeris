@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Generate the planets module's data from JPL DE441 (_analysis/16 sections 10, 11, 22).
+"""Generate planet_data.cpp from JPL DE441 and chiron_data.cpp from JPL Horizons.
+See tools/planets/README.md for the downloads and regeneration commands. Requires NumPy.
 
-Per body (Mercury ... Pluto system barycentres, and the Earth-Moon barycentre for the Earth): DE441's
-barycentric ICRF position, au, as Chebyshev series on fixed segments; for the four inner bodies the
-series carry DE441 MINUS JPL's approximate Keplerian orbit (kepler.py), which is far smoother. Every
-coefficient is rounded to a per-body quantum and bit-packed at a per-order width, so a segment is a
-fixed-stride run of bits (random access by segment index).
+Fit Chebyshev series to barycentric ICRF positions in au on fixed-length segments. The DE441
+series cover Mercury through Pluto, using the Earth-Moon barycentre for Earth. For the four inner
+bodies, subtract JPL's approximate Keplerian position (kepler.py) from the DE441 position and fit
+the residual. Round coefficients to a per-body quantum and pack them at a fixed width per order.
+Each segment for a given body then occupies the same number of bits for direct access by index.
 
-Budget: a geocentric direction error of EPS arcsec, split half to the body and half to the Earth;
-a body's tolerance is 0.5 * EPS * its minimum geocentric distance (the Earth-Moon barycentre's uses
-0.26 au, Venus at inferior conjunction). The generator measures every segment against DE441 at
-points between its fit nodes AFTER rounding, and fails if any exceeds the tolerance.
+Split the base geocentric direction budget of EPS_ARCSEC arcseconds equally between the body
+and Earth. ARCSEC converts arcseconds to radians. The position tolerances in au are
+  DE441   0.5 * EPS_ARCSEC * ARCSEC * DMIN_AU[body] * TIMING_SCALE[body]
+  Chiron  0.5 * EPS_ARCSEC * ARCSEC * CHIRON_DMIN_AU * CHIRON_SCALE
+
+After rounding the coefficients, `emit` checks each segment against DE441 between fit nodes.
+`chiron` checks the rounded fit at the daily Horizons samples. Both commands stop if any
+position error exceeds the tolerance.
 
 usage (repo root):
   python3 -I tools/planets/gen_planets.py study DE441_FILE                   # segment/degree candidates
@@ -19,8 +24,8 @@ usage (repo root):
   python3 -I tools/planets/gen_planets.py chiron-study HZ_DIR                # Chiron candidates
   python3 -I tools/planets/gen_planets.py chiron HZ_DIR OUT.cpp              # Chiron's data TU
 DE441_FILE: whole 32-day records of linux_m13000p17000.441 (a range download is fine).
-HZ_DIR: JPL Horizons' daily vectors of 2060 Chiron, vec_1.txt .. vec_5.txt
-(tools/planets/fetch_horizons_chiron.sh). Needs numpy.
+HZ_DIR: JPL Horizons' daily vectors of 2060 Chiron, vec_1.txt .. vec_5.txt.
+Run tools/planets/fetch_horizons_chiron.sh as shown in the guide's Chiron section.
 """
 import hashlib, math, os, sys
 import numpy as np
@@ -33,27 +38,27 @@ import kepler
 EPS_ARCSEC = 1.0
 ARCSEC = math.pi / 648000.0
 NAMES = ['Mercury', 'Venus', 'EarthMoonBarycentre', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']
-# Minimum geocentric distances, au, rounded (DE441 brings Mercury to 0.5487 au: 0.2 % of its budget).
+# Each body's minimum geocentric distance in au, rounded: a position error matters most when the
+# body is closest. Earth's entry is the smallest of the others (Venus near inferior conjunction),
+# because an error in Earth's position shifts the direction of the nearest body most.
 DMIN_AU = [0.55, 0.26, 0.26, 0.37, 3.9, 7.9, 17.2, 28.7, 28.5]
-# Segment length (days) and Chebyshev degree per body: chosen by `study` (the smallest packed size
-# meeting the tolerance) and recorded in _analysis/16 section 22. Saturn-Pluto changed in 3.3.0 with
-# their TIMING_SCALE (below; _analysis/17 section 6): at the old degrees the fit's own truncation, not
-# the rounding, set their error, so a tighter tolerance alone would not have helped.
+# PLAN gives each body's segment length (days) and Chebyshev degree. Both control truncation
+# error. A smaller TIMING_SCALE tightens the tolerance and reduces the rounding step.
+# For each length, `study` looks for the lowest degree that meets the tolerance after rounding.
+# It reports the qualifying pair with the fewest packed bytes per day.
 PLAN = {0: (128, 16), 1: (320, 14), 2: (320, 10), 3: (640, 14), 4: (2560, 12), 5: (2560, 9), 6: (5120, 9),
         7: (5120, 6), 8: (5120, 6)}
 CHUNK = 4000  # segments evaluated at once (memory)
 
 
-# Slow bodies need more than the position budget. A station is where the longitude RATE changes sign,
-# and a shadow end is crossed at the planet's slowest direct speed, so their instants move by the rate
-# or position error over the body's slowest change: for Jupiter, Saturn and Neptune, minutes for what
-# the position budget allows. These factors tighten those bodies' tolerance until every station and
-# shadow end in the eleven test windows is within 60 s of the same solver on exact DE441
-# (gen_stations.cpp). Over the whole domain the worst is 87 s (Mars, at a segment join, where the two
-# fits' slopes differ): _analysis/16 section 22.8. A sign change (3.3.0) is crossed at the body's
-# rate, and the slow bodies move slowly even far from a station, so Saturn-Pluto are tightened
-# further: every body's sign changes within 6.5 s of exact DE441 at the 90th percentile, for 25 KB
-# (_analysis/17 section 6).
+# A station occurs when the longitude rate changes sign, so a small rate error can shift its
+# time. When a planet moves slowly, a small longitude error can shift the time of a shadow
+# boundary or a zodiac sign change. These factors tighten the tolerance for Jupiter through Pluto.
+#
+# In eleven windows, tests/planets_tests.cpp limits station and shadow timing differences to
+# 60 s against the same solver on raw DE441. The ingress test checks sign changes in angular
+# units (time difference times longitude rate). See docs/accuracy.md for full-interval timing
+# results against an independent reference.
 TIMING_SCALE = [1.0, 1.0, 1.0, 1.0, 0.25, 0.2, 0.1, 0.1, 0.1]
 
 
@@ -218,13 +223,10 @@ def golden(path, out, jd0, jd1, per_body=250, modern=50):
     print('wrote %s (%d rows)' % (out, len(rows)))
 
 
-# 2060 Chiron: not in DE441. JPL integrates small bodies only over 1600-2500 (Horizons' span for its
-# solution), so the source is Horizons' daily barycentric ICRF vectors over exactly that span. Chiron
-# comes within 7.363 au of the Earth (7.4 below is that, rounded: 0.5 % on a budget that is 100x tight
-# anyway). Its data is a few KB at any
-# tolerance, so it is fitted 100x tighter than the position budget: the compression then costs a
-# station under ~2 s. The segment divides the span (328 719 d = 3 * 19 * 73 * 79) so the last segment
-# ends with the data; `chiron-study` lists the candidates.
+# 2060 Chiron is not in DE441. The Horizons solution used here spans 1600-01-01 to 2500-01-01 TDB.
+# Fit its daily barycentric ICRF positions using 7.4 au, about Chiron's least distance from Earth,
+# as the budget distance and 0.01 as the timing factor. The segment lengths in `chiron-study`
+# divide the span exactly so the last segment ends at the final sample.
 CHIRON_DMIN_AU = 7.4
 CHIRON_SCALE = 0.01
 CHIRON_PLAN = (1501, 13)
