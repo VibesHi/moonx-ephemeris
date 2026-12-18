@@ -188,8 +188,12 @@ def main():
         return
     # Not recorded, with the reason printed, when an include differs from src/ (no --install).
     same = [arg for name in FILES for arg in ("--same", out / name, SRC / name)]
+    expect = out / ".expect.tsv"
+    expect.write_text("".join(f"tools/sunmoon/README.md\t{row}\n" for row in rows), encoding="utf-8")
     sys.stdout.flush()
-    subprocess.run([sys.executable, "-I", ROOT / "tests" / "fingerprints.py", "record", "sunmoon_fit", *same])
+    subprocess.run([sys.executable, "-I", ROOT / "tests" / "fingerprints.py", "record", "sunmoon_fit", *same,
+                    "--expect", expect])
+    expect.unlink()
 
 
 if __name__ == "__main__":
