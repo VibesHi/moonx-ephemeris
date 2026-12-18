@@ -33,6 +33,13 @@ about the library. Skip only the steps that do not apply.
      may only tighten.
    - The characterization snapshot changes only for an intended output change: run
      `tests/regen_characterization.sh` and review the diff value by value.
+   - Some generated files are computed with the library's own sources, and the tests can still
+     pass when they are stale. After changing the core sources, `src/planets/apparent.cpp` or
+     `src/planets/stations.cpp`, rerun the event tools for `de441_stations.h` and `de441_ingress.h`
+     ([tools/planets](tools/planets/README.md#regenerate)). After changing `src/math/`, `src/moon/`
+     or `src/sun/`, rerun the four fitted includes
+     ([tools/sunmoon](tools/sunmoon/README.md#regenerate-and-compare)). Commit what moved and report
+     by how much.
    - Run the gates: `tests/run_tests.sh`, `tests/check_exports.sh`, `tests/check_wasm_split.sh` and
      the Android NDK build in [.github/workflows/tests.yml](.github/workflows/tests.yml). Add
      `tests/run_tidy.sh` and `tests/run_tsan.sh` for changes to shared code.
