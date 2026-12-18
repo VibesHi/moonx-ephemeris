@@ -116,10 +116,11 @@ TEST_CASE("astro_eclipses_match_the_nasa_canons", "[astro]") {
 }
 
 TEST_CASE("astro_eclipses_grazing_contacts_and_peaks_match_de441", "[astro]") {
-    // The TT JDs below, including the near miss, come from the independent DE calculation
-    // summarized in docs/accuracy.md (Eclipses): JPL DE441 with IAU SOFA apparent geocentric
-    // positions, minimizing the squared distance to the shadow axis in TT. The solar cases
-    // use the canon's two lunar radii.
+    // The TT JDs and kinds below, including the near miss, come from the independent DE
+    // calculation summarized in docs/accuracy.md (Eclipses): JPL DE441 with IAU SOFA apparent
+    // geocentric positions, minimizing the squared distance to the shadow axis in TT. The solar
+    // cases use the canon's two lunar radii. tools/accuracy/run.sh ... tests prints them (see
+    // tools/accuracy/README.md).
     const auto check = [](auto next, double jdTt, int expectedKind) {
         CAPTURE(jdTt);
         double peak = 0;
