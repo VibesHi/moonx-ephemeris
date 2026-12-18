@@ -1,15 +1,9 @@
-// Performance harness for the public surface. NOT part of the test suite — it measures, it does
-// not assert, so it is run deliberately (tests/bench/README.md).
+// This harness measures public API call times for docs/performance.md. Run it separately
+// from the test suite as described in tests/bench/README.md.
 //
-// WHY IT LIVES HERE. The previous harness was written in a scratch directory, its numbers were
-// quoted into six documents, and then the directory was deleted. The figures survived as
-// unreproducible claims for a day. Anything whose output ends up in docs/ belongs in the repo.
-//
-// METHOD. Each entry point is timed over kIters calls with the argument VARIED every call, so the
-// figure includes realistic branch behaviour rather than a hot loop on one input. The whole
-// measurement is repeated kReps times and the BEST repetition is reported: the minimum is the
-// statistic least polluted by scheduler noise on a shared machine. A running sink is accumulated
-// and printed so no call can be optimised away.
+// Each timed batch makes kIters calls with a different input on each call. To limit the effect
+// of scheduling delays, the harness reports the average time per call in the fastest of kReps
+// batches. It prints a running sum of results to keep the compiler from removing the calls.
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -27,15 +21,14 @@ constexpr int kReps = 7;
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kDay = 86400.0;
 
-// 2026-01-01 in engine seconds, and a location (Minsk) for the topocentric entries.
+// Start time (2025-12-31 12:00 UTC) in engine seconds and default location (Minsk).
 constexpr double kT0 = 820454464.0;
 const double kLon = 27.5590 * kPi / 180.0;
 const double kLat = 53.9006 * kPi / 180.0;
 
 double gSink = 0.0;
 
-// Scans legitimately return NaN (no event: polar night, no rise in the horizon). Fold only
-// finite values in, so a NaN cannot make the sink read as a broken measurement.
+// Skip NaN so a scan that finds no event leaves the running sum unchanged.
 inline void Sink(double v)
 {
     if (v == v) gSink += v;
@@ -49,13 +42,10 @@ struct Row
 };
 std::vector<Row> gRows;
 
-// `f` receives a time that advances by an irrational-ish stride, so successive calls land on
-// genuinely different ephemeris arguments across a year and a half.
+// Each timed batch passes the same sequence of evenly spaced times to `f`.
 template <typename F> void Time(const char* name, F f, int callsPerIter = 1)
 {
-    // Untimed warmup. Without it the FIRST entry point measured pays every cold-cache and
-    // first-touch cost for the whole run — the flaw that made mdcLmst appear 2.5x FASTER than the
-    // mdcGmst it calls, which is impossible and was the tell that the harness was wrong.
+    // Warm up each case before timing to exclude cold-cache and first-touch costs.
     for (int i = 0; i < kIters / 10; ++i) f(kT0 + i * 13.0 * kDay);
 
     double best = 1e300;
@@ -96,7 +86,7 @@ int main()
     Time("mdcMoonBrightLimbAngle",
          [&](double t) { mdcMoonBrightLimbAngle(t, kLon, kLat, &a); Sink(a); });
 
-    // --- ASTRO module (mdc_astro.h) ---
+    // --- Astro and planets modules (mdc_astro.h and mdc_planets.h) ---
     Time("mdcNutation", [&](double t) {
         double d = 0;
         mdcNutation(t, &a, &b, &c, &d);
@@ -224,7 +214,7 @@ int main()
         Sink(cusps[10]);
     });
 
-    // --- the searches and scans, an order of magnitude dearer ---
+    // --- Core searches and scans ---
     Time("mdcMoonAge (search)", [&](double t) { mdcMoonAge(t, &a); Sink(a); });
     Time("mdcMostRecentNewMoon (search)", [&](double t) { mdcMostRecentNewMoon(t, &a); Sink(a); });
     Time("mdcNextPhaseAfter (search)", [&](double t) {
@@ -237,7 +227,7 @@ int main()
         mdcNextOctantAfter(t, &a, &o);
         Sink(a);
     });
-    Time("mdcNextZodiacIngress (bisect)",
+    Time("mdcNextZodiacIngress (search)",
          [&](double t) { mdcNextZodiacIngress(t, &a, &b); Sink(a); });
     Time("mdcNextMoonLongitude (search)",
          [&](double t) { mdcNextMoonLongitude(t, 2.1, &a); Sink(a); });
@@ -247,8 +237,8 @@ int main()
     Time("mdcMoonNextRise (scan)", [&](double t) { mdcMoonNextRise(t, kLon, kLat, &a); Sink(a); });
     Time("mdcNextLunarDayStart (scan)",
          [&](double t) { mdcNextLunarDayStart(t, kLon, kLat, &a); Sink(a); });
-    // The heaviest thing the library does: an hourly walk from the last new moon.
-    Time("mdcLunarDayNumber (hourly walk)", [&](double t) {
+    // The lunar day number is one plus the number of moonrises since the last new moon.
+    Time("mdcLunarDayNumber (rise count since new moon)", [&](double t) {
         mdcLunarDayNumber(t, kLon, kLat, &n);
         Sink((double)n);
     });
