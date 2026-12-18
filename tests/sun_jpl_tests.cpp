@@ -1,8 +1,9 @@
 // The Sun the planets' light deflection uses (src/planets/apparent.h, SunFromEarth: the core's DE441
 // Sun fit with the aberration removed) against JPL DE441's geometric Sun, the negated heliocentric
-// Earth of tests/goldens/de441_earth.h. Compared in the ICRF at the same time (TDB - TT is at most
-// 1.7 ms, 50 m of the Earth's motion). The distance differs by the Sun's own motion during the light
-// time, which the fit's retarded distance includes and the geometric position does not.
+// Earth of tests/goldens/de441_earth.h. Compare in the ICRF, treating each TDB epoch as TT:
+// TDB - TT stays within 1.7 ms, about 50 m of the Earth's motion.
+// The fit's retarded distance includes the Sun's motion during light travel time. The geometric
+// distance excludes it.
 #include "testing.h"
 #include "goldens/de441_earth.h"
 #include "../src/planets/apparent.h"
@@ -23,8 +24,8 @@ struct Band {
 } // namespace
 
 TEST_CASE("planets_deflection_sun_matches_de441_by_era", "[planets][jpl]") {
-    // Measured (RMS / worst): direction 0.012-0.014" / 0.045", distance 6.2-7.2 km / 27.3 km. The bands
-    // are those, rounded up; they may only tighten.
+    // Check RMS and worst absolute errors in direction (arcsec) and distance (km) for each era.
+    // The limits may only tighten.
     const Band bands[] = {
         {-2000, -1000, 0.015, 0.05, 7.5, 30}, {-1000, 0, 0.015, 0.05, 7.5, 30},
         {0, 1000, 0.015, 0.05, 7.5, 30},      {1000, 2000, 0.015, 0.05, 7.5, 30},
