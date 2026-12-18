@@ -2,7 +2,7 @@
 #include "../math/deltat.h"
 #include "../math/nutation.h"
 #include <cmath>
-#include <cstdint>
+#include <cstdint> // IWYU pragma: keep (std::int16_t in solar_fit.inc)
 
 namespace mdc
 {
