@@ -61,6 +61,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the version check compares with the latest v* tag
       - name: Check that only mdc* API symbols are exported with -fvisibility=hidden
         run: tests/check_exports.sh
 
