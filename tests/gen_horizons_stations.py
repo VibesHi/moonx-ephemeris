@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
-"""Regenerate tests/goldens/horizons_stations.h: planetary stations taken from JPL Horizons' own APPARENT
-ecliptic longitude of date (quantity 31), the external check of the planets module's stations
-(_analysis/16 section 22.7). Horizons' frame of date is IAU 1976/1980 corrected to the measured pole
-over 1962-2026, so in that span its longitude RATE is the observed one: the quantity a station is timed
-by. (Its constant equinox offset does not move a station.)
+"""Regenerate tests/goldens/horizons_stations.h for the planets module's station tests.
+Estimate station times from JPL Horizons' hourly apparent ecliptic longitudes of date (quantity 31).
+Over this span Horizons' frame of date follows the measured pole, so its longitude rate is the
+observed one; a constant equinox offset does not move a station.
 
 Input: one Horizons observer table per body in DIR, named q31h_<NAIF>.txt for NAIF 1 2 4 5 6 7 8 9,
 hourly, fetched with
   https://ssd.jpl.nasa.gov/api/horizons.api?format=text&EPHEM_TYPE=OBSERVER&CENTER='500@399'
   &TIME_TYPE='TT'&QUANTITIES='31'&ANG_FORMAT=DEG&CSV_FORMAT=YES&EXTRA_PREC=YES&CAL_FORMAT=JD
   &COMMAND='<NAIF>'&START_TIME='JD 2458484.5'&STOP_TIME='JD 2461314.5'&STEP_SIZE='1 h'
-(2019-01-01 .. 2026-10-03 TT; Horizons is TLS-blocked in the development sandbox: fetch unsandboxed).
+The request spans 2019-01-01 to 2026-10-01 TT. The fixed end date in the generated header is
+two days later. Check the first and last Julian dates in each table for its actual coverage.
+The script records each input file's SHA-256 digest in the header without verifying it.
 
-A station is a sign change of the hourly longitude differences. Around each, a degree-4 polynomial is
-fitted by least squares to the longitudes within +-12 hours, and the station is the root of its
-derivative. The window must be short against the nutation's 13.66-day term (0.23"): over +-4 days a
-quartic misfits it by enough to move a slow planet's fitted station by minutes. Over +-12 h the fit is
-exact, and the printed 1e-7 deg costs about 3 s of Neptune's station (less for faster bodies). Stations whose window would
-leave the table are skipped. Within about an hour of a slow planet's station the hourly change is below
-the printed precision and its sign can flip more than once; a root within an hour of the previous one
-is the same station and is kept once.
+A change in sign between consecutive hourly longitude differences marks a candidate. To estimate
+the local turn, fit a quartic by least squares to the unwrapped longitudes at that sample and the
+12 hourly samples on each side. The window is short against nutation's 13.66-day term, which a
+quartic over several days would misfit. Skip candidates without a full window. The station time is the
+real root of the quartic's derivative nearest the window centre. Multiple sign changes can
+yield the same station, so skip estimates less than an hour after the last one kept.
 usage (repo root): python3 -I tests/gen_horizons_stations.py DIR"""
 import hashlib, os, sys
 import numpy as np
@@ -38,12 +37,12 @@ def stations(raw):
     for i in np.nonzero(np.sign(d[1:]) != np.sign(d[:-1]))[0] + 1:
         if i - h < 0 or i + h >= len(jd):
             continue
-        # Centred and scaled, so the fit is well conditioned: x in [-1, 1], longitude from the turn's.
+        # Measure longitude from the central sample and scale time to [-1, 1].
         x = (jd[i - h:i + h + 1] - jd[i]) * 24.0 / h
         c = np.polynomial.polynomial.polyfit(x, lon[i - h:i + h + 1] - lon[i], 4)
         roots = np.polynomial.polynomial.polyroots(np.polynomial.polynomial.polyder(c))
         roots = roots[np.abs(roots.imag) < 1e-9].real
-        root = roots[np.argmin(np.abs(roots))] * h  # hours from the sample nearest the turn
+        root = roots[np.argmin(np.abs(roots))] * h  # hours from the window centre
         assert abs(root) < 2.0, (jd[i], root)
         station = jd[i] + root / 24.0
         if station - last < 1.0 / 24.0:
