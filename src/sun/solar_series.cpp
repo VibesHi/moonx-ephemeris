@@ -1,6 +1,5 @@
 #include "solar_series.h"
 #include "../math/deltat.h"
-#include "../math/frames.h"
 #include "../math/nutation.h"
 #include <cmath>
 #include <cstdint>
@@ -39,9 +38,7 @@ SolarEcliptic ApparentSunEcliptic(double ut)
     double lon = sun.lonRad + dp * kArcsecToRad;
     if (lon < 0) lon += kTwoPi;
     if (lon >= kTwoPi) lon -= kTwoPi;
-    const double r = sun.radiusAu, h = r * std::cos(sun.latRad);
-    return {lon * kRadToDeg, sun.latRad * kRadToDeg, r,
-            {h * std::cos(lon), h * std::sin(lon), r * std::sin(sun.latRad)}};
+    return {lon * kRadToDeg, sun.latRad * kRadToDeg, sun.radiusAu};
 }
 
 } // namespace mdc
