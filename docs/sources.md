@@ -407,7 +407,7 @@ Functions: `mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellation
 
 - **A fit reaches the same answer in far less space.** JPL's DE441 is a set of numerical tables.
   Stored the way the planets are, the Moon at 0.1″ would need about 10.6 MB for −2000…+3000. The
-  fitted Moon and Sun reach 0.15″ and 0.011″ within a core library of 65 KB (see
+  fitted Moon and Sun reach 0.15″ and 0.011″ within a core library of 63 KB (see
   [performance.md](performance.md)).
 - **NASA has no Moon formula of its own.** JPL's Moon is its DE tables. NASA's eclipse canons
   computed the Moon with ELP-2000/82, a theory of the Bureau des Longitudes in Paris
