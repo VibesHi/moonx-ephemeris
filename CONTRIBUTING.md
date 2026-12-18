@@ -22,32 +22,45 @@ about the library. Skip only the steps that do not apply.
 3. **Code and data.**
    - Every public function has a header comment (`src/mdc.h`, `src/mdc_astro.h`,
      `src/mdc_planets.h`) that says what it returns and when it fails.
-   - Generated data comes only from a generator under `tools/` or `tests/gen_*`, with the checksums
-     of its inputs pinned. Never edit a generated file by hand; rerun its generator.
-   - Add each new library source to its module's list in [tests/sources.sh](tests/sources.sh).
-     Shell scripts, CI jobs and generator builds use these lists. Check separately that the
-     recursive globs in [CMakeLists.txt](CMakeLists.txt) put the source in the same module.
+   - Generated data comes only from a generator under `tools/` or `tests/gen_*`. Pin the checksums
+     of fixed input files; for live services, record the response digests in the output's header.
+     Never edit a generated file by hand; rerun its generator. After changing a generator or a
+     module it imports, rerun it and commit the new output with it, or state that it came out
+     byte-identical.
+   - Add each new library source to its module's list in [tests/sources.sh](tests/sources.sh), and
+     each new test file to `MDC_TESTS` there and to the table in [tests/README.md](tests/README.md)
+     (the test run fails on an unlisted `*_tests.cpp`). Shell scripts and CI jobs use these lists.
+     `tools/sunmoon/generate.py` and the [tools/planets](tools/planets/README.md#regenerate) recipe
+     name their sources, so update them when you rename or split one. Check that the recursive
+     globs in [CMakeLists.txt](CMakeLists.txt) put the source in the same module (CI builds with
+     CMake).
 4. **Tests.**
    - Reference values (goldens) come from the authority, written by a script with pinned inputs,
      over the widest range the authority covers. Limits are measured values rounded up; later they
      may only tighten.
    - The characterization snapshot changes only for an intended output change: run
-     `tests/regen_characterization.sh` and review the diff value by value.
+     `tests/regen_characterization.sh` and review the diff value by value. Add each new public
+     function to it ([characterization_common.h](tests/characterization_common.h) and
+     [gen_characterization.cpp](tests/gen_characterization.cpp)) and to the concurrent calls in
+     [thread_safety_check.cpp](tests/thread_safety_check.cpp).
    - Some generated files are computed with the library's own sources, and the tests can still
      pass when they are stale. After changing the core sources, `src/planets/apparent.cpp` or
      `src/planets/stations.cpp`, rerun the event tools for `de441_stations.h` and `de441_ingress.h`
      ([tools/planets](tools/planets/README.md#regenerate)). After changing `src/math/`, `src/moon/`
      or `src/sun/`, rerun the four fitted includes
-     ([tools/sunmoon](tools/sunmoon/README.md#regenerate-and-compare)). Commit what moved and report
-     by how much.
+     ([tools/sunmoon](tools/sunmoon/README.md#regenerate-and-compare)) and replace the spot-check
+     table there with the driver's printout. Commit what moved and report by how much.
    - Run the gates: `tests/run_tests.sh`, `tests/check_exports.sh`, `tests/check_wasm_split.sh` and
      the [Android NDK build](tests/README.md#android-ndk), which CI also runs
-     ([.github/workflows/tests.yml](.github/workflows/tests.yml)). Add `tests/run_tidy.sh` and
-     `tests/run_tsan.sh` for changes to shared code.
+     ([.github/workflows/tests.yml](.github/workflows/tests.yml)). For changes to shared code add
+     `tests/run_tidy.sh`, `tests/run_tsan.sh`, the
+     [sanitizer run](tests/README.md#coverage-and-other-checks) and the
+     [suite under Node.js](tests/README.md#emscripten), which CI also runs.
 5. **Measure.**
    - Accuracy: compare with the authority over the widest range it covers. Where the comparison is
      narrower, say why; where it is a sample, extend it. Report N, RMS and worst, the era and the
-     method.
+     method. The full-interval sweeps behind [docs/accuracy.md](docs/accuracy.md) are research code
+     in `_analysis/23-probes/`, not maintained tools; re-measuring a figure means adapting them.
    - Cost: give a new function a case in [tests/bench/bench.cpp](tests/bench/bench.cpp). Measure
      size and speed before and after, with the method in [docs/performance.md](docs/performance.md).
      Almost any change to library sources moves the linked sizes: run `tests/measure_sizes.sh`
