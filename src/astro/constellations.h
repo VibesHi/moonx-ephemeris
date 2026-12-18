@@ -2,6 +2,7 @@
 #ifndef MDC_ASTRO_CONSTELLATIONS_H
 #define MDC_ASTRO_CONSTELLATIONS_H
 
+#include <array>
 #include "constellation_data.h"
 
 namespace mdc::astro
@@ -28,7 +29,7 @@ int ConstellationB1875(double raHours, double decDeg);
 // unit vector of the ecliptic frame.
 struct Frame1875
 {
-    double m[3][3];
+    std::array<std::array<double, 3>, 3> m;
 };
 Frame1875 MeanEclipticToB1875(double tt);
 
@@ -40,11 +41,12 @@ int ConstellationOfMeanEcliptic(const Frame1875& frame, double meanLonRad, doubl
 // kZodiacConstellation), in closed form on the boundary it crosses there (constellations.cpp
 // kZodiacStartEdges); ZodiacStartsMean writes all 13.
 double ZodiacStartMean(const Frame1875& frame, int k);
-void ZodiacStartsMean(const Frame1875& frame, double starts[kZodiacSignCount]);
+void ZodiacStartsMean(const Frame1875& frame, std::array<double, kZodiacSignCount>& starts);
 
 // The sign holding mean longitude meanLonRad, given the 13 mean starts: the start least far behind it,
 // and how far behind, radians in [0, 2pi).
-int ZodiacSignOf(const double starts[kZodiacSignCount], double meanLonRad, double* offsetRad);
+int ZodiacSignOf(const std::array<double, kZodiacSignCount>& starts, double meanLonRad,
+                 double* offsetRad);
 
 } // namespace mdc::astro
 
