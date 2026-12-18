@@ -5,7 +5,7 @@ service (https://aa.usno.navy.mil/api/siderealtime; input UT1; output to 0.0001 
 The script records the SHA-256 digest of the canonical JSON responses in the header.
 It does not verify the digest against a pinned value.
 Run from the repo root: python3 -I tests/gen_usno_sidereal.py   (network: aa.usno.navy.mil)"""
-import datetime, hashlib, json, os, time, urllib.error, urllib.request
+import datetime, hashlib, json, os, subprocess, sys, time, urllib.error, urllib.request
 
 def get(url):
     # On URLError, retry up to four times with increasing delays, then re-raise the error.
@@ -48,3 +48,6 @@ with open(out, 'w') as f:
         f.write('    {%.10f, %.4f, %.4f, %.4f, "%s"},\n' % r)
     f.write('};\n// clang-format on\n} // namespace usno_sidereal\n')
 print('wrote %s (%d rows)' % (out, len(rows)))
+# Record the sources behind this output (tests/fingerprints.py).
+subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fingerprints.py'),
+                'record', 'usno_sidereal'], check=True)
