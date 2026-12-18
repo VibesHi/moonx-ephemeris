@@ -2,7 +2,8 @@
 // Astronomy Centre, India Meteorological Department; IAE2026.zip, SHA-256 57b4561153771ec93786cda4fc730cdc2d5b215338a5bd6accae77de778a310b).
 // Do not edit. p. 419 "TRUE AYANAMSA FOR 5h 29m" (IST), 0.1" resolution: listed date, JD of 0h UT on
 // it (the tabulated instant 5h 29m IST is 60 s earlier), true ayanamsa in arcseconds. Entries from
-// 2027-02-13 on are excluded (inconsistent with the IAE's own definition, _analysis/16 section 9.6).
+// 2027-02-13 on are excluded because they show an offset absent from the overlapping 2027 issue
+// (see docs/accuracy.md).
 // Also p. 419: Mean Ayanamsa = 23 51' 25.53" for J2000.0; = 24 13' 12.96" + precession from 2026.0;
 // = 24 14' 03.22" + precession from 2027.0 (2026.0, 2027.0 = Jan 0.0 TT, which the definition reproduces).
 #pragma once
