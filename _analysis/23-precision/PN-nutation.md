@@ -144,7 +144,7 @@ All times are **ns per call** on this arm64 Mac, Apple clang 21.0.0, C++17 `-O2`
 - [IERS chapter 5](https://iers-conventions.obspm.fr/content/chapter5/icc5.pdf#page=19), checked 2026-12-17. Local text extraction dated 2026-12-03, 114,786 B, SHA-256 `a53c9f8907c3c854d0c9b4b02ea0207b007f1efbb80ed03468f9c58d658f8d35`. This hash covers the text file.
 - Library copy from local `21337aac4d523573d39427ce4d64e463f5de81be` on 2026-12-17. The 57 `src/` files total 6,022,601 B. SHA-256 of the sorted per-file `sources.sha256` manifest is `ebcda28a70deefe33334fef01b3f11282a771ae574351f6424cc124d75e084f8`. The [probe](../23-probes/PN/) creates all copies and raw results in `$TMPDIR/p23/PN/`, where `$TMPDIR` is the scratch directory. No library file was changed.
 
-Run from the repository root with the cached SOFA file available. The first command runs all measurements. The next three repeat timing and assemble the tables in the scratch `results/` folder. The last command prints the illustrative solver trace.
+Run from the repository root with `SOFA_ZIP` naming the long-name SOFA ZIP (3,686,708 B, SHA-256 `375729d8c0a254fd27c55484de5c8b83cccef351e1ef19d9cf7f26f5485e5538`), from which `run.py` takes `nut00b.c` unchanged. The first command runs all measurements. The next three repeat timing and assemble the tables in the scratch `results/` folder. The last command prints the illustrative solver trace.
 
 ```sh
 python3 _analysis/23-probes/PN/run.py
