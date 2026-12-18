@@ -22,17 +22,16 @@ constexpr double kJ2000Jd = 2451545.0;
 // DE441's constants (header.441, GROUP 1041): the astronomical unit and the Earth/Moon mass ratio.
 constexpr double kAuKm = 149597870.7;
 constexpr double kEarthMoonMassRatio = 81.3005682214972154;
-// The speed of light, au/day: 86 400 s over the light time for 1 au, 499.0047838061 s (IERS
-// Conventions 2003 Table 1.1, DE405's au). With DE441's au above it
-// would be 173.1446326742, 6e-11 apart: under a microsecond of light time, no visible effect.
-// The Sun's Schwarzschild radius, 2 GM / c^2, au — IAU SOFA's SRS, used by iauLd / iauAb.
+// Speed of light in au/day for light time and annual aberration: 86 400 s over the light time for
+// 1 au, 499.0047838061 s (IERS Conventions 2003, Table 1.1).
 constexpr double kSpeedOfLightAuPerDay = 173.1446326846693;
+// The Sun's Schwarzschild radius, 2 GM / c^2, au — IAU SOFA's SRS, used by iauLd / iauAb.
 constexpr double kSunSchwarzschildAu = 1.97412574336e-8;
 // SOFA's deflection limiter for the Sun as seen from the Earth (iauLdn's documentation: bm = 1,
 // dl = 6e-6): it tapers the deflection to zero for a body almost exactly behind the Sun.
 constexpr double kSunDeflectionLimiter = 6e-6;
-// Light-time iterations: after three the remaining error is ~(v/c)^2 of the light time, a few
-// microarcseconds at most (the inner planets).
+// Three evaluations of the body's position, starting at reception time. Each pass multiplies the
+// light-time error by about v/c, so three leave about (v/c)^2 of the light time.
 constexpr int kLightTimeSteps = 3;
 
 Vector3 Vec(double x, double y, double z)
@@ -79,11 +78,12 @@ RotationMatrix Transpose(const RotationMatrix& r)
     return t;
 }
 
-// The IAU 2006 frame bias, GCRS (ICRF axes) -> mean equator and equinox of J2000, the frame the P03
-// precession starts from: B = R1(-eta0) R2(xi0) R3(da0), IERS Conventions 2010 eq. 5.21 (SOFA
-// iauBi00, iauBp06), xi0 = -0.0166170", eta0 = -0.0068192", da0 = -0.0146". DE441 is in the ICRF, the
-// core's series in the dynamical J2000 frame, so the core's Moon and Earth are carried to the ICRF
-// by B transposed. The angles are under 1e-7 rad: cos = 1 - a^2/2 and sin = a are exact to 1e-21.
+// Frame bias B takes ICRF axes to the mean equator and equinox of J2000, where P03 precession
+// starts. B = R1(-eta0) R2(xi0) R3(da0) uses the offsets in IERS Conventions 2010, eqs. 5.21
+// and 5.33. The matrices below approximate sin(a) by a and cos(a) by 1 - a^2/2: the angles are
+// under 1e-7 rad, so the error is below double precision.
+// The Moon and Sun start on the mean ecliptic of date. Rotate both to the mean equator of date,
+// precess back to J2000, then apply B transposed. The Earth-Moon barycentre is already in the ICRF.
 using Mat3 = std::array<std::array<double, 3>, 3>;
 
 constexpr Mat3 Mul(const Mat3& a, const Mat3& b)
@@ -135,10 +135,9 @@ Frame FrameAt(double tt)
     return f;
 }
 
-// The core Moon's geocentric position in the ICRF, au: the lunar series' own mean ecliptic of date
-// (with its DE441 correction), to the mean equator by the mean obliquity, precessed back to J2000 —
-// the same frames EclipticGeoMoon uses, without the nutation it would add and this would remove —
-// then unbiased.
+// The Moon's geocentric position in the ICRF, au. LunarArgumentCorrection supplies offsets fitted
+// to DE441 for l0, l, F, D and the eccentricity factor. This vector omits the separate residual
+// fit that MoonBeforeNutation adds for the apparent Moon.
 Vector3 MoonIcrf(double tt, const Frame& f)
 {
     const double centuries = tt / 36525.0;
@@ -162,15 +161,13 @@ Vector3 Aberrate(Vector3 p, Vector3 vc, double em)
                p.z * bm1 + w1 * vc.z + w2 * (vc.z - pdv * p.z));
 }
 
-// Steps that remove the aberration from the Sun's direction: each leaves about v/c (1e-4) of the
-// previous error, so after two less than a microarcsecond of the 20" remains.
+// Iterations to remove annual aberration from the Sun's direction. Each leaves about v/c (1e-4) of
+// the previous error.
 constexpr int kUnaberrateSteps = 2;
 
-// The Sun's position from the Earth's centre in the ICRF, au, for the light deflection. The core's
-// apparent Sun (fitted to DE441 on the mean ecliptic of date, sun/solar_series.h) is taken to the ICRF
-// the way MoonIcrf takes the Moon, and its aberration is removed by inverting Aberrate. Against DE441's
-// geometric Sun the result is within 0.013" RMS in direction and 7 km RMS in distance over
-// -2000...+3000; the distance difference is the Sun's own motion during the light time.
+// The Sun's geocentric position in the ICRF, au, for light deflection. Rotate the apparent
+// direction from the DE441 fit to the ICRF, then invert Aberrate iteratively. Keep the fit's
+// retarded distance.
 Vector3 SunFromEarthIcrf(double tt, const Frame& f, Vector3 vc)
 {
     const SolarSeries s = SunBeforeNutation(tt);
@@ -190,14 +187,14 @@ Vector3 SunFromEarthIcrf(double tt, const Frame& f, Vector3 vc)
     return Scale(u, s.radiusAu);
 }
 
-// Half-step of the Moon's velocity by central difference, days. The truncation error is ~4e-6 of the
-// velocity, and keeping the frame of `tt` for both points (the precession moves 50"/year) ~1e-9.
+// Half-step in days for the central difference that gives the Moon's velocity.
+// Evaluate both positions in the frame at `tt`.
 constexpr double kMoonVelocityHalfStepDays = 1.0 / 48.0;
 
-// The Earth's barycentric position and velocity at `tt`, au and au/day, each lookup on the segment
-// it would use at tt + shift (apparent.h). The velocity includes the Earth's monthly motion about the
-// Earth-Moon barycentre (12 m/s): only 0.009" of aberration, but its rate would move a slow
-// planet's station by up to ~100 s.
+// The Earth's barycentric position and velocity at `tt`, au and au/day. Start with the Earth-Moon
+// barycentre on the segment for `tt + shift` (apparent.h). For both quantities, subtract the
+// Moon's geocentric value scaled by its fraction of the Earth-Moon mass. The velocity term is a
+// small part of the aberration, but leaving it out would shift slow planets' station times.
 bool EarthState(double tt, double shift, const Frame& f, Vector3& pos, Vector3& vel)
 {
     Vector3 emb, embVel;
@@ -210,11 +207,11 @@ bool EarthState(double tt, double shift, const Frame& f, Vector3& pos, Vector3& 
     return true;
 }
 
-// Light time: the body where it was one light time earlier, P(t - tau), seen from E(t). Returns the
-// astrometric vector and the body's barycentric position at t - tau. If `segmentJd` is finite every
-// body lookup is on its segment; otherwise each is on the segment of its own epoch plus `shift`, and
-// the last one's is returned in `segmentJd` — so the second point of a derivative can reuse the
-// first's (their light times differ by up to ~1 s, which near a join would pick two segments).
+// Return the astrometric vector P(t - tau) - E(t) and the body's barycentric position at
+// emission, P(t - tau), where tau is the light time.
+// A finite `segmentJd` selects one segment for all body lookups. Otherwise each lookup uses its
+// own epoch plus `shift` to select a segment. Save the last selection in `segmentJd` so both
+// points of a derivative use the same polynomial even when their light times differ.
 bool LightTime(int index, double tt, double shift, Vector3 earth, Vector3& astrometric, Vector3& body,
                double& segmentJd)
 {
