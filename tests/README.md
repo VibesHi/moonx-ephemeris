@@ -83,6 +83,7 @@ tests/check_exports.sh          # exports, C headers and independent module link
 tests/run_tidy.sh               # clang-tidy with the repository configuration; any finding fails
 tests/run_tsan.sh               # standalone ThreadSanitizer driver
 tests/check_wasm_split.sh       # compare core-only WebAssembly builds with em++
+tests/check_public_links.sh     # no public file links to the working record (run_tests.sh runs it)
 ```
 
 [Coverage](coverage.sh) reports the shipping files in [sources.sh](sources.sh). Both
