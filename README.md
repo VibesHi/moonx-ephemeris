@@ -50,9 +50,12 @@ commands.
 
 ```sh
 cmake -S . -B build
-cmake --build build
+cmake --build build --config Release
 ./build/mcApi-demo
 ```
+
+With a multi-config generator such as Visual Studio or Xcode, the demo is in
+`build/Release/` instead.
 
 For a direct build, run the following in Bash. Add `$MDC_ASTRO_SRCS` or
 `$MDC_PLANETS_SRCS` for programs that use those modules.
