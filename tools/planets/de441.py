@@ -10,7 +10,6 @@ each record carries its own start and end JD, so the reader needs no offset.
 """
 import numpy as np
 
-KSIZE_BYTES = 2036 * 4
 NCOEFF = 1018
 # GROUP 1050 of header.441: per block, (first coefficient, 1-based; coefficients per component;
 # sub-intervals). Blocks: Mercury, Venus, EMB, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto, Moon
