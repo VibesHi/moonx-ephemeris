@@ -1,4 +1,4 @@
-"""gen_planets.emit with per-body overrides: emit_scale.py DE441 OUT body=scale:segment:degree ..."""
+"""gen_planets.emit with per-body overrides: emit_with_plan.py DE441 OUT body=scale:segment:degree ..."""
 import sys, os
 sys.path.insert(0, os.path.join(os.getcwd(), 'tools/planets'))
 import gen_planets as g
