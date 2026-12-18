@@ -5,9 +5,10 @@ Usage:
     tests/gen_usno_goldens.py [--cache DIR]
 
 Fetches (or reuses from the cache directory, default tests/.usno_cache/):
-  - moon phases for YEARS -> goldens/usno_phases.h
+  - moon phases for YEARS and FAR_YEARS -> goldens/usno_phases.h
   - one-day rise/set for the LOCATIONS x DATES grid (tz=0) -> goldens/usno_riseset.h
 
+The script neither records nor verifies digests of cached or downloaded JSON.
 USNO publishes UT, rounded to the minute. Keep the generated headers checked in;
 the cache is disposable (gitignored). Requires network only for missing cache entries.
 """
@@ -20,9 +21,9 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 YEARS = [1997] + list(range(2020, 2031))
-# The DeltaT boundary (audit G57, _analysis/11 section 8). Our Espenak/Meeus extrapolation and
-# USNO's diverge after ~2055; these years pin where, so the divergence cannot grow unnoticed.
-# Kept out of kUsnoPhases so they cannot skew the 2020-2030 accuracy statistics.
+# Compare phase times with USNO in years for which the library extrapolates ΔT. The library's and
+# USNO's extrapolations differ there, and these rows show by how much, so a growing gap is noticed.
+# Keep these years out of kUsnoPhases so they do not affect the 2020-2030 accuracy statistics.
 FAR_YEARS = [2055, 2070, 2085, 2100]
 KINDS = {"New Moon": 0, "First Quarter": 1, "Full Moon": 2, "Last Quarter": 3}
 LOCATIONS = [
@@ -82,9 +83,8 @@ def gen_phases(cache):
     ]
     out += _emit("kUsnoPhases", "kUsnoPhaseCount", rows)
     out += [
-        "// The DeltaT boundary (audit G57). Our extrapolation and USNO's agree through ~2055 and",
-        "// diverge after it; these rows pin where. Deliberately a SEPARATE array so they cannot be",
-        "// folded into the 2020-2030 accuracy statistics.",
+        "// The far-year test compares phase times with USNO as the library extrapolates ΔT.",
+        "// It measures agreement by year, separately from the 2020-2030 accuracy statistics.",
     ]
     out += _emit("kUsnoPhasesFar", "kUsnoPhaseFarCount", far)
     return "\n".join(out), len(rows) + len(far)
