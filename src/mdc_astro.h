@@ -1,11 +1,22 @@
 #ifndef MDC_MDC_ASTRO_H
 #define MDC_MDC_ASTRO_H
 
-/* MoonDataCalculator — ASTRO module: chart math and astrology-oriented searches on top of
- * the core. Same rules as mdc.h: stateless, C-valid, thread-safe; RADIANS / KILOMETERS /
- * engine-seconds; int status (0 Success, 3 InvalidDate, 5 ArgumentRange). See docs/api.md.
+/* MoonDataCalculator — optional astro module for chart calculations and event searches.
+ * This C interface depends on the core (mdc.h). Calls are stateless and can run
+ * concurrently with separate output storage.
  *
- * Link this module only if you need it: the core (mdc.h) never depends on it.
+ * Angles are in radians. Input longitudes are in [-pi, 2pi] and latitudes in [-pi/2, pi/2].
+ * Geographic longitude is east-positive and latitude north-positive. mdcMoonNode gives
+ * rates in radians per day. mdcGast and mdcLast give sidereal seconds.
+ * Input instants and event times are in engine seconds since 2000-01-01T11:58:56Z.
+ * Inputs `t` and `from` span -40 through +10 Julian centuries from that epoch.
+ *
+ * Provide writable storage for every output except as noted for mdcAspects.
+ * Status 5 (ArgumentRange) means a null required pointer, a non-finite or out-of-range
+ * input, an invalid selector or an invalid array size.
+ * Read outputs only on status 0 (Success). Check the event time even on success.
+ * It can be NaN or beyond the input range. To continue, add 60 seconds to a finite
+ * event time and check that the new start is in range. See docs/api.md.
  */
 
 #include "mdc.h"
@@ -30,12 +41,12 @@ extern "C"
     /* Local apparent sidereal time at east-positive longitude lonRad, seconds in [0, 86400). */
     MDC_API int mdcLast(double t, double lonRad, double* seconds);
 
-    /* Chart angles for an observer at east longitude lonRad, latitude latRad; radians in [0, 2pi):
-     *   ramcRad  local apparent sidereal angle using position nutation. mdcLast retains 2000B.
-     *   ascRad   Ascendant: ecliptic longitude of the point on the EASTERN horizon, the one rising —
-     *            at every latitude, inside the polar circles too (there the usual closed form gives
-     *            the Descendant for part of each day). So (ascRad - mcRad) mod 2pi is in (0, pi);
-     *   mcRad    Midheaven: ecliptic longitude of the point on the upper meridian (hour angle 0).
+    /* Chart angles in [0, 2pi) for an observer at east longitude lonRad and latitude latRad.
+     *   ramcRad  Local apparent sidereal angle using position nutation. mdcLast uses IAU 2000B.
+     *   ascRad   Ascendant, the longitude where the ecliptic meets the eastern horizon, even
+     *            inside the polar circles. (ascRad - mcRad) mod 2pi is in (0, pi), or exactly
+     *            pi at a pole.
+     *   mcRad    Midheaven, the ecliptic longitude on the upper meridian (hour angle 0).
      * True obliquity and equinox of date shared with the position calls. */
     MDC_API int mdcChartAngles(double t, double lonRad, double latRad, double* ramcRad, double* ascRad,
                                double* mcRad);
@@ -45,11 +56,13 @@ extern "C"
      *   Placidus  each cusp degree's semi-diurnal (11, 12) or semi-nocturnal (2, 3) arc trisected;
      *   Porphyry  each quadrant between the angles trisected in longitude;
      *             both: cusp 1 = Ascendant, 10 = Midheaven (mdcChartAngles), opposite cusps pi apart;
-     *   Whole Sign  cusp 1 = start of the sign holding the Ascendant, then every 30 deg. Signs start
-     *             at signOriginRad: 0 for the tropical zodiac, the ayanamsa for a sidereal one. The
-     *             other systems ignore it, but it is validated like every longitude, [-pi, 2pi].
-     * Placidus is undefined where some ecliptic degree never rises or sets, |latRad| >= pi/2 minus
-     * the true obliquity: Porphyry is used there. *systemUsed reports the system actually used. */
+     *   Whole Sign  cusp 1 = start of the sign holding the Ascendant, then every 30 deg. Signs
+     *             start at signOriginRad: use 0 for the tropical zodiac or the ayanamsa for a
+     *             sidereal one.
+     * All systems require a finite signOriginRad in [-pi, 2pi], even those that ignore it.
+     * Returns 5 for an invalid time, location, system or origin, or if either output is null.
+     * *systemUsed reports the system used. At |latRad| >= pi/2 - true obliquity, Placidus is
+     * undefined. A valid Placidus request there returns 0 with Porphyry cusps and *systemUsed = 1. */
     MDC_API int mdcHouseCusps(double t, double lonRad, double latRad, int system, double signOriginRad,
                               double* cusps, int* systemUsed);
 
@@ -57,31 +70,33 @@ extern "C"
      * Astronomical Ephemeris defines it: 23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general
      * precession in longitude. Includes the nutation used for positions. Subtract this
      * value from a true longitude to obtain the sidereal longitude.
-     * Any other model: ArgumentRange. */
+     * Returns 5 for any other model. */
     MDC_API int mdcAyanamsa(double t, int model, double* rad);
 
-    /* The Moon's ascending node: ecliptic longitude of date from the true equinox, radians in [0, 2pi),
-     * and the rate of that longitude, radians per day (negative = moving backward).
-     *   kind 0 MEAN  the mean node, IERS Conventions 2010 eq. 5.43 (Simon et al. 1994), plus the
-     *                nutation in longitude;
-     *   kind 1 TRUE  the osculating node: where the plane of the Moon's instantaneous geocentric orbit
-     *                (the core's Moon, position and velocity) crosses the ecliptic. */
+    /* Ecliptic longitude of the Moon's ascending node and its rate in radians per day.
+     * Longitude is in [0, 2pi) from the true equinox of date. A negative rate means backward motion.
+     *   kind 0  Mean node from IERS Conventions 2010 eq. 5.43 (Simon et al. 1994), plus
+     *           the position nutation in longitude.
+     *   kind 1  True (osculating) node where the Moon's instantaneous orbital plane crosses the
+     *           ecliptic. The estimate uses central differences of the Moon's apparent geocentric
+     *           position at t and one hour either side of t to find velocity and acceleration.
+     * Returns 5 for any other kind. */
     MDC_API int mdcMoonNode(double t, int kind, double* lonRad, double* rateRadPerDay);
 
-    /* Next instant strictly after `from` at which the Sun's apparent longitude (mdcSunEcliptic's)
-     * reaches targetLonRad ([-pi, 2pi], taken mod 2pi): the Sun's mirror of mdcNextMoonLongitude.
-     * Sign ingresses at k*30 deg; equinoxes and solstices at k*90 deg. A target equal to the current
-     * longitude (within 1e-12 rad, so a client's own rounding of it counts) answers one year out; the
-     * answer is always strictly after `from`, and may sit a fraction of a millisecond before the exact
-     * crossing, so enumerate by continuing from when + 60 (the library's idiom). Near the domain top
-     * the answer may lie up to a year past it; NaN only on a never-observed rate-envelope violation. */
+    /* Next instant strictly after `from` when the Sun's apparent longitude (mdcSunEcliptic)
+     * reaches targetLonRad modulo 2pi. Multiples of 30 deg mark sign changes and multiples
+     * of 90 deg mark equinoxes and solstices. If the forward gap to the target is in
+     * [0, 1e-12] rad, the search uses a full turn.
+     * Returns 5 if `from` is invalid, `when` is null or targetLonRad is non-finite or
+     * outside [-pi, 2pi].
+     * If the search cannot bracket the crossing, it returns 0 with *when = NaN. */
     MDC_API int mdcNextSunLongitude(double from, double targetLonRad, double* when);
-    /* The same for a SIDEREAL longitude (ayanamsa `model`, as mdcAyanamsa): the next instant at which
-     * the Sun's / the Moon's apparent longitude (mdcSunEcliptic's / mdcMoonEcliptic's) minus
-     * mdcAyanamsa equals siderealLonRad, the ayanamsa's own
-     * motion included in the solve. The same rules: a target equal to the current sidereal longitude
-     * answers one revolution out, so a sidereal return searched from the natal instant with the natal
-     * sidereal longitude is the next return, never the natal instant. */
+    /* Next instant strictly after `from` when the Sun's or Moon's apparent longitude minus
+     * the moving Lahiri ayanamsa (mdcAyanamsa, model 0) reaches siderealLonRad modulo 2pi.
+     * Both searches count a forward gap in [0, 1e-12] rad as a full turn.
+     * Both require model 0, a finite siderealLonRad in [-pi, 2pi], a valid `from` and a
+     * non-null `when`. Otherwise they return 5. If either search cannot bracket the crossing,
+     * it returns 0 with *when = NaN. */
     MDC_API int mdcNextSunLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
     MDC_API int mdcNextMoonLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
 
@@ -92,9 +107,8 @@ extern "C"
      * Solar occurrence and kind use the shadow cones against Earth's ellipsoid. Even when the axis
      * misses Earth, the eclipse can be total or annular near the limb. Grazing events are sensitive
      * to the adopted radii and positions. Peaks use this library's Sun and Moon and can differ from
-     * the canons by several minutes in antiquity. Enumerate by continuing from peak + 60.
-     * Near the domain top the answer may lie past it. On the never-observed search
-     * exhaustion: peak NaN, kind -1. */
+     * the canons by several minutes in antiquity. If the search reaches its limit without finding
+     * an eclipse, it returns 0 with *peak = NaN and *kind = -1. */
     MDC_API int mdcNextLunarEclipse(double from, double* peak, int* kind);
     MDC_API int mdcNextSolarEclipse(double from, double* peak, int* kind);
 
@@ -113,15 +127,20 @@ extern "C"
         int rule;
         double orbRad;
     } MdcAspect;
-    /* Aspects among `count` ecliptic longitudes (each [-pi, 2pi]). Two points are in aspect when their
-     * separation — the shorter arc between the longitudes, [0, pi] — is within a rule's orb of its
-     * angle: |separation - angle| <= orb, the definition of an orb. Where several rules match, the
-     * closest wins (the first listed on a tie); both comparisons allow 1e-12 rad for the inputs'
-     * rounding, so an exact edge or tie stays one. rules = NULL with ruleCount = 0 is the default set, in
-     * this order: 0 conjunction 0 deg orb 10, 1 opposition 180/10, 2 trine 120/8, 3 square 90/5,
-     * 4 sextile 60/6, 5 quintile 72/1. Writes up to `capacity` aspects into out (NULL allowed when
-     * capacity is 0), pairs in index order, and sets *found to the total, which may exceed capacity.
-     * count <= 65536. */
+    /* Aspects among `count` ecliptic longitudes. Separation is the shorter arc between two points.
+     * A rule matches if |separation - angle| <= orb + 1e-12 rad. A later match replaces the
+     * current one only if it reduces the absolute difference by more than 1e-12 rad.
+     * With ruleCount = 0, a non-null `rules` pointer selects no rules. A null pointer selects
+     * the defaults in this order (angle/orb in degrees) — 0 conjunction 0/10, 1 opposition 180/10,
+     * 2 trine 120/8, 3 square 90/5, 4 sextile 60/6, 5 quintile 72/1.
+     * Writes up to `capacity` aspects into `out` in pair index order. *found gives the total,
+     * which may exceed capacity.
+     *
+     * Requires 0 <= count <= 65536 and nonnegative ruleCount and capacity. Always supply `found`.
+     * Each buffer may be null only when its size is zero — count for lonRad, ruleCount for
+     * rules and capacity for out.
+     * Each longitude must be in [-pi, 2pi] and each rule's angle and orb in [0, pi].
+     * Returns 5 for an invalid size, longitude or rule, or a null required pointer. */
     MDC_API int mdcAspects(const double* lonRad, int count, const MdcAspectRule* rules, int ruleCount,
                            MdcAspect* out, int capacity, int* found);
 
@@ -135,7 +154,7 @@ extern "C"
      * The constellation (0..87, the IAU abbreviations in case-insensitive alphabetical order: 0 And,
      * 1 Ant, ... 87 Vul) containing the direction lonRad ([-pi, 2pi]), latRad ([-pi/2, pi/2]). */
     MDC_API int mdcConstellation(double t, double lonRad, double latRad, int* index);
-    /* The 13-sign zodiac by constellation: the constellation containing the ECLIPTIC point at longitude
+    /* The 13-sign zodiac by constellation: the constellation containing the ecliptic point at longitude
      * lonRad, latitude ignored by definition. *sign: 0 Aries, 1 Taurus, 2 Gemini, 3 Cancer, 4 Leo,
      * 5 Virgo, 6 Libra, 7 Scorpius, 8 Ophiuchus, 9 Sagittarius, 10 Capricornus, 11 Aquarius, 12 Pisces
      * within the supported domain. *offsetRad: how far past the sign's start, radians, [0, 2pi).
@@ -145,15 +164,12 @@ extern "C"
      * where the ecliptic enters sign k (numbered as mdcZodiacConstellation). In zodiac order, so
      * ascending except for one wrap through 0. */
     MDC_API int mdcZodiacConstellationStarts(double t, double* starts);
-    /* The next instant strictly after `from` at which the Sun's apparent longitude (mdcSunEcliptic's) /
-     * the Moon's true-of-date longitude (mdcMoonEcliptic's) enters a new sign of the 13-sign zodiac by
-     * constellation, and that sign (*signEntered, numbered as mdcZodiacConstellation): the instant the
-     * longitude equals the sign's start, the start's own motion included in the solve. Neither body
-     * moves backward, so the sign entered is always the next one. A body already at a start (within
-     * 1e-12 rad) has entered that sign, and the answer is the start after it. As with
-     * mdcNextSunLongitude, the answer is always strictly after `from` and may sit a fraction of a
-     * millisecond before the exact crossing, so enumerate by continuing from when + 60. Near the domain
-     * top the answer may lie past it; NaN only on a never-observed rate-envelope violation. */
+    /* Next instant strictly after `from` when the Sun or Moon enters a new sign of the 13-sign
+     * zodiac by constellation. *signEntered uses the numbering of mdcZodiacConstellation.
+     * The search finds when the body's apparent ecliptic longitude reaches the moving sign boundary.
+     * A boundary at most 1e-12 rad ahead counts as reached, so the search skips to the next one.
+     * If the search cannot bracket the crossing, it returns 0 with *when = NaN. Check that
+     * *when is finite before using *signEntered. */
     MDC_API int mdcNextSunZodiacConstellation(double from, double* when, int* signEntered);
     MDC_API int mdcNextMoonZodiacConstellation(double from, double* when, int* signEntered);
 
