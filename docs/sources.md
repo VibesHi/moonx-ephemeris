@@ -289,11 +289,11 @@ and planet sign changes.
   stations and 2.22 / 281.59 s for 189 170 tropical sign changes. Chiron contributes 1 763
   stations and 543 crossings. Slow motion near a boundary can magnify a timing difference.
 - A search for Sun–planet conjunctions, oppositions and quadratures from the position calls
-  gives 0.603 / 9.951 s against DE441 for 134 375 crossings. For these angles the DE441
+  gives 0.600 / 9.951 s against DE441 for 134 375 crossings. For these angles the DE441
   reference follows the Horizons occultation convention and suppresses solar light bending
   when the Sun blocks the planet. The library keeps it.
 - Against [NAOJ's printed TT minutes](accuracy.md#naoj-imcce-and-nasa-phases) in the annual
-  sample (§3.3), 7 365 Sun–planet events differ by 21.49 / 633.48 s. The largest difference is at
+  sample (§3.3), 7 365 Sun–planet events differ by 21.49 / 633.61 s. The largest difference is at
   the conjunction of Venus behind the Sun on 2016-06-06. The DE441 reference above differs
   from the printed time by 634.38 s. The comparison does not isolate the cause.
 - For NAOJ's 4 794 sampled stations the check solves for a reversal in right ascension using
