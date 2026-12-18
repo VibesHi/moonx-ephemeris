@@ -53,7 +53,7 @@ tests include it directly.
 
   ```
   388920479d819713963ffd0f8ab0677944f66c6c94239ceddddd3b0d5d064432  astronomy.c  upstream
-  4a34ea5c4b8b5c03b9b86431b543b2070e46d7428457925a1a377b06d2b1cf4f  astronomy.c  patched
+  9c5eb4e7ec7c7708f42e59fe5ddfc7e6d1c3aae1e0ae8751aa3db59c1d7b9db6  astronomy.c  patched
   83a31011957c2b87e22f0828820f370f1a495aa4d51357bb57d714cde839dc00  astronomy.h  unchanged
   ```
 

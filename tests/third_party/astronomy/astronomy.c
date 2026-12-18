@@ -2275,10 +2275,10 @@ static void CalcMoon(
     *geo_eclip_lat = lat_seconds * (DEG2RAD / 3600.0);
     *distance_au = (ARC * EARTH_EQUATORIAL_RADIUS_AU) / (0.999953253 * SINPI);
     /* MDC LOCAL PATCH (see README.md): upstream increments the non-atomic global
-       _CalcMoonCount here. It is an undocumented diagnostic counter that nothing reads, but the
-       write is a data race under concurrent use (confirmed by ThreadSanitizer) and this library
-       promises thread-safety by construction for its v2 surface. The increment is removed; no
-       computed value depends on it. */
+       _CalcMoonCount here. It is an undocumented diagnostic counter that nothing reads, and
+       the write is a data race when CalcMoon runs on several threads at once. The increment
+       is removed so the fixture is safe to call concurrently; no computed value depends on
+       it. */
 }
 
 #undef T
