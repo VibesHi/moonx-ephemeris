@@ -1,3 +1,5 @@
+// Build this variant check against baseline 21337aa. The fitted Sun API
+// no longer exposes mdc::GeometricSunEcliptic, which geom() needs.
 #include "mdc.h"
 #include "sun/solar_series.h"
 #include "math/deltat.h"
