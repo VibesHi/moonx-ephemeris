@@ -271,8 +271,9 @@ and planet sign changes.
 
 **Computed from.**
 - [JPL DE441](https://ssd.jpl.nasa.gov/planets/eph_export.html) ([Park et al. 2021](https://iopscience.iop.org/article/10.3847/1538-3881/abd414)),
-  refitted and packed into 2.1 MB for −2000…+3000. Light time, the bending of light by the Sun and
-  aberration are applied by the methods of the IAU's SOFA, in the same frame as the Sun and Moon.
+  refitted and packed into 2.1 MB ([linked size](performance.md#linked-size)) for −2000…+3000.
+  Light time, the bending of light by the Sun and aberration are applied by the methods of the
+  IAU's SOFA, in the same frame as the Sun and Moon.
 - Chiron: JPL's orbit solution, from [Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html), for
   1600–2500 only.
 
