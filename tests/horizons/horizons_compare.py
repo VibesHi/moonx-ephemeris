@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Compare this library's ephemeris against JPL Horizons at pinned Terrestrial Time.
+"""Compare Sun and Moon positions with JPL Horizons at matched Terrestrial Time (TT).
 
-Audit G40 / acceptance criterion 2 of _analysis/02-fix-plan.md.
+Horizons is queried with TIME_TYPE='TT'. The library evaluates both bodies at the
+same TT, so differences between DeltaT models do not enter the residuals.
+Directions refer to the true ecliptic and equinox of date.
 
-TIME SCALE. Horizons is queried with TIME_TYPE='TT', so both sides are evaluated at the SAME
-Terrestrial Time and no DeltaT model enters the residual. The DeltaT convention is audit G57 and
-is measured separately -- mixing the two is what made an earlier analysis in this repo wrong.
+The main USNO phase table (kUsnoPhases) covers 1997 and 2020-2030. The Horizons
+comparison uses two spans to check for trends beyond those years, as CONTRIBUTING.md asks
+before a discrepancy is attributed:
+  narrow  2020-2030, daily
+  wide    1700-2300, every 11 days
 
-SPANS. Two, because CONTRIBUTING.md rule 3 forbids attributing a discrepancy without testing
-outside the goldens' span (1997 + 2020-2030):
-  narrow  2020-2030, daily      -- the era the USNO goldens cover
-  wide    1700-2300, every 11 d -- 11 days aliases poorly with both the 27.32 d anomalistic and
-                                   29.53 d synodic months, so phase coverage stays even
+The 11-day step samples different parts of both the 27.32-day sidereal month and
+the 29.53-day synodic month.
 """
 import os
 import subprocess
@@ -58,7 +59,9 @@ def stats(name, vals, unit):
 
 
 def evaluate(jds):
-    """Run our engine at these JD(TT); returns jd -> (mlon, mlat, mdist, slon, slat, sdist)."""
+    """Map each JD(TT) to the longitude, latitude and range columns for the Moon, Sun
+    and shifted Moon.
+    """
     proc = subprocess.run([os.path.join(SP, "horizons_eval")],
                           input="\n".join(f"{j:.9f}" for j in jds),
                           capture_output=True, text=True, check=True)
@@ -72,7 +75,8 @@ def evaluate(jds):
 def residuals(moon, sun, ours):
     """-> dict of label -> list of (residual, jd)."""
     r = {k: [] for k in ("mlon", "mlat", "mdist", "slon", "slat", "sdist")}
-    # The first six columns; horizons_eval also prints the light-time-retarded Moon (G11) after them.
+    # The fitted lunar direction at the requested TT already includes light time and aberration.
+    # Ignore the last three columns, which sample the same model one light time earlier.
     for jd, (mlon, mlat, mdist, slon, slat, sdist, *_) in ours.items():
         if jd not in moon or jd not in sun:
             continue
@@ -94,12 +98,13 @@ def report(title, moon_path, sun_path):
     yrs = [2000 + (j - 2451545.0) / 365.25 for j in jds]
     print(f"\n=== {title} ===")
     print(f"{len(jds)} epochs, years {yrs[0]:.1f} .. {yrs[-1]:.1f} (TT)")
-    print("\n  Moon  (ours: ECT, NO light-time/aberration -- audit G11 is inside this residual)")
+    print("\n  Moon  (ours: apparent direction with light time and aberration, "
+          "geometric range at reception)")
     for key, label, unit in (("mlon", "ecliptic longitude", "arcsec"),
                              ("mlat", "ecliptic latitude", "arcsec"),
                              ("mdist", "geocentric distance", "km")):
         print("   " + stats(label, r[key], unit))
-    print("\n  Sun   (ours: apparent, full chain incl. the 499 s retardation)")
+    print("\n  Sun   (ours: apparent direction with light time and aberration, retarded range)")
     for key, label, unit in (("slon", "ecliptic longitude", "arcsec"),
                              ("slat", "ecliptic latitude", "arcsec"),
                              ("sdist", "geocentric distance", "km")):
@@ -108,7 +113,7 @@ def report(title, moon_path, sun_path):
 
 
 def by_century(r, jds):
-    print("\n  Drift by century (RMS) -- the test CONTRIBUTING.md rule 3 demands:")
+    print("\n  RMS residuals by century:")
     print(f"    {'century':<10}{'n':>6}{'moon lon':>12}{'moon lat':>11}{'moon dist':>12}"
           f"{'sun lon':>11}{'sun dist':>11}")
     buckets = {}
@@ -127,7 +132,7 @@ def by_century(r, jds):
 
 
 if __name__ == "__main__":
-    report("NARROW: 2020-2030 daily (the goldens' era)",
+    report("NARROW: 2020-2030 daily",
            os.path.join(HZ, "jd_301.txt"), os.path.join(HZ, "jd_10.txt"))
     rw, jw = report("WIDE: 1700-2300, every 11 days",
                     os.path.join(HZ, "wide_301.txt"), os.path.join(HZ, "wide_10.txt"))
