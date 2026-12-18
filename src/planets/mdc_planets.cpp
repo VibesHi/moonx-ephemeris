@@ -1,5 +1,4 @@
-// PLANETS module public surface: validation and unit conversion over mdc::planets (design: _analysis/16
-// section 22).
+// The planets module's C API: validates inputs and converts units for mdc::planets.
 #include "../mdc_planets.h"
 #include "../api_common.h"
 #include "../math/deltat.h"
@@ -49,8 +48,7 @@ double TtDays(double t)
     return mdc::TerrestrialTimeDays((t - mdc::kEngineEpochToUtSeconds) / 86400.0);
 }
 
-// Its inverse: the engine time whose TT is `tt`. Delta-T changes by under 1e-6 s per second, so the
-// fixed point converges to rounding in three steps.
+// Invert TtDays with four fixed-point iterations to estimate engine time from TT.
 double EngineOfTt(double tt)
 {
     double ut = tt;
