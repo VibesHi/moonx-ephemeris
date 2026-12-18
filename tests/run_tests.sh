@@ -7,13 +7,13 @@ cd "$(dirname "$0")/.."
 . "$(dirname "$0")/sources.sh"
 mkdir -p tests/.build
 
-# The whole shipping library. src/math/{deltat,nutation,frames}.cpp are this repo's own frame
-# layer, src/moon/lunar_series.cpp its lunar series and src/sun/solar_series.cpp its solar chain —
-# all four transcribed from astronomy-engine, which no longer ships (see the oracle note below).
+# MDC_SRCS lists all shipping sources for the core, astro and planets modules.
+# Parts of src/math/ and the Moon's base series are transcribed from astronomy-engine
+# (see LICENSE). The solar series is fitted to JPL DE441.
 SRCS="$MDC_SRCS"
 TESTS="$MDC_TESTS"
 
-# Vendored Catch2 TU compiled once and cached (it is large; it never changes between runs).
+# Reuse the cached Catch2 object unless the vendored source is newer.
 CATCH_SRC=tests/third_party/catch2/catch_amalgamated.cpp
 CATCH_OBJ=tests/.build/catch_amalgamated.o
 if [ ! -f "$CATCH_OBJ" ] || [ "$CATCH_SRC" -nt "$CATCH_OBJ" ]; then
@@ -21,11 +21,9 @@ if [ ! -f "$CATCH_OBJ" ] || [ "$CATCH_SRC" -nt "$CATCH_OBJ" ]; then
     clang++ -std=c++17 -O1 -w -c "$CATCH_SRC" -o "$CATCH_OBJ"
 fi
 
-# The vendored astronomy-engine, linked HERE AND NOWHERE ELSE IN A BUILD OF THE LIBRARY. It is a
-# TEST-ONLY ORACLE: tests/oracle_tests.cpp compares this repo's own ported ephemeris against it over
-# a dense sweep, which is what keeps the transcription honest. Compiled AS C (upstream's tested
-# configuration) and cached — it is large and never changes between runs. -w: third-party code is
-# not ours to warn about. See tests/third_party/astronomy/README.md.
+# Only test executables link the vendored astronomy-engine. tests/oracle_tests.cpp
+# uses it to check the transcribed calculations. Compile it as C99 with warnings
+# suppressed (-w) and cache the object. See tests/third_party/astronomy/README.md.
 ASTRO_SRC=tests/third_party/astronomy/astronomy.c
 ASTRO_OBJ=tests/.build/astronomy.o
 if [ ! -f "$ASTRO_OBJ" ] || [ "$ASTRO_SRC" -nt "$ASTRO_OBJ" ]; then
@@ -33,10 +31,9 @@ if [ ! -f "$ASTRO_OBJ" ] || [ "$ASTRO_SRC" -nt "$ASTRO_OBJ" ]; then
     clang -std=c99 -O2 -g -w -c "$ASTRO_SRC" -o "$ASTRO_OBJ"
 fi
 
-# -DMDC_ORACLE_STRICT: this is the one build that compiles our sources at the SAME -O2 the oracle
-# object above is built with, so it is the only one where "bit-identical to the reference engine"
-# is a meaningful claim rather than a claim about FMA contraction. tests/oracle_tests.cpp asserts
-# bit equality only under this macro; every other build path still runs the tolerance gate.
+# This build compiles both the library and the oracle with -O2 -g. Defining
+# MDC_ORACLE_STRICT adds bit-for-bit comparisons to the tolerance checks in
+# tests/oracle_tests.cpp.
 clang++ -std=c++17 -O2 -g -Wall -Wextra -DMDC_ORACLE_STRICT=1 -I. \
     $SRCS $TESTS "$CATCH_OBJ" "$ASTRO_OBJ" -o tests/.build/mc_tests
 exec tests/.build/mc_tests "$@"
