@@ -1,4 +1,4 @@
-// ASTRO module public surface: validation + unit conversion over mdc::astro (design: _analysis/16).
+// The astro module's C API: validates inputs and converts units for mdc::astro.
 #include "../mdc_astro.h"
 #include <array>
 #include <cmath>
@@ -31,8 +31,8 @@ using mdc::api::ValidTime;
 
 constexpr double kArcsecToRad = 4.848136811095359935899141e-6;
 
-// The engine-time bridge every module uses: UT days from J2000.0 noon (kEngineEpochToUtSeconds,
-// math/utils.h; docs/conventions.md section 3), and TT through the library's own Delta-T model.
+// Convert engine seconds to UT1 days from noon on 2000-01-01. See "Time" in docs/conventions.md
+// for the epoch offset and the Delta-T model used to obtain TT.
 double UtDays(double t)
 {
     return (t - mdc::kEngineEpochToUtSeconds) / 86400.0;
@@ -79,10 +79,7 @@ std::array<double, 3> MoonVector(double t)
             ratio * std::sin(lat)};
 }
 
-// Half-step of the true node's central differences, engine seconds. Measured 2026-10-20
-// (_analysis/16 section 15): 600 s to 7200 s give the same longitude against JPL DE441 (the core Moon's
-// own error dominates), while the rate's consistency with d(lon)/dt improves to 3e-7 rad/day at 1 h,
-// where the longitude's truncation is still only 0.03".
+// One-hour half-step for the true node's central differences, in engine seconds.
 constexpr double kNodeStepSeconds = 3600.0;
 // Half-step for the nutation's rate in the mean node's, TT days.
 constexpr double kNutationStepDays = 1.0 / 24.0;
@@ -103,8 +100,8 @@ double SunLongitude(double t)
     return lon;
 }
 
-// Match the century round trip in the public position calls exactly. A few
-// microseconds of mismatch can turn a sidereal return into an immediate hit.
+// Match the century round trip in the public position calls exactly. A rounding
+// difference can make a sidereal return appear to occur immediately.
 double PositionTime(double t)
 {
     const double seconds = t / mdc::kJulianCenturySeconds * mdc::kJulianCenturySeconds;
@@ -126,11 +123,8 @@ double LahiriMeanRad(double t)
     return mdc::astro::LahiriMeanArcsec(mdc::TerrestrialTimeDays(UtDays(t))) * kArcsecToRad;
 }
 
-// Rate envelopes of the published longitudes (the Sun's apparent, the Moon's true-of-date), degrees
-// per day, for NextLongitudeCrossing. The Sun:
-// measured 2026-10-20 over the whole domain at +-1 h, 0.95010-1.02280 (extremes near -2000; 1900-2100:
-// 0.95293-1.01982), the ayanamsa's 0.00014 deg/day inside the margin. The Moon: the core's measured
-// 11.758-15.402 (core.cpp NextMoonLongitudeAfter), widened for the same reason.
+// Longitude rate limits for NextLongitudeCrossing, in degrees per day. For rates measured
+// from consecutive hourly positions, see the output ranges in docs/accuracy.md.
 constexpr double kSunRateMin = 0.94, kSunRateMax = 1.03;
 constexpr double kMoonRateMin = 11.70, kMoonRateMax = 15.45;
 
@@ -150,12 +144,11 @@ ZodiacFrame ZodiacFrameAt(double t)
     return {mdc::astro::MeanEclipticToB1875(tt), dpsi * kArcsecToRad};
 }
 
-// The next instant strictly after `from` at which the body (its true-of-date longitude lonAt, never
-// retrograde, rate inside the envelope) enters a new sign of the 13-sign zodiac by constellation, and that
-// sign. The target is the start of the sign after the current one, solved with the start's own motion
-// (precession and nutation) inside the search, as the sidereal searches solve the ayanamsa's. A body
-// within kSameLongitudeRad of that start has reached it (NextLongitudeCrossing's rule), so the answer is
-// the start after, never one revolution out.
+// Find the next sign entry strictly after `from` in the 13-sign zodiac and set `signEntered`.
+// At each trial time, compare lonAt(t) with the sign boundary on the mean axes of date.
+// The boundary moves with precession. The common nutation in longitude cancels in the difference.
+// If the next boundary is at most kSameLongitudeRad ahead at `from`, count it as reached
+// and search for the following boundary.
 template <typename Longitude>
 double NextZodiacConstellation(double from, Longitude lonAt, double rateMin, double rateMax, int* signEntered)
 {
@@ -267,7 +260,7 @@ extern "C"
                              (dpsiAfter - dpsiBefore) * kArcsecToRad / (2 * kNutationStepDays);
             return Ok();
         }
-        // Position, velocity and acceleration of the core's Moon by central differences.
+        // Sample the Moon's position at t and estimate velocity and acceleration by central differences.
         const std::array<double, 3> before = MoonVector(t - kNodeStepSeconds);
         const std::array<double, 3> r = MoonVector(t);
         const std::array<double, 3> after = MoonVector(t + kNodeStepSeconds);
