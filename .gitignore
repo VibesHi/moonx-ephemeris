@@ -1,6 +1,10 @@
 build/
 .vs/*
 .idea/*
+.vscode/
+.claude/
+.DS_Store
+__pycache__/
 *.sln
 demo.dSYM
 demo
