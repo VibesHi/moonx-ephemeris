@@ -70,8 +70,10 @@ The test run fails, through [tests/fingerprints.py](../../tests/fingerprints.py)
 a sweep program or script, or a pinned input has changed since a group's figures were last
 confirmed. `build.sh` notes the sources it compiled. `tables.py --compare` checks every printed
 table row and every figure of the "Text:" lines against `docs/accuracy.md` (for the tests group,
-each value against the test that pins it), lists what moved, and records the group's sources once
-everything matches. It refuses to record if the sources have changed since the build.
+each value against the test that pins it), lists what moved, and once everything matches records
+the group's sources with those rows, figures and values. It refuses to record if the sources have
+changed since the build. The test run then also fails when one of the recorded rows, figures or
+values is edited or removed.
 
 Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
 
