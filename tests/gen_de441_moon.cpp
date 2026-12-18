@@ -1,6 +1,7 @@
-// Fits the core Moon's DE441 correction (src/moon/lunar_series.cpp, kArgumentFix and
-// kEccentricityFixT2; _analysis/16 section 21) and prints it as C++ rows plus a per-era report.
-// Built and run ONLY by tests/gen_de441_moon.sh, which pins the inputs' checksums.
+// Fits lunar argument offsets and a quadratic eccentricity term to geocentric Moon positions
+// from JPL DE441. Prints C++ coefficients for kArgumentFix and kEccentricityFixT2 in
+// src/moon/lunar_series.cpp and a per-era report.
+// Built and run only by tests/gen_de441_moon.sh, which pins the inputs' checksums.
 //
 // Inputs (argv): three JPL Horizons vector tables of the geocentric Moon, DE441, ICRF, TT, km — the
 // modern, wide and domain files of tests/gen_de441_node.sh. Each DE441 position is carried into the
@@ -9,7 +10,7 @@
 //
 // The model: offsets to the series' mean arguments l0, l, F and D, each c1 T + c2 T^2 + c3 T^3 + c4 T^4
 // arcseconds (T in Julian centuries of TT), and c T^2 added to the eccentricity factor of the Sun's
-// anomaly, which the series has only as a linear term. Gauss-Newton from zero offsets on the DOMAIN
+// anomaly, which the series has only as a linear term. Gauss-Newton from zero offsets on the domain
 // file alone (uniform in time over -2000...+2997); the other two files are reported, not fitted.
 #include "../src/math/frames.h"
 #include "../src/math/nutation.h"
