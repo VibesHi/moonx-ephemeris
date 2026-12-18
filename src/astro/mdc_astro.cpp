@@ -272,6 +272,7 @@ extern "C"
         }
         double ratePerSecond;
         mdc::astro::OsculatingNode(r, v, a, *lonRad, ratePerSecond);
+        *lonRad = WrapRad(*lonRad); // l + 2pi rounds to 2pi for l just below zero
         *rateRadPerDay = ratePerSecond * 86400.0;
         return Ok();
     }
