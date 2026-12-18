@@ -1,4 +1,4 @@
-// v2 public surface: validation + unit conversion over the stateless core (design: _analysis/05).
+// Validate arguments and convert units for the public C API.
 #include "mdc.h"
 #include <cmath>
 #include "api_common.h"
@@ -9,7 +9,7 @@ namespace
 {
 
 using mdc::mcStatus;
-// The argument rules are shared with the astro module (api_common.h), unchanged.
+// Shared argument validators and status helpers from api_common.h.
 using mdc::api::Bad;
 using mdc::api::kPi;
 using mdc::api::Ok;
@@ -169,7 +169,7 @@ extern "C"
     {
         if (!ValidTime(t0) || !ValidTime(t1) || !out || !count || capacity < 0) return Bad();
         if (t1 <= t0) return (int)mcStatus::InvalidDate;
-        // core fills parallel arrays; adapt to the struct layout without heap use
+        // Fill MdcPhaseEvent records one at a time in chronological order.
         int n = 0;
         double from = t0;
         while (n < capacity)
@@ -177,7 +177,8 @@ extern "C"
             double when;
             int kind;
             mdc::core::NextPhaseAfter(from, when, kind);
-            if (when >= t1) break;
+            // If the search runs out of candidates, count only the events already written.
+            if (!std::isfinite(when) || when >= t1) break;
             out[n].when = when;
             out[n].kind = kind;
             ++n;
