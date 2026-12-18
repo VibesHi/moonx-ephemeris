@@ -10,7 +10,33 @@ TIDY=$(command -v clang-tidy || ls "$HOME"/Library/Android/sdk/ndk/*/toolchains/
 
 EXTRA=()
 if [ "$(uname)" = "Darwin" ]; then
-    SDK=$(xcrun --show-sdk-path 2>/dev/null || echo /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk)
+    # A newer SDK's libc++ can use compiler builtins an older clang-tidy lacks (clang-tidy 18 cannot
+    # parse the macOS 26 SDK), which fails every file. Use SDKROOT if set; otherwise the first SDK in
+    # which clang-tidy parses the standard headers the library includes: Xcode's, then the Command
+    # Line Tools SDKs, newest first.
+    if [ -n "${SDKROOT:-}" ]; then
+        CANDIDATES=("$SDKROOT")
+    else
+        CANDIDATES=($(xcrun --show-sdk-path 2>/dev/null || true)
+                    $(ls -d /Library/Developer/CommandLineTools/SDKs/MacOSX[0-9]*.sdk 2>/dev/null | sort -V -r))
+    fi
+    PROBE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/run_tidy.XXXXXX") || exit 2
+    printf '#include <array>\n#include <cmath>\n#include <cstddef>\n#include <cstdint>\n#include <limits>\n' \
+        > "$PROBE_DIR/probe.cpp"
+    SDK=
+    for c in ${CANDIDATES[@]+"${CANDIDATES[@]}"}; do
+        # One harmless check: clang-tidy refuses to run with none. A compile error makes it exit nonzero.
+        if "$TIDY" --quiet --checks='-*,readability-braces-around-statements' "$PROBE_DIR/probe.cpp" \
+            -- -std=c++17 -isysroot "$c" > /dev/null 2>&1; then
+            SDK=$c
+            break
+        fi
+    done
+    rm -f "$PROBE_DIR/probe.cpp"
+    rmdir "$PROBE_DIR"
+    [ -n "$SDK" ] || { echo "run_tidy: $TIDY cannot parse the standard headers with any macOS SDK" \
+        "(tried: ${CANDIDATES[*]:-none}); set SDKROOT to a compatible SDK"; exit 2; }
+    echo "run_tidy: macOS SDK $SDK"
     EXTRA=(-isysroot "$SDK")
 fi
 
