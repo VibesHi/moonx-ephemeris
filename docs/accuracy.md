@@ -428,7 +428,7 @@ Lahiri crossing and uses the same ΔT model.
 | Moon, all timed rows | 800 | 4,386 / 52,706 | 4,386 / 52,706 |
 | Moon, within one minute of DE | 789 | 5.67 / 14.06 | 5.61 / 14.04 |
 
-One further Moon row lacks an hour. Eleven timed entries differ by hours
+Of the 801 printed Moon rows, one lacks an hour. Eleven timed entries differ by hours
 also against DE, consistent with printing or layout errors. Against DE at
 equal TT the same 60 Sun and 789 screened Moon crossings give 0.223 / 0.522 s
 and 0.234 / 0.900 s respectively.
