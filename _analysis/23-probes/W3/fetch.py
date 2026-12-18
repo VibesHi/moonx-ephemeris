@@ -1,5 +1,5 @@
 """Run from repo root. A single serial client. Cache metadata even on HTTP errors."""
-import datetime, hashlib, json, time, re
+import datetime, hashlib, json, os, time, re
 from pathlib import Path
 import requests
 
