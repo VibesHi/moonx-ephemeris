@@ -534,7 +534,7 @@ I read the four columns of 41 values in each issue, checking every printed day n
 | 2026 tail | 25 | +4.8434 | 4.8527 | +5.4158 | 2027-02-22 |
 | 2027 nearest | 25 | +0.0060769 | 0.030435 | +0.048239 | 2027-03-14 |
 
-The 2026 issue goes from 24°14′20.9″ on 2027-02-10 to 24°14′16.4″ on Feb 13. **All 25 values from Feb 13 through Apr 26** differ by +4.32″ to +5.42″. The next issue has a different three-day grid. Its nearest 25 dates are **one day earlier**, Feb 12 through Apr 25. On Feb 12 and 15 it prints 24°14′20.9″ and 24°14′21.4″. This supports a table error. The earlier [provenance note](../19-data-provenance/03-astrology-tools.md) calls these the same dates and gives Apr 28 as the end of the 2026 table. Neither description matches the printed dates.
+The 2026 issue goes from 24°14′20.9″ on 2027-02-10 to 24°14′16.4″ on Feb 13. **All 25 values from Feb 13 through Apr 26** differ by +4.32″ to +5.42″. The next issue has a different three-day grid. Its nearest 25 dates are **one day earlier**, Feb 12 through Apr 25. On Feb 12 and 15 it prints 24°14′20.9″ and 24°14′21.4″. This supports a table error. The earlier note on the IAE ayanamsa tables calls these the same dates and gives Apr 28 as the end of the 2026 table. Neither description matches the printed dates.
 
 <details>
 <summary>Monthly headers and printed mean values</summary>
@@ -856,8 +856,8 @@ All downloads used here were made on **2026-12-17 UTC** unless otherwise stated.
 | [IAE 2025](https://packolkata.imd.gov.in/download/IAE2025.zip) | 17,136,905 | `b63b94e2138e8efca945bf0eaf2d8d06ef6cc619b2f092d360a51da49d6c6733` |
 | [IAE 2026](https://packolkata.imd.gov.in/download/IAE2026.zip) | 4,173,212 | `57b4561153771ec93786cda4fc730cdc2d5b215338a5bd6accae77de778a310b` |
 | [IAE 2027](https://packolkata.imd.gov.in/download/IAE2027.zip) | 19,811,875 | `ee16e7f23bb04c958df7be75824711ef5a075ba331305dea3230a5614f7a4d6c` |
-| [2026 extract](../19-data-provenance/data-provenance-src/sources/astrology/iae-2026-pages.txt), 2026-12-03 | 16,954 | `f26a00fe1b694b14a33925545448d4557a911ca2b71385972650d6630ca44862` |
-| [2027 extract](../19-data-provenance/data-provenance-src/sources/astrology/iae-2027-pages.txt), 2026-12-03 | 12,439 | `68f7e0862a0456e02f35f064cb6c14f5b3fc5a5364cb7f4fb394fc6d3033696a` |
+| IAE 2026, p. 419 (true ayanamsa), extract dated 2026-12-03 | 16,954 | `f26a00fe1b694b14a33925545448d4557a911ca2b71385972650d6630ca44862` |
+| IAE 2027, p. 423 (true ayanamsa), extract dated 2026-12-03 | 12,439 | `68f7e0862a0456e02f35f064cb6c14f5b3fc5a5364cb7f4fb394fc6d3033696a` |
 | [JPL DE441](https://ssd.jpl.nasa.gov/ftp/eph/planets/Linux/de441/linux_m13000p17000.441), records 125225–182977 | 470,340,432 | `e2db998d8ae82ecc6e635011e77380a5e012aa2f1a8d35e4a5a0d7b671316f5b` |
 | USNO.tsv, 28 responses totalling 65,943,625 B | 5,584 | `53c812a000dc35553158a1affb071147286a326c0926e6e70f296a12d04e98fc` |
 | NAOJ.tsv, 5,001 responses totalling 77,094,156 B | 919,968 | `b7727026da004b603a7900da73c727fa66d3e27a7037f99e53256dc60c9e5c1a` |
