@@ -83,6 +83,7 @@ tests/check_exports.sh          # exports, C headers and independent module link
 tests/run_tidy.sh               # clang-tidy with the repository configuration; any finding fails
 tests/run_tsan.sh               # standalone ThreadSanitizer driver
 tests/check_wasm_split.sh       # compare core-only WebAssembly builds with em++
+tests/measure_sizes.sh          # the linked sizes in docs/performance.md (macOS, needs em++)
 tests/check_public_links.sh     # public files must not name the working record (CONTRIBUTING.md, step 7)
 ```
 
@@ -136,7 +137,8 @@ need to build a missing compiler-rt variant in the cache.
 The `android-ndk` job links shared libraries for arm64 and x86-64 at API level 21 and
 links the suite for arm64. Catch2 uses Android logging, so the suite needs `-llog`.
 Running it against Android's Bionic math library requires a device or emulator. CI stops
-at the link check. Set `ANDROID_NDK_LATEST_HOME` to an NDK installation for your host.
+at the link check. Set `ANDROID_NDK_LATEST_HOME` to an NDK installation for your host
+(Android Studio on macOS puts them in `~/Library/Android/sdk/ndk/<version>`).
 
 ```bash
 (
