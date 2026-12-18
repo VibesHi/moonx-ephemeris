@@ -1,7 +1,7 @@
 # tools/sunmoon — the Sun, Moon and Earth orientation includes
 
 [generate.py](generate.py) rebuilds four files used by the core library. The generator fits the
-apparent Sun directly and fits a correction to the library's lunar series. Both use JPL DE441
+apparent Sun directly and fits the residuals of the library's lunar series. Both use JPL DE441
 at the geocentre, with the IAU 2006 frame and IAU 2006/2000A nutation from SOFA as the reference.
 The SOFA routines and the VSOP87B Earth file are used only during generation and verification.
 Neither is shipped with the library.
@@ -9,7 +9,7 @@ Neither is shipped with the library.
 | Output relative to `src/` | Contents |
 |---|---|
 | `sun/solar_fit.inc` | 216 frequencies for longitude, latitude and retarded distance |
-| `moon/lunar_fit.inc` | slow terms and 304 harmonics (Q304) correcting longitude, latitude and geometric distance at reception |
+| `moon/lunar_fit.inc` | slow terms and 304 harmonics fitted to residuals in apparent lunar direction and geometric range at reception |
 | `math/terms.inc` | 22 intermediate angle differences and 77 pairs indexing the position nutation arguments |
 | `math/origins.inc` | GAST minus Earth rotation angle (ERA) in radians for the horizon calculation |
 
@@ -32,8 +32,8 @@ records. Each record occupies 8,144 bytes and each data record covers 32 days.
 
 Run in Bash from the repository root with Python 3.11 or later and `clang++` on PATH.
 Install NumPy in the active Python environment. The `-I` option skips user site packages.
-The checked-in bytes were reproduced with Python 3.12.12, NumPy 2.4.2 (Accelerate) and Apple
-clang 21.0.0 on arm64 macOS 27.2. Clean runs took 19–28 seconds, excluding downloads.
+The reference environment for `cmp` uses Python 3.12.12, NumPy 2.4.2 (Accelerate) and Apple
+clang 21.0.0 on arm64 macOS 27.2.
 
 ```bash
 set -e
@@ -66,16 +66,19 @@ a byte comparison and inspect the residuals before installing a different build.
 ## How the fits work
 
 At each reception time in TT, SOFA's `iauDtdb` supplies the offset to TDB. Earth is the
-Earth–Moon barycentre minus the Moon's mass fraction times the geocentric Moon vector. We
-iterate light time three times, apply aberration with `iauAb` and rotate with `iauEcm06`.
+Earth–Moon barycentre minus the Moon's mass fraction times the geocentric Moon vector. The
+reference calculation iterates light time three times, applies aberration with `iauAb` and
+rotates the direction with `iauEcm06`.
 The direction fits stop at the mean equinox of date. The library adds nutation in longitude
 once at reception. The reference omits gravitational ray bending and Shapiro delay.
 
 - **Sun.** [solar.py](solar.py) takes 182,658 samples every ten days starting 0.371 day after
   midnight TT on −2000-01-01. It subtracts `4.895 + 6283.32 t` radians from longitude, with
-  `t` in Julian millennia from J2000. VSOP87B rows seed 480 frequencies. A Fourier transform
-  of the longitude residual supplies 240 more. Rank the fitted Legendre amplitudes by weighted
-  energy, keep 216 frequencies and refit, using retarded range for the final distance fit.
+  `t` in Julian millennia from J2000. It starts with seven preset frequencies, including zero,
+  and adds well-separated frequencies from VSOP87B until it has 480 candidates. After the
+  initial fit, it adds 240 frequencies from peaks in the Fourier spectrum of the longitude
+  residual. It ranks frequencies by the weighted energy of their fitted Legendre amplitudes
+  and refits the top 216, using retarded range for the final distance fit.
 - **Moon.** [lunar.py](lunar.py) fits the residual from `CalcLunarSeries` with
   `LunarArgumentCorrection` at 1,826,250 daily epochs starting at TT day −1460999.5 from J2000.
   After fitting slow terms, it measures residual peaks in 50 one-century blocks, fits quadratic
