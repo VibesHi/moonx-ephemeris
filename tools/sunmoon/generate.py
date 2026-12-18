@@ -30,7 +30,7 @@ SOFA = "375729d8c0a254fd27c55484de5c8b83cccef351e1ef19d9cf7f26f5485e5538"
 VSOP = "30a05a74b8bf65aeffffea7d329934b648dfbe186a06f6cce12b0d9403f896bb"
 FILES = {
     "sun/solar_fit.inc": "Apparent Sun, 216 frequencies, with retarded range.",
-    "moon/lunar_fit.inc": "Apparent Moon correction, slow terms and Q304, with reception range.",
+    "moon/lunar_fit.inc": "Apparent Moon, slow terms and 304 periodic terms fitted to DE441 over the lunar series, with reception range.",
     "math/terms.inc": "Angle differences for the 77 position nutation terms in nutation2000b.cpp.",
     "math/origins.inc": "GAST minus ERA in radians, fitted to IAU SOFA.",
 }
