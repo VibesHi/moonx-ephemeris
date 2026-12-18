@@ -20,7 +20,7 @@ quartic over several days would misfit. Skip candidates without a full window. T
 real root of the quartic's derivative nearest the window centre. Multiple sign changes can
 yield the same station, so skip estimates less than an hour after the last one kept.
 usage (repo root): python3 -I tests/gen_horizons_stations.py DIR"""
-import datetime, hashlib, os, re, sys
+import datetime, hashlib, os, re, subprocess, sys
 import numpy as np
 
 HALF = 12  # hours
@@ -93,3 +93,6 @@ if __name__ == '__main__':
                    ', '.join(sorted(requested)) or 'not recorded',
                    '\n'.join('//   ' + s for s in sums), '\n'.join(rows)))
     print('wrote %s (%d stations)' % (out, len(rows)))
+    # Record the sources behind this output (tests/fingerprints.py).
+    subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fingerprints.py'),
+                    'record', 'horizons_stations'], check=True)
