@@ -24,19 +24,20 @@ SOFTWARE.
 ## Third-party components
 
 - `tests/third_party/astronomy/` — **Astronomy Engine** by Don Cross, MIT License, Copyright (c)
-  2019-2023 Don Cross <cosinekitty@gmail.com>. Vendored verbatim at tag `v2.1.19` as a
-  **test-only oracle**: built only by `tests/run_tests.sh` and `tests/coverage.sh`, never part of
-  the shipped library. The full copyright and permission notice is retained in the header comment
-  of both `astronomy.c` and `astronomy.h`, and is quoted in
-  [tests/third_party/astronomy/README.md](tests/third_party/astronomy/README.md) along with
-  provenance and checksums. Parts of `src/math/` and `src/moon/` (the Moon's base series and the ΔT
-  polynomials among them) are transcribed from it, so the same notice covers those files, which do
-  ship.
+  2019-2023 Don Cross <cosinekitty@gmail.com>. The vendored files come from tag `v2.1.19`.
+  The header `astronomy.h` is unchanged. The implementation `astronomy.c` carries
+  [one local patch](tests/third_party/astronomy/patches/0001-remove-nonatomic-global-counter.patch).
+  It removes the increment of the non-atomic counter `_CalcMoonCount` from `CalcMoon`.
+  Only test binaries link `astronomy.c`. Both files retain the full MIT notice, also quoted with
+  the checksums in [tests/third_party/astronomy/README.md](tests/third_party/astronomy/README.md).
+  The same notice covers the transcriptions that ship in `src/math/` and `src/moon/`, including
+  the ΔT polynomials and the Moon's base series. The ΔT polynomials are F. Espenak and
+  J. Meeus's ([NASA, *Polynomial Expressions for Delta T*](https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html)),
+  from NASA/TP-2006-214141. That page states no reuse terms.
 
-- `tests/third_party/catch2/` — **Catch2** by the Catch2 Authors, Boost Software License 1.0
-  (`SPDX-License-Identifier: BSL-1.0`, per the header of both amalgamated files). Test-only:
-  it is built by `tests/run_tests.sh` and `tests/coverage.sh` and is **not** part of the shipped
-  engine. Provenance and upgrade notes in
+- `tests/third_party/catch2/` — **Catch2** by the Catch2 Authors. Only test binaries link Catch2.
+  The full [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt) (`BSL-1.0`) appears
+  under “Catch2 licence” below. See the provenance and upgrade notes in
   [tests/third_party/catch2/README.md](tests/third_party/catch2/README.md).
 
 - `src/math/nutation2000b.cpp` — the IAU 2000B nutation coefficients (McCarthy & Luzum 2003),
@@ -45,62 +46,235 @@ SOFTWARE.
   acknowledgement of the department, given here. Ships with the library's core files; the astro and
   planets modules use it.
 
-- `tests/goldens/swe_houses.h` — house cusps computed with the **Swiss Ephemeris** 2.10.03
-  (Astrodienst AG, via pyswisseph) by `tests/gen_swe_houses.py`. Values only, test-only: no Swiss
-  Ephemeris code or tables are part of this repository or of any build.
+- `src/astro/sidereal.cpp` — the astro module includes the non-polynomial terms of s + XY/2
+  from **IERS Conventions (2010)**, G. Petit and B. Luzum, eds., Technical Note 36,
+  [Table 5.2d](https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2d.txt),
+  supplied by [N. Capitaine](https://iers-conventions.obspm.fr/chapter5.php#footnote-4).
+  The [publication](https://iers-conventions.obspm.fr/content/tn36.pdf) bears the copyright
+  notice © Verlag des Bundesamts für Kartographie und Geodäsie, Frankfurt am Main, 2010.
+  The table states no redistribution terms.
 
-- `tests/goldens/sofa_astro.h`, `tests/goldens/de441_moon_node.h` — reference values generated with
+- `tests/goldens/swe_houses.h` — house cusps and angles for tests.
+  [AGPLv3 §2](https://www.gnu.org/licenses/agpl-3.0.html#section2) covers output "only if the
+  output, given its content, constitutes a covered work". The fixture contains only numerical
+  results, with no **Swiss Ephemeris** code or tables.
+
+  `tests/gen_swe_houses.py` uses
+  [pyswisseph 2.10.3.2](https://pypi.org/project/pyswisseph/2.10.3.2/) (AGPLv3) to run
+  [Swiss Ephemeris 2.10.03](https://github.com/aloistr/swisseph/blob/v2.10.03/LICENSE)
+  (Astrodienst AG, AGPL or Swiss Ephemeris Professional License). AGPLv3 §2 permits running
+  the unmodified programs.
+
+- `tests/goldens/sofa_astro.h`, `tests/goldens/de441_moon_node.h` — test values generated with
   **IAU SOFA** 2023-10-11 by `tests/gen_sofa_goldens.sh` and `tests/gen_de441_node.sh` (the latter
-  from JPL DE441 state vectors). Values only, no SOFA code; test-only. "Software Routines from the
+  from JPL DE441 state vectors). The [SOFA terms](https://www.iausofa.org/terms-and-conditions)
+  govern use of the routines in these generators and in `tools/sunmoon/`. The distributed test
+  values and fitted coefficients contain no SOFA source code. "Software Routines from the
   IAU SOFA Collection were used. Copyright (c) International Astronomical Union Standards of
   Fundamental Astronomy (http://www.iausofa.org)."
+
+- `src/planets/apparent.cpp` adapts SOFA's `iauAb` (annual aberration, without its final
+  normalization) and `iauLd` (light deflection by the Sun, with bm = 1), and
+  `src/math/nutation2000b.cpp` sums its terms in the order of SOFA's `iauNut00b`. These parts
+  use routines and computations derived from software provided by SOFA under license, and they
+  are not software provided by or endorsed by SOFA. The comments at each adaptation describe how
+  it differs from the original. SOFA's terms are reproduced under “SOFA licence” below.
 
 - `src/planets/planet_data.cpp` — Chebyshev fits of the **JPL DE441** planetary ephemeris (Park,
   Folkner, Williams & Boggs 2021, *The JPL Planetary and Lunar Ephemerides DE440 and DE441*, AJ 161,
   105; Solar System Dynamics Group, Jet Propulsion Laboratory, California Institute of Technology /
-  NASA), generated by `tools/planets/gen_planets.py` from JPL's published binary file. Data, no JPL
-  code; ships with the planets module. NASA's NAIF states its ephemeris files "may be downloaded and
-  used by anyone" and that "No fees or licensing are required". For the inner planets the fits are
-  relative to JPL's approximate Keplerian orbits (E. M. Standish, *Keplerian Elements for Approximate
+  NASA), generated by `tools/planets/gen_planets.py` from JPL's published binary file. The planets
+  module ships the fits without JPL code. For the inner planets the fits are relative to JPL's
+  approximate Keplerian orbits (E. M. Standish, *Keplerian Elements for Approximate
   Positions of the Major Planets*, Table 2a), which `src/planets/ephemeris.cpp` evaluates.
 
 - `src/planets/chiron_data.cpp` — Chebyshev fits of 2060 Chiron's positions from JPL's small-body
-  solution JPL#171, read from the **JPL Horizons** system (Solar System Dynamics Group, Jet Propulsion
-  Laboratory / NASA) by `tools/planets/gen_planets.py chiron`. Data, no JPL code; ships with the
-  planets module.
+  solution JPL#171. `tools/planets/gen_planets.py chiron` fits positions from **JPL Horizons**
+  (Solar System Dynamics Group, Jet Propulsion Laboratory / NASA). The planets module ships
+  the fits without JPL code.
 
-- `src/sun/solar_fit.inc`, `src/moon/lunar_fit.inc`, `src/math/origins.inc` and `src/math/terms.inc`
-  — fits generated by `tools/sunmoon/` from **JPL DE441** (Park et al. 2021, as above) and values
-  computed with **IAU SOFA** 2023-10-11 (credit as above); each file names its inputs and their
-  SHA-256. `src/moon/lunar_series.cpp` (`kArgumentFix`, `kEccentricityFixT2`) — least-squares fits to
-  DE441 positions read from the JPL Horizons system by `tests/gen_de441_moon.sh`. Data, no JPL or
-  SOFA code; ships with the core.
+  The [NASA/JPL Solar System Dynamics FAQ](https://ssd.jpl.nasa.gov/faq.html#a05) states that the
+  data provided on its site are considered public domain and that no permission is needed to
+  publish them. The DE441 files and Horizons output used here come from that site
+  (ssd.jpl.nasa.gov). JPL recommends citing the source and identifying changes. Use implies no
+  endorsement by NASA, Caltech or JPL.
 
-- `tests/goldens/nasa_eclipses.h` — rows of NASA's **Five Millennium Canons** of solar and lunar
-  eclipses (F. Espenak and J. Meeus, NASA/TP-2006-214141 and NASA/TP-2009-214172), test-only. NASA
-  grants reproduction "when accompanied by an acknowledgment": Eclipse Predictions by Fred Espenak,
-  NASA's GSFC.
+- `tools/sunmoon/generate.py` writes four files for the core. Each header gives a SHA-256
+  digest only for the DE441 slice. [tools/sunmoon/README.md](tools/sunmoon/README.md) describes
+  the methods and lists all three digests the generator checks for DE441, SOFA and VSOP87B.
 
-- `src/astro/constellation_data.cpp` — the IAU constellation boundaries (E. Delporte, *Délimitation
-  scientifique des constellations*, 1930), in the order of N. G. Roman's table (*Identification of a
-  Constellation From a Position*, PASP 99, 695, 1987; CDS catalogue VI/42), generated by
-  `tools/constellations/gen_constellations.py` and checked against A. C. Davenhall and S. K. Leggett's
-  boundary data (CDS catalogue VI/49). Data, no code; ships with the astro module. The tests also hold
-  values derived from both catalogues. "This research has made use of the VizieR catalogue access
-  tool, CDS, Strasbourg, France (DOI: 10.26093/cds/vizier). The original description of the VizieR
-  service was published in A&AS 143, 23 (2000)."
+  - `src/sun/solar_fit.inc` fits the apparent Sun to JPL DE441. SOFA supplies the aberration
+    and rotation to the mean ecliptic of date.
+    The generator uses **VSOP87B** Earth data (P. Bretagnon and G. Francou, 1988, *A&A* 202, 309,
+    [CDS VI/81](https://vizier.cfa.harvard.edu/ftp/cats/6/81/ReadMe)) only to seed the solar
+    frequencies. The library omits the input file. See the CDS terms below.
+  - `src/moon/lunar_fit.inc` fits the residuals of the lunar series against JPL DE441 with
+    the same SOFA routines for aberration and rotation.
+  - `src/math/origins.inc` fits SOFA's Greenwich apparent sidereal time minus the Earth rotation
+    angle (GAST minus ERA).
+  - `src/math/terms.inc` indexes angle differences from the NOVAS nutation multipliers in
+    `src/math/nutation2000b.cpp`.
 
-- `tests/goldens/iae_ayanamsa.h` — the true-ayanamsa table and mean values of the **Indian
-  Astronomical Ephemeris 2026** (Positional Astronomy Centre, India Meteorological Department).
-  Values only, test-only.
+- `src/moon/lunar_series.cpp` — `tests/gen_de441_moon.sh` computes the core's `kArgumentFix` and
+  `kEccentricityFixT2` by least-squares fitting to DE441 positions from JPL Horizons.
+
+- `tests/goldens/nasa_eclipses.h` — test rows from NASA's **Five Millennium Catalogs** of
+  [solar](https://eclipse.gsfc.nasa.gov/SEcat5/SEcatalog.html) and
+  [lunar](https://eclipse.gsfc.nasa.gov/LEcat5/LEcatalog.html) eclipses by F. Espenak and
+  J. Meeus. The solar data are based on NASA/TP-2006-214141 and the lunar data come from
+  NASA/TP-2009-214173. NASA permits reproduction with the following acknowledgement.
+  "Eclipse Predictions by Fred Espenak (NASA's GSFC)"
+
+- `src/astro/constellation_data.cpp` — the IAU constellation boundaries (E. Delporte,
+  *Délimitation scientifique des constellations*, 1930), in the order of N. G. Roman's table
+  (*Identification of a Constellation From a Position*, PASP 99, 695, 1987,
+  [CDS VI/42](https://vizier.cfa.harvard.edu/VizieR/ftp/cats/VI/42/ReadMe)).
+  `tools/constellations/gen_constellations.py` generates the bands for the astro module and
+  checks them against A. C. Davenhall and S. K. Leggett's *Constellation Boundary Data* (1989,
+  [CDS VI/49](https://vizier.cfa.harvard.edu/VizieR/ftp/cats/VI/49/ReadMe)).
+  `tests/astro_constellations_tests.cpp` uses worked examples from VI/42 and ecliptic crossings
+  derived from VI/49.
+
+- **CDS/VizieR** — the [CDS terms](https://cds.unistra.fr/legals/) require users to follow each
+  catalogue's licence and cite the supplying service and any available dataset DOI. The licences
+  and dataset DOIs for VI/42, VI/49 and VI/81 remain unconfirmed. The DOI below identifies the
+  service. Source: CDS/VizieR. This acknowledgement alone grants no redistribution rights.
+
+  "This research has made use of the VizieR catalogue access tool, CDS, Strasbourg, France
+  (DOI: 10.26093/cds/vizier). The original description of the VizieR service was published
+  in A&AS 143, 23 (2000)."
+
+- `tests/goldens/iae_ayanamsa.h` — selected true-ayanamsa rows and mean values from page 419 of
+  the **Indian Astronomical Ephemeris 2026** (Positional Astronomy Centre, India Meteorological
+  Department), for tests only. The Centre [disclaims](https://packolkata.imd.gov.in/disclaimer.php)
+  any warranty of accuracy or freedom from copyright claims. Its notice gives no express
+  permission to redistribute these rows.
 
 - `tests/goldens/usno_*.h` — values from the **U.S. Naval Observatory**, Astronomical Applications
-  Department (its phases, rise/set, seasons and sidereal-time services). Values only, test-only.
+  Department (its phases, rise/set, seasons and sidereal-time services), for tests only. The
+  [USNO notice](https://aa.usno.navy.mil/about/PrivacyNotice) permits copying and distribution
+  unless otherwise specified and requests appropriate credit.
 
-- `tests/planets_tests.cpp` — six station instants of Mercury in 2026 from the **National Astronomical
-  Observatory of Japan**, Ephemeris Computation Office, (c) NAOJ (free to re-use with that credit).
-  Test-only.
+- `tests/planets_tests.cpp` — six station instants of Mercury in 2026 from the **National
+  Astronomical Observatory of Japan**, Ephemeris Computation Office, (c) NAOJ. The Office's
+  [site rules](https://eco.mtk.nao.ac.jp/koyomi/site/) allow free use without notice and ask for a
+  credit such as "(C) NAOJ" or a link. Test-only.
 
-- `tests/goldens/de441_planets.h`, `de441_stations.h`, `horizons_planets.h`, `horizons_stations.h`,
-  `horizons_chiron.h`, `de441_earth.h`, `de441_moon.h` — reference values from JPL DE441 and the JPL
-  Horizons system. Values only; test-only.
+- `tests/goldens/de441_*.h` and `tests/goldens/horizons_*.h` — test values from JPL DE441 and
+  Horizons under the JPL data terms above. These include `de441_ingress.h` and
+  `horizons_ingress.h`. The latter also includes crossings from Chiron's small-body solution.
+
+
+## Catch2 licence
+
+Copyright Catch2 Authors
+
+Boost Software License - Version 1.0 - August 17th, 2003
+
+Permission is hereby granted, free of charge, to any person or organization
+obtaining a copy of the software and accompanying documentation covered by
+this license (the "Software") to use, reproduce, display, distribute,
+execute, and transmit the Software, and to prepare derivative works of the
+Software, and to permit third-parties to whom the Software is furnished to
+do so, all subject to the following:
+
+The copyright notices in the Software and this entire statement, including
+the above license grant, this restriction and the following disclaimer,
+must be included in all copies of the Software, in whole or in part, and
+all derivative works of the Software, unless such copies or derivative
+works are solely in the form of machine-executable object code generated by
+a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT
+SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE
+FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+## SOFA licence
+
+The terms below are reproduced from the IAU SOFA 2023-10-11 release, as its third term requires
+for the derived parts named under “Third-party components”.
+
+Copyright (C) 2023
+Standards of Fundamental Astronomy Board
+of the International Astronomical Union.
+
+=====================
+SOFA Software License
+=====================
+
+NOTICE TO USER:
+
+BY USING THIS SOFTWARE YOU ACCEPT THE FOLLOWING SIX TERMS AND
+CONDITIONS WHICH APPLY TO ITS USE.
+
+1. The Software is owned by the IAU SOFA Board ("SOFA").
+
+2. Permission is granted to anyone to use the SOFA software for any
+   purpose, including commercial applications, free of charge and
+   without payment of royalties, subject to the conditions and
+   restrictions listed below.
+
+3. You (the user) may copy and distribute SOFA source code to others,
+   and use and adapt its code and algorithms in your own software,
+   on a world-wide, royalty-free basis.  That portion of your
+   distribution that does not consist of intact and unchanged copies
+   of SOFA source code files is a "derived work" that must comply
+   with the following requirements:
+
+   a) Your work shall be marked or carry a statement that it
+      (i) uses routines and computations derived by you from
+      software provided by SOFA under license to you; and
+      (ii) does not itself constitute software provided by and/or
+      endorsed by SOFA.
+
+   b) The source code of your derived work must contain descriptions
+      of how the derived work is based upon, contains and/or differs
+      from the original SOFA software.
+
+   c) The names of all routines in your derived work shall not
+      include the prefix "iau" or "sofa" or trivial modifications
+      thereof such as changes of case.
+
+   d) The origin of the SOFA components of your derived work must
+      not be misrepresented;  you must not claim that you wrote the
+      original software, nor file a patent application for SOFA
+      software or algorithms embedded in the SOFA software.
+
+   e) These requirements must be reproduced intact in any source
+      distribution and shall apply to anyone to whom you have
+      granted a further right to modify the source code of your
+      derived work.
+
+   Note that, as originally distributed, the SOFA software is
+   intended to be a definitive implementation of the IAU standards,
+   and consequently third-party modifications are discouraged.  All
+   variations, no matter how minor, must be explicitly marked as
+   such, as explained above.
+
+4. You shall not cause the SOFA software to be brought into
+   disrepute, either by misuse, or use for inappropriate tasks, or
+   by inappropriate modification.
+
+5. The SOFA software is provided "as is" and SOFA makes no warranty
+   as to its use or performance.   SOFA does not and cannot warrant
+   the performance or results which the user may obtain by using the
+   SOFA software.  SOFA makes no warranties, express or implied, as
+   to non-infringement of third party rights, merchantability, or
+   fitness for any particular purpose.  In no event will SOFA be
+   liable to the user for any consequential, incidental, or special
+   damages, including any lost profits or lost savings, even if a
+   SOFA representative has been advised of such damages, or for any
+   claim by any third party.
+
+6. The provision of any version of the SOFA software under the terms
+   and conditions specified herein does not imply that future
+   versions will also be made available under the same terms and
+   conditions.
+
+In any published work or commercial product which uses the SOFA
+software directly, acknowledgement (see www.iausofa.org) is
+appreciated.
