@@ -7,21 +7,30 @@ cd "$(dirname "$0")/.."
 . "$(dirname "$0")/sources.sh"
 mkdir -p tests/.build
 
+# The checks below run first. A failing one is reported and fails the run at the end, but the
+# suite still builds and runs, so one stale file does not hide the test results.
+FAILED=()
+check() { # description, command...
+    local what=$1
+    shift
+    "$@" || FAILED+=("$what")
+}
+
 # Public files must not link to or name the project's working record.
-tests/check_public_links.sh
+check "public links" tests/check_public_links.sh
 
 # Links, the public functions' homes and repeated figures must match the code and their homes.
-python3 -I tests/check_docs.py
+check "documentation" python3 -I tests/check_docs.py
 
-# Every generated file (goldens, fitted data, measured tables) must come from its current sources.
-python3 -I tests/fingerprints.py check
+# Every generated file (goldens, fitted data, measured tables) must match its current sources.
+check "generated files" python3 -I tests/fingerprints.py check
 
 # A test file missing from MDC_TESTS (tests/sources.sh) would never be compiled or run.
 LISTED=" $(echo $MDC_TESTS) "
 for f in tests/*_tests.cpp; do
     case "$LISTED" in
         *" $f "*) ;;
-        *) echo "run_tests: $f is not in MDC_TESTS in tests/sources.sh"; exit 1 ;;
+        *) echo "run_tests: $f is not in MDC_TESTS in tests/sources.sh"; FAILED+=("MDC_TESTS") ;;
     esac
 done
 
@@ -30,15 +39,21 @@ done
 same_files() { # list name, listed sources, sources in the folders
     if [ "$(echo $2 | tr ' ' '\n' | sort)" != "$(echo "$3" | sort)" ]; then
         echo "run_tests: $1 in tests/sources.sh does not match the files CMakeLists.txt builds"
-        exit 1
+        FAILED+=("$1")
     fi
 }
 same_files MDC_CORE_SRCS "$MDC_CORE_SRCS" "$(find src -name '*.cpp' ! -path 'src/astro/*' ! -path 'src/planets/*')"
 same_files MDC_ASTRO_SRCS "$MDC_ASTRO_SRCS" "$(find src/astro -name '*.cpp')"
 same_files MDC_PLANETS_SRCS "$MDC_PLANETS_SRCS" "$(find src/planets -name '*.cpp')"
 
+# README.md forbids relaxed floating point; the CMake build must not turn it on.
+if grep -nE -- '-ffast-math|-ffinite-math-only|-Ofast|-funsafe-math-optimizations' CMakeLists.txt; then
+    echo "run_tests: CMakeLists.txt relaxes floating point, which README.md forbids"
+    FAILED+=("CMake flags")
+fi
+
 # Programs outside the suite that include library headers must still compile.
-tests/check_side_builds.sh
+check "side builds" tests/check_side_builds.sh
 
 # MDC_SRCS lists all shipping sources for the core, astro and planets modules.
 # Parts of src/math/ and the Moon's base series are transcribed from astronomy-engine
@@ -46,10 +61,10 @@ tests/check_side_builds.sh
 SRCS="$MDC_SRCS"
 TESTS="$MDC_TESTS"
 
-# Reuse the cached Catch2 object unless the vendored source is newer.
+# Reuse the cached Catch2 object; its name carries the source's digest.
 CATCH_SRC=tests/third_party/catch2/catch_amalgamated.cpp
-CATCH_OBJ=tests/.build/catch_amalgamated.o
-if [ ! -f "$CATCH_OBJ" ] || [ "$CATCH_SRC" -nt "$CATCH_OBJ" ]; then
+CATCH_OBJ=tests/.build/catch_amalgamated.$(shasum -a 256 "$CATCH_SRC" | cut -c1-12).o
+if [ ! -f "$CATCH_OBJ" ]; then
     echo "compiling vendored Catch2 (one-time)..."
     clang++ -std=c++17 -O1 -w -c "$CATCH_SRC" -o "$CATCH_OBJ"
 fi
@@ -58,8 +73,8 @@ fi
 # uses it to check the transcribed calculations. Compile it as C99 with warnings
 # suppressed (-w) and cache the object. See tests/third_party/astronomy/README.md.
 ASTRO_SRC=tests/third_party/astronomy/astronomy.c
-ASTRO_OBJ=tests/.build/astronomy.o
-if [ ! -f "$ASTRO_OBJ" ] || [ "$ASTRO_SRC" -nt "$ASTRO_OBJ" ]; then
+ASTRO_OBJ=tests/.build/astronomy.$(shasum -a 256 "$ASTRO_SRC" | cut -c1-12).o
+if [ ! -f "$ASTRO_OBJ" ]; then
     echo "compiling vendored astronomy-engine (one-time)..."
     clang -std=c99 -O2 -g -w -c "$ASTRO_SRC" -o "$ASTRO_OBJ"
 fi
@@ -69,4 +84,10 @@ fi
 # tests/oracle_tests.cpp.
 clang++ -std=c++17 -O2 -g -Wall -Wextra -DMDC_ORACLE_STRICT=1 -I. \
     $SRCS $TESTS "$CATCH_OBJ" "$ASTRO_OBJ" -o tests/.build/mc_tests
-exec tests/.build/mc_tests "$@"
+status=0
+tests/.build/mc_tests "$@" || status=$?
+if [ ${#FAILED[@]} -gt 0 ]; then
+    echo "run_tests: FAILED checks (see above): ${FAILED[*]}"
+    [ "$status" -ne 0 ] || status=1
+fi
+exit "$status"
