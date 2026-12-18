@@ -50,8 +50,8 @@ reduction. This checks the representation of the same orbit.
 
 | Body | N per coordinate | Longitude ″ | Latitude ″ | Distance km |
 |---|---:|---:|---:|---:|
-| Sun | 7,305,001 | 0.01097 / 0.05573 | 0.00394 / 0.02053 | 4.86 / 27.94 |
-| Moon | 7,305,001 | 0.1453 / 1.0974 | 0.0691 / 0.5409 | 0.187 / 1.134 |
+| Sun | 7,305,001 | 0.01097 / 0.05573 | 0.00394 / 0.02052 | 4.86 / 27.94 |
+| Moon | 7,305,001 | 0.1453 / 1.0973 | 0.0691 / 0.5409 | 0.187 / 1.134 |
 | Mercury | 7,305,001 | 0.02968 / 0.3190 | 0.00812 / 0.1001 | 20.0 / 147.6 |
 | Venus | 7,305,001 | 0.03894 / 0.5259 | 0.00751 / 0.0891 | 12.4 / 71.7 |
 | Mars | 7,305,001 | 0.02394 / 0.3496 | 0.00353 / 0.0483 | 18.3 / 119.1 |
@@ -105,7 +105,7 @@ and nadir, so angular separation is the better measure of pointing.
 | Directed angular separation ″ | DE full | 1,826,251 | 0.195 / 2.364 |
 | Moon illuminated fraction, pp | DE phase triangle, full | 1,826,251 | 0.000026 / 0.000184 |
 | Moon illuminated fraction, pp | Horizons Q10 full | 69,980 | 0.00168 / 0.00254 |
-| Earth illuminated fraction, pp | Horizons Q10 from Moon, full | 69,980 | 0.0798 / 0.1377 |
+| Earth illuminated fraction, pp | Horizons Q10 from Moon, full | 69,980 | 0.0797 / 0.1375 |
 | Moon semidiameter ″ | DE reception range, full | 1,826,251 | 0.000462 / 0.00290 |
 | Sun semidiameter ″ | DE retarded range, full | 1,826,251 | 0.000031 / 0.000185 |
 | Moon semidiameter ″ | Horizons Q13 / 2, full | 69,980 | 0.0655 / 0.0986 |
@@ -263,7 +263,7 @@ SOFA IAU 2006/2000A. The five-day angle grid samples both nutation models.
 | LAST vs same + longitude, s | 10,957,506 | 0.00000325 / 0.0000101 |
 | GMST vs `iauGmst06`, s | 1,826,251 | 1.467 / 5.046 |
 | GAST vs `iauGst06a`, s | 1,826,251 | 0.01542 / 0.05631 |
-| Mean tilt vs `iauObl06`, ″ | 1,826,251 | 6.05×10⁻¹² / 1.15×10⁻¹¹ |
+| Mean tilt vs `iauObl06`, ″ | 1,826,251 | 6.05×10⁻¹² / 1.14×10⁻¹¹ |
 | True tilt vs mean + 2000B Δε, ″ | 1,826,251 | 6.05×10⁻¹² / 2.29×10⁻¹¹ |
 | `mdcNutation` Δψ vs 2000B, ″ | 365,251 | 1.48×10⁻¹⁵ / 8.39×10⁻¹⁵ |
 | `mdcNutation` Δε vs 2000B, ″ | 365,251 | 8.32×10⁻¹⁶ / 4.19×10⁻¹⁵ |
