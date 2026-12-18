@@ -1,27 +1,12 @@
-# THE source list. Sourced by every build path — the test/coverage/tidy/exports/tsan/regen scripts
-# and the CI workflow — so that adding or removing a translation unit is a ONE-LINE change here.
-#
-# WHY THIS FILE EXISTS. The list used to be duplicated in seven places, each carrying a comment
-# telling the next person to keep it in step by hand. It drifted twice, and both times the drift was
-# invisible locally and only surfaced in CI:
-#   2026-09-02  vendoring astronomy-engine broke the ASan/UBSan job, which was red on origin before
-#               anyone noticed, because it was the seventh copy.
-#   2026-09-03  removing v1 broke the same job again — the copy still named src/mcapi.cpp,
-#               src/mcobject.cpp and tests/api_tests.cpp after they were deleted.
-# A hand-synchronised list across seven files is not a convention, it is a defect with a comment
-# attached. There is one copy now.
+# Shared source lists for shell scripts, CI jobs and generator builds.
+# CMake uses its own recursive globs to group the same library sources by module.
 #
 # Usage:  . "$(dirname "$0")/sources.sh"      -> $MDC_SRCS, $MDC_TESTS
 # From the workflow (repo root):  . tests/sources.sh
 
-# The shipped library: every translation unit under src/, and nothing else. No vendored code —
-# the ephemeris (math/deltat, math/nutation, math/frames, moon/lunar_series) is
-# this repo's own transcription, under astronomy-engine's notice in LICENSE, and astronomy-engine
-# itself survives only as a test-only oracle.
-#
-# Since 3.2.0 the library has modules (_analysis/16 section 11). Each list below is one module; a
-# client links the modules it needs, and the CORE never depends on another module (check_exports.sh
-# builds it alone to prove it). MDC_SRCS is EVERY shipping source, so every gate covers every module.
+# MDC_CORE_SRCS, MDC_ASTRO_SRCS and MDC_PLANETS_SRCS each list one module's sources.
+# MDC_SRCS combines all three lists for the full library.
+# See docs/architecture.md for module dependencies.
 MDC_CORE_SRCS="src/core.cpp src/mdc.cpp src/sun/sunpos.cpp src/moon/moonpos.cpp \
       src/math/utils.cpp src/math/transform.cpp \
       src/math/deltat.cpp src/math/nutation.cpp src/math/frames.cpp \
