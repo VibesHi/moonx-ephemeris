@@ -2,8 +2,9 @@
 // (UT, rounded to the minute). Do not edit. Columns: UT Julian date of the printed minute; kind
 // (0 March equinox, 1 June solstice, 2 September equinox, 3 December solstice: the Sun's apparent
 // longitude reaches kind * 90 deg); the printed instant. USNO's instants after ~2025 rest on its
-// predicted Delta-T, which it revises: responses fetched 2026-10-20, SHA-256 of the 401 (canonical JSON,
-// in year order) 285c9a8010428c9c832dcce37d1e16ea3d3257e6482f467927be7af93f64ad58.
+// predicted Delta-T, which it revises. Cache file modification dates (UTC) 2026-10-20.
+// SHA-256 of the 401 responses in year order (JSON with sorted keys)
+// 285c9a8010428c9c832dcce37d1e16ea3d3257e6482f467927be7af93f64ad58.
 #pragma once
 
 namespace usno_seasons
