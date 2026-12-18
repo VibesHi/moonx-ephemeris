@@ -12,4 +12,5 @@ Before changing code, generated data, tests or documentation, read
   output; do not loosen a limit to make it pass.
 - Keep build outputs in `tests/.build/` or outside the repository.
 - `_analysis/` holds the project's published working record. Never link to it from a public file.
-  The only public files that may name it are `AGENTS.md` and `CONTRIBUTING.md`.
+  The only public files that may name it are `AGENTS.md`, `CONTRIBUTING.md` and the check that
+  enforces this, `tests/check_public_links.sh`.
