@@ -1,20 +1,12 @@
 // Shared scenario definitions for the engine-behavior characterization golden.
 // Used by gen_characterization.cpp (writes goldens/engine_characterization.h) and
-// characterization_tests.cpp (recomputes and compares). The golden pins CURRENT behavior, so any
-// change to engine output is a deliberate, reviewed event.
+// characterization_tests.cpp (recomputes and compares). Regenerate the golden only for an
+// intended change to engine output and review the diff.
 //
-// REBASED ONTO v2 (2026-09-03). This harness was written against the v1 object API; with v1
-// removed it computes the same scenarios through the stateless `mdc*` surface. The field list
-// changed with it, and the changes are all deletions of things v1 alone had:
-//   - `age`/`luminance`/`planetshine` were v1's own documented formulas (phase*29.53, sin^2(e/2),
-//     luminance^1.25). v2's `ageDays` is the real elapsed-time-since-new-moon definition and
-//     `earthshine` is the physical quantity, so those columns are NOT continuations of the old
-//     ones and must not be compared across the rebase.
-//   - `posAngle` was v1's quadrant-ambiguous acos form; `brightLimb` is v2's atan2 replacement.
-//   - `lmst` briefly went with v1 and came back: mdcLmst was added 2026-09-03 so that removing
-//     the deprecated surface would not silently drop a real capability. Same value as before.
-// Distances are now KILOMETRES throughout (v1 reported the Moon as a fraction of 384 400 km and
-// the Sun in au), so those columns changed units as well as values.
+// Instants are in engine seconds. Angles are in radians except for fields ending in `Deg`,
+// which use degrees. Distances are in kilometres. GMST, LMST and GAST are in sidereal seconds.
+// The golden records NaN as NAN, including absent rises and sets. CharClose matches a NaN
+// only with another NaN.
 #pragma once
 #include "test_helpers.h"
 #include "../src/mdc.h"
@@ -25,22 +17,25 @@
 
 struct CharScenario {
     const char* name;
-    // inputs. `tz` only selects which civil day the rise/set window covers.
+    // The UTC offset `tz` (hours) only selects the local civil day for rise and set.
+    // CivilDayStart in test_helpers.h finds the start of that day.
     double t, lonDeg, latDeg, tz;
-    // outputs (all doubles; NAN = engine returned NaN)
+    // Outputs are doubles except for the integers `lunarDay` and `octant`.
     double moonLon, moonLat, moonDistKm;
     double moonRa, moonDec;
     double sunLon, sunDistKm;
     double elong, elongPrecise;
+    // Age is in days since the last new moon. Earthshine is Earth's illuminated fraction as seen
+    // from the Moon.
     double phaseFraction, illumFraction, ageDays, earthshine;
     double gmst, lmst;
     double sunAlt, sunAz;
     double moonAlt, moonAz, brightLimb;
     double sunRise, sunSet, moonRise, moonSet;
     double newMoon;
-    double moonSemidiam, sunSemidiam;   // added at 3.1.0 (_analysis/15)
+    double moonSemidiam, sunSemidiam;
     int lunarDay;
-    int octant;                         // added at 3.1.0 (_analysis/15)
+    int octant;
 };
 
 struct CharPhaseEvent {
@@ -50,13 +45,13 @@ struct CharPhaseEvent {
 struct CharZodiacEvent {
     double when, lonDeg;
 };
-struct CharOctantEvent {   // added at 3.1.0 (_analysis/15)
+struct CharOctantEvent {
     double when;
     int octant;
 };
 
-// ASTRO module (3.2.0, _analysis/16 sections 13-14), at each scenario's instant and place. A
-// separate table appended to the golden, so every pre-3.2.0 line of it stays byte-identical.
+// Chart angles and house cusps at each scenario's time and place, in kCharScenarios order.
+// Each cusp array runs from house 1 to house 12.
 struct CharAstro {
     double gast, dpsi, deps, trueObl;
     double ramc, asc, mc;
@@ -64,14 +59,15 @@ struct CharAstro {
     int placidusUsed;
 };
 
-// The astro module's points (_analysis/16 section 15): a third table, so the two before it stay
-// byte-identical.
+// Ayanamsa and lunar nodes at each scenario's time, in kCharScenarios order.
+// Node rates are in radians per day.
 struct CharAstroPoints {
     double ayanamsa, meanNode, meanNodeRate, trueNode, trueNodeRate;
 };
 
-// The astro module's crossings (_analysis/16 section 16), from 2026-01-01: the Sun at every 30 deg,
-// then the sidereal Sun at 0 and 90 deg and the sidereal Moon at 0 and 120 deg. A fourth table.
+// The golden stores 16 crossing times from 2026-01-01. The first 12 are for the tropical Sun
+// at 0 through 330 deg in 30 deg steps. Next come the sidereal Sun at 0 and 90 deg and the
+// sidereal Moon at 0 and 120 deg.
 inline void ComputeAstroCrossings(double from, std::array<double, 16>& out) {
     constexpr double kDegRad = 3.14159265358979323846 / 180.0;
     for (int k = 0; k < 12; ++k)
@@ -82,8 +78,8 @@ inline void ComputeAstroCrossings(double from, std::array<double, 16>& out) {
     (void)mdcNextMoonLongitudeSidereal(from, 0, 120.0 * kDegRad, &out[15]);
 }
 
-// The astro module's eclipses (_analysis/16 section 18), from 2026-01-01: the next four lunar, then the
-// next four solar, as (peak, kind). A fifth table.
+// The golden stores the next four lunar eclipses from 2026-01-01, then the next four solar
+// eclipses. Each pair holds the peak time and eclipse kind.
 inline void ComputeAstroEclipses(double from, std::array<double, 16>& out) {
     for (int solar = 0; solar < 2; ++solar) {
         double t = from;
@@ -98,10 +94,10 @@ inline void ComputeAstroEclipses(double from, std::array<double, 16>& out) {
     }
 }
 
-// The planets module (_analysis/16 sections 22-23), every body (NAIF 1 2 4 5 6 7 8 9, Chiron 2002060):
-// at 2026-01-01 and 1700-06-01 its longitude, latitude, distance and longitude rate; from 2026-01-01
-// its next station (instant, kind) and next retrograde cycle (shadow start, the two stations, shadow
-// end, the two station longitudes). 16 values per body, bodies in that order. A sixth table.
+// Store 16 values per body in the order of the nine NAIF codes below. For 2026-01-01 and
+// then 1700-06-01, store longitude, latitude, distance and longitude rate (radians per TT day).
+// From 2026-01-01, store the next station (time, kind) and the next retrograde cycle (shadow
+// start, retrograde station, direct station, shadow end, then both station longitudes in order).
 inline void ComputePlanets(std::array<double, 144>& out) {
     const int bodies[] = {1, 2, 4, 5, 6, 7, 8, 9, 2002060};
     const double at[] = {Eng(2026, 1, 1), Eng(1700, 6, 1)};
@@ -123,8 +119,9 @@ inline void ComputePlanets(std::array<double, 144>& out) {
     }
 }
 
-// Since 3.3.0: each body's next two sign changes from 2026-01-01 and from 1700-06-01 (instant, sign
-// entered, 1 if retrograde): 9 bodies x 2 starts x 2 crossings x 3 values.
+// Each body's next two sign changes from 2026-01-01 and from 1700-06-01, in ComputePlanets order.
+// Each crossing stores the time, sign entered and retrograde flag (1 if retrograde).
+// The table holds 9 bodies x 2 starts x 2 crossings x 3 values.
 inline void ComputePlanetIngress(std::array<double, 108>& out) {
     const int bodies[] = {1, 2, 4, 5, 6, 7, 8, 9, 2002060};
     const double at[] = {Eng(2026, 1, 1), Eng(1700, 6, 1)};
@@ -141,8 +138,6 @@ inline void ComputePlanetIngress(std::array<double, 108>& out) {
                 from = when + 60.0;
             }
 }
-
-// CivilDayStart lives in testing.h, shared with the rest of the suite.
 
 inline void ComputeAstro(const CharScenario& s, CharAstro& a) {
     const double lon = s.lonDeg * kDeg, lat = s.latDeg * kDeg;
@@ -188,7 +183,7 @@ inline void ComputeScenario(CharScenario& s) {
     (void)mdcPhaseOctant(s.t, &s.octant);
 }
 
-// First `n` phase events at or after `start`.
+// First `n` phase events strictly after `start`.
 inline int ComputePhaseSequence(double start, int n, CharPhaseEvent* out) {
     int i = 0;
     double from = start;
@@ -213,7 +208,8 @@ inline int ComputeZodiacSequence(double from, int n, CharZodiacEvent* out) {
     return i;
 }
 
-inline int ComputeOctantSequence(double from, int n, CharOctantEvent* out) {   // 3.1.0
+// The golden stores the first 16 octant boundaries after 2026-01-01 as (time, octant entered).
+inline int ComputeOctantSequence(double from, int n, CharOctantEvent* out) {
     int i = 0;
     while (i < n) {
         double when = 0;
@@ -225,12 +221,8 @@ inline int ComputeOctantSequence(double from, int n, CharOctantEvent* out) {   /
     return i;
 }
 
-// Tolerant compare: same-machine regeneration is bit-identical. The relative 1e-12 absorbs the
-// last-bit drift of other builds (no FMA contraction at -O0 and in WebAssembly, another libm) for
-// outputs computed wholly in double precision: 0.8 ms on a 2026 instant. `absTol` widens it for
-// outputs whose method amplifies that drift, sized to the method: a finite-difference rate, an
-// instant a solver brackets, or a quantity that depends on the Sun and Moon fits, whose smaller
-// harmonics are evaluated in single precision.
+// Allow for rounding differences across builds. Callers can raise the tolerance with `absTol`
+// for finite-difference rates, solver times and values derived from the Sun and Moon fits.
 inline bool CharClose(double got, double want, double absTol = 0.0) {
     if (std::isnan(got) && std::isnan(want)) return true;
     if (std::isnan(got) != std::isnan(want)) return false;
