@@ -7,6 +7,9 @@ cd "$(dirname "$0")/.."
 . "$(dirname "$0")/sources.sh"
 mkdir -p tests/.build
 
+# Public files must not link to or name the project's working record.
+tests/check_public_links.sh
+
 # MDC_SRCS lists all shipping sources for the core, astro and planets modules.
 # Parts of src/math/ and the Moon's base series are transcribed from astronomy-engine
 # (see LICENSE). The solar series is fitted to JPL DE441.
