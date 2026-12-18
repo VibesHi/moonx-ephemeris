@@ -65,8 +65,9 @@ about the library. Skip only the steps that do not apply.
 5. **Measure.**
    - Accuracy: compare with the authority over the widest range it covers. Where the comparison is
      narrower, say why; where it is a sample, extend it. Report N, RMS and worst, the era and the
-     method. The full-interval sweeps behind [docs/accuracy.md](docs/accuracy.md) are research code
-     in `_analysis/23-probes/`, not maintained tools; re-measuring a figure means adapting them.
+     method. [tools/accuracy](tools/accuracy/README.md) re-runs the full-interval sweeps behind
+     [docs/accuracy.md](docs/accuracy.md) and prints its tables; run the groups a change affects
+     and update every figure that moved.
    - Cost: give a new function a case in [tests/bench/bench.cpp](tests/bench/bench.cpp). Measure
      size and speed before and after, with the method in [docs/performance.md](docs/performance.md).
      Almost any change to library sources moves the linked sizes: run `tests/measure_sizes.sh`
