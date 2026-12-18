@@ -72,7 +72,12 @@ about the library. Skip only the steps that do not apply.
      Almost any change to library sources moves the linked sizes: run `tests/measure_sizes.sh`
      before and after, and update the table when a figure moves.
 6. **Document.** Each fact has one home, listed below. A page that repeats a figure must match its
-   home; update both in the same change.
+   home; update both in the same change. `tests/check_docs.py`, run by `tests/run_tests.sh`, fails
+   when a link or anchor breaks, when a public function is missing from `docs/api.md`,
+   `docs/sources.md`, `docs/performance.md`, the benchmark, the snapshot or the thread-safety
+   check, when a measured figure repeated in another page is no longer in `docs/accuracy.md` or
+   `docs/performance.md`, and when a golden or page is not indexed. It cannot tell whether the
+   words are still true: read the pages your change affects.
 7. **Wording.** Treat every file outside the working record as public. Write for outside readers.
    - Say what the library does and how close it comes to its reference, with the purpose first.
    - Omit project history, internal notes and task or audit IDs.
