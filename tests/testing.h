@@ -40,14 +40,11 @@ inline InRangeMatcher InRange(double lo, double hi) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// v2 conveniences. Added 2026-09-03 with the removal of v1, whose object API carried a timezone
-// and an implicit rise/set window; the mdc* surface is stateless and takes the window explicitly,
-// so the two things v1 did implicitly are done here, once, in the open.
-
-// mdcPhasesInRange as a vector, replacing v1's stateful EnumeratePhases/NextPhase cursor pair.
-// Continues past the per-call capacity the way the header prescribes, so the caller gets EVERY
-// event in the range however long it is. Returns empty on a rejected range so callers can test
-// that too; `ok` distinguishes "rejected" from "genuinely empty".
+// Collect quarter events in (t0, t1) with stateless calls to mdcPhasesInRange.
+// A full chunk can be the last. If the next start (60 seconds after the last event)
+// reaches or passes t1, keep the events and stop.
+// A rejected range returns an empty vector. If supplied, `ok` is false on rejection
+// and true on success, even when the range contains no events.
 inline std::vector<MdcPhaseEvent> PhasesInRange(double t0, double t1, bool* ok = nullptr) {
     constexpr int kChunk = 64;
     std::vector<MdcPhaseEvent> all;
@@ -62,6 +59,7 @@ inline std::vector<MdcPhaseEvent> PhasesInRange(double t0, double t1, bool* ok =
         all.insert(all.end(), buf, buf + count);
         if (count < kChunk) break;
         from = buf[count - 1].when + 60.0;   // past the solver tolerance, per mdc.h
+        if (from >= t1) break;
     }
     if (ok) *ok = true;
     return all;
