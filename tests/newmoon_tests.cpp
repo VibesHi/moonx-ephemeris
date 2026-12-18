@@ -1,4 +1,6 @@
-// mdcMostRecentNewMoon: most recent new moon at or before `t` (residual-exit solver).
+// mdcMostRecentNewMoon returns the most recent new moon at or before `t`.
+// The lookup and phase enumerator share a secant refinement. It stops when the
+// time step is below 0.01 s in magnitude or after 12 iterations.
 #include "testing.h"
 #include "../src/mdc.h"
 #include "goldens/usno_phases.h"
@@ -36,13 +38,9 @@ TEST_CASE("newmoon_exact_reset_is_inclusive", "[newmoon]") {
 }
 
 TEST_CASE("newmoon_most_recent_at_or_before", "[newmoon]") {
-    // Probe +1h, +2d, +14d, +28d after a sample of USNO new moons: the engine must return
-    // THAT new moon, and never a time after the probe. TIGHTENED 2026-09-02: the ±8 min band
-    // covered the truncated series (worst +6.4 min) plus the D14 solver slop; with both fixed the
-    // worst measured deviation from USNO is 34.88 s (35.29 s before 3.2.0; re-measured
-    // 2026-12-03) — measured over the whole 2020-2030 golden
-    // set at all four probe offsets below, of which ±30 s is USNO's own minute rounding. (An
-    // earlier 32.6 s here came from a narrower 2024-2026 sample; the post-phase audit caught it.)
+    // Query 1 hour, 2 days, 14 days and 28 days after every ninth USNO new moon in 2020–2030.
+    // Each result must be at or before the query and within 60 s of the printed minute.
+    // See docs/accuracy.md for the separate USNO comparison over 1700–2100.
     const auto nms = UsnoNewMoons(2020, 2030);
     CHECK(nms.size() >= 130);
     int checked = 0;
@@ -61,19 +59,15 @@ TEST_CASE("newmoon_most_recent_at_or_before", "[newmoon]") {
 }
 
 TEST_CASE("newmoon_1997_pre2000", "[newmoon]") {
-    // Demo-era case, verified by probe: USNO 1997-10-01 16:52 UT; engine ≈ 16:55.
-    // (v1 took a timezone here; it never affected the result — a new moon is a geocentric
-    // instant — and v2 has no timezone concept at all.)
+    // For the October 10 UTC query, the new moon must be within five minutes of
+    // the USNO time of 1997-10-01 16:52 UT.
     const double nm = EngineNewMoonAt(Eng(1997, 10, 10, 19, 45, 36));
     CHECK_THAT(nm, WithinAbs(Eng(1997, 10, 1, 16, 52), 5 * 60.0));
 }
 
-TEST_CASE("newmoon_agrees_with_enumerator_D14", "[newmoon]") {
-    // FLIPPED 2026-09-02 (defect D14 / audit G27). GetNewMoon used to exit on STEP size (<60 s),
-    // stopping ~50 s short of its own root, and the band here documented the resulting ≤90 s gap
-    // against the enumerator. It now exits on the RESIDUAL (elongation < 0.1″) and is bounded by
-    // an iteration cap; measured worst gap 8.7 s over 37 new moons — the two solvers now agree to
-    // a few seconds, so the band is 15 s.
+TEST_CASE("newmoon_lookup_agrees_with_enumerator", "[newmoon]") {
+    // For every fifth USNO new moon in 2024–2026, look back from five days later.
+    // The lookup must agree within 15 s with the new moon returned by mdcPhasesInRange.
     const auto nms = UsnoNewMoons(2024, 2026);
     for (size_t i = 0; i < nms.size(); i += 5) {
         const double probe = nms[i] + 5 * 86400.0;
@@ -95,10 +89,8 @@ TEST_CASE("newmoon_agrees_with_enumerator_D14", "[newmoon]") {
     }
 }
 
-// Was `newmoon_caching_and_invalidation`, a v1 object-cache test. v2 is stateless so there is no
-// cache to invalidate — but the property that test was really protecting survives and matters more
-// without one: the solver is a pure function, so the same argument must give a bit-identical answer
-// every time, and stepping a lunation forward must move the answer by a lunation.
+// The same query must return the same instant, even after a lookup in the next lunation.
+// The two new moons must be about one synodic month apart.
 TEST_CASE("newmoon_is_deterministic_and_steps_by_a_lunation", "[newmoon]") {
     const double t1 = Eng(2026, 1, 25, 12);
     double a = 0, b = 0, c = 0, d = 0;
@@ -112,8 +104,8 @@ TEST_CASE("newmoon_is_deterministic_and_steps_by_a_lunation", "[newmoon]") {
 }
 
 TEST_CASE("newmoon_far_future_2126", "[newmoon]") {
-    // The 2023 fix (09e3e75) removed the ±100 y clamp; the solver must still terminate and
-    // return a plausible at-or-before new moon (no USNO golden this far out).
+    // The lookup must terminate and return a new moon at or before the query, at most
+    // 30 days earlier. At that instant the elongation must be within 0.05° of zero.
     const double t = Eng(2126, 6, 15);
     const double nm = EngineNewMoonAt(t);
     CHECK(nm <= t);
