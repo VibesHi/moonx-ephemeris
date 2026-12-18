@@ -162,10 +162,9 @@ hammers the new entry points. `tests/bench/bench.cpp` gains five rows.
 1. Horizons angular-diameter run, both bodies, 2020–2030 (§3), rig committed.
 2. Odd-boundary drift measurement (§2.1 obligation).
 3. Crossing/octant residual + agreement sweeps (§4 invariants), whole-domain adversarial.
-4. **Census extension:** the new solvers add defensive branch sides; per
-   [_analysis/13](13-untested-defensive-branches.md)'s standing expectation, run the same
-   verbatim-copy census over the new guards and append the verdicts there; update the expected
-   missed-set in tests/README.
+4. **Census extension:** the new solvers add defensive branch sides. Following the standing
+   practice for untested defensive branches, run the same verbatim-copy census over the new
+   guards, append the verdicts to the census and update the expected missed-set in tests/README.
 5. Bench: five rows into performance.md (the only perf home).
 
 **Docs.** conventions.md §2 (octant convention; semidiameter definition; the crossing/ayanamsa
@@ -234,7 +233,7 @@ or one revolution out, depending on whether the radian ulp survives the internal
 conversion; −O0 and −O2 legitimately take different branches on the same inputs. The contract,
 its test, api.md and the header now admit both readings.
 
-**Guard census** (the _analysis/13 discipline extended to the new code; verbatim copies with
+**Guard census** (same method as for the existing guards: verbatim copies with
 counters, 1 345 242 calls incl. slot-boundary, syzygy-adjacent, domain-edge and
 adversarial-target probes): **14 new untaken sides**, matching coverage — 13 of them carried
 census counters and fired zero times (the octant clamp, the odd solver's two caps, the
@@ -242,7 +241,7 @@ composition's `isnan` pair, and the crossing's extension pair with its give-up N
 bracket-escape pair, zero-step, cap and final-polish guards), and the 14th (the odd solver's
 correction wrap) is the uncounted sampling shadow of its heavily-exercised quarter twin. The
 first edition of this paragraph said "12", counting counters that fired zero while the coverage
-gate counts sides — the reconciliation lives in _analysis/13 §7, which owns the list.
+gate counts sides — §7 of the defensive branch census holds the list and the reconciliation.
 **Two further guarded branches are reachable semantics, not armor**, and are suite-covered:
 `r0 == 0 → 360` (the exactly-current-longitude reading; fired 2 866× in census, test case (c))
 and the mean-rate fallback (fires **only** for ulp-ahead targets, always at iteration 0, result
