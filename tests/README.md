@@ -297,7 +297,8 @@ tests/gen_de441_moon.sh "$MOON_DIR"
   date. It scales the longitude difference by cos(latitude). The separate
   [fit](gen_de441_moon.cpp) uses only `domain.txt`. The program prints fitted
   lunar argument coefficients, the eccentricity term and residuals by era to stdout.
-  The script leaves the library sources unchanged.
+  The script leaves the library sources unchanged. Its coefficients differ slightly from the
+  committed `kArgumentFix`; read the note there before replacing them.
   See [the Sun and Moon tools](../tools/sunmoon/README.md) for the fitted series
   and Earth orientation data in `src/`.
 
@@ -376,8 +377,9 @@ for the next sign change at 40 Julian years.
 
 Use the [DE441 download, checksum and separate commands](../tools/planets/README.md#regenerate)
 for the following headers. The event generators run the library's solvers on raw DE441
-to isolate the effect of compression. Regenerate the event tables when the apparent
-frame or solvers change.
+to isolate the effect of compression. They compile the core sources,
+`src/planets/apparent.cpp` and `src/planets/stations.cpp`, so regenerate the event tables
+after changing any of them: the tests can still pass with stale tables.
 
 - `gen_planets.py golden` writes [de441_planets.h](goldens/de441_planets.h) with
   barycentric ICRF positions at 250 seeded random epochs per series over TDB JD
