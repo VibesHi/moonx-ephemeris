@@ -524,7 +524,7 @@ def almanacs(raw, page):
               f"{true.n - screened.n} entries, {count(screened.n)} entries {pair(screened, 4)}″")
 
     eras = [("1962–1971", "1962", 4, 3), ("1972–1999", "1972", 4, 3), ("2000–2019", "2000", 3, 3),
-            ("2020 through 2026-11-16", "2020", 3, 3)]
+            (f"2020 through {next(line.split()[2] for line in lines if line.startswith('C04 end '))}", "2020", 3, 3)]
     page.table("Model minus observed ΔT", ["Model minus observed ΔT", "N", "RMS s", "Worst s"],
                [[name, count(get(f"C04 {key}").n), number(get(f"C04 {key}").rms, a), number(get(f"C04 {key}").worst, b)]
                 for name, key, a, b in eras])
@@ -584,8 +584,14 @@ def main():
             sys.exit(1)
         # Everything matches: record the sources these outputs were built from (run.sh copies the
         # build's snapshot into the group's folder), which tests/fingerprints.py then checks.
+        # The lines and figures to keep: tests/fingerprints.py fails if one is edited later.
+        page_path = args.compare.resolve().relative_to(ROOT).as_posix()
+        expect = args.raw / "expect.tsv"
+        expect.write_text("".join(f"{page_path}\t{line}\n" for line in page.rows)
+                          + "".join(f"{page_path}\t{figure}\n" for figure, _ in quoted)
+                          + "".join(f"{file}\t{pin}\n" for file, pin in page.pins), encoding="utf-8")
         record = [sys.executable, "-I", str(ROOT / "tests" / "fingerprints.py"), "record", f"accuracy_{args.group}",
-                  "--built", str(args.raw / "sources.tsv")]
+                  "--built", str(args.raw / "sources.tsv"), "--expect", str(expect)]
         sys.exit(subprocess.run(record).returncode)
 
 
