@@ -206,8 +206,8 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
   9.009 s in 110 764 events. A separate continuous sweep covers 45° N, 0° longitude (§3.6).
 - The [USNO comparison](accuracy.md#us-naval-observatory) subtracts each printed UT minute
   from the unrounded library time. In 1700–2100 the differences are 25.17 / 113.63 s for all
-  19 839 phases, 25.15 / 110.31 s for all 1 604 equinoxes and solstices, and 17.52 / 42.77 s
-  for 2 118 sampled rises and sets at seven sites. A nearest-minute print alone gives up to
+  19 839 phases, 25.15 / 110.31 s for all 1 604 equinoxes and solstices, and 17.81 / 42.77 s
+  for 2 121 sampled rises and sets at seven sites. A nearest-minute print alone gives up to
   30 s, or 17.32 s RMS for uniform rounding errors; the clock enters as well (§5.3).
 - Paris Observatory's [IMCCE](https://opale.imcce.fr/) prints seconds. Against 9 945 phases in
   1900–2100, with UTC converted to TT, the difference is 0.592 / 2.430 s.
