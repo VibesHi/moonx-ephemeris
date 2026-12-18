@@ -15,6 +15,13 @@ python3 -I -B "$HERE/fetch.py" --verify "$DATA" "$GROUP"
 R=$OUT/$GROUP
 mkdir -p "$R"
 : > "$R/times.txt"
+cp "$OUT/sources.tsv" "$R/sources.tsv"  # the build's sources, for tables.py --compare
+same_build() { # group: fail unless that group's outputs come from this build
+    if ! cmp -s "$OUT/$1/sources.tsv" "$OUT/sources.tsv"; then
+        echo "run.sh: $GROUP reads the $1 group's outputs, which come from an older build; run $1 first" >&2
+        exit 1
+    fi
+}
 DE=$DATA/de441_rec125225_182977.bin
 CHIRON=$DATA/horizons/chiron.txt
 B=$OUT/bin
@@ -94,6 +101,7 @@ almanacs)
             exit 1
         fi
     done
+    same_build reference
     cp "$OUT/reference/roots.txt" "$R/roots.txt"
     phases() {
         sweep lists python3 -I -B "$HERE/lists.py" "$DATA" "$R"
@@ -127,6 +135,7 @@ tests)
         echo "run.sh: tests needs the eclipses group's outputs; run that group first" >&2
         exit 1
     fi
+    same_build eclipses
     sweep eclipse-cases python3 -I -B "$HERE/eclipses.py" "$DATA" "$OUT/eclipses" --test-cases > "$R/eclipses.txt"
     sweep lunar-day "$B/lunar_day_case" "$DE" > "$R/lunar_day.txt"
     sweep constellations "$B/constellation_starts" "$OUT/cds/bound_20.dat" > "$R/constellations.txt"
