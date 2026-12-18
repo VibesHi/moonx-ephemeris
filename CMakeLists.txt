@@ -6,8 +6,6 @@ cmake_minimum_required(VERSION 3.5)
 # the C language and the src/*.c glob that existed solely for it are gone. The shipped library is
 # dependency-free again.
 project(mcApi CXX)
-set(DEBUG_INFO ON)
-#set(OUTPUT_DIR ${CMAKE_BINARY_DIR}/CMakeOut/bin/ CACHE PATH "Path for output binary")
 
 # Modules (since 3.2.0, _analysis/16 section 11): mcApi is the core (mdc.h) and builds alone;
 # mcApiAstro (mdc_astro.h) is everything under src/astro/, mcApiPlanets (mdc_planets.h) everything
