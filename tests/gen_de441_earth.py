@@ -11,7 +11,7 @@ for (a, b) = (990600.5, 1599600.5), (1599600.5, 2208600.5), (2208600.5, 2817600.
 earth_helio_0.txt, earth_helio_1.txt, earth_helio_2.txt. The golden keeps every 100th epoch and every
 epoch in [2020-01-01, 2030-01-02).
 Run from the repo root: python3 -I tests/gen_de441_earth.py <dir with the three files>"""
-import hashlib, os, re, sys
+import hashlib, os, re, subprocess, sys
 
 PIN = {'earth_helio_0.txt': 'd114a7f3247cbc13c545c93e7a674e31046af0b5034db576eceab2c34930f2a6',
        'earth_helio_1.txt': '227beffa38d965b69e22924ead2243ec7d8fb4684e83a5e733d47869dc465f31',
@@ -53,3 +53,6 @@ with open(out, 'w') as f:
         f.write('    {%s, %s, %s, %s},\n' % ((k,) + rows[k]))
     f.write('};\n// clang-format on\n} // namespace de441_earth\n')
 print('wrote %s (%d rows of %d)' % (out, len(keep), len(keys)))
+# Record the sources behind this output (tests/fingerprints.py).
+subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fingerprints.py'),
+                'record', 'de441_earth'], check=True)
