@@ -13,6 +13,9 @@ tests/check_public_links.sh
 # Links, the public functions' homes and repeated figures must match the code and their homes.
 python3 -I tests/check_docs.py
 
+# Every generated file (goldens, fitted data, measured tables) must come from its current sources.
+python3 -I tests/fingerprints.py check
+
 # A test file missing from MDC_TESTS (tests/sources.sh) would never be compiled or run.
 LISTED=" $(echo $MDC_TESTS) "
 for f in tests/*_tests.cpp; do
@@ -21,6 +24,18 @@ for f in tests/*_tests.cpp; do
         *) echo "run_tests: $f is not in MDC_TESTS in tests/sources.sh"; exit 1 ;;
     esac
 done
+
+# CMakeLists.txt, which CI builds, puts every .cpp under src/astro/ and src/planets/ in those
+# modules and the rest in the core; the lists in tests/sources.sh must name the same files.
+same_files() { # list name, listed sources, sources in the folders
+    if [ "$(echo $2 | tr ' ' '\n' | sort)" != "$(echo "$3" | sort)" ]; then
+        echo "run_tests: $1 in tests/sources.sh does not match the files CMakeLists.txt builds"
+        exit 1
+    fi
+}
+same_files MDC_CORE_SRCS "$MDC_CORE_SRCS" "$(find src -name '*.cpp' ! -path 'src/astro/*' ! -path 'src/planets/*')"
+same_files MDC_ASTRO_SRCS "$MDC_ASTRO_SRCS" "$(find src/astro -name '*.cpp')"
+same_files MDC_PLANETS_SRCS "$MDC_PLANETS_SRCS" "$(find src/planets -name '*.cpp')"
 
 # Programs outside the suite that include library headers must still compile.
 tests/check_side_builds.sh
