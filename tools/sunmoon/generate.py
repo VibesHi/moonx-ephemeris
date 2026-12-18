@@ -35,6 +35,11 @@ FILES = {
     "math/origins.inc": "GAST minus ERA in radians, fitted to IAU SOFA.",
 }
 ARRAY = np.ctypeslib.ndpointer(np.float64, flags="C_CONTIGUOUS")
+# The README's spot-check table: label, decimals and unit of each printed column.
+SPOT_CHECK = [("Sun longitude", 6, "″"), ("Sun latitude", 6, "″"), ("Sun distance", 3, " km"),
+              ("Moon longitude", 6, "″"), ("Moon latitude", 6, "″"), ("Moon distance", 6, " km"),
+              ("Nutation in longitude", 6, "″"), ("Nutation in obliquity", 6, "″"), ("GAST minus ERA", 6, "″")]
+ROOT = HERE.parents[1]
 
 
 def write(out, name, body):
@@ -124,11 +129,13 @@ def check(work, out, lib, ephemeris):
     error[:, [0, 3]] = (error[:, [0, 3]] + 648000) % 1296000 - 648000
     if not np.isfinite(error).all():
         raise ValueError("nonfinite reference or fit")
-    print(f"{n} TT epochs against DE441 and SOFA (arcseconds, ranges in km)")
-    print("                    RMS         max abs")
-    labels = ["Sun lon", "Sun lat", "Sun km", "Moon lon", "Moon lat", "Moon km", "dpsi", "deps", "GAST - ERA"]
-    for label, column in zip(labels, error.T):
-        print(f"{label:12} {np.sqrt(np.mean(column**2)):12.7f} {np.max(abs(column)):12.7f}")
+    print(f"{n} TT epochs against DE441 and SOFA, as in the README's spot-check table:")
+    rows = []
+    for (label, decimals, unit), column in zip(SPOT_CHECK, error.T):
+        rms, worst = np.sqrt(np.mean(column**2)), np.max(abs(column))
+        rows.append(f"| {label} | {rms:.{decimals}f}{unit} | {worst:.{decimals}f}{unit} |")
+        print(rows[-1])
+    return rows
 
 
 def main():
@@ -166,13 +173,23 @@ def main():
     write(out, "sun/solar_fit.inc", emit.solar(solar.fit(lib, ephemeris, tt, args.vsop87b_earth)))
     print("Fitting the Moon", flush=True)
     write(out, "moon/lunar_fit.inc", emit.lunar(*lunar.fit(lib, ephemeris)))
-    check(work, out, lib, ephemeris)
+    rows = check(work, out, lib, ephemeris)
     for name in [*sources.values(), "reference.so", "check.so"]:
         (work / name).unlink()
     work.rmdir()
     if args.install:
         for name in FILES:
             shutil.copyfile(out / name, SRC / name)
+    # Record the sources behind the four includes and the README table, once both match the checkout.
+    readme = set((HERE / "README.md").read_text(encoding="utf-8").splitlines())
+    missing = [row for row in rows if row not in readme]
+    if missing:
+        print("fingerprint not recorded: update the README's spot-check table with the rows above.")
+        return
+    # Not recorded, with the reason printed, when an include differs from src/ (no --install).
+    same = [arg for name in FILES for arg in ("--same", out / name, SRC / name)]
+    sys.stdout.flush()
+    subprocess.run([sys.executable, "-I", ROOT / "tests" / "fingerprints.py", "record", "sunmoon_fit", *same])
 
 
 if __name__ == "__main__":
