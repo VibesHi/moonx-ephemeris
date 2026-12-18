@@ -1,16 +1,14 @@
-# The exact check set the 2026-09-02 architecture review ran clean (analyzer/performance) —
-# committed so it stays clean. See _analysis/03-architecture-review.md and 04 plan item A8.
+# Run the bugprone, CERT, performance, portability, modernize, misc and Clang analyzer checks.
+# Treat bugprone and analyzer warnings as errors.
 #
 # Deliberately disabled:
-#   modernize-use-trailing-return-type  — style churn, no value here
-#   misc-use-anonymous-namespace        — superseded by the A4 namespacing work
-#   bugprone-easily-swappable-parameters — inherent to the C-ABI out-param surface (documented)
-#   cert-flp30-c                        — remaining FP loop counter is intentionally preserved
-#                                          behavior (see A9 note in the refactor plan)
-#   misc-no-recursion                   — NextPhase's bounded catch-up recursion is pinned v1
-#                                          behavior; the cursor design is superseded in A3
-#   clang-analyzer-security.FloatLoopCounter — base check of the cert-flp30-c alias (same rationale)
-#   misc-non-private-member-variables-in-classes — v1's Data struct layout is pinned until A3
+#   modernize-use-trailing-return-type  — keep return types first to match the C headers
+#   misc-use-anonymous-namespace        — static gives file-local helpers internal linkage
+#   bugprone-easily-swappable-parameters — the C API groups output pointers of the same type
+#   misc-no-recursion                   — a minimum interval width bounds recursion in
+#                                          Crossings::interval during rise/set searches
+#   misc-non-private-member-variables-in-classes — public fields allow aggregate initialization
+#                                                  of Crossings and direct access to table entries
 #   performance-enum-size               — mcStatus crosses the C ABI as int by design
 Checks: >
   -*,
@@ -24,9 +22,7 @@ Checks: >
   -modernize-use-trailing-return-type,
   -misc-use-anonymous-namespace,
   -bugprone-easily-swappable-parameters,
-  -cert-flp30-c,
   -misc-no-recursion,
-  -clang-analyzer-security.FloatLoopCounter,
   -misc-non-private-member-variables-in-classes,
   -performance-enum-size
 WarningsAsErrors: 'clang-analyzer-*,bugprone-*'
