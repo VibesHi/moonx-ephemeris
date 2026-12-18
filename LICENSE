@@ -68,7 +68,8 @@ SOFTWARE.
 - `tests/goldens/sofa_astro.h`, `tests/goldens/de441_moon_node.h` — test values generated with
   **IAU SOFA** 2023-10-11 by `tests/gen_sofa_goldens.sh` and `tests/gen_de441_node.sh` (the latter
   from JPL DE441 state vectors). The [SOFA terms](https://www.iausofa.org/terms-and-conditions)
-  govern use of the routines in these generators and in `tools/sunmoon/`. The distributed test
+  govern use of the routines in these generators, in `tools/sunmoon/` and in `tools/accuracy/`,
+  which download SOFA and compile it unchanged. The distributed test
   values and fitted coefficients contain no SOFA source code. `tests/astro_tests.cpp` also uses
   validation values from SOFA's own test program, `t_sofa_c.c`. "Software Routines from the
   IAU SOFA Collection were used. Copyright (c) International Astronomical Union Standards of
@@ -164,6 +165,16 @@ SOFTWARE.
 - `tests/goldens/de441_*.h` and `tests/goldens/horizons_*.h` — test values from JPL DE441 and
   Horizons under the JPL data terms above. These include `de441_ingress.h` and
   `horizons_ingress.h`. The latter also includes crossings from Chiron's small-body solution.
+
+- `tools/accuracy/dalton.csv` and `tools/accuracy/houses.py` — Placidus cusps transcribed from
+  the table of houses in J. G. Dalton, *The Spherical Basis of Astrology*, 2nd ed. (1900), printed
+  pages 2–64, for the accuracy comparison only.
+
+- `tools/accuracy/` downloads its other inputs from their publishers and does not include them.
+  Its manifests list each file's URL and SHA-256: JPL DE441 and Horizons, IAU SOFA, CDS VI/42 and
+  VI/49, NASA's eclipse canons and phase tables ("Eclipse Predictions by Fred Espenak (NASA's
+  GSFC)"), USNO, NAOJ ("(C) NAOJ"), IMCCE OPALE, the IERS EOP 20u24 C04 series and the Indian
+  Astronomical Ephemeris 2024–2027, each under the terms stated above or on its publisher's site.
 
 
 ## Catch2 licence
