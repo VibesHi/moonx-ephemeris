@@ -15,9 +15,9 @@ cd "$(dirname "$0")/.."
 . tests/sources.sh
 HZ="${1:?usage: $0 HORIZONS_DIR}"
 (cd "$HZ" && shasum -a 256 -c - <<'EOF'
-376f42e95c5c708ec2665f9ed93f2a34022e2543873ea451157e1ee7bb11f956  modern.txt
-a881c228869fbea5667502f8d4a722533c4315b75955a05a1c8cbb490e910061  wide.txt
-35dfefa83ed9f6b7d59b1245a6d482928d2602a7b3baecd656b0fc992fe0b2de  domain.txt
+ea1f01dc342a1f6426f84d733bd414de5ee55f6b9e7fe5b81a2334d5abe8dff2  modern.txt
+d8510672a8ed0404595d00bef1ed004e6b962f14362db7d5d28e6fa278450b80  wide.txt
+12bdd3a81c39a3a25210b1de67633c640df472cdc8fd8ed8db82c02ffeb2a300  domain.txt
 EOF
 )
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/de441_moon.XXXXXX") || exit 1
