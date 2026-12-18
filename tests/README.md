@@ -224,7 +224,7 @@ python3 -I tests/gen_usno_seasons.py
   `kUsnoPhasesFar` holds 2055, 2070, 2085 and 2100 separately for the
   [ΔT comparison](phase_tests.cpp) of mean time differences and matching minutes.
 - The same script requests `/api/rstt/oneday` with `tz=0` for
-  [usno_riseset.h](goldens/usno_riseset.h). It pairs Greenwich, Minsk, Sydney, Quito
+  [usno_riseset.h](goldens/usno_riseset.h). It pairs Greenwich, New York, Sydney, Quito
   and Tromsø with each of 2024-04-08, 2025-08-15, 2026-01-05, 2026-03-10, 2026-06-21,
   2026-09-02, 2026-12-21 and 2027-02-01. The fixture stores UTC minutes from midnight
   or −1 for an absent event.
