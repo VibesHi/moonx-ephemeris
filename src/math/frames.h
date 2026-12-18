@@ -5,19 +5,17 @@
 namespace mdc
 {
 
-// Reference-frame conversions between the four frames this library computes in:
+// Selected reference frames used by these conversions
 //
 //   EQJ  mean equator and equinox of J2000
 //   EQM  mean equator and equinox of date        (EQJ + precession)
 //   EQD  true equator and equinox of date        (EQM + nutation)
 //   ECT  true ecliptic and equinox of date       (EQD rotated by the true obliquity)
 //
-// Every rotation here is a pure function of Terrestrial Time; nothing is cached. The ephemeris
-// this layer is transcribed from caches the nutation angles inside its time object, but that is
-// only an optimization over a function of `tt` alone — recomputing yields the identical double.
+// The transforms are stateless and depend only on their arguments. The `tt` overload of
+// NutationRot computes Earth tilt on each call.
 
-// A geocentric Cartesian direction/position. Units are whatever the caller supplies (au for the
-// Sun, Earth radii-free mean-distance units for the Moon); the rotations are unit-agnostic.
+// A Cartesian vector. Rotations preserve the caller's units.
 struct Vector3
 {
     double x;
@@ -25,12 +23,9 @@ struct Vector3
     double z;
 };
 
-// A 3×3 rotation matrix, stored as its three rows. Applied by Rotate() below, which uses the
-// transposed contraction the source rotations were written against — r0/r1/r2 are therefore the
-// COLUMNS of the transform in the usual convention. Kept in the source's layout on purpose: the
-// nine assignments in PrecessionRot/NutationRot are order-sensitive transcription, and rewriting
-// them into the conventional orientation would be exactly the kind of "improvement" that silently
-// transposes a frame.
+// A 3×3 rotation matrix with columns r0, r1 and r2.
+// Rotate() computes v.x * r0 + v.y * r1 + v.z * r2. PrecessionRot and NutationRot fill the nine
+// entries in this layout; writing them as rows would transpose the frame.
 struct RotationMatrix
 {
     Vector3 r0;
@@ -71,7 +66,7 @@ Vector3 Rotate(const RotationMatrix& r, Vector3 v);
 Vector3 Precess(Vector3 pos, double tt, PrecessDir dir);
 Vector3 Nutate(Vector3 pos, double tt, PrecessDir dir);
 
-// Ecliptic -> equatorial, both of the SAME equinox: a rotation about the x-axis by +obliquity.
+// Ecliptic -> equatorial of the same equinox (rotation about the x-axis by +obliquity).
 // Pass the mean obliquity to go ECM -> EQM, the true obliquity to go ECT -> EQD.
 // `obliquityDeg` is in degrees, matching EarthTilt's mobl/tobl.
 Vector3 EclipticToEquatorial(double obliquityDeg, Vector3 ecl);
