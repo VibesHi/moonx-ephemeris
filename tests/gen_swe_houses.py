@@ -1,18 +1,28 @@
 #!/usr/bin/env python3
-"""Regenerate tests/goldens/swe_houses.h: house cusps and chart angles from the Swiss Ephemeris
-(Astrodienst AG), the community standard for house systems, as a cross-check of the astro module's
-house math (_analysis/16 section 14). Values only — no Swiss Ephemeris code or tables enter this
-repository; the values are test data.
+"""Regenerate tests/goldens/swe_houses.h with house cusps and chart angles from Swiss Ephemeris
+2.10.03 (Astrodienst AG) via pyswisseph 2.10.3.2. The house test uses Swiss Ephemeris's ARMC and
+true obliquity to compare cusps and the Placidus fallback in the same frame. Only the test values
+enter this repository. No Swiss Ephemeris code or tables are included.
 
-Needs pyswisseph (any official release; 2.10.3.2 = Swiss Ephemeris 2.10.03 was used 2026-10-20):
-    python3 -m venv VENV && VENV/bin/pip install pyswisseph
-    VENV/bin/python -I tests/gen_swe_houses.py       (from the repo root)
+From the repo root, install the source distribution in a fresh virtual environment:
+    python3 -m venv VENV
+    sha256=c54c305e83dbd5d2b71e58d8a69d8ee41de24c4d3328ce09e2af860a3537624d
+    echo "pyswisseph==2.10.3.2 --hash=sha256:$sha256" |
+        VENV/bin/pip install --no-binary=pyswisseph --require-hashes -r /dev/stdin
+    VENV/bin/python -I tests/gen_swe_houses.py
 
 Grid: 12 instants over the supported domain x 16 places (equator to 89 deg, both polar regimes) x
 Placidus, Porphyry, Whole Sign. Where Swiss Ephemeris refuses Placidus (|lat| >= 90 deg - true
 obliquity) the row records its Porphyry cusps and expects the library's Porphyry fallback."""
 import os
+from importlib.metadata import version
 import swisseph as swe
+
+wrapper_version = version('pyswisseph')
+if wrapper_version != '2.10.3.2':
+    raise SystemExit('Expected pyswisseph 2.10.3.2, got %s' % wrapper_version)
+if swe.version != '2.10.03':
+    raise SystemExit('Expected Swiss Ephemeris 2.10.03, got %s' % swe.version)
 
 INSTANTS = [  # (year, month, day, UT hour)
     (-1499, 3, 14, 5.25), (-499, 11, 2, 17.5), (501, 6, 23, 9.75), (1203, 1, 30, 21.0),
