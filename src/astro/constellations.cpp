@@ -1,8 +1,10 @@
 #include "constellations.h"
 
+#include <array>
 #include <cmath>
 #include "../math/frames.h"
 #include "../math/nutation.h"
+#include "constellation_data.h"
 
 namespace mdc::astro
 {
@@ -30,7 +32,7 @@ struct StartEdge
     Edge kind;
     int value;
 };
-constexpr StartEdge kZodiacStartEdges[kZodiacSignCount] = {
+constexpr std::array<StartEdge, kZodiacSignCount> kZodiacStartEdges = {{
     {Edge::Meridian, 6000},           // Aries        RA  1h40m, from Pisces
     {Edge::Meridian, 11820},          // Taurus       RA  3h17m
     {Edge::Meridian, 21180},          // Gemini       RA  5h53m
@@ -44,7 +46,7 @@ constexpr StartEdge kZodiacStartEdges[kZodiacSignCount] = {
     {Edge::Meridian, 72000},          // Capricornus  RA 20h00m
     {Edge::Meridian, 78720},          // Aquarius     RA 21h52m
     {Edge::ParallelNorthward, -240},  // Pisces       Dec -4 deg
-};
+}};
 
 double Wrap(double rad) // [0, 2pi)
 {
@@ -93,8 +95,9 @@ Frame1875 MeanEclipticToB1875(double tt)
 int ConstellationOfMeanEcliptic(const Frame1875& f, double meanLonRad, double latRad)
 {
     const double cb = std::cos(latRad);
-    const double v[3] = {cb * std::cos(meanLonRad), cb * std::sin(meanLonRad), std::sin(latRad)};
-    double e[3];
+    const std::array<double, 3> v = {cb * std::cos(meanLonRad), cb * std::sin(meanLonRad),
+                                     std::sin(latRad)};
+    std::array<double, 3> e;
     for (int i = 0; i < 3; ++i) e[i] = f.m[i][0] * v[0] + f.m[i][1] * v[1] + f.m[i][2] * v[2];
     double ra = std::atan2(e[1], e[0]);
     if (ra < 0) ra += kTwoPi;
@@ -106,8 +109,8 @@ double ZodiacStartMean(const Frame1875& f, int k)
 {
     // The ecliptic point at mean longitude L is P(L) = cos L c1 + sin L c2, c1 and c2 the images of the
     // ecliptic frame's x and y axes in B1875.0 equatorial coordinates.
-    const double c1[3] = {f.m[0][0], f.m[1][0], f.m[2][0]};
-    const double c2[3] = {f.m[0][1], f.m[1][1], f.m[2][1]};
+    const std::array<double, 3> c1 = {f.m[0][0], f.m[1][0], f.m[2][0]};
+    const std::array<double, 3> c2 = {f.m[0][1], f.m[1][1], f.m[2][1]};
     const StartEdge& e = kZodiacStartEdges[k];
     double lon;
     if (e.kind == Edge::Meridian)
@@ -117,8 +120,9 @@ double ZodiacStartMean(const Frame1875& f, int k)
         const double sa = std::sin(a), ca = std::cos(a);
         const double p = -c1[0] * sa + c1[1] * ca, q = -c2[0] * sa + c2[1] * ca;
         lon = std::atan2(-p, q);
-        const double cl = std::cos(lon), sl = std::sin(lon);
-        if ((cl * c1[0] + sl * c2[0]) * ca + (cl * c1[1] + sl * c2[1]) * sa < 0) lon += kPi;
+        const double cosLon = std::cos(lon), sinLon = std::sin(lon);
+        if ((cosLon * c1[0] + sinLon * c2[0]) * ca + (cosLon * c1[1] + sinLon * c2[1]) * sa < 0)
+            lon += kPi;
     }
     else
     {
@@ -131,12 +135,13 @@ double ZodiacStartMean(const Frame1875& f, int k)
     return Wrap(lon);
 }
 
-void ZodiacStartsMean(const Frame1875& f, double starts[kZodiacSignCount])
+void ZodiacStartsMean(const Frame1875& f, std::array<double, kZodiacSignCount>& starts)
 {
     for (int k = 0; k < kZodiacSignCount; ++k) starts[k] = ZodiacStartMean(f, k);
 }
 
-int ZodiacSignOf(const double starts[kZodiacSignCount], double meanLonRad, double* offsetRad)
+int ZodiacSignOf(const std::array<double, kZodiacSignCount>& starts, double meanLonRad,
+                 double* offsetRad)
 {
     int best = 0;
     double bestOffset = kTwoPi;
