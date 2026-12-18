@@ -67,3 +67,4 @@ OUT=tests/goldens/de441_moon.h
     echo "} // namespace de441_moon"
 } > "$OUT"
 echo "wrote $OUT ($(grep -c '^    {' "$OUT") rows); temp build left in $WORK"
+python3 -I tests/fingerprints.py record de441_moon  # the sources behind this output
