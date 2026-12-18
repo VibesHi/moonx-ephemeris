@@ -11,24 +11,18 @@ namespace mdc
 // conversion from engine time to a UT-based scale subtracts it; see docs/time-and-coordinates.md.
 constexpr double kEngineEpochToUtSeconds = 64.0;
 
-// Length of the astronomical unit in kilometres, as the ephemeris in this library expresses it.
+// Kilometres per astronomical unit (au) for lunar distances. The lunar series uses this scale
+// to convert kilometres to au. MoonPos uses the same scale to express the Moon's distance
+// as a fraction of 384 400 km.
 //
-// This is the au the lunar series' sine-parallax is converted through (moon/lunar_series.cpp), so it
-// is also the au that moon/moonpos.cpp must divide back out to report the Moon's distance as a
-// fraction of 384 400 km. One definition, used by both, so the round trip is exact by construction.
-//
-// It is NOT the current defining value: IAU 2012 Resolution B2 fixes the au at exactly
-// 149 597 870.700 km, and mdc.cpp carries that value separately for the Sun's public distance. The
-// two differ by ~9 m — far below the lunar series' accuracy — and the older value is kept here
-// because the lunar series was fitted with it; changing it would move numbers this library has measured.
+// For the Sun's distance, mdc.cpp uses the IAU 2012 Resolution B2 value of 149 597 870.7 km per au.
+// The two differ by 9 m. The lunar fit was made with this value, so changing it would move the
+// Moon's computed distances.
 constexpr double kKmPerAu = 1.4959787069098932e+8;
 
-// Supported time domain. The ephemeris this library computes on uses the Espenak/Meeus ΔT model,
-// whose published coverage is the "Five Millennium Canon of Solar Eclipses" (−1999…+3000); outside
-// it the model extrapolates and no accuracy statement holds. Times beyond this range are rejected
-// with ArgumentRange rather than answered with unusable numbers (audit G47; the same rule that
-// makes non-finite input an error, and it also puts every internal search loop on a finite domain
-// — audit G53). Expressed in Julian centuries from the engine epoch, rounded to whole centuries.
+// Input times span −40 to +10 Julian centuries from the engine epoch, inclusive. These limits
+// come from the published coverage of the Espenak/Meeus ΔT model, rounded to whole centuries.
+// The public API returns ArgumentRange for non-finite times or times outside this interval.
 constexpr double kJulianCenturySeconds = 86400.0 * 36525.0;
 constexpr double kMinSupportedTimeSeconds = -40.0 * kJulianCenturySeconds;   // ≈ year −2000
 constexpr double kMaxSupportedTimeSeconds = 10.0 * kJulianCenturySeconds;    // ≈ year +3000
@@ -42,7 +36,7 @@ constexpr bool TimeSupported(double tSec) noexcept
 
 double DMS(double deg, double min = 0, double sec = 0);
 
-// radians per degree; constexpr literal is bit-identical to the former atan(1)/45
+// Radians per degree.
 constexpr double Deg() noexcept
 {
     return 0.78539816339744830962 / 45.0;
