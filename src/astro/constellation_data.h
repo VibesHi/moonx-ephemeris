@@ -2,6 +2,7 @@
 #ifndef MDC_ASTRO_CONSTELLATION_DATA_H
 #define MDC_ASTRO_CONSTELLATION_DATA_H
 
+#include <array>
 #include <cstdint>
 
 namespace mdc::astro
@@ -22,9 +23,13 @@ constexpr int kConstellationCount = 88;
 constexpr int kConstellationBandCount = 357;
 constexpr int kZodiacSignCount = 13;
 
-extern const char* const kConstellationAbbrev[kConstellationCount];
-extern const unsigned char kZodiacConstellation[kZodiacSignCount];
-extern const ConstellationBand kConstellationBands[kConstellationBandCount];
+using ConstellationAbbreviations = std::array<const char*, kConstellationCount>;
+using ZodiacIndices = std::array<unsigned char, kZodiacSignCount>;
+using ConstellationBands = std::array<ConstellationBand, kConstellationBandCount>;
+
+extern const ConstellationAbbreviations kConstellationAbbrev;
+extern const ZodiacIndices kZodiacConstellation;
+extern const ConstellationBands kConstellationBands;
 
 } // namespace mdc::astro
 
