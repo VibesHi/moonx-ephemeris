@@ -16,31 +16,34 @@ namespace
 // ---------------------------------------------------------------------------------------------
 // Constants of the series.
 //
-// Spelled with the same literals the ephemeris this file is transcribed from uses, so that every
-// expression below parses to the same double and the port is checkable by bit equality rather than
-// by tolerance. (math/nutation.h says the same thing about the angle units, and explains why the
-// duplication is deliberate until the vendored reference is retired.)
+// The base series is transcribed from Don Cross's Astronomy Engine (see LICENSE). The angle
+// constants keep the source's literals so that MDC_ORACLE_STRICT builds of tests/oracle_tests.cpp
+// can require bit-identical results.
 // ---------------------------------------------------------------------------------------------
 
 // π to more digits than a double carries, so kTwoPi and kArcsecPerRad round to the intended value.
 constexpr double kPi = 3.14159265358979323846;
-// One full turn in radians. The series states its arguments in REVOLUTIONS; this converts them.
+// Radians per revolution. The series gives its arguments in revolutions.
 constexpr double kTwoPi = 2.0 * kPi;
 // Arcseconds per radian, 3600 × 180 / π. The series tabulates its perturbations in arcseconds and
 // its parallax in arcseconds, so this constant appears wherever the two unit systems meet.
 constexpr double kArcsecPerRad = 3600.0 * 180.0 / kPi;
 
 // ---------------------------------------------------------------------------------------------
-// The DE441 correction (since 3.2.0; _analysis/16 section 21).
+// The DE441 argument fit.
 //
-// The series' mean arguments are 1950s polynomials, so its error grows as a parabola away from
-// J2000: 3 083" RMS in longitude at -2000...-1500 against JPL DE441, 12.8" at 1700. These rows are
-// what the polynomials miss: offsets to l0, l, F and D, c1 T + c2 T^2 + c3 T^3 + c4 T^4 arcseconds
-// (T in Julian centuries of TT), and a T^2 term for the eccentricity factor of the Sun's anomaly,
-// which the series carries only as linear (Init, case 2). Fitted by Gauss-Newton to DE441's
-// geocentric Moon over years -2000 ... +2997 in this library's own frame of date
-// (tests/gen_de441_moon.sh, which pins the JPL files); nothing else in the series is changed.
-// Measured residual per era: docs/moon-position.md section 7.
+// LunarArgumentCorrection() returns these offsets. The series' mean-argument polynomials stop at
+// T², so the series drifts from DE441 away from J2000. The fit adds polynomial offsets to the mean
+// arguments l0, l, F and D, and a T^2 term to the eccentricity factor of the Sun's mean anomaly,
+// which the series has only as linear. The term tables are unchanged. T is in Julian centuries of
+// TT from J2000.
+//
+// The Gauss-Newton fit uses geocentric Moon positions from JPL DE441 over the years −2000…+2997
+// in the library's frame of date. The script tests/gen_de441_moon.sh pins the input files and
+// prints the residual per era before and after the fit.
+//
+// The Moon row in docs/accuracy.md#positions compares the final longitude, latitude and distance
+// with DE441, after the residual fit in lunar_fit.inc and the nutation in longitude are added.
 // ---------------------------------------------------------------------------------------------
 
 // Rows l0, l, F, D; columns the coefficients of T, T^2, T^3, T^4, arcseconds.
@@ -52,8 +55,7 @@ constexpr std::array<std::array<double, 4>, 4> kArgumentFix = {{
     {{ 1.280673772192e-01, -1.660978536482e+00, 1.108912608677e-02, -1.439900471665e-05}}, // D
 }};
 // clang-format on
-// The eccentricity factor's T^2 coefficient. The Earth's own eccentricity polynomial implies about
-// -7.6e-6 relative per century^2; the fit lands there independently.
+// Fitted T^2 coefficient of the eccentricity factor, per Julian century squared.
 constexpr double kEccentricityFixT2 = -7.545012912785e-06;
 
 // Earth's equatorial radius, IERS Conventions (2010) / IAU: a = 6378.1366 km.
@@ -69,7 +71,7 @@ constexpr double kEarthEquatorialRadiusAu = kEarthEquatorialRadiusKm / kKmPerAu;
 // It is a plain stack object: nothing here is shared, cached or global.
 // ---------------------------------------------------------------------------------------------
 
-// Multiples of each fundamental argument that the term tables reach: −6 … +6.
+// Largest absolute multiplier across all four fundamental arguments.
 constexpr int kMaxMultiple = 6;
 // Row index in co/si for multiple n is n + kMaxMultiple, which maps −6…+6 onto 0…12.
 constexpr int kMultipleRows = 2 * kMaxMultiple + 1;
@@ -97,8 +99,9 @@ struct MoonContext
     double df;
     double dd;
     double ds;
-    // cos and sin of every needed integer multiple of the four arguments. The published routine
-    // declares these as ARRAY[-6..6, 1..4]; Co()/Si() below are that Pascal indexing written out.
+    // For each argument θ and |n| up to its maxMultiple, co and si hold fac^|n|·cos(nθ) and
+    // fac^|n|·sin(nθ); other rows stay zero.
+    // Co() and Si() use the Pascal routine's indexing, ARRAY[-6..6, 1..4].
     std::array<std::array<double, kArgCount>, kMultipleRows> co;
     std::array<std::array<double, kArgCount>, kMultipleRows> si;
 };
@@ -129,26 +132,23 @@ double Frac(double x)
     return x - floor(x);
 }
 
-// Angle-sum identity: (c, s) = cos/sin of (angle1 + angle2), given cos/sin of each. This is how
-// the multiples in the co/si tables are built and how a term's argument p·l + q·l′ + r·F + s·D is
-// assembled — no trigonometry is evaluated per term.
+// Angle addition combines two cosine/sine pairs and multiplies their scale factors.
+// This builds the co/si tables and assembles each term without further trigonometry.
 void AddThe(double c1, double s1, double c2, double s2, double& c, double& s)
 {
     c = c1 * c2 - s1 * s2;
     s = s1 * c2 + c1 * s2;
 }
 
-// Sine of an angle given in REVOLUTIONS, not radians — the unit the long-period and planetary
-// terms below are tabulated in.
+// Sine of an angle given in revolutions.
 double Sine(double phi)
 {
     return sin(kTwoPi * phi);
 }
 
-// Long-period perturbations of the fundamental arguments (the "great inequalities": the Venus and
-// Jupiter terms with periods of centuries, plus the long-period terms in the Moon's own theory).
-// S1…S7 are seven long-period arguments in revolutions; the corrections DL0…DF are arcseconds and
-// DGAM is dimensionless.
+// Long-period perturbations of the fundamental arguments. Each of s1…s7 holds the sine of
+// an argument given in revolutions. dl0, dl, dls, df and dd are in arcseconds; dgam is
+// dimensionless.
 void LongPeriodic(MoonContext& ctx)
 {
     const double t = ctx.t;
@@ -170,9 +170,9 @@ void LongPeriodic(MoonContext& ctx)
                64E-9 * Sine(0.39943 - 5.37511 * t);
 }
 
-// Mean arguments at time T, plus the cos/sin tables of their multiples.
+// Mean arguments at time T and tables of their scaled harmonics.
 //
-// The five polynomials are the mean elements in REVOLUTIONS from the Improved Lunar Ephemeris:
+// The five polynomials give the mean elements in revolutions from the Improved Lunar Ephemeris:
 //   l0 (mean longitude)   0.60643382 + 1336.85522467 T − 0.00000313 T²
 //   l  (mean anomaly)     0.37489701 + 1325.55240982 T + 0.00002565 T²
 //   l′ (Sun's anomaly)    0.99312619 +   99.99735956 T − 0.00000044 T²
@@ -180,8 +180,8 @@ void LongPeriodic(MoonContext& ctx)
 //   D  (elongation)       0.82736186 + 1236.85308708 T − 0.00000397 T²
 // each with its long-period correction from LongPeriodic added in arcseconds.
 //
-// The per-argument FAC values are the empirical scale factors the theory applies to the amplitudes
-// of each argument's harmonics; MAX is how far the term tables reach in that argument.
+// For each argument, fac scales the first harmonic and maxMultiple is the largest absolute
+// multiplier in the term tables.
 void Init(MoonContext& ctx, const LunarArgumentOffsets& offsets)
 {
     const double t = ctx.t;
@@ -239,7 +239,7 @@ void Init(MoonContext& ctx, const LunarArgumentOffsets& offsets)
         Si(ctx, 0, arg) = 0.0;
         Si(ctx, 1, arg) = sin(angle) * fac;
 
-        // Multiples 2…MAX by repeated angle addition, so each is built from the one before it.
+        // Build multiples 2…maxMultiple by repeated angle addition.
         for (int j = 2; j <= maxMultiple; ++j)
             AddThe(Co(ctx, j - 1, arg), Si(ctx, j - 1, arg), Co(ctx, 1, arg), Si(ctx, 1, arg),
                    Co(ctx, j, arg), Si(ctx, j, arg));
@@ -253,7 +253,8 @@ void Init(MoonContext& ctx, const LunarArgumentOffsets& offsets)
     }
 }
 
-// cos and sin of one term's argument p·l + q·l′ + r·F + s·D, assembled from the tables.
+// Combine the scaled harmonics for p·l + q·l′ + r·F + s·D. Both the cosine component x
+// and the sine component y carry the product of the selected scale factors.
 void Term(const MoonContext& ctx, int p, int q, int r, int s, double& x, double& y)
 {
     const std::array<int, kArgCount> multiples = {p, q, r, s};
@@ -270,9 +271,9 @@ void Term(const MoonContext& ctx, int p, int q, int r, int s, double& x, double&
     }
 }
 
-// One periodic term of the solar (main problem) perturbations, contributing to all four series at
-// once: longitude and the latitude's S component from its sine, the latitude amplitude and the
-// sine parallax from its cosine. Coefficients are in arcseconds.
+// One periodic term of the solar (main problem) perturbations. Its scaled sine contributes to
+// longitude and the latitude's S component. Its scaled cosine contributes to the latitude
+// amplitude and sine parallax. Coefficients are in arcseconds.
 void AddSol(MoonContext& ctx, double coeffl, double coeffs, double coeffg, double coeffp, int p, int q, int r,
             int s)
 {
@@ -301,8 +302,8 @@ void AddN(MoonContext& ctx, double coeffn, int p, int q, int r, int s)
 void SolarN(MoonContext& ctx)
 {
     ctx.n = 0.0;
-    // Columns: the coefficient in arcseconds, then the multipliers p, q, r, s. Aligned and
-    // format-exempt for the same reason as the AddSol table above.
+    // Each row gives the coefficient in arcseconds, then the multipliers p, q, r, s.
+    // As in the AddSol table, the columns stay aligned for comparison with the source.
     // clang-format off
     AddN(ctx, -526.069,  0,  0, 1, -2);
     AddN(ctx,   -3.352,  0,  0, 1, -4);
@@ -317,8 +318,8 @@ void SolarN(MoonContext& ctx)
     // clang-format on
 }
 
-// Direct planetary perturbations of the Moon's longitude: eleven terms whose arguments are
-// long-period combinations involving Venus and Jupiter, given in revolutions and arcseconds.
+// Direct planetary perturbations of the Moon's longitude. The eleven terms have arguments
+// in revolutions and amplitudes in arcseconds.
 void Planetary(MoonContext& ctx)
 {
     const double t = ctx.t;
@@ -361,11 +362,9 @@ LunarSeries CalcLunarSeries(double centuriesTt, const LunarArgumentOffsets& offs
     // latitude's S component, in the latitude amplitude Γ and in the sine parallax — all in
     // arcseconds — then the multipliers p, q, r, s of l, l′, F and D that form the argument.
     //
-    // Laid out as a table on purpose, and exempted from clang-format for that reason: a mistyped
-    // digit in 832 numbers is invisible in reflowed text and obvious in aligned columns. This is
-    // the failure mode that produced defects D1 and G51 in this repository. The rows were emitted
-    // mechanically from the reference implementation rather than retyped, and the oracle harness
-    // re-checks every one of them against it over 400 000 samples.
+    // The columns stay aligned for comparison with the source, CalcMoon in Astronomy Engine.
+    // With zero argument offsets and matched nutation, tests/oracle_tests.cpp compares the
+    // resulting lunar longitude, latitude and distance with Astronomy Engine's outputs.
     // clang-format off
     AddSol(ctx,    13.9020,    14.0600, -0.0010,   0.2607, 0,  0,  0,  4);
     AddSol(ctx,     0.4030,    -4.0100,  0.3940,   0.0023, 0,  0,  0,  3);
@@ -479,9 +478,9 @@ LunarSeries CalcLunarSeries(double centuriesTt, const LunarArgumentOffsets& offs
     // Latitude argument: F plus the accumulated perturbation, converted from arcseconds.
     ctx.s = ctx.f + ctx.ds / kArcsecPerRad;
 
-    // Latitude in arcseconds. 18518.511″ + 1.189″ is the Moon's mean inclination amplitude (with
-    // the theory's correction), scaled by the same inclination factor Init applies to F, and
-    // −6.24 sin 3S is the third-harmonic term. N carries the ten SolarN terms.
+    // Latitude in arcseconds. The mean amplitude (18518.511″ + 1.189″) and its perturbation
+    // share the scale factor that Init applies to the first harmonic of F. The third harmonic
+    // contributes −6.24 sin 3S. N carries the ten SolarN terms.
     const double latSeconds =
         (1.000002708 + 139.978 * ctx.dgam) * (18518.511 + 1.189 + ctx.gam1c) * sin(ctx.s) -
         6.24 * sin(3 * ctx.s) + ctx.n;
@@ -490,9 +489,8 @@ LunarSeries CalcLunarSeries(double centuriesTt, const LunarArgumentOffsets& offs
 
     out.lonRad = kTwoPi * Frac((ctx.l0 + ctx.dlam / kArcsecPerRad) / kTwoPi);
     out.latRad = latSeconds * (kDegToRad / 3600.0);
-    // Distance from the sine parallax: r = a_earth / sin π. The 0.999953253 factor converts the
-    // series' parallax, which is referred to a slightly different constant of sine parallax, to
-    // the Earth's equatorial radius used here.
+    // Distance from the sine parallax, r = a_earth / sin π. The series scales the accumulated
+    // sine parallax by 0.999953253 before conversion from arcseconds.
     out.distAu = (kArcsecPerRad * kEarthEquatorialRadiusAu) / (0.999953253 * ctx.sinpi);
 
     return out;
@@ -520,7 +518,7 @@ MoonEcliptic EclipticGeoMoon(double tt)
 
 MoonEcliptic EclipticGeoMoon(double tt, const LunarArgumentOffsets& offsets)
 {
-    // The series produces ecliptic coordinates of the MEAN equinox of date (ECM).
+    // The series produces coordinates in the mean ecliptic and equinox of date (ECM).
     const LunarSeries series = CalcLunarSeries(tt / 36525.0, offsets);
 
     // ECM spherical -> ECM Cartesian.
