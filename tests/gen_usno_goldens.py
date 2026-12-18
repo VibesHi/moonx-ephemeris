@@ -34,7 +34,7 @@ FAR_YEARS = [2055, 2070, 2085, 2100]
 KINDS = {"New Moon": 0, "First Quarter": 1, "Full Moon": 2, "Last Quarter": 3}
 LOCATIONS = [
     ("greenwich", 51.48, 0.00),
-    ("minsk", 53.9006, 27.5590),
+    ("new_york", 40.7128, -74.0060),
     ("sydney", -33.8688, 151.2093),
     ("quito", -0.1807, -78.4678),
     ("tromso", 69.6496, 18.9560),
