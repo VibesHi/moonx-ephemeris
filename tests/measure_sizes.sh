@@ -68,12 +68,18 @@ for line in (out / "sizes.txt").read_text().splitlines():
     values.setdefault(name, []).extend(int(n) for n in re.findall(r"\b\d+\b", rest))
 labels = {"core": "Core", "core+astro": "Core + astro", "all": "Core + astro + planets"}
 rows = [f"| {labels[n]} | " + " | ".join(f"{v:,}" for v in values[n]) + " |" for n in labels]
-page = set(Path("docs/performance.md").read_text(encoding="utf-8").splitlines())
+# The page names the toolchain the sizes came from; it must be this one.
+version = lambda *cmd: subprocess.run(cmd, capture_output=True, text=True).stdout.splitlines()[0]
+clang = re.search(r"Apple clang version (\S+)", version("clang++", "--version")).group(1)
+emscripten = version("em++", "--version").split()[-1]
+rows.append(f"Bytes with Apple clang {clang} and Emscripten {emscripten}.")
+page = Path("docs/performance.md").read_text(encoding="utf-8")
 missing = [row for row in rows if row not in page]
 for row in missing:
     print("docs/performance.md lacks: " + row)
 if missing:
     sys.exit(1)
+(out / "expect.tsv").write_text("".join(f"docs/performance.md\t{row}\n" for row in rows), encoding="utf-8")
 sys.exit(subprocess.run([sys.executable, "-I", "tests/fingerprints.py", "record", "sizes",
-                         "--built", str(out / "sources.tsv")]).returncode)
+                         "--built", str(out / "sources.tsv"), "--expect", str(out / "expect.tsv")]).returncode)
 PY
