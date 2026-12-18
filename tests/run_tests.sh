@@ -10,6 +10,9 @@ mkdir -p tests/.build
 # Public files must not link to or name the project's working record.
 tests/check_public_links.sh
 
+# Links, the public functions' homes and repeated figures must match the code and their homes.
+python3 -I tests/check_docs.py
+
 # A test file missing from MDC_TESTS (tests/sources.sh) would never be compiled or run.
 LISTED=" $(echo $MDC_TESTS) "
 for f in tests/*_tests.cpp; do
