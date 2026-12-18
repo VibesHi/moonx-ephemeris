@@ -1,5 +1,6 @@
 """Repeat the fixed executables after size builds and concurrent scans finish."""
 import csv
+import os
 from pathlib import Path
 import statistics
 import subprocess
