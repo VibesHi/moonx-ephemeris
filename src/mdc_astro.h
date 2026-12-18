@@ -44,8 +44,9 @@ extern "C"
     /* Chart angles in [0, 2pi) for an observer at east longitude lonRad and latitude latRad.
      *   ramcRad  Local apparent sidereal angle using position nutation. mdcLast uses IAU 2000B.
      *   ascRad   Ascendant, the longitude where the ecliptic meets the eastern horizon, even
-     *            inside the polar circles. (ascRad - mcRad) mod 2pi is in (0, pi), or exactly
-     *            pi at a pole.
+     *            inside the polar circles. (ascRad - mcRad) mod 2pi is in (0, pi), except at
+     *            the poles and where neither end of the horizon-ecliptic line points strictly
+     *            east (only inside the polar circles): there it can be exactly 0 or pi.
      *   mcRad    Midheaven, the ecliptic longitude on the upper meridian (hour angle 0).
      * True obliquity and equinox of date shared with the position calls. */
     MDC_API int mdcChartAngles(double t, double lonRad, double latRad, double* ramcRad, double* ascRad,
