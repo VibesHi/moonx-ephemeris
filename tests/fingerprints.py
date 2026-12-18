@@ -1,23 +1,31 @@
 #!/usr/bin/env python3
-"""Fingerprints of the sources behind every generated file.
+"""Fingerprints of every generated file and of the sources it was computed from.
 
 Each generated file (a golden, a fitted include, a data table, a measured table in docs/) is
-computed by a generator, often with the library's own code. tests/fingerprints.tsv records the
-digest of every source it was computed from: the generator, the modules it imports and every
-library file it compiles, with the headers those include. A generator writes its entry when it
-runs; a recipe that compares a fresh output with the checkout writes it only when they match.
+computed by a generator, often with the library's own code. tests/fingerprints.tsv records, for
+each entry below:
+- source: a digest of every source it was computed from: the generator, the modules it imports,
+  every library file it compiles with the headers those include, its fetch script, and the code
+  blocks of the README section that regenerates it (the recipe's parameters);
+- output: a digest of each generated file as the generator wrote it;
+- expect: for a generated part of a hand-written file (a table in a page, values pinned in a
+  test), each line or figure that must stay as it was printed.
 
-`check`, run by tests/run_tests.sh, fails when one of those sources has changed since, or when
-a generated file or generator has no entry: rerun what the message names. Comments and blank
-lines in C, C++, Python and shell sources do not count, so a comment-only edit needs no rerun.
+`check`, run by tests/run_tests.sh, fails when a source has changed since the entry was recorded,
+when an output was edited after it was generated, when an expected line is gone, and when a
+golden, a file marked as generated, a generator or a fetch script has no entry. Rerun what the
+message names. Comments and blank lines in C, C++, Python and shell sources do not count, so a
+comment-only edit needs no rerun.
+
+Generators that write into the checkout record their entry when they run. Recipes that write
+elsewhere record with --same (refused unless the fresh file is byte-identical with the checkout's)
+or --built (refused unless the sources a build noted match the current ones). Partial outputs
+need --expect, a file of "path<TAB>text" lines that must all appear in the checkout.
 
 usage:
   fingerprints.py check
-  fingerprints.py record NAME [--same NEW CHECKOUT]... [--built SNAPSHOT]
-  fingerprints.py snapshot NAME > FILE      the current digests, for record --built
-
---same refuses to record unless NEW is byte-identical with CHECKOUT. --built refuses unless
-SNAPSHOT (written when the outputs were built) matches the current sources.
+  fingerprints.py record NAME [--same NEW CHECKOUT]... [--built SNAPSHOT] [--expect FILE]
+  fingerprints.py snapshot NAME > FILE      the current source digests, for record --built
 """
 import argparse
 import functools
@@ -33,79 +41,83 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "tests" / "fingerprints.tsv"
 G = "tests/goldens/"
 TR = "tests/README.md#"
+HZ = TR + "planet-and-chiron-tables-from-horizons"
+DE = TR + "de441-earth-moon-and-lunar-node"
+USNO = TR + "usno-almanacs-and-sidereal-time"
 ACCURACY = ["$MDC_SRCS", "tools/accuracy/src/*.cpp", "tools/accuracy/src/*.h", "tools/accuracy/*.py",
             "tools/accuracy/*.sh", "tools/accuracy/*.csv", "tools/accuracy/inputs/*.tsv"]
-RUN = "tools/accuracy/README.md: build.sh, run.sh {0}, then tables.py {0} --compare {1}"
+RUN = "tools/accuracy/README.md#run: build.sh, run.sh {0}, then tables.py {0} OUT/{0} --compare docs/accuracy.md"
+# The Sun and Moon fit and the planet event tools compile named files from these folders; taking
+# the folders whole keeps a renamed or split file among the sources.
+FIT_FOLDERS = [f"src/{d}/*.{e}" for d in ("math", "moon", "sun") for e in ("cpp", "h")]
 
-# name: (generated files, sources, how to regenerate). Sources are paths, globs or a source-list
-# variable from tests/sources.sh; the C and C++ headers they include and the Python modules they
-# import from their own folder are added automatically.
+# name: (generated files, sources, how to regenerate). A generated file is a path, or path#part
+# for a generated part of a hand-written file. Sources are paths, globs or a source-list variable
+# from tests/sources.sh; the C and C++ headers they include and the Python modules they import from
+# their own folder are added automatically, and so are the code blocks of the README section that
+# "how" names.
 ARTIFACTS = {
-    "usno_goldens": ([G + "usno_phases.h", G + "usno_riseset.h"], ["tests/gen_usno_goldens.py"],
-                     TR + "usno-almanacs-and-sidereal-time"),
-    "usno_sidereal": ([G + "usno_sidereal.h"], ["tests/gen_usno_sidereal.py"],
-                      TR + "usno-almanacs-and-sidereal-time"),
-    "usno_seasons": ([G + "usno_seasons.h"], ["tests/gen_usno_seasons.py"], TR + "usno-almanacs-and-sidereal-time"),
-    "sofa_astro": ([G + "sofa_astro.h"], ["tests/gen_sofa_goldens.sh", "tests/gen_sofa_goldens.c"],
-                   TR + "iau-sofa"),
-    "de441_earth": ([G + "de441_earth.h"], ["tests/gen_de441_earth.py"], TR + "de441-earth-moon-and-lunar-node"),
-    "de441_moon_node": ([G + "de441_moon_node.h"], ["tests/gen_de441_node.sh", "tests/gen_de441_node.c"],
-                        TR + "de441-earth-moon-and-lunar-node"),
+    "usno_goldens": ([G + "usno_phases.h", G + "usno_riseset.h"], ["tests/gen_usno_goldens.py"], USNO),
+    "usno_sidereal": ([G + "usno_sidereal.h"], ["tests/gen_usno_sidereal.py"], USNO),
+    "usno_seasons": ([G + "usno_seasons.h"], ["tests/gen_usno_seasons.py"], USNO),
+    "sofa_astro": ([G + "sofa_astro.h"], ["tests/gen_sofa_goldens.sh", "tests/gen_sofa_goldens.c"], TR + "iau-sofa"),
+    "de441_earth": ([G + "de441_earth.h"], ["tests/gen_de441_earth.py"], DE),
+    "de441_moon_node": ([G + "de441_moon_node.h"], ["tests/gen_de441_node.sh", "tests/gen_de441_node.c"], DE),
     "de441_moon": ([G + "de441_moon.h"], ["tests/gen_de441_moon.sh", "tests/gen_de441_moon.cpp", "$MDC_CORE_SRCS"],
-                   TR + "de441-earth-moon-and-lunar-node"),
-    "horizons_planets": ([G + "horizons_planets.h"], ["tests/gen_horizons_planets.py"],
-                         TR + "planet-and-chiron-tables-from-horizons"),
-    "horizons_stations": ([G + "horizons_stations.h"], ["tests/gen_horizons_stations.py"],
-                          TR + "planet-and-chiron-tables-from-horizons"),
-    "horizons_chiron": ([G + "horizons_chiron.h"], ["tests/gen_horizons_chiron.py"],
-                        TR + "planet-and-chiron-tables-from-horizons"),
-    "horizons_ingress": ([G + "horizons_ingress.h"], ["tests/gen_horizons_ingress.py"],
-                         TR + "planet-and-chiron-tables-from-horizons"),
+                   DE),
+    "horizons_planets": ([G + "horizons_planets.h"], ["tests/gen_horizons_planets.py",
+                                                      "tests/fetch_horizons_planets.sh"], HZ),
+    "horizons_stations": ([G + "horizons_stations.h"], ["tests/gen_horizons_stations.py"], HZ),
+    "horizons_chiron": ([G + "horizons_chiron.h"], ["tests/gen_horizons_chiron.py",
+                                                    "tools/planets/fetch_horizons_chiron.sh"], HZ),
+    "horizons_ingress": ([G + "horizons_ingress.h"], ["tests/gen_horizons_ingress.py",
+                                                      "tests/fetch_horizons_ingress.sh"], HZ),
     "iae_ayanamsa": ([G + "iae_ayanamsa.h"], ["tests/gen_iae_ayanamsa.sh", "tests/gen_iae_parse_table.py",
-                                       "tests/gen_iae_pdfpages.swift"],
-                     TR + "indian-astronomical-ephemeris"),
+                                              "tests/gen_iae_pdfpages.swift"], TR + "indian-astronomical-ephemeris"),
     "nasa_eclipses": ([G + "nasa_eclipses.h"], ["tests/gen_nasa_eclipses.py"], TR + "nasa-eclipses"),
     "swe_houses": ([G + "swe_houses.h"], ["tests/gen_swe_houses.py"], TR + "swiss-ephemeris-house-calculations"),
     "characterization": ([G + "engine_characterization.h"],
                          ["tests/regen_characterization.sh", "tests/gen_characterization.cpp", "$MDC_SRCS"],
                          TR + "characterization"),
-    "planets_data": (["src/planets/planet_data.cpp", G + "de441_planets.h"], ["tools/planets/gen_planets.py"],
+    # planet_data.cpp holds DE441 minus the Keplerian orbits that ephemeris.cpp adds back.
+    "planets_data": (["src/planets/planet_data.cpp", G + "de441_planets.h"],
+                     ["tools/planets/gen_planets.py", "src/planets/ephemeris.cpp"],
                      "tools/planets/README.md#regenerate"),
     "planets_events": ([G + "de441_stations.h", G + "de441_ingress.h"],
                        ["tools/planets/gen_stations.cpp", "tools/planets/gen_ingresses.cpp",
-                        "tools/planets/ephemeris_raw.cpp", "$MDC_CORE_SRCS", "src/planets/apparent.cpp",
-                        "src/planets/stations.cpp"], "tools/planets/README.md#regenerate"),
-    "chiron_data": (["src/planets/chiron_data.cpp"], ["tools/planets/gen_planets.py"],
+                        "tools/planets/ephemeris_raw.cpp", "$MDC_CORE_SRCS", "src/planets/*.cpp", "src/planets/*.h"],
+                       "tools/planets/README.md#regenerate"),
+    "chiron_data": (["src/planets/chiron_data.cpp"],
+                    ["tools/planets/gen_planets.py", "tools/planets/fetch_horizons_chiron.sh"],
                     "tools/planets/README.md#chiron"),
     "constellation_data": (["src/astro/constellation_data.cpp"], ["tools/constellations/gen_constellations.py"],
-                           "tools/constellations/README.md"),
-    "sunmoon_fit": (["src/sun/solar_fit.inc", "src/moon/lunar_fit.inc", "src/math/terms.inc",
-                     "src/math/origins.inc", "tools/sunmoon/README.md#accuracy-spot-check"],
-                    ["tools/sunmoon/generate.py", "tools/sunmoon/*.cpp", "tools/planets/de441.py",
-                     "src/moon/lunar_series.cpp",
-                     "src/sun/solar_series.cpp", "src/math/nutation2000b.cpp", "src/math/frames.cpp",
-                     "src/math/nutation.cpp", "src/math/utils.cpp", "src/math/deltat.cpp"],
+                           "tools/constellations/README.md#regenerate"),
+    "sunmoon_fit": (["src/sun/solar_fit.inc", "src/moon/lunar_fit.inc", "src/math/terms.inc", "src/math/origins.inc",
+                     "tools/sunmoon/README.md#accuracy-spot-check"],
+                    ["tools/sunmoon/generate.py", "tools/sunmoon/*.cpp", "tools/planets/de441.py", *FIT_FOLDERS],
                     "tools/sunmoon/README.md#regenerate-and-compare"),
     "sizes": (["docs/performance.md#linked-size"], ["tests/measure_sizes.sh", "$MDC_SRCS"], "tests/measure_sizes.sh"),
-    **{f"accuracy_{g}": (["docs/accuracy.md"], ACCURACY, RUN.format(g, "docs/accuracy.md"))
+    **{f"accuracy_{g}": ([f"docs/accuracy.md#{g}"], ACCURACY, RUN.format(g))
        for g in ("reference", "houses", "eclipses", "almanacs")},
-    "accuracy_tests": (["tests/astro_eclipses_tests.cpp", "tests/moonday_zodiac_tests.cpp",
-                        "tests/astro_constellations_tests.cpp"], ACCURACY, RUN.format("tests", "(no page)")),
+    "accuracy_tests": (["tests/astro_eclipses_tests.cpp#pinned", "tests/moonday_zodiac_tests.cpp#pinned",
+                        "tests/astro_constellations_tests.cpp#pinned"], ACCURACY, RUN.format("tests")),
 }
-# Generated outputs that are themselves sources of other entries are not sources of their own entry.
-GENERATORS = ["tests/gen_*", "tests/regen_*.sh", "tools/*/gen_*", "tools/sunmoon/generate.py"]
+# Scripts that generate or download what an entry is built from must be a source of one.
+GENERATORS = ["tests/gen_*", "tests/regen_*.sh", "tests/fetch_*", "tools/*/gen_*", "tools/*/fetch_*",
+              "tools/sunmoon/generate.py"]
 
 C_FILES = {".c", ".cpp", ".h", ".inc"}
 C_TOKENS = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/', re.S)
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 IMPORT = re.compile(r"^\s*(?:from\s+(\w+)\s+import|import\s+([\w ,.]+?)(?:\s+as\s+\w+)?\s*$)", re.M)
+RECIPE = re.compile(r"^([\w/.-]+\.md)(?:#([\w-]+))?(?::|$)")
 
 
 def source_lists():
-    script = '. tests/sources.sh; printf "%s\\n" "$MDC_CORE_SRCS" "$MDC_SRCS"'
-    core, every = subprocess.run(["bash", "-c", script], cwd=ROOT, capture_output=True, text=True,
-                                 check=True).stdout.splitlines()
-    return {"$MDC_CORE_SRCS": core.split(), "$MDC_SRCS": every.split()}
+    script = '. tests/sources.sh; for v in ${!MDC_@}; do printf "%s=%s\\n" "$v" "${!v}"; done'
+    lines = subprocess.run(["bash", "-c", script], cwd=ROOT, capture_output=True, text=True,
+                           check=True).stdout.splitlines()
+    return {"$" + line.split("=", 1)[0]: line.split("=", 1)[1].split() for line in lines}
 
 
 def normalize(path):
@@ -133,16 +145,50 @@ def normalize(path):
     return "\n".join(line.rstrip() for line in text.splitlines() if line.strip()).encode()
 
 
+def short(data):
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
 @functools.lru_cache(maxsize=None)
-def digest(path):
-    return hashlib.sha256(normalize(path)).hexdigest()[:16]
+def digest(rel):
+    """A source's digest; rel may be README.md#anchor for the code blocks of one section."""
+    path, _, anchor = rel.partition("#")
+    if not anchor and not path.endswith(".md"):
+        return short(normalize(ROOT / path))
+    return short("\n".join(code_blocks(ROOT / path, anchor)).encode())
+
+
+def slug(heading):
+    heading = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading).replace("`", "").strip().lower()
+    return re.sub(r"[^\w\- ]", "", heading).replace(" ", "-")
+
+
+def code_blocks(path, anchor):
+    """The lines inside fenced code blocks of one section (the whole page without an anchor)."""
+    lines, inside, level, fenced = [], not anchor, 0, False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            continue
+        heading = None if fenced else re.match(r"(#{1,6})\s+(.*?)\s*#*\s*$", line)
+        if heading and anchor:
+            if slug(heading.group(2)) == anchor:
+                inside, level = True, len(heading.group(1))
+            elif inside and len(heading.group(1)) <= level:
+                inside = False
+        elif fenced and inside:
+            lines.append(line.rstrip())
+    if anchor and level == 0:
+        raise SystemExit(f"fingerprints: {path.relative_to(ROOT)} has no section #{anchor}")
+    return lines
 
 
 def sources(name, lists):
-    """Repository-relative paths of every source of one entry."""
-    outputs = {o.split("#")[0] for o in ARTIFACTS[name][0]}
+    """Repository-relative paths of every source of one entry, and its README recipe section."""
+    outputs, items, how = ARTIFACTS[name]
+    outputs = {o.split("#")[0] for o in outputs}
     found, queue = set(), []
-    for item in ARTIFACTS[name][1]:
+    for item in items:
         if item in lists:
             queue += [ROOT / p for p in lists[item]]
         elif any(c in item for c in "*?["):
@@ -167,11 +213,19 @@ def sources(name, lists):
         elif path.suffix == ".py":
             names = {m.strip().split(" ")[0] for a, b in IMPORT.findall(text) for m in (a or b).split(",")}
             queue += [path.parent / f"{m}.py" for m in names if (path.parent / f"{m}.py").is_file()]
+    recipe = RECIPE.match(how)
+    if recipe:
+        found.add(recipe.group(1) + ("#" + recipe.group(2) if recipe.group(2) else ""))
     return sorted(found)
 
 
 def current(name, lists):
-    return {rel: digest(ROOT / rel) for rel in sources(name, lists)}
+    return {rel: digest(rel) for rel in sources(name, lists)}
+
+
+def present(text, needle):
+    """needle appears in text, not as part of a longer number."""
+    return re.search(rf"(?<![\d.,]){re.escape(needle)}(?!\d)", text) is not None
 
 
 def load():
@@ -179,45 +233,85 @@ def load():
     if MANIFEST.exists():
         for line in MANIFEST.read_text(encoding="utf-8").splitlines():
             if line and not line.startswith("#"):
-                name, rel, sha = line.split("\t")
-                recorded.setdefault(name, {})[rel] = sha
+                name, kind, path, value = line.split("\t", 3)
+                entry = recorded.setdefault(name, {"source": {}, "output": {}, "expect": []})
+                if kind == "expect":
+                    entry["expect"].append((path, value))
+                else:
+                    entry[kind][path] = value
     return recorded
 
 
 def save(recorded):
     lines = ["# Written by tests/fingerprints.py when each generator last ran. Do not edit by hand.",
-             "# entry\tsource\tSHA-256 prefix (comments and blank lines in code not counted)"]
+             "# entry\tsource|output|expect\tpath\tSHA-256 prefix, or the text that must appear"]
     for name in sorted(recorded):
-        lines += [f"{name}\t{rel}\t{sha}" for rel, sha in sorted(recorded[name].items())]
+        entry = recorded[name]
+        lines += [f"{name}\tsource\t{rel}\t{sha}" for rel, sha in sorted(entry["source"].items())]
+        lines += [f"{name}\toutput\t{rel}\t{sha}" for rel, sha in sorted(entry["output"].items())]
+        lines += [f"{name}\texpect\t{rel}\t{text}" for rel, text in entry["expect"]]
     MANIFEST.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def marked_generated(path):
+    """A file whose header says it is generated."""
+    try:
+        head = path.read_text(encoding="utf-8").splitlines()[:4]
+    except (UnicodeDecodeError, OSError):
+        return False
+    text = "\n".join(head)
+    return bool(head) and ("GENERATED by" in head[0] or (re.search(r"(?i)\bgenerated\b", text) is not None
+                                                          and re.search(r"(?i)\bdo not (hand-?)?edit\b", text)))
+
+
+def tracked():
+    try:
+        out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    # Skip the working record (the top-level folder whose name starts with "_") and vendored code.
+    return [p for p in out.splitlines() if not p.startswith(("_", "tests/third_party/"))]
 
 
 def check():
     lists, recorded, problems = source_lists(), load(), []
     for name, (outputs, _, how) in ARTIFACTS.items():
-        now, then = current(name, lists), recorded.get(name)
-        if then is None:
-            problems.append(f"{name} ({', '.join(outputs)}): never recorded\n    regenerate: {how}")
+        label = f"{name} ({', '.join(outputs)})"
+        entry = recorded.get(name)
+        if entry is None:
+            problems.append(f"{label}: never recorded\n    regenerate: {how}")
             continue
+        now, then = current(name, lists), entry["source"]
         changed = sorted(r for r in now.keys() | then.keys() if now.get(r) != then.get(r))
+        edited = sorted(rel for rel, sha in entry["output"].items()
+                        if not (ROOT / rel).is_file() or short((ROOT / rel).read_bytes()) != sha)
+        gone = [(rel, text) for rel, text in entry["expect"]
+                if not (ROOT / rel).is_file() or not present((ROOT / rel).read_text(encoding="utf-8"), text)]
         if changed:
             shown = ", ".join(changed[:6]) + (f" and {len(changed) - 6} more" if len(changed) > 6 else "")
-            problems.append(f"{name} ({', '.join(outputs)}): sources changed since it was generated: "
-                            f"{shown}\n    regenerate: {how}")
+            problems.append(f"{label}: sources changed since it was generated: {shown}\n    regenerate: {how}")
+        if edited:
+            problems.append(f"{label}: changed after it was generated: {', '.join(edited)}. Never edit a "
+                            f"generated file by hand.\n    regenerate: {how}")
+        for rel, text in gone[:5]:
+            problems.append(f"{label}: {rel} no longer has the generated line or figure: {text}\n"
+                            f"    regenerate: {how}")
+        if len(gone) > 5:
+            problems.append(f"{label}: and {len(gone) - 5} more generated lines are gone")
     for name in sorted(recorded.keys() - ARTIFACTS.keys()):
         problems.append(f"{name}: recorded but not listed in tests/fingerprints.py")
-    listed = {o.split("#")[0] for outputs, _, _ in ARTIFACTS.values() for o in outputs}
+    whole = {o for outputs, _, _ in ARTIFACTS.values() for o in outputs if "#" not in o}
     used = {s for name in ARTIFACTS for s in sources(name, lists)}
-    for path in sorted(ROOT.glob(G + "*.h")):
-        if path.relative_to(ROOT).as_posix() not in listed:
-            problems.append(f"{path.relative_to(ROOT).as_posix()}: a golden with no entry in tests/fingerprints.py")
+    for rel in tracked():
+        if (rel.startswith(G) and rel.endswith(".h") or marked_generated(ROOT / rel)) and rel not in whole:
+            problems.append(f"{rel}: a generated file with no entry in tests/fingerprints.py")
     for pattern in GENERATORS:
         for path in sorted(ROOT.glob(pattern)):
             if path.relative_to(ROOT).as_posix() not in used:
-                problems.append(f"{path.relative_to(ROOT).as_posix()}: a generator with no entry in "
-                                "tests/fingerprints.py")
+                problems.append(f"{path.relative_to(ROOT).as_posix()}: a generator or fetch script with no "
+                                "entry in tests/fingerprints.py")
     if problems:
-        print("fingerprints: FAILED. Generated files must be regenerated from their current sources:")
+        print("fingerprints: FAILED. Generated files must match what their current sources produce:")
         for problem in problems:
             print("  " + problem)
         return 1
@@ -225,7 +319,7 @@ def check():
     return 0
 
 
-def record(name, same, built):
+def record(name, same, built, expect):
     if name not in ARTIFACTS:
         raise SystemExit(f"fingerprints: unknown entry {name}")
     for new, old in same:
@@ -239,10 +333,24 @@ def record(name, same, built):
             moved = sorted(r for r in now.keys() | snapshot.keys() if now.get(r) != snapshot.get(r))
             raise SystemExit(f"fingerprints: not recorded: the outputs were built from other sources "
                              f"({', '.join(moved[:6])}). Build and run again.")
+    outputs = ARTIFACTS[name][0]
+    lines = [tuple(line.split("\t", 1)) for line in Path(expect).read_text(encoding="utf-8").splitlines()
+             if line] if expect else []
+    parts = {o.split("#")[0] for o in outputs if "#" in o}
+    missing = parts - {rel for rel, _ in lines}
+    if missing:
+        raise SystemExit(f"fingerprints: not recorded: {name} needs --expect lines for {', '.join(sorted(missing))}")
+    absent = [(rel, text) for rel, text in lines if rel not in parts
+              or not present((ROOT / rel).read_text(encoding="utf-8"), text)]
+    if absent:
+        raise SystemExit(f"fingerprints: not recorded: {absent[0][0]} lacks {absent[0][1]!r} "
+                         f"({len(absent)} lines). Update it with the printed lines first.")
     recorded = load()
-    recorded[name] = now
+    recorded[name] = {"source": now, "expect": lines,
+                      "output": {o: short((ROOT / o).read_bytes()) for o in outputs if "#" not in o}}
     save(recorded)
-    print(f"fingerprints: recorded {name} ({len(now)} sources)")
+    print(f"fingerprints: recorded {name} ({len(now)} sources, {len(recorded[name]['output'])} files, "
+          f"{len(lines)} lines)")
 
 
 def main():
@@ -253,13 +361,14 @@ def main():
     rec.add_argument("name")
     rec.add_argument("--same", nargs=2, action="append", default=[], metavar=("NEW", "CHECKOUT"))
     rec.add_argument("--built", type=Path)
+    rec.add_argument("--expect", type=Path)
     snap = sub.add_parser("snapshot")
     snap.add_argument("name")
     args = parser.parse_args()
     if args.command == "check":
         sys.exit(check())
     if args.command == "record":
-        record(args.name, args.same, args.built)
+        record(args.name, args.same, args.built, args.expect)
     else:
         for rel, sha in current(args.name, source_lists()).items():
             print(f"{rel}\t{sha}")
