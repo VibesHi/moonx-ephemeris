@@ -160,7 +160,7 @@ void Nutation2000BFull(double tt, double& dpsiArcsec, double& depsArcsec)
     const double om = std::fmod(450160.398036 - t * 6962890.5431, kArcsecPerTurn) * kArcsecToRad;
     const DelaunayMultiples mult({el, elp, f, d, om});
     double dp = 0.0, de = 0.0;
-    // smallest terms first, as the reference sums them
+    // Sum the terms in reverse table order, as SOFA's iauNut00b does.
     for (auto it = kTerms.rbegin(); it != kTerms.rend(); ++it)
     {
         const Term& k = *it;
