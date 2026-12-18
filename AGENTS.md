@@ -11,4 +11,5 @@ Before changing code, generated data, tests or documentation, read
 - Run the gates in the checklist before reporting a change as done. Report a failing gate with its
   output; do not loosen a limit to make it pass.
 - Keep build outputs in `tests/.build/` or outside the repository.
-- `_analysis/` holds internal notes. Never link to it from a public file.
+- `_analysis/` holds the project's published working record. Never link to it from a public file.
+  The only public files that may name it are `AGENTS.md` and `CONTRIBUTING.md`.
