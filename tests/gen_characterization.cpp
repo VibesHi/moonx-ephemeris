@@ -1,9 +1,9 @@
-// Emits tests/goldens/engine_characterization.h on stdout: a snapshot of CURRENT engine
-// behavior over curated scenarios. Regenerate ONLY when an output change is intended and
-// reviewed (tests/regen_characterization.sh).
+// Writes a snapshot of engine behavior to stdout for tests/goldens/engine_characterization.h.
+// Run tests/regen_characterization.sh only for intentional, reviewed changes to engine output.
 //
-// Rebased onto the v2 `mdc*` surface 2026-09-03 when v1 was removed; see the header comment in
-// characterization_common.h for which columns changed meaning or units in that rebase.
+// `CharScenario` in characterization_common.h records the time, location and UTC offset.
+// Its outputs include Sun and Moon positions, distances in kilometres, lunar phase and age,
+// sidereal times and rise and set times.
 #include "characterization_common.h"
 #include <cstdio>
 
@@ -29,8 +29,7 @@ int main() {
         {"quito_2026_12_21", Eng(2026, 12, 21, 3, 0, 0), -78.4678, -0.1807, -5},
         {"tromso_2026_01_01_polarnight", Eng(2026, 1, 1, 11, 0, 0), 18.9560, 69.6496, 1},
         {"tromso_2025_08_15", Eng(2025, 8, 15, 12, 0, 0), 18.9560, 69.6496, 2},
-        // Added with the v1 removal: the coverage holes the 2026-09-03 audit named — a southern
-        // polar site and both sides of the date line, none of which any golden had covered.
+        // Cover a southern polar site and opposite UTC offsets on either side of the date line.
         {"southpolar_2026_06_21", Eng(2026, 6, 21, 12, 0, 0), 0.0000, -69.6496, 0},
         {"dateline_e_2026_05_10", Eng(2026, 5, 10, 6, 0, 0), 179.9000, 20.0000, 12},
         {"dateline_w_2026_05_10", Eng(2026, 5, 10, 6, 0, 0), -179.9000, -20.0000, -12},
@@ -85,7 +84,7 @@ int main() {
     }
     std::printf("};\n\n");
 
-    // 3.1.0 (_analysis/15): the octant boundary sequence and one arbitrary-target crossing.
+    // Lunar phase octant boundaries and one crossing of an arbitrary lunar longitude.
     CharOctantEvent oc[16];
     const int no = ComputeOctantSequence(Eng(2026, 1, 1), 16, oc);
     std::printf("inline const CharOctantEvent kCharOctantsFrom2026[] = {\n");
@@ -126,7 +125,7 @@ int main() {
         std::printf(";\n");
     }
 
-    // 3.2.0 (_analysis/16): the astro module, one row per scenario above, in the same order.
+    // Astro results and points, one row per scenario in the order above.
     std::printf("\ninline const CharAstro kCharAstro[] = {\n");
     for (auto& s : scenarios) {
         CharAstro a{};
