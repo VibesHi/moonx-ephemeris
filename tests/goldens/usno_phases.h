@@ -603,9 +603,8 @@ inline constexpr UsnoPhase kUsnoPhases[] = {
 };
 inline constexpr int kUsnoPhaseCount = sizeof(kUsnoPhases) / sizeof(kUsnoPhases[0]);
 
-// The DeltaT boundary (audit G57). Our extrapolation and USNO's agree through ~2055 and
-// diverge after it; these rows pin where. Deliberately a SEPARATE array so they cannot be
-// folded into the 2020-2030 accuracy statistics.
+// The far-year test compares phase times with USNO as the library extrapolates ΔT.
+// It measures agreement by year, separately from the 2020-2030 accuracy statistics.
 inline constexpr UsnoPhase kUsnoPhasesFar[] = {
     {2055, 1, 6, 3, 40, 1},
     {2055, 1, 13, 11, 21, 2},
