@@ -60,6 +60,45 @@ if [ -n "$UNMARKED" ]; then
 fi
 echo "check_exports: OK (every public function is declared with MDC_API)"
 
+# The version must follow the public functions since the latest release tag (CONTRIBUTING.md,
+# step 2): a removed function needs a new major version, an added one at least a new minor.
+# Changed signatures and definitions are not detected here. Skipped without git history or tags.
+TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+if [ -z "$TAG" ]; then
+    echo "check_exports: version check skipped (no v* tag in this checkout's history)"
+else
+    functions_at() { # git revision, or "" for the working tree
+        for h in src/mdc.h src/mdc_astro.h src/mdc_planets.h; do
+            if [ -n "$1" ]; then git show "$1:$h" 2>/dev/null || true; else cat "$h"; fi
+        done | grep -oE 'MDC_API int mdc[A-Za-z0-9]+' | awk '{print $3}' | sort -u
+    }
+    version_at() { # git revision, or "" for the working tree: prints "major minor patch"
+        local text
+        if [ -n "$1" ]; then text=$(git show "$1:src/mdc.h"); else text=$(cat src/mdc.h); fi
+        for part in MAJOR MINOR PATCH; do
+            echo "$text" | awk -v k="MDC_VERSION_$part" '$1 == "#define" && $2 == k {print $3}'
+        done | paste -sd' ' -
+    }
+    read -r TMAJ TMIN TPAT <<< "$(version_at "$TAG")"
+    read -r MAJ MIN PAT <<< "$(version_at "")"
+    ADDED=$(comm -13 <(functions_at "$TAG") <(functions_at "") | paste -sd' ' -)
+    REMOVED=$(comm -23 <(functions_at "$TAG") <(functions_at "") | paste -sd' ' -)
+    NOW="$MAJ.$MIN.$PAT"
+    if [ -n "$REMOVED" ] && [ "$MAJ" -le "$TMAJ" ]; then
+        echo "check_exports: FAILED — removed since $TAG ($REMOVED); raise MDC_VERSION_MAJOR (now $NOW)"
+        exit 1
+    fi
+    if [ -n "$ADDED" ] && [ "$MAJ" -eq "$TMAJ" ] && [ "$MIN" -le "$TMIN" ]; then
+        echo "check_exports: FAILED — added since $TAG ($ADDED); raise MDC_VERSION_MINOR (now $NOW)"
+        exit 1
+    fi
+    if [ "$(printf '%s\n%s\n' "$TMAJ.$TMIN.$TPAT" "$NOW" | sort -V | head -1)" != "$TMAJ.$TMIN.$TPAT" ]; then
+        echo "check_exports: FAILED — version $NOW is lower than $TAG"
+        exit 1
+    fi
+    echo "check_exports: OK (version $NOW against $TAG: ${ADDED:+added $ADDED; }${REMOVED:+removed $REMOVED; }consistent)"
+fi
+
 # The core must build and link without other modules and export exactly the functions
 # declared in mdc.h. Read the declarations from the header so the check covers new functions.
 # An undefined symbol must fail these links. Apple's linker refuses one in a shared library by
