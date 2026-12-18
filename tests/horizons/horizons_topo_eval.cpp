@@ -1,21 +1,18 @@
-// Evaluate this library's TOPOCENTRIC alt/az at pinned Terrestrial Time, for comparison against
-// JPL Horizons (audit G17/G18/G56 — the topocentric approximations, which until 2026-09-03 were
-// bounded only against the retained oracle's internal chain and never against external truth).
+// Compute the Moon's and Sun's topocentric altitude and azimuth at a sea-level site for
+// comparison with JPL Horizons Q4 (airless apparent azimuth and elevation) at the same
+// Terrestrial Time (TT).
 //
 // Usage:  horizons_topo_eval <lonDeg> <latDeg>   < list of JD(TT), one per line
 //
-// TIME. Horizons is queried with TIME_TYPE='TT'. Our public surface takes engine-seconds, so the
-// bridge is inverted here exactly as the library applies it forward
-// (moon/moonpos.cpp: ut = (t − kEngineEpochToUtSeconds)/86400, then TT via math/deltat.h):
-//     tt -> ut  by fixed-point iteration on TerrestrialTimeDays
-//     ut -> t   = ut*86400 + 64
-// so both sides are evaluated at the SAME Terrestrial Time and no ΔT enters the residual.
+// For Horizons TIME_TYPE='TT', invert the time conversion in HorizonFrame (src/core.cpp).
+// Solve TerrestrialTimeDays(ut) = tt by fixed-point iteration, then convert UT to engine
+// seconds with t = ut*86400 + 64. Even at the same TT, different ΔT models can give
+// different UT1 values for Earth's rotation.
 //
-// WHAT THE RESIDUAL CONTAINS. Horizons is asked for airless apparent alt/az, which matches this
-// library's no-refraction contract (audit G19). What remains is ours: the altitude-only
-// spherical-Earth parallax (G17 — 6378.0 km, geographic latitude used as geocentric, no observer
-// height), the uncorrected azimuth (G18), the omitted solar parallax (G56), the Moon's omitted
-// light-time (G11), and the series error itself.
+// The apparent geocentric directions of both bodies include light time. The library subtracts
+// the sea-level WGS84 station vector from each body's geocentric position, so both altitude
+// and azimuth include parallax. Geodetic latitude sets the local vertical. Neither side applies
+// atmospheric refraction.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
