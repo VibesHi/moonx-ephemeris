@@ -48,7 +48,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[astro]` | [astro_constellations_tests.cpp](astro_constellations_tests.cpp) | [CDS VI/42](../tools/constellations/README.md#inputs) worked examples, J2000 zodiac starts against CDS VI/49 and next changes against a scan |
 | `[moon][jpl]` | [moon_jpl_tests.cpp](moon_jpl_tests.cpp) | Lunar longitude and latitude against DE441 |
 | `[planets][jpl]` | [sun_jpl_tests.cpp](sun_jpl_tests.cpp) | Direction and distance of the Sun used for light deflection against DE441 |
-| `[planets]` | [planets_tests.cpp](planets_tests.cpp) | Packed data, places, stations, cycles and sign changes against DE441 and Horizons, Mercury's right ascension stations against NAOJ's UT minutes, and Chiron's domain edges |
+| `[planets]` | [planets_tests.cpp](planets_tests.cpp) | Packed data, places, stations, cycles, sign changes and exact Moon aspects against DE441 and Horizons, Mercury's right ascension stations against NAOJ's UT minutes, and Chiron's domain edges |
 | `[oracle]` | [oracle_tests.cpp](oracle_tests.cpp) | Compatibility with Astronomy Engine at matched TT and nutation |
 | `[char]` | [characterization_tests.cpp](characterization_tests.cpp) | [Regression snapshot](#characterization) across all three modules |
 
@@ -365,6 +365,20 @@ tests/gen_de441_moon.sh "$MOON_DIR"
   See [the Sun and Moon tools](../tools/sunmoon/README.md) for the fitted series
   and Earth orientation data in `src/`.
 
+### Exact Moon aspects from Horizons
+
+[The generator](gen_horizons_aspects.py) uses the Sun, Mercury through Pluto excluding
+Earth and Chiron. It finds each crossing of 0°, ±60°, ±90°, ±120° and 180°
+on a three-hour grid of Horizons apparent longitudes (quantity 31). It then requests both
+bodies at the nearest estimated TT minute and the two adjacent minutes. The signed difference
+must bracket the crossing. Linear interpolation of the bracketing pair gives the TT instant.
+The [header](goldens/horizons_aspects.h) records SHA-256 digests for every URL and response.
+The cache is keyed by URL digest. A fresh directory requests new data from Horizons.
+
+```bash
+python3 -I tests/gen_horizons_aspects.py "$ASPECTS_DIR"
+```
+
 ### Planet and Chiron tables from Horizons
 
 Use a separate empty directory for each product. The fetch scripts need `curl` and
@@ -564,7 +578,8 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
 - The lunar longitude and zodiac searches start on 2026-02-01 and 2026-03-01 respectively.
 - Moonrise and lunar day starts use 12:00 UTC on 2026-01-20 at Greenwich and 2026-01-01 at Tromsø.
 - Planet positions, rates and sign changes use 1700-06-01 and 2026-01-01. Stations and
-  retrograde cycles start on 2026-01-01.
+  retrograde cycles start on 2026-01-01. Exact Moon aspects use both search directions
+  from 1900-01-01 and 2026-01-01, including the winning indices.
 
 For finite values, [`CharClose`](characterization_common.h) accepts an absolute
 difference up to `max(absTol, 1e-12 * max(1, abs(got), abs(want)))`. NaNs match only

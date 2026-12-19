@@ -16,7 +16,7 @@ the complete `.wasm` file, excluding JavaScript.
 |---|---:|---:|---:|---:|---:|
 | Core | 39,004 | 26,976 | 0 | 65,980 | 67,151 |
 | Core + astro | 57,488 | 36,296 | 704 | 94,488 | 96,188 |
-| Core + astro + planets | 67,560 | 2,142,616 | 1,344 | 2,211,520 | 2,213,395 |
+| Core + astro + planets | 69,188 | 2,142,664 | 1,344 | 2,213,196 | 2,214,980 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -99,6 +99,8 @@ particularly when the distance to the next event varies.
 | `mdcNextPlanetStation` (Chiron) | 43.477 µs | 64.606 µs |
 | `mdcNextPlanetZodiacIngress` (Mercury) | 76.955 µs | 104.900 µs |
 | `mdcNextPlanetZodiacIngress` (Pluto) | 336.162 µs | 503.792 µs |
+| `mdcMostRecentMoonAspect` (9 bodies, 5 angles) | 71.863 µs | 101.508 µs |
+| `mdcNextMoonAspect` (9 bodies, 5 angles) | 71.890 µs | 101.908 µs |
 | `mdcAspects` (12 points, default set) | 454.719 ns | 563.792 ns |
 | `mdcHouseCusps` (Porphyry) | 677.317 ns | 743.440 ns |
 | `mdcMoonAge` | 3.693 µs | 4.708 µs |
@@ -115,6 +117,9 @@ particularly when the distance to the next event varies.
 | `mdcMoonNextRise` | 9.295 µs | 12.570 µs |
 | `mdcNextLunarDayStart` | 13.270 µs | 17.441 µs |
 | `mdcLunarDayNumber` | 102.761 µs | 137.989 µs |
+
+The Moon aspect cases use the Sun and Mercury through Pluto excluding Earth, with
+angles of 0°, 60°, 90°, 120° and 180°.
 
 ### Reproduce the timings
 

@@ -234,6 +234,14 @@ segment lookups.
 | `mdcNextPlanetStation` | Next reversal of ecliptic longitude, kind 1 turning retrograde or 2 turning direct |
 | `mdcNextRetrogradeCycle` | First cycle with retrograde station after the input. Returns pre-shadow start, both stations, post-shadow end and station longitudes |
 | `mdcNextPlanetZodiacIngress` | Next 30° crossing, tropical sign entered (0 Aries through 11 Pisces) and retrograde flag (1 for decreasing longitude). Resume at `when + 60` |
+| `mdcMostRecentMoonAspect`, `mdcNextMoonAspect` | Latest exact Moon aspect strictly before the input or earliest strictly after it, with zero-based body and angle indices. Resume at `when` |
+
+For Moon aspects pass two nonempty arrays with their counts. `bodies` accepts the codes
+above and 10 for the Sun. Each `anglesRad` entry in [0, π] requests both signs of the
+Moon minus body longitude difference. Ties take the first body and then the first angle.
+Invalid entries, empty lists or missing coverage for any body through the event return 5.
+To find a void-of-course interval, choose the aspects and ask for the last one before a
+sign change. Check the preceding sign boundary too, since an entire sign can lack an aspect.
 
 A pre-shadow starts when the planet first reaches its later direct-station
 longitude. The post-shadow ends when it passes its retrograde-station

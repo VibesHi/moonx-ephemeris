@@ -354,6 +354,17 @@ def reference(raw, page):
         for name, k in [("Pre-shadow begins", "pre"), ("Retrograde station returned in cycle", "retro"),
                         ("Direct station returned in cycle", "direct"), ("Post-shadow ends", "post")]])
 
+    aspects = defaultdict(Stat)
+    for line in (raw / "moon_aspects.txt").read_text().splitlines():
+        body, angle, jd, forward, backward = line.split()
+        group = "2026–2027" if 2461041.5 <= float(jd) < 2461771.5 else "January samples"
+        for key in (group, "All"):
+            aspects[key, "next"].add(float(forward))
+            aspects[key, "previous"].add(float(backward))
+    page.table("Exact Moon aspects", ["Horizons TT", "N", "Next, s", "Previous, s"], [
+        [key, count(aspects[key, "next"].n), pair(aspects[key, "next"], 3), pair(aspects[key, "previous"], 3)]
+        for key in ("2026–2027", "January samples", "All")])
+
     sofa = read_sofa(raw / "sofa.dat")
     frame = read_report(raw / "frame.txt")
     page.table("Clocks", ["Output and reference", "N", "RMS / worst"], [

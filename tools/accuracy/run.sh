@@ -80,6 +80,7 @@ reference)
     later site45
     later planets
     later sweep nodes "$B/nodes" "$DE" > "$R/nodes.txt"
+    later sweep moon-aspects "$B/moon_aspects" > "$R/moon_aspects.txt"
     later sweep frame "$B/frame" "$DE" "$CHIRON" "$OUT/cds" > "$R/frame.txt"
     later sweep clocks "$B/clocks" > "$R/sofa.dat"
     later sweep seasons sh -c 'echo "-126230400000 0" | "$1" seasons "$2"' - "$B/clocks" "$DE" > "$R/seasons.dat"

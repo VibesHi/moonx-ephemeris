@@ -215,6 +215,14 @@ TEST_CASE("characterization_planets_match_snapshot", "[char][planets]") {
     }
 }
 
+TEST_CASE("characterization_moon_aspects_match_snapshot", "[char][planets]") {
+    std::array<double, 12> got{};
+    ComputeMoonAspects(got);
+    static_assert(std::size(kCharMoonAspects) == 12);
+    for (std::size_t k = 0; k < got.size(); ++k)
+        CHECK(CharClose(got[k], kCharMoonAspects[k], k % 3 == 0 ? 0.0001 : 0.0));
+}
+
 TEST_CASE("characterization_planet_ingress_match_snapshot", "[char][planets]") {
     std::array<double, 108> got{};
     ComputePlanetIngress(got);

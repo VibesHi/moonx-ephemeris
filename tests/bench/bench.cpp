@@ -166,6 +166,18 @@ int main()
         mdcNextSolarEclipse(t, &a, &k);
         Sink(a);
     });
+    const int bodies[] = {10, 1, 2, 4, 5, 6, 7, 8, 9};
+    const double angles[] = {0, kPi/3, kPi/2, 2*kPi/3, kPi};
+    Time("mdcMostRecentMoonAspect (9 x 5)", [&](double t) {
+        int body = 0, angle = 0;
+        mdcMostRecentMoonAspect(t, bodies, 9, angles, 5, &a, &body, &angle);
+        Sink(a);
+    });
+    Time("mdcNextMoonAspect (9 x 5)", [&](double t) {
+        int body = 0, angle = 0;
+        mdcNextMoonAspect(t, bodies, 9, angles, 5, &a, &body, &angle);
+        Sink(a);
+    });
     Time("mdcPlanetEcliptic (Mercury)", [&](double t) {
         mdcPlanetEcliptic(t, 1, &a, &b, &c);
         Sink(a);

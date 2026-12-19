@@ -48,7 +48,7 @@ USNO = TR + "usno-almanacs-and-sidereal-time"
 # snapshot serves every group, so every group lists it.
 ACCURACY = ["$MDC_SRCS", "tools/accuracy/src/*.cpp", "tools/accuracy/src/*.h", "tools/accuracy/*.py",
             "tools/accuracy/*.sh", "tools/accuracy/*.csv", "tools/accuracy/inputs/*.tsv", G + "iae_tithi.h",
-            G + "usno_twilight.h", "tests/twilight_grid.h", "tests/test_helpers.h"]
+            G + "usno_twilight.h", "tests/twilight_grid.h", "tests/test_helpers.h", G + "horizons_aspects.h"]
 RUN = "tools/accuracy/README.md#run: build.sh, run.sh {0}, then tables.py {0} OUT/{0} --compare docs/accuracy.md"
 # The Sun and Moon fit and the planet event tools compile named files from these folders; taking
 # the folders whole keeps a renamed or split file among the sources.
@@ -72,6 +72,8 @@ ARTIFACTS = {
     "horizons_planets": ([G + "horizons_planets.h"], ["tests/gen_horizons_planets.py",
                                                       "tests/fetch_horizons_planets.sh"], HZ),
     "horizons_stations": ([G + "horizons_stations.h"], ["tests/gen_horizons_stations.py"], HZ),
+    "horizons_aspects": ([G + "horizons_aspects.h"], ["tests/gen_horizons_aspects.py"],
+                         TR + "exact-moon-aspects-from-horizons"),
     "horizons_chiron": ([G + "horizons_chiron.h"], ["tests/gen_horizons_chiron.py",
                                                     "tools/planets/fetch_horizons_chiron.sh"], HZ),
     "horizons_ingress": ([G + "horizons_ingress.h"], ["tests/gen_horizons_ingress.py",

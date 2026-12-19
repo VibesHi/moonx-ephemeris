@@ -217,6 +217,15 @@ it returns the right endpoint when no representable time remains between the end
   one TT hour before and after the requested instant. Both samples use the same ephemeris
   segments for Earth and the body to avoid a jump at a join. A sample can fall slightly outside
   the selected segment.
+- **Exact Moon aspects** (`mdcMostRecentMoonAspect`, `mdcNextMoonAspect`) are the instants
+  when the Moon's apparent geocentric longitude minus a body's equals either sign of a
+  requested angle modulo 2π. Both longitudes use the true ecliptic and equinox of date.
+  Angles are in [0, π] radians. Body codes are the planet codes above plus 10 for the Sun.
+  The search returns the last instant strictly before or the first strictly after its input
+  in engine seconds, and zero-based body and angle indices. Ties use the first body, then
+  the first angle. All bodies must cover the search. Empty lists, invalid arguments,
+  null pointers and searches outside available times return 5. Which bodies, angles
+  and sign boundaries define a void-of-course period is the caller's choice.
 - **A station** is where the apparent **ecliptic longitude** stops and reverses. Almanacs such as
   NAOJ's use right ascension, which gives a different instant.
 - **A retrograde cycle's pre-shadow** begins when the planet, still direct, first reaches the

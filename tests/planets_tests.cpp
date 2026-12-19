@@ -14,6 +14,7 @@
 #include "goldens/de441_planets.h"
 #include "goldens/de441_stations.h"
 #include "goldens/horizons_chiron.h"
+#include "goldens/horizons_aspects.h"
 #include "goldens/horizons_ingress.h"
 #include "goldens/horizons_planets.h"
 #include "goldens/horizons_stations.h"
@@ -59,6 +60,87 @@ int SeriesOfNaif(int body) {
 }
 
 } // namespace
+
+TEST_CASE("exact_moon_aspects_match_horizons_in_both_directions", "[planets][moon-aspects]") {
+    for (auto search : {mdcMostRecentMoonAspect, mdcNextMoonAspect}) {
+        int n[2] = {};
+        double squares[2] = {};
+        for (const auto& r : horizons_aspects::events) {
+            CAPTURE(r.body, r.jdTt, r.angleDeg);
+            const double tt = r.jdTt - 2451545.;
+            const double start = EngineOfTt(tt) + (search == mdcNextMoonAspect ? -3600 : 3600);
+            const double angle = (r.angleDeg > 180 ? 360-r.angleDeg : r.angleDeg) * kDeg;
+            double when;
+            int b, a;
+            REQUIRE(search(start, &r.body, 1, &angle, 1, &when, &b, &a) == 0);
+            CHECK(b == 0);
+            CHECK(a == 0);
+            const double delta = (TtOf(when)-tt)*86400;
+            const int chiron = r.body == 2002060;
+            CHECK(std::abs(delta) <= (chiron ? 3.07 : 0.97));
+            ++n[chiron];
+            squares[chiron] += delta*delta;
+        }
+        REQUIRE(n[0] == 2258);
+        REQUIRE(n[1] == 258);
+        CHECK(std::sqrt(squares[0]/n[0]) <= 0.260);
+        CHECK(std::sqrt(squares[1]/n[1]) <= 0.311);
+    }
+}
+
+TEST_CASE("exact_moon_aspects_compete_and_resume_strictly", "[planets][moon-aspects]") {
+    const int bodies[] = {10, 1, 5, 6, 2002060};
+    const double angles[] = {0, 0.7, kPi/2, kPi};
+    for (double t : {Eng(1700, 3, 5), Eng(2000, 1, 1), Eng(2026, 5, 1), Eng(2499, 1, 1)}) {
+        for (auto search : {mdcMostRecentMoonAspect, mdcNextMoonAspect}) {
+            double when, first, back;
+            int b, a, i, j;
+            REQUIRE(search(t, bodies, 5, angles, 4, &when, &b, &a) == 0);
+            CHECK_THAT(b, InRange(0, 4));
+            CHECK_THAT(a, InRange(0, 3));
+            for (int body : bodies) {
+                for (double angle : angles) {
+                    REQUIRE(search(t, &body, 1, &angle, 1, &first, &i, &j) == 0);
+                    CHECK(std::abs(first-t) >= std::abs(when-t)-0.0001);
+                }
+            }
+            auto reverse = search == mdcNextMoonAspect ? mdcMostRecentMoonAspect : mdcNextMoonAspect;
+            REQUIRE(search(when, bodies, 5, angles, 4, &first, &i, &j) == 0);
+            CHECK((search == mdcNextMoonAspect ? t < when && when < first : t > when && when > first));
+            REQUIRE(reverse(first, bodies, 5, angles, 4, &back, &i, &j) == 0);
+            CHECK(std::abs(back-when) < 0.0001);
+            CHECK(i == b);
+            CHECK(j == a);
+        }
+    }
+    // Two quadratures less than a second apart. Advancing by a fixed offset would skip one.
+    const int pair[] = {6, 5};
+    double t, next;
+    int b, a;
+    REQUIRE(mdcNextMoonAspect(-5920555900., pair, 2, angles+2, 1, &t, &b, &a) == 0);
+    CHECK(b == 0);
+    REQUIRE(mdcNextMoonAspect(t, pair, 2, angles+2, 1, &next, &b, &a) == 0);
+    CHECK(b == 1);
+    CHECK((t < next && next < t+1));
+    const int repeated[] = {10, 10};
+    const double duplicate[] = {kPi, kPi};
+    REQUIRE(mdcMostRecentMoonAspect(0, repeated, 2, duplicate, 2, &t, &b, &a) == 0);
+    CHECK(b == 0);
+    CHECK(a == 0);
+}
+
+TEST_CASE("a_tropical_sign_can_have_no_major_moon_aspect", "[planets][moon-aspects]") {
+    const int bodies[] = {10, 1, 2, 4, 5, 6, 7, 8, 9};
+    const double angles[] = {0, 60*kDeg, 90*kDeg, 120*kDeg, kPi};
+    double start, end, boundary, last, next;
+    int b, a;
+    REQUIRE(mdcNextZodiacIngress(81820000, &start, &boundary) == 0);
+    REQUIRE(mdcNextZodiacIngress(start+60, &end, &boundary) == 0);
+    REQUIRE(mdcMostRecentMoonAspect(end, bodies, 9, angles, 5, &last, &b, &a) == 0);
+    REQUIRE(mdcNextMoonAspect(start, bodies, 9, angles, 5, &next, &b, &a) == 0);
+    CHECK(last < start);
+    CHECK(next > end);
+}
 
 TEST_CASE("planets_packed_series_reproduce_de441", "[planets]") {
     std::array<double, 9> worst{};

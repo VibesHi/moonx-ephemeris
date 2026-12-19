@@ -165,7 +165,8 @@ SOFTWARE.
 
 - `tests/goldens/de441_*.h` and `tests/goldens/horizons_*.h` — test values from JPL DE441 and
   Horizons under the JPL data terms above. These include `de441_ingress.h` and
-  `horizons_ingress.h`. The latter also includes crossings from Chiron's small-body solution.
+  `horizons_ingress.h`, as well as the exact Moon aspects derived from observer tables in
+  `horizons_aspects.h`. The last two include crossings from Chiron's small-body solution.
 
 - `tools/accuracy/dalton.csv` and `tools/accuracy/houses.py` — Placidus cusps transcribed from
   the table of houses in J. G. Dalton, *The Spherical Basis of Astrology*, 2nd ed. (1900), printed

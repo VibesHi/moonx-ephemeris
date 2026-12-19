@@ -125,6 +125,21 @@ inline void ComputePlanets(std::array<double, 144>& out) {
     }
 }
 
+// Times and both winning indices on either side of two epochs.
+inline void ComputeMoonAspects(std::array<double, 12>& out) {
+    const int bodies[] = {10, 1, 2, 4, 5, 6, 7, 8, 9, 2002060};
+    const double angles[] = {0, 60*kDeg, 90*kDeg, 120*kDeg, kPi};
+    int i = 0;
+    for (double t : {Eng(1900, 1, 1), Eng(2026, 1, 1)}) {
+        for (auto search : {mdcMostRecentMoonAspect, mdcNextMoonAspect}) {
+            int b = -1, a = -1;
+            (void)search(t, bodies, 10, angles, 5, &out[i++], &b, &a);
+            out[i++] = b;
+            out[i++] = a;
+        }
+    }
+}
+
 // Each body's next two sign changes from 2026-01-01 and from 1700-06-01, in ComputePlanets order.
 // Each crossing stores the time, sign entered and retrograde flag (1 if retrograde).
 // The table holds 9 bodies x 2 starts x 2 crossings x 3 values.

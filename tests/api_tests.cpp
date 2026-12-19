@@ -2,6 +2,7 @@
 // Compare event times with USNO and check lunar geometry independently using vectors.
 #include "testing.h"
 #include "../src/mdc.h"
+#include "../src/mdc_planets.h"
 #include "goldens/usno_phases.h"
 #include "goldens/usno_riseset.h"
 #include <array>
@@ -10,6 +11,34 @@
 
 using Catch::Matchers::IsNaN;
 using Catch::Matchers::WithinAbs;
+
+TEST_CASE("moon_aspect_arguments_and_coverage", "[planets][moon-aspects]") {
+    const int bodies[] = {10, 4};
+    const double angles[] = {0, kPi};
+    double when;
+    int b, a;
+    for (auto search : {mdcMostRecentMoonAspect, mdcNextMoonAspect}) {
+        CHECK(search(0, nullptr, 2, angles, 2, &when, &b, &a) == 5);
+        CHECK(search(0, bodies, 0, angles, 2, &when, &b, &a) == 5);
+        CHECK(search(0, bodies, 2, nullptr, 2, &when, &b, &a) == 5);
+        CHECK(search(0, bodies, 2, angles, -1, &when, &b, &a) == 5);
+        CHECK(search(0, bodies, 2, angles, 2, nullptr, &b, &a) == 5);
+        CHECK(search(0, bodies, 2, angles, 2, &when, nullptr, &a) == 5);
+        CHECK(search(0, bodies, 2, angles, 2, &when, &b, nullptr) == 5);
+        const int unsupported[] = {10, 3}, limited[] = {10, 2002060};
+        CHECK(search(0, unsupported, 2, angles, 2, &when, &b, &a) == 5);
+        CHECK(search(Eng(1599, 12, 31), limited, 2, angles, 2, &when, &b, &a) == 5);
+        CHECK(search(Eng(2500, 1, 2), limited, 2, angles, 2, &when, &b, &a) == 5);
+        CHECK(search(1e14, bodies, 2, angles, 2, &when, &b, &a) == 5);
+        CHECK(search(std::nan(""), bodies, 2, angles, 2, &when, &b, &a) == 5);
+        for (double bad : {-1e-10, kPi+1e-10, std::nan(""), HUGE_VAL}) {
+            double invalid[] = {0, bad};
+            CHECK(search(0, bodies, 2, invalid, 2, &when, &b, &a) == 5);
+        }
+    }
+    CHECK(mdcNextMoonAspect(10.*36525*86400, bodies, 2, angles, 2, &when, &b, &a) == 5);
+    CHECK(mdcMostRecentMoonAspect(-40.*36525*86400, bodies, 2, angles, 2, &when, &b, &a) == 5);
+}
 
 namespace
 {

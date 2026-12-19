@@ -106,7 +106,9 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   [ingresses](src/ingresses.cpp) check planet speeds, stations, retrograde cycles and sign
   changes; [nodes](src/nodes.cpp) the lunar nodes; [frame](src/frame.cpp) nutation, aspects and
   constellation membership; [clocks](src/clocks.cpp) sidereal time, obliquity and chart angles
-  against SOFA, and the sizes of the ΔT correction.
+  against SOFA, and the sizes of the ΔT correction. [moon_aspects.cpp](src/moon_aspects.cpp)
+  approaches each [Horizons aspect](../../tests/goldens/horizons_aspects.h) from an hour
+  before and an hour after and compares both answers in TT.
 - **houses.** [houses.py](houses.py) compares Placidus cusps with Dalton's printed table.
 - **eclipses.** [eclipse_census](src/eclipse_census.cpp) finds every syzygy in DE441 and samples
   the shadow geometry; [eclipses.py](eclipses.py) classifies it with the NASA canon conventions,

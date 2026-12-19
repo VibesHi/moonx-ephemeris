@@ -8,7 +8,7 @@ run time are compiled into the modules you link.
 |---|---|---|
 | `mcApi` | [mdc.h](src/mdc.h) | Sun and Moon positions, illumination, phases, rise and set, Sun altitude crossings, Moon transits, lunar days, tithis, lunar longitude crossings and mean sidereal time |
 | `mcApiAstro` | [mdc_astro.h](src/mdc_astro.h) | Seasons, sidereal longitudes, eclipses, constellations, apparent sidereal time, chart angles, houses, aspects and lunar nodes |
-| `mcApiPlanets` | [mdc_planets.h](src/mdc_planets.h) | Positions, rates, stations, retrograde cycles and tropical sign changes for Mercury through Pluto, excluding Earth, plus Chiron |
+| `mcApiPlanets` | [mdc_planets.h](src/mdc_planets.h) | Positions, rates, stations, retrograde cycles and tropical sign changes for Mercury through Pluto, excluding Earth, plus Chiron. Exact Moon aspects to these bodies and the Sun |
 
 Each optional module depends only on the core. The Sun is fitted directly to JPL DE441.
 The Moon combines a lunar series with a DE441 fit. Both directions are apparent,

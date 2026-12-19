@@ -12,7 +12,7 @@
  * kilometres. Longitude rates are in radians per day of Terrestrial Time (TT).
  *
  * Provide writable storage for every output. Read outputs only on status 0 (Success).
- * Every function returns 0 (Success) or 5 (ArgumentRange). All five return 5 for a null output
+ * Every function returns 0 (Success) or 5 (ArgumentRange). All return 5 for a null output
  * pointer, an unsupported body, a non-finite or out-of-range time, missing ephemeris data or a
  * failed evaluation or search.
  * The time limits in mdc.h apply to inputs and returned times. Intermediate search samples may
@@ -85,6 +85,21 @@ extern "C"
      * or refine the crossing. */
     MDC_API int mdcNextPlanetZodiacIngress(double from, int body, double* when, int* signEntered,
                                            int* retrograde);
+
+    /* Latest exact aspect strictly before 'before', in engine seconds. Apparent geocentric
+     * Moon minus body longitude of date equals +angle or -angle modulo 2*pi. The caller
+     * supplies bodies (planet codes above plus 10 for the Sun) and angles in [0, pi] radians.
+     * The zero-based indices identify the pair, first body then first angle in a tie.
+     * There may be no aspect during a whole Moon sign, so check the returned time against
+     * the start of the sign. Both calls return 5 for an empty list, null pointer, invalid
+     * argument or search outside the available times of any requested body. */
+    MDC_API int mdcMostRecentMoonAspect(double before, const int* bodies, int bodyCount,
+                                        const double* anglesRad, int angleCount, double* when,
+                                        int* bodyIndex, int* angleIndex);
+    /* Earliest exact aspect strictly after 'from'. Same lists, indices and errors as above. */
+    MDC_API int mdcNextMoonAspect(double from, const int* bodies, int bodyCount,
+                                  const double* anglesRad, int angleCount, double* when,
+                                  int* bodyIndex, int* angleIndex);
 
 #ifdef __cplusplus
 }

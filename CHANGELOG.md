@@ -25,6 +25,11 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
   horizon. Against USNO's printed UT minutes, the largest raw differences were 32.78 s for
   52,438 twilight events in 1700, 2026 and 2100 and 31.86 s for 549 upper transits sampled
   across 1700–2100. Together the calls add 2,724 bytes to the native core and 2,047 to WebAssembly.
+- `mdcMostRecentMoonAspect` and `mdcNextMoonAspect` in the planets module find exact
+  Moon aspects to the caller's choice of bodies and angles. Against 2,516 crossings derived
+  from JPL Horizons in 2026–2027 and January samples from 1900 to 2100, both directions
+  give 0.265 s RMS and 3.061 s worst in TT. The full build grows by 1,676 native bytes
+  and 1,585 WebAssembly bytes. The core and core plus astro sizes are unchanged.
 
 ## 3.4.0
 

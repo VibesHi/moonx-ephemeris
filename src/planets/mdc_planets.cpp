@@ -1,11 +1,14 @@
 // The planets module's C API: validates inputs and converts units for mdc::planets.
 #include "../mdc_planets.h"
+#include "../mdc.h"
 #include "../api_common.h"
 #include "../math/deltat.h"
 #include "../math/utils.h"
 #include "apparent.h"
 #include "planet_data.h"
 #include "stations.h"
+#include <cmath>
+#include <initializer_list>
 
 namespace
 {
@@ -55,6 +58,137 @@ double EngineOfTt(double tt)
     for (int i = 0; i < 4; ++i)
         ut -= mdc::TerrestrialTimeDays(ut) - tt;
     return ut * 86400.0 + mdc::kEngineEpochToUtSeconds;
+}
+
+bool MoonMinusBody(double t, int body, double& separation)
+{
+    double moon, other, lat, dist;
+    if (mdcMoonEcliptic(t, &moon, &lat, &dist)) return false;
+    if (body == 10)
+    {
+        if (mdcSunEcliptic(t, &other, &dist)) return false;
+    }
+    else if (mdcPlanetEcliptic(t, body, &other, &lat, &dist)) return false;
+    separation = moon - other;
+    return true;
+}
+
+constexpr double kTurn = 2 * mdc::api::kPi;
+constexpr double kDailyDegree = kTurn / (360 * 86400.);
+
+// Work in increasing distance from the input, even for the backward search.
+// The measured relative rate stays between 9 and 17 degrees/day. In 40 days
+// the prediction at 13 degrees/day misses by less than half a turn, so it
+// identifies the intended revolution even across the longitude wrap.
+double AspectRoot(double start, int direction, int body, double target, double gap, double limit)
+{
+    const double missing = std::nan("");
+    double a = start, b = start + direction * std::fmin(limit, 40 * 86400.);
+    double fa = -gap, fb = 0;
+    bool bracketed = false;
+    double t = start + direction * std::fmin(limit, gap / (13 * kDailyDegree));
+    for (int i = 0; i < 80; ++i)
+    {
+        if (std::nextafter(a, b) == b)
+            return bracketed ? (direction > 0 ? b : a) : missing;
+        if (direction * (t-b) > 0) t = b;
+        if (direction * (t-a) <= 0 || (bracketed && t == b) || i >= 12)
+            t = (a+b) / 2;
+        double phase;
+        if (!MoonMinusBody(t, body, phase))
+        {
+            // A trial can overrun a short ephemeris even when the event is in it.
+            b = t;
+            t = (a+b) / 2;
+            continue;
+        }
+        const double prediction = direction * (t-start) * 13 * kDailyDegree - gap;
+        const double raw = direction * (phase-target);
+        const double f = raw + kTurn * std::round((prediction-raw) / kTurn);
+        // In both directions return the first representable instant on the new side.
+        const double slope = (f-fa) / (t-a);
+        if (direction > 0 ? f >= 0 : f > 0)
+        {
+            b = t;
+            fb = f;
+            bracketed = true;
+        }
+        else
+        {
+            if (t == b) return missing;
+            a = t;
+            fa = f;
+        }
+        if (bracketed)
+        {
+            t = a - fa * (b-a) / (fb-fa);
+            if (t == a || t == b) t = std::nextafter(t, t == a ? b : a);
+        }
+        else
+        {
+            t = direction * slope > 0 ? a - fa / slope : (a+b) / 2;
+            if (t == a) t = std::nextafter(a, b);
+        }
+    }
+    return bracketed ? (direction > 0 ? b : a) : missing;
+}
+
+int MoonAspect(double from, int direction, const int* bodies, int bodyCount, const double* angles,
+               int angleCount, double* when, int* bodyIndex, int* angleIndex)
+{
+    if (!ValidTime(from) || !bodies || !angles || !when || !bodyIndex || !angleIndex ||
+        bodyCount <= 0 || angleCount <= 0) return Bad();
+    for (int j = 0; j < angleCount; ++j)
+        if (!(angles[j] >= 0 && angles[j] <= mdc::api::kPi)) return Bad();
+
+    // At a returned crossing, the preceding double still belongs to the old side.
+    const double edge = direction > 0 ? mdc::kMaxSupportedTimeSeconds : mdc::kMinSupportedTimeSeconds;
+    if (from == edge) return Bad();
+    const double start = direction > 0 ? from : std::nextafter(from, edge);
+    double best = edge;
+    int bi = -1, ai = -1;
+    for (int i = 0; i < bodyCount; ++i)
+    {
+        double phase;
+        if (!MoonMinusBody(start, bodies[i], phase)) return Bad();
+        // Relative longitude increases, so only the nearest signed angle for
+        // each body can win. Reject even that one if it cannot beat the leader.
+        double gap = 2 * kTurn, target = 0;
+        int index = 0;
+        for (int j = 0; j < angleCount; ++j)
+        {
+            for (const double angle : {angles[j], -angles[j]})
+            {
+                double d = std::remainder(direction * (angle-phase), kTurn);
+                if (d < 0 || (direction > 0 && d == 0)) d += kTurn;
+                if (d < gap)
+                {
+                    gap = d;
+                    target = angle;
+                    index = j;
+                }
+            }
+        }
+        const double limit = direction * (best-start);
+        if (gap > limit * 18 * kDailyDegree) continue;
+        const double t = AspectRoot(start, direction, bodies[i], target, gap, limit);
+        if (ValidTime(t) && direction * (t-from) > 0 && (bi < 0 || direction * (t-best) < 0))
+        {
+            best = t;
+            bi = i;
+            ai = index;
+        }
+    }
+    if (bi < 0) return Bad();
+    for (int i = 0; i < bodyCount; ++i)
+    {
+        double phase;
+        if (bodies[i] >= 2000000 && !MoonMinusBody(best, bodies[i], phase)) return Bad();
+    }
+    *when = best;
+    *bodyIndex = bi;
+    *angleIndex = ai;
+    return Ok();
 }
 
 } // namespace
@@ -126,6 +260,18 @@ extern "C"
         *signEntered = g.sign;
         *retrograde = g.retrograde ? 1 : 0;
         return Ok();
+    }
+
+    int mdcMostRecentMoonAspect(double before, const int* bodies, int bodyCount, const double* anglesRad,
+                                int angleCount, double* when, int* bodyIndex, int* angleIndex)
+    {
+        return MoonAspect(before, -1, bodies, bodyCount, anglesRad, angleCount, when, bodyIndex, angleIndex);
+    }
+
+    int mdcNextMoonAspect(double from, const int* bodies, int bodyCount, const double* anglesRad,
+                          int angleCount, double* when, int* bodyIndex, int* angleIndex)
+    {
+        return MoonAspect(from, 1, bodies, bodyCount, anglesRad, angleCount, when, bodyIndex, angleIndex);
     }
 
 } // extern "C"

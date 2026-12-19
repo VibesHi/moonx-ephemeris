@@ -223,6 +223,18 @@ int main() {
         std::printf("};\n");
     }
 
+    {
+        std::array<double, 12> values{};
+        ComputeMoonAspects(values);
+        std::printf("\ninline const double kCharMoonAspects[] = {\n");
+        for (double v : values) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
+
     // Local times and the Moon's constellation and zodiac position, one row per scenario.
     std::printf("\ninline const CharSky kCharSky[] = {\n");
     for (const auto& s : scenarios) {

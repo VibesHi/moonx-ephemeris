@@ -536,3 +536,38 @@ the benchmark, so small changes in the existing calls cannot be attributed to th
 | Next moonrise | 9.101 / 15.128 | 9.295 / 12.570 |
 | Next lunar day | 13.018 / 20.720 | 13.270 / 17.441 |
 | Lunar day number | 99.888 / 142.351 | 102.761 / 137.989 |
+
+### Commit 5. Exact Moon aspects
+
+The six-hour grid probes in `25-probes/voc_existing_calls.cpp` and
+`25-probes/voc_chiron_envelope.cpp` use a centred difference at ±60 s. Rerunning them
+gave 9.563–16.753°/day for Moon minus Sun or planet (7,301,929 samples per body,
+−1999 to 2999) and 11.623–15.463°/day for Moon minus Chiron (1,314,857 samples,
+1600–2500). This allows selecting just the nearest signed angle per body before
+solving, and skipping a body that cannot catch the current best time even at 18°/day.
+
+The void-of-course example uses the Sun and Mercury through Pluto, with the Moon at
+0°, ±60°, ±90°, ±120° or 180° from the body. The earlier probe tests the search start
+against the cutoff and includes an ingress beyond it. Counting tropical ingresses
+themselves in [2000-01-01, 2050-01-01) gives 8,021, of which one ends a sign with
+no such aspect. The longest gap from the preceding aspect to an ingress was 57.38 h.
+The regression tests include this sign and two quadratures less than a second apart.
+
+The snapshot adds four events and both winning indices per event, from 1900-01-01
+and 2026-01-01 in both directions. All earlier entries are unchanged. The full
+native build grew from 2,211,520 to 2,213,196 bytes, and WebAssembly from 2,213,395
+to 2,214,980 by the linked-size method in `docs/performance.md`. The builds without
+the planets module stayed the same size.
+
+The reference comes entirely from JPL Horizons quantity 31. A three-hour grid locates
+crossings, then one-minute positions bracket each for linear interpolation. Short lists
+of epochs kept the 434 request URLs within the service's limits. In both directions the
+2,076 events in 2026–2027 gave 0.270 / 3.061 s RMS / worst in TT. Adding 440 events
+in January of 1900, 1950, 2000, 2050 and 2100 (0.241 / 0.656 s) gave 0.265 / 3.061 s
+overall. The all-body sample includes Chiron, whose opposition at JD 2461516.41883 TT
+gave the largest difference. The 2,258 other-body events gave 0.260 / 0.964 s.
+
+With the same nine bodies and five angles as the void-of-course example, starting
+2025-12-31, the fastest of seven batches of 20,000 calls after warm-up took 71.863 /
+101.508 µs per previous aspect and 71.890 / 101.908 µs per next aspect (`-O2` / `-Os`).
+The benchmark uses 0.027321582-day steps.

@@ -54,6 +54,13 @@ void Hammer(int seed)
             // Sample these calls less often to limit the cost of event searches.
             { double w; int k; MdcRetrogradeCycle c; (void)mdcNextPlanetStation(t, 1, &w, &k); (void)mdcNextRetrogradeCycle(t, 4, &c); }
             { double w; int g, r; (void)mdcNextPlanetZodiacIngress(t, (i / 200) % 2 ? 9 : 2002060, &w, &g, &r); }
+            {
+                const int bodies[] = {10, 1, 4};
+                const double angles[] = {0, 1.5};
+                int body, angle;
+                (void)mdcMostRecentMoonAspect(t, bodies, 3, angles, 2, &a, &body, &angle);
+                (void)mdcNextMoonAspect(t, bodies, 3, angles, 2, &b, &body, &angle);
+            }
             (void)mdcMoonRiseSet(t, -1.2916, 0.7106, &a, &b);
             (void)mdcSunRiseSet(t, -1.2916, 0.7106, &a, &b);
             (void)mdcSunAltitudeCrossings(t, -1.2916, 0.7106, -0.1, &a, &b);

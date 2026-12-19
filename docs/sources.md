@@ -280,7 +280,7 @@ Functions: `mdcNextLunarEclipse`, `mdcNextSolarEclipse`.
 
 **What it is.** Where Mercury–Pluto and Chiron appear from the Earth's centre, and the events built
 on that: stations (where a planet turns retrograde or direct), retrograde cycles with their shadows,
-and planet sign changes.
+planet sign changes and exact aspects to the Moon.
 
 **Computed from.**
 - [JPL DE441](https://ssd.jpl.nasa.gov/planets/eph_export.html) ([Park et al. 2021](https://iopscience.iop.org/article/10.3847/1538-3881/abd414)),
@@ -305,6 +305,9 @@ and planet sign changes.
   gives 0.600 / 9.951 s against DE441 for 134 375 crossings. For these angles the DE441
   reference follows the Horizons occultation convention and suppresses solar light bending
   when the Sun blocks the planet. The library keeps it.
+- The [exact Moon aspects](accuracy.md#exact-moon-aspects) match 2,516 crossings derived
+  from Horizons quantity 31 over 2026–2027 and five January samples from 1900 to 2100
+  to 0.265 / 3.061 s in TT in both search directions.
 - Against [NAOJ's printed TT minutes](accuracy.md#naoj-imcce-and-nasa-phases) in the annual
   sample (§3.3), 7 365 Sun–planet events differ by 21.49 / 633.61 s. The largest difference is at
   the conjunction of Venus behind the Sun on 2016-06-06. The DE441 reference above differs
@@ -320,13 +323,16 @@ and planet sign changes.
   the position of its retrograde station again.
 - Every crossing of a sign boundary is its own sign change, so a retrograde loop can cross one
   boundary three times.
+- An exact Moon aspect uses the difference of the apparent longitudes in §§3.1 and 3.5.
+  Both signs of the requested angle count. The caller chooses the bodies and angles since
+  the library assumes no single definition of a void-of-course Moon.
 
 **Not claimed.** Positions from the Earth's centre only; no other asteroids. For Mars–Pluto the
 position is DE441's system barycentre (the planet with its moons). Chiron's emission and search
 times must stay within JPL's 1600–2500 integration.
 
 Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`,
-`mdcNextRetrogradeCycle`, `mdcNextPlanetZodiacIngress`.
+`mdcNextRetrogradeCycle`, `mdcNextPlanetZodiacIngress`, `mdcMostRecentMoonAspect`, `mdcNextMoonAspect`.
 
 ### 3.6 Zodiac, houses and other astrology tools
 

@@ -248,6 +248,27 @@ table includes Chiron and excludes cycles cut by a domain edge.
 | Direct station returned in cycle | 46,401 | 7.56 | 88.55 |
 | Post-shadow ends | 46,401 | 2.03 | 16.47 |
 
+### Exact Moon aspects
+
+The [Horizons comparison](../tests/goldens/horizons_aspects.h) uses apparent geocentric
+longitude of date, quantity 31, for the Moon, Sun, Mercury through Pluto excluding Earth,
+and Chiron. It covers the two full TT years 2026 and 2027 plus January of 1900, 1950,
+2000, 2050 and 2100. A three-hour grid locates every crossing at 0°, ±60°, ±90°, ±120°
+and 180°. Interpolation of the signed longitude difference between adjacent one-minute
+samples gives the reference instant. The searches start an hour on either side. Each
+column gives RMS / worst in TT seconds. The comparison includes any difference between
+the Horizons IAU 1976/1980 ecliptic of date and the library's frame.
+
+| Horizons TT | N | Next, s | Previous, s |
+|---|---:|---:|---:|
+| 2026–2027 | 2,076 | 0.270 / 3.061 | 0.270 / 3.061 |
+| January samples | 440 | 0.241 / 0.656 | 0.241 / 0.656 |
+| All | 2,516 | 0.265 / 3.061 | 0.265 / 3.061 |
+
+The largest difference is an opposition to Chiron at JD 2461516.41883 TT.
+For Chiron alone the 258 events give 0.311 / 3.061 s. The remaining
+2,258 events give 0.260 / 0.964 s.
+
 ## Clocks, chart angles and astrology
 
 SOFA comparisons span the full interval. The daily grid includes both
