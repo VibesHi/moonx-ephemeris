@@ -95,4 +95,5 @@ for the native calls.
 
 See the [documentation index](docs/README.md), [definitions](docs/conventions.md),
 [data sources](docs/sources.md), [primary references](docs/references.md),
-[contribution guide](CONTRIBUTING.md) and [licence and credits](LICENSE).
+[changes in each release](CHANGELOG.md), [contribution guide](CONTRIBUTING.md) and
+[licence and credits](LICENSE).
