@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 39,004 | 26,976 | 0 | 65,980 | 67,151 |
-| Core + astro | 57,488 | 36,296 | 704 | 94,488 | 96,188 |
-| Core + astro + planets | 69,188 | 2,142,664 | 1,344 | 2,213,196 | 2,214,980 |
+| Core + astro | 58,156 | 36,936 | 704 | 95,796 | 97,430 |
+| Core + astro + planets | 69,856 | 2,143,304 | 1,344 | 2,214,504 | 2,216,218 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -76,12 +76,18 @@ particularly when the distance to the next event varies.
 | `mdcChartAngles` | 661.269 ns | 696.879 ns |
 | `mdcHouseCusps` (Placidus) | 3.173 µs | 3.229 µs |
 | `mdcHouseCusps` (Placidus, 66 N) | 3.462 µs | 3.411 µs |
-| `mdcAyanamsa` | 182.431 ns | 163.092 ns |
+| `mdcAyanamsa` (Lahiri) | 179.037 ns | 158.200 ns |
+| `mdcAyanamsa` (Krishnamurti) | 177.921 ns | 159.990 ns |
+| `mdcAyanamsa` (Raman) | 176.060 ns | 158.825 ns |
 | `mdcMoonNode` (mean) | 522.667 ns | 461.087 ns |
 | `mdcMoonNode` (true) | 2.199 µs | 2.963 µs |
 | `mdcNextSunLongitude` | 3.367 µs | 3.042 µs |
-| `mdcNextSunLongitudeSidereal` | 2.322 µs | 2.072 µs |
-| `mdcNextMoonLongitudeSidereal` | 3.520 µs | 5.229 µs |
+| `mdcNextSunLongitudeSidereal` (Lahiri) | 2.337 µs | 2.091 µs |
+| `mdcNextSunLongitudeSidereal` (Krishnamurti) | 2.412 µs | 2.198 µs |
+| `mdcNextSunLongitudeSidereal` (Raman) | 2.439 µs | 2.210 µs |
+| `mdcNextMoonLongitudeSidereal` (Lahiri) | 3.541 µs | 5.371 µs |
+| `mdcNextMoonLongitudeSidereal` (Krishnamurti) | 3.761 µs | 5.614 µs |
+| `mdcNextMoonLongitudeSidereal` (Raman) | 3.764 µs | 5.633 µs |
 | `mdcConstellation` | 364.500 ns | 405.377 ns |
 | `mdcZodiacConstellation` | 515.746 ns | 509.290 ns |
 | `mdcZodiacConstellationStarts` | 519.717 ns | 511.656 ns |
@@ -118,7 +124,8 @@ particularly when the distance to the next event varies.
 | `mdcNextLunarDayStart` | 13.270 µs | 17.441 µs |
 | `mdcLunarDayNumber` | 102.761 µs | 137.989 µs |
 
-The Moon aspect cases use the Sun and Mercury through Pluto excluding Earth, with
+The Krishnamurti and Raman cases shift the timing grid back 36,525 days to exercise
+interpolation inside both tables. The Moon aspect cases use the Sun and Mercury through Pluto excluding Earth, with
 angles of 0°, 60°, 90°, 120° and 180°.
 
 ### Reproduce the timings

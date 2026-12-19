@@ -124,6 +124,19 @@ int main()
         Sink(cusps[10]);
     });
     Time("mdcAyanamsa", [&](double t) { mdcAyanamsa(t, 0, &a); Sink(a); });
+    for (const int model : {2, 3}) {
+        // Move the grid back a century so both cases interpolate the printed tables.
+        constexpr double century = 36525 * kDay;
+        Time(model == 2 ? "mdcAyanamsa (Krishnamurti)" : "mdcAyanamsa (Raman)", [&](double t) {
+            mdcAyanamsa(t-century, model, &a); Sink(a);
+        });
+        Time(model == 2 ? "mdcNextSunLongitudeSidereal (KP)" : "mdcNextSunLongitudeSidereal (Raman)", [&](double t) {
+            mdcNextSunLongitudeSidereal(t-century, model, 2.1, &a); Sink(a);
+        });
+        Time(model == 2 ? "mdcNextMoonLongitudeSidereal (KP)" : "mdcNextMoonLongitudeSidereal (Raman)", [&](double t) {
+            mdcNextMoonLongitudeSidereal(t-century, model, 2.1, &a); Sink(a);
+        });
+    }
     Time("mdcMoonNode (mean)", [&](double t) { mdcMoonNode(t, 0, &a, &b); Sink(a); });
     Time("mdcMoonNode (true)", [&](double t) { mdcMoonNode(t, 1, &a, &b); Sink(a); });
     Time("mdcNextSunLongitude (search)", [&](double t) { mdcNextSunLongitude(t, 2.1, &a); Sink(a); });

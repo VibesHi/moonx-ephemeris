@@ -30,6 +30,11 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
   from JPL Horizons in 2026–2027 and January samples from 1900 to 2100, both directions
   give 0.265 s RMS and 3.061 s worst in TT. The full build grows by 1,676 native bytes
   and 1,585 WebAssembly bytes. The core and core plus astro sizes are unchanged.
+- `mdcAyanamsa`, `mdcNextSunLongitudeSidereal` and `mdcNextMoonLongitudeSidereal`
+  accept model 2 Krishnamurti and 3 Raman. The annual means reproduce 162 Krishnamurti
+  rows (1840–2001) and 121 Raman rows (1880–2000) within 0.000001″ after resolving
+  a 1932 misprint. The core plus astro build grows by 1,308 native bytes and
+  1,242 WebAssembly bytes. Model 0 remains Lahiri.
 
 ## 3.4.0
 

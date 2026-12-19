@@ -269,6 +269,28 @@ The largest difference is an opposition to Chiron at JD 2461516.41883 TT.
 For Chiron alone the 258 events give 0.311 / 3.061 s. The remaining
 2,258 events give 0.260 / 0.964 s.
 
+### Annual ayanamsas
+
+The [annual rows](../tests/goldens/annual_ayanamsa.h) define each model. Subtracting
+position nutation from the public result on 1 January at 00:00 TT checks reproduction
+of the tables. The figures below are RMS / worst in arcseconds. The print column
+includes the 1932 Raman misprint of 7′. The resolved column uses 27′, between
+26′51″ and 28′31″ in the adjacent years. At the two worked dates in Raman's *Manual*,
+1912 and 1918, the table is one arcsecond below the approximate rule in each case.
+
+| Model | Rows | Print ″ | Resolved ″ | Searches each | Sun ″ | Moon ″ |
+|---|---:|---:|---:|---:|---:|---:|
+| Krishnamurti | 162 | 0.000 / 0.000 | 0.000000 / 0.000000 | 4,998 | 0.0000005 / 0.0000024 | 0.0000054 / 0.0000317 |
+| Raman | 121 | 109.091 / 1,200.000 | 0 / 0 | 4,998 | 0.0000005 / 0.0000033 | 0.0000055 / 0.0000370 |
+
+Krishnamurti covers 1840–2001 and Raman 1880–2000. Outside those years the
+[continuations](conventions.md) join the endpoint values by construction.
+The search columns test consistency over −1999 through 2998. Each 1 January
+starts a search for the next crossing of a target that cycles through multiples
+of 30°. At the returned instant, subtract the true offset and the target from
+the apparent longitude and wrap to the shorter arc. This measures the search
+residual. The author tables supply no independent positions outside their years.
+
 ## Clocks, chart angles and astrology
 
 SOFA comparisons span the full interval. The daily grid includes both

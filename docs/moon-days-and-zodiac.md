@@ -30,11 +30,11 @@ their order and change the count for the rest of that lunation.
 |---|---|
 | Next tropical Moon sign | `mdcNextZodiacIngress` returns the time and the multiple of 30° in radians |
 | A specified apparent longitude | `mdcNextMoonLongitude` or `mdcNextSunLongitude` |
-| A specified Lahiri sidereal longitude | `mdcNextMoonLongitudeSidereal` or `mdcNextSunLongitudeSidereal` with model 0 |
+| A specified sidereal longitude | `mdcNextMoonLongitudeSidereal` or `mdcNextSunLongitudeSidereal` with model 0 Lahiri, 2 Krishnamurti or 3 Raman |
 | Next constellation sign | `mdcNextMoonZodiacConstellation` or `mdcNextSunZodiacConstellation` |
 | Next tropical planet sign, either direction | `mdcNextPlanetZodiacIngress` |
 
-Tropical longitudes run from the true equinox of date. Lahiri longitude
+Tropical longitudes run from the true equinox of date. Sidereal longitude
 subtracts the true ayanamsa at the event, including its motion during the
 search. The two position nutations cancel. A fixed offset added once to
 the target implements a different convention.

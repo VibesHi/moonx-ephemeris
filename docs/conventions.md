@@ -138,7 +138,7 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   multiple of 30°, counted from the true equinox of date; no ayanamsa.
 - **Longitude crossings.** `mdcNextMoonLongitude` finds the next time the Moon's apparent longitude
   reaches the caller's target. Adding an ayanamsa to the target once gives a fixed offset.
-  For a moving Lahiri boundary, use `mdcNextMoonLongitudeSidereal` (§4).
+  For a moving sidereal boundary, use `mdcNextMoonLongitudeSidereal` (§4).
 
 **Search limits.** Phase, octant, sign and longitude searches stop refining a candidate when the
 correction falls below 0.01 s in magnitude or the iteration limit is reached. The limit is 12
@@ -161,9 +161,24 @@ it returns the right endpoint when no representable time remains between the end
   circles. Near one, and at the poles, rounding can make the difference exactly 0 or π.
 - **Placidus is undefined for |latitude| ≥ 90° − true obliquity.** There `mdcHouseCusps` uses
   Porphyry and reports it in `systemUsed`. It never returns approximate Placidus cusps.
-- **The true Lahiri ayanamsa** is the mean value (23°51′25.53″ at J2000 plus IAU 2006 general
-  precession) plus the position nutation in longitude. `mdcAyanamsa` returns only this signed
-  angle. Subtract it from an apparent ecliptic longitude to obtain the sidereal longitude.
+- **Ayanamsa** is the signed angle to subtract from an apparent ecliptic longitude for
+  sidereal longitude. `mdcAyanamsa` returns the mean offset plus the position nutation
+  in longitude, in radians. It and both sidereal searches accept the following models
+  over the full input range in §1. Other model numbers return 5.
+  - **0 Lahiri.** Mean 23°51′25.53″ at J2000 plus IAU 2006 general precession.
+  - **2 Krishnamurti.** Annual table for 1840–2001. Before 1840 apply the change in
+    IAU 2006 general precession from the first row. After 2001 add 50.2388475″ per year.
+  - **3 Raman.** Annual table for 1880–2000. Extend from each endpoint at 50⅓″ per year.
+
+  For models 2 and 3 the library treats the printed values as mean offsets on 1 January
+  at 00:00 TT, interpolating linearly between successive Gregorian year starts. A fraction
+  of a year uses the actual length of that calendar year. Raman, *A Manual of Hindu
+  Astrology* (1972), [p. 54](https://archive.org/details/ISVP_a-manual-of-hindu-astrology-by-venkat-raman-english-raman-publications-banglore/page/n56/mode/2up),
+  extends the yearly value “by considering the precession for the odd days”.
+  Krishnamurti's [pp. 140–141](https://archive.org/details/in.ernet.dli.2015.128044/page/n164/mode/2up)
+  label the column “English Year” and give an annual increment beyond 2001.
+  These support starting each value at the beginning of its year. The precise clock
+  epoch and treatment of nutation are library conventions.
 - **The ascending lunar node.** `mdcMoonNode` gives its longitude and rate. The mean node uses
   the IERS Conventions 2010 polynomial plus position nutation in longitude. Its rate is the
   polynomial's derivative plus a centred difference of the nutation at ±1 TT hour. The true
@@ -248,5 +263,5 @@ it returns the right endpoint when no representable time remains between the end
   (§3). Weather, terrain and observer height are not modelled.
 - **Planets are geocentric only**, Mercury–Pluto and Chiron; no other asteroids; Mars–Pluto are
   system barycentres.
-- **Houses:** Placidus, Porphyry and Whole Sign only. **Ayanamsa:** Lahiri only.
+- **Houses:** Placidus, Porphyry and Whole Sign only. **Ayanamsa:** Lahiri, Krishnamurti and Raman.
 - **Eclipses:** greatest eclipse and type only.

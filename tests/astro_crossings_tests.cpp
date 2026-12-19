@@ -97,6 +97,25 @@ TEST_CASE("astro_sun_crossings_land_on_their_target_strictly_next", "[astro]") {
     CHECK(worstResidual < 1e-9);
 }
 
+TEST_CASE("sidereal_crossings_follow_annual_tables_and_continuations", "[astro][annual]") {
+    for (int model : {2, 3}) {
+        for (int year : {-1999, 1700, 1839, 1840, 1879, 1880, 1912, 1932, 1999, 2000, 2001, 2998}) {
+            const double from = Eng(year, 12, 31);
+            for (double target : {0., 1., 3., 6.}) {
+                double sun, moon, offset;
+                REQUIRE(mdcNextSunLongitudeSidereal(from, model, target, &sun) == 0);
+                REQUIRE(mdcNextMoonLongitudeSidereal(from, model, target, &moon) == 0);
+                CHECK((sun > from && sun < from+367*86400));
+                CHECK((moon > from && moon < from+28*86400));
+                REQUIRE(mdcAyanamsa(sun, model, &offset) == 0);
+                CHECK(std::abs(WrapPi(SunLon(sun)-offset-target)) < 1e-9);
+                REQUIRE(mdcAyanamsa(moon, model, &offset) == 0);
+                CHECK(std::abs(WrapPi(MoonLon(moon)-offset-target)) < 1e-9);
+            }
+        }
+    }
+}
+
 TEST_CASE("astro_sidereal_crossings_land_on_their_target", "[astro]") {
     // Sample start times every 61.7 years and targets every 47.3 degrees starting at 3 degrees.
     // At each crossing, subtract the ayanamsa at that instant from the tropical longitude and

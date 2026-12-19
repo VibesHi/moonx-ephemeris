@@ -571,3 +571,38 @@ With the same nine bodies and five angles as the void-of-course example, startin
 2025-12-31, the fastest of seven batches of 20,000 calls after warm-up took 71.863 /
 101.508 µs per previous aspect and 71.890 / 101.908 µs per next aspect (`-O2` / `-Os`).
 The benchmark uses 0.027321582-day steps.
+
+### Commit 6. Krishnamurti and Raman
+
+The owner split §2.5. Model 1 remains unavailable pending images of the *Primer*,
+pp. 14–16 and 137–143. Two entries from the same OCR can check transcription only.
+The 201-row OCR sample (1800–2000) has adjacent steps of 19.3″ and 80.2″ at 1868,
+measured by first differences. It is not a verified copy of Table III. Fagan–Bradley
+will be a separate commit after double entry from the images. Any printed error will
+be identified in the generated header.
+
+Models 2 and 3 use 1 January 00:00 TT with linear interpolation between Gregorian
+year starts, as the owner specified. Raman's 1972 *Manual*, p. 54, allows precession
+for the remaining days. Krishnamurti labels each row by the English year. The
+transcription notes in `tools/ayanamsa/README.md` identify the four scans used.
+The duplicate readings of 162 Krishnamurti rows (1840–2001) and 121 Raman rows
+(1880–2000) agree after resolving the faint digits. The 1932 Raman print loses
+the 2 in 27′. The library uses 27′, with 7′ preserved in the golden.
+
+After removing position nutation at the annual TT epochs, the Krishnamurti RMS and
+worst round to zero at 0.000001″. Raman gives 109.091 / 1,200.000″ against the print
+and zero against the resolved rows. For each model and body, starting every January
+from −1999 through 2998 (4,998 searches, cycling through twelve sign boundaries),
+the largest angular residual at a returned crossing was 0.0000370″, for Raman's Moon.
+All previous snapshot values stayed fixed. The 18 additions give the true offsets and
+the two zero-longitude crossings from dates in 1700, 1912 and 2026 for each model.
+The Moon and planet reference regenerations were byte-identical.
+
+Linked sizes by the method in `docs/performance.md` grew from 94,488 to 95,796 bytes
+for native core plus astro and from 96,188 to 97,430 for WebAssembly. Core alone
+stayed the same size.
+
+The fastest of seven warmed batches of 20,000 calls (`-O2` / `-Os`, 0.027321582-day
+steps) gave 177.921 / 159.990 ns for Krishnamurti and 176.060 / 158.825 ns for
+Raman on the grid beginning 36,525 days before 2025-12-31. On the unshifted
+grid Lahiri took 181.771 / 167.015 ns before and 179.037 / 158.200 ns after.

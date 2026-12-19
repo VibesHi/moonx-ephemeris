@@ -69,9 +69,11 @@ extern "C"
 
     /* Ayanamsa, radians (signed, can be negative). model 0 = Lahiri, as the Indian
      * Astronomical Ephemeris defines it: 23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general
-     * precession in longitude. Includes the nutation used for positions. Subtract this
-     * value from a true longitude to obtain the sidereal longitude.
-     * Returns 5 for any other model. */
+     * precession in longitude. Model 2 Krishnamurti (1840-2001) and 3 Raman (1880-2000)
+     * interpolate annual means from January 1 at 00:00 TT. Outside the tables, use
+     * 50.2388475 and 50 1/3 arcsec/year respectively, except before 1840 for model 2,
+     * which uses IAU 2006 precession. All include the nutation used for positions.
+     * Subtract from a true longitude for sidereal longitude. Other models return 5. */
     MDC_API int mdcAyanamsa(double t, int model, double* rad);
 
     /* Ecliptic longitude of the Moon's ascending node and its rate in radians per day.
@@ -93,9 +95,9 @@ extern "C"
      * If the search cannot bracket the crossing, it returns 0 with *when = NaN. */
     MDC_API int mdcNextSunLongitude(double from, double targetLonRad, double* when);
     /* Next instant strictly after `from` when the Sun's or Moon's apparent longitude minus
-     * the moving Lahiri ayanamsa (mdcAyanamsa, model 0) reaches siderealLonRad modulo 2pi.
+     * the moving ayanamsa (mdcAyanamsa) reaches siderealLonRad modulo 2pi.
      * Both searches count a forward gap in [0, 1e-12] rad as a full turn.
-     * Both require model 0, a finite siderealLonRad in [-pi, 2pi], a valid `from` and a
+     * Both require model 0, 2 or 3, a finite siderealLonRad in [-pi, 2pi], a valid `from` and a
      * non-null `when`. Otherwise they return 5. If either search cannot bracket the crossing,
      * it returns 0 with *when = NaN. */
     MDC_API int mdcNextSunLongitudeSidereal(double from, int model, double siderealLonRad, double* when);

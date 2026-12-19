@@ -110,10 +110,10 @@ missing ephemeris data or a failed search.
 | `mdcGast`, `mdcLast` | Greenwich and local apparent sidereal seconds in [0, 86400), IAU 2000B nutation |
 | `mdcChartAngles` | Right ascension of the meridian, eastern Ascendant and upper Midheaven. The meridian angle uses position nutation and can differ from `mdcLast` converted to radians |
 | `mdcHouseCusps` | Twelve cusps beginning with house 1, plus system actually used |
-| `mdcAyanamsa` | Model 0, signed true Lahiri offset, 23°51′25.53″ + IAU 2006 general precession + position Δψ |
+| `mdcAyanamsa` | Signed true offset including position Δψ. Model 0 Lahiri, 2 Krishnamurti, 3 Raman. Other values return 5 |
 | `mdcMoonNode` | Ascending node longitude and rate in radians per day. Kind 0 uses the mean-node polynomial plus position Δψ. Kind 1 uses the osculating plane from the apparent Moon vector sampled at the input and ±1 h |
 | `mdcNextSunLongitude` | Next apparent solar longitude crossing, including the seasonal targets at multiples of 90° |
-| `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal` | Next crossing of apparent longitude minus the moving model-0 ayanamsa |
+| `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal` | Next crossing of apparent longitude minus the moving ayanamsa. Same model codes as `mdcAyanamsa` |
 | `mdcNextSolarEclipse`, `mdcNextLunarEclipse` | Greatest eclipse time and kind |
 | `mdcAspects` | Matching pairs of input longitudes, winning rule and signed orb |
 | `mdcConstellation` | Constellation index (0–87) for a true-of-date ecliptic longitude and latitude |

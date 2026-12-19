@@ -10,6 +10,7 @@
 #include "../src/math/nutation.h"
 #include "goldens/de441_moon_node.h"
 #include "goldens/iae_ayanamsa.h"
+#include "goldens/annual_ayanamsa.h"
 #include "goldens/sofa_astro.h"
 #include <cmath>
 #include <iterator>
@@ -38,6 +39,45 @@ double EngineOfJdTt(double jdTt) {
 // The band may only tighten.
 constexpr double kNodeBandArcsec = 22.0;
 } // namespace
+
+TEST_CASE("annual_ayanamsa_printed_years_and_interpolation", "[astro][annual]") {
+    auto mean = [](int model, double tt) {
+        double rad = 0, psi, eps;
+        REQUIRE(mdcAyanamsa(EngineOfJdTt(2451545.0 + tt), model, &rad) == 0);
+        mdc::PositionNutation(tt, psi, eps);
+        return rad*kAs - psi;
+    };
+    auto jan = [](int y) { return (Eng(y, 1, 1)-64)/86400; };
+    double previous = 0;
+    int model = 0;
+    for (const auto& r : annual_ayanamsa::rows) {
+        CAPTURE(r.model, r.year);
+        double seconds = 3600*r.degrees + 60*r.minutes + r.seconds;
+        if (r.model == 3 && r.year == 1932) {
+            CHECK(r.minutes == 7);
+            seconds += 20*60;
+        }
+        CHECK(std::abs(mean(r.model, jan(r.year))-seconds) < 1e-6);
+        if (r.model == model) {
+            double middle = (jan(r.year-1)+jan(r.year))/2;
+            CHECK(std::abs(mean(model, middle)-(previous+seconds)/2) < 1e-6);
+        }
+        model = r.model;
+        previous = seconds;
+    }
+    CHECK(std::abs(mean(2, jan(1963))-(23*3600+15*60)) < 1e-6);
+    // The Manual's worked examples are one second above Table IV.
+    CHECK(std::abs(mean(3, jan(1912))-(21*3600+10*60+55)+1) < 1e-6);
+    CHECK(std::abs(mean(3, jan(1918))-(21*3600+15*60+57)+1) < 1e-6);
+    for (int year : {-1999, 0, 1700, 2026, 2999}) {
+        int edge = year < 1880 ? 1880 : 2000;
+        CHECK(std::abs(mean(3, jan(year))-mean(3, jan(edge))-(year-edge)*151./3) < 1e-6);
+        double delta = year < 1840 ? mdc::astro::GeneralPrecessionArcsec(jan(year)) -
+                                      mdc::astro::GeneralPrecessionArcsec(jan(1840))
+                                   : (year-2001)*50.2388475;
+        CHECK(std::abs(mean(2, jan(year))-mean(2, jan(year < 1840 ? 1840 : 2001))-delta) < 1e-6);
+    }
+}
 
 TEST_CASE("astro_general_precession_is_sofa_p06e_over_the_whole_domain", "[astro]") {
     // SOFA's iauP06e gives the IAU 2006 general precession in longitude (p_A) in radians. Both use

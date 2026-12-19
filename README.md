@@ -91,7 +91,7 @@ for the native calls.
   from differences against published almanac times.
 - Not included: topocentric or heliocentric planets, other asteroids, eclipse contacts,
   magnitudes, paths or local visibility, house systems other than Placidus, Porphyry
-  and Whole Sign, and ayanamsas other than Lahiri.
+  and Whole Sign, and ayanamsas other than Lahiri, Krishnamurti and Raman.
 
 See the [documentation index](docs/README.md), [definitions](docs/conventions.md),
 [data sources](docs/sources.md), [primary references](docs/references.md),

@@ -17,6 +17,9 @@ double GeneralPrecessionArcsec(double tt);
 // at J2000.0 (23 deg 51' 25.53") plus p_A. The true ayanamsa adds the nutation in longitude.
 double LahiriMeanArcsec(double tt);
 
+// Annual mean offsets at tt (days from J2000 TT) for model 2 Krishnamurti or 3 Raman.
+double AnnualMeanArcsec(double tt, int model);
+
 } // namespace mdc::astro
 
 #endif

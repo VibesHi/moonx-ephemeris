@@ -354,6 +354,11 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 - **The sidereal zodiac**: the Lahiri ayanamsa as the
   [Indian Astronomical Ephemeris](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
   defines it: 23°51′25.53″ at 2000 plus IAU 2006 precession, with nutation.
+  The [Krishnamurti and Raman tables](references.md#charts-constellations-and-counting-conventions)
+  define two more origins. Their own annual values take precedence over approximate
+  rates. Krishnamurti supplies a rate after 2001. Before his first row the library
+  continues IAU 2006 precession. Raman's rate continues both ends of his table.
+  Both use the same position nutation as Lahiri.
 - **The Moon's node** uses the IERS Conventions 2010 formula plus position nutation for the
   mean node and the Moon's instantaneous orbital plane for the true node.
 - **Lunar days**: day 1 begins at the new moon and each later day at local moonrise, until the next
@@ -385,6 +390,10 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   Lahiri ayanamsa to 0.1″. All 644 entries in the 2024–2027 issues give 0.957 / 5.416″.
   The last 25 entries of the 2026 issue show an offset absent from the overlapping 2027 issue.
   Excluding this block leaves 619 entries at 0.0295 / 0.0527″.
+- [At the annual epochs](accuracy.md#annual-ayanamsas), all 162 Krishnamurti means
+  (1840–2001) reproduce the printed values within 0.000001″. So do all 121 Raman means
+  (1880–2000) after resolving a missing tens digit in 1932. Including that misprint
+  gives 109.091 / 1,200.000″ against the printed table.
 - Against the same issues' sign-entry times printed to 0.1 minute, 60 Sun entries give
   6.16 / 10.88 s and all 800 timed Moon entries give 4 386 / 52 706 s. The 789 Moon entries
   within one minute of DE441 give 5.67 / 14.06 s. The other eleven differ by hours from DE441 too.

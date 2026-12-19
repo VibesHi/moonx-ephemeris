@@ -365,6 +365,17 @@ def reference(raw, page):
         [key, count(aspects[key, "next"].n), pair(aspects[key, "next"], 3), pair(aspects[key, "previous"], 3)]
         for key in ("2026–2027", "January samples", "All")])
 
+    offsets = defaultdict(Stat)
+    for line in (raw / "annual_offsets.txt").read_text().splitlines():
+        model, year, kind, value = line.split()
+        offsets[model, kind].add(float(value))
+    table = []
+    for model, name in [("2", "Krishnamurti"), ("3", "Raman")]:
+        table.append([name, count(offsets[model, "annual"].n), pair(offsets[model, "printed"], 3),
+                      pair(offsets[model, "annual"], 6), count(offsets[model, "sun"].n),
+                      pair(offsets[model, "sun"], 7), pair(offsets[model, "moon"], 7)])
+    page.table("Annual ayanamsas", ["Model", "Rows", "Print ″", "Resolved ″", "Searches each", "Sun ″", "Moon ″"], table)
+
     sofa = read_sofa(raw / "sofa.dat")
     frame = read_report(raw / "frame.txt")
     page.table("Clocks", ["Output and reference", "N", "RMS / worst"], [

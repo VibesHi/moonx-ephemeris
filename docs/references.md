@@ -99,6 +99,13 @@ also describes the SOFA use and acknowledgement for horizon rotation.
 
 ## Charts, constellations and counting conventions
 
+- K. S. Krishnamurti, [*Krishnamurti Padhdhati*, vol. I, pp. 139–141](https://archive.org/details/in.ernet.dli.2015.128044/page/n164/mode/2up),
+  gives the yearly offsets, a worked example and the rate after 2001.
+- B. V. Raman, [*Hindu Predictive Astrology*, Table IV, p. 287](https://archive.org/details/hindu-predictive-astrology-b.-v.-raman/page/n302/mode/1up),
+  20th edition, 1996 reprint. See also [*A Manual of Hindu Astrology*, 1972, p. 54](https://archive.org/details/ISVP_a-manual-of-hindu-astrology-by-venkat-raman-english-raman-publications-banglore/page/n56/mode/2up)
+  for the approximate rate, fractional years and worked examples. The [transcription notes](../tools/ayanamsa/README.md)
+  identify each source image by digest.
+
 - The Positional Astronomy Centre's [*Indian Astronomical Ephemeris*](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
   supplies the Lahiri origin and published sidereal entries. For the mean
   ascending node see IERS eq. 5.43 and SOFA `iauFaom03`. The true node

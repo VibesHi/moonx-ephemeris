@@ -51,6 +51,11 @@ void Hammer(int seed)
         (void)mdcMoonBrightLimbAngle(t, -1.2916, 0.7106, &a);
         if ((i % 200) == 0)
         {
+            for (int model : {2, 3}) {
+                (void)mdcAyanamsa(t, model, &a);
+                (void)mdcNextSunLongitudeSidereal(t, model, 1.0, &a);
+                (void)mdcNextMoonLongitudeSidereal(t, model, 1.0, &b);
+            }
             // Sample these calls less often to limit the cost of event searches.
             { double w; int k; MdcRetrogradeCycle c; (void)mdcNextPlanetStation(t, 1, &w, &k); (void)mdcNextRetrogradeCycle(t, 4, &c); }
             { double w; int g, r; (void)mdcNextPlanetZodiacIngress(t, (i / 200) % 2 ? 9 : 2002060, &w, &g, &r); }

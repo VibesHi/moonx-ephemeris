@@ -146,6 +146,15 @@ SOFTWARE.
   (DOI: 10.26093/cds/vizier). The original description of the VizieR service was published
   in A&AS 143, 23 (2000)."
 
+- [Annual ayanamsa data](tools/ayanamsa/README.md) in `src/astro/ayanamsa_tables.inc` and
+  `tests/goldens/annual_ayanamsa.h` use numerical entries from K. S. Krishnamurti,
+  *Krishnamurti Padhdhati* I, pp. 140–141, and B. V. Raman, *Hindu Predictive Astrology*,
+  Table IV, p. 287. The [Digital Library of India record](https://archive.org/details/in.ernet.dli.2015.128044)
+  marks its scan out of copyright. The [Raman scan record](https://archive.org/metadata/hindu-predictive-astrology-b.-v.-raman)
+  names Umair Mirza and lists [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
+  The repository retains numerical values and implements the calculation independently.
+  It distributes no page images. The 1932 discrepancy is documented in the data headers.
+
 - `tests/goldens/iae_ayanamsa.h` and `tests/goldens/iae_tithi.h` — selected true-ayanamsa rows and
   mean values from page 419 of the **Indian Astronomical Ephemeris 2026**, and the tithi end times
   in the day tables of the **Indian Astronomical Ephemeris 2024 to 2027** (Positional Astronomy

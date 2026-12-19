@@ -124,6 +124,17 @@ double LahiriMeanRad(double t)
     return mdc::astro::LahiriMeanArcsec(mdc::TerrestrialTimeDays(UtDays(t))) * kArcsecToRad;
 }
 
+bool ValidAyanamsa(int model)
+{
+    return model == 0 || model == 2 || model == 3;
+}
+
+double MeanOffsetRad(double t, int model)
+{
+    if (model == 0) return LahiriMeanRad(t);
+    return mdc::astro::AnnualMeanArcsec(mdc::TerrestrialTimeDays(UtDays(t)), model) * kArcsecToRad;
+}
+
 // Longitude rate limits for NextLongitudeCrossing, in degrees per day. For rates measured
 // from consecutive hourly positions, see the output ranges in docs/accuracy.md.
 constexpr double kSunRateMin = 0.94, kSunRateMax = 1.03;
@@ -240,8 +251,15 @@ extern "C"
 
     int mdcAyanamsa(double t, int model, double* rad)
     {
-        if (!ValidTime(t) || model != 0 || !rad) return Bad();
-        *rad = LahiriTrueRad(t);
+        if (!ValidTime(t) || !ValidAyanamsa(model) || !rad) return Bad();
+        if (model == 0) *rad = LahiriTrueRad(t);
+        else
+        {
+            const double tt = mdc::TerrestrialTimeDays(UtDays(t));
+            double dpsi, deps;
+            mdc::PositionNutation(tt, dpsi, deps);
+            *rad = (mdc::astro::AnnualMeanArcsec(tt, model) + dpsi) * kArcsecToRad;
+        }
         return Ok();
     }
 
@@ -287,18 +305,18 @@ extern "C"
 
     int mdcNextSunLongitudeSidereal(double from, int model, double siderealLonRad, double* when)
     {
-        if (!ValidTime(from) || model != 0 || !ValidLongitude(siderealLonRad) || !when) return Bad();
-        *when = mdc::astro::NextLongitudeCrossing(from, siderealLonRad, kSunRateMin, kSunRateMax, [](double t)
-                                                  { return SolarMeanAxes(t) - LahiriMeanRad(t); });
+        if (!ValidTime(from) || !ValidAyanamsa(model) || !ValidLongitude(siderealLonRad) || !when) return Bad();
+        *when = mdc::astro::NextLongitudeCrossing(from, siderealLonRad, kSunRateMin, kSunRateMax, [model](double t)
+                                                  { return SolarMeanAxes(t) - MeanOffsetRad(t, model); });
         return Ok();
     }
 
     int mdcNextMoonLongitudeSidereal(double from, int model, double siderealLonRad, double* when)
     {
-        if (!ValidTime(from) || model != 0 || !ValidLongitude(siderealLonRad) || !when) return Bad();
+        if (!ValidTime(from) || !ValidAyanamsa(model) || !ValidLongitude(siderealLonRad) || !when) return Bad();
         *when =
             mdc::astro::NextLongitudeCrossing(from, siderealLonRad, kMoonRateMin, kMoonRateMax,
-                                              [](double t) { return MoonLongitude(t) - LahiriMeanRad(t); });
+                                              [model](double t) { return MoonLongitude(t) - MeanOffsetRad(t, model); });
         return Ok();
     }
 

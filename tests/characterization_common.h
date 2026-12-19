@@ -125,6 +125,17 @@ inline void ComputePlanets(std::array<double, 144>& out) {
     }
 }
 
+inline void ComputeAnnualOffsets(std::array<double, 18>& out) {
+    int i = 0;
+    for (int model : {2, 3}) {
+        for (double t : {Eng(1700, 6, 1), Eng(1912, 3, 1), Eng(2026, 1, 1)}) {
+            (void)mdcAyanamsa(t, model, &out[i++]);
+            (void)mdcNextSunLongitudeSidereal(t, model, 0, &out[i++]);
+            (void)mdcNextMoonLongitudeSidereal(t, model, 0, &out[i++]);
+        }
+    }
+}
+
 // Times and both winning indices on either side of two epochs.
 inline void ComputeMoonAspects(std::array<double, 12>& out) {
     const int bodies[] = {10, 1, 2, 4, 5, 6, 7, 8, 9, 2002060};
