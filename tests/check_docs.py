@@ -13,6 +13,7 @@
   docs/performance.md; an "RMS / worst" pair must be a pair there (a / b, adjacent table columns
   or "a RMS and b worst"). Thousands separators are ignored. Which quantity a pair belongs to is
   not checked: read the repeat against its home.
+- CHANGELOG.md has a section for the version in src/mdc.h.
 - Every golden in tests/goldens/ is described in tests/README.md, every test file is in its
   table, every page in docs/ (subfolders included) is listed in docs/README.md, and each README
   in tests/third_party/ pins the SHA-256 of every vendored source file, which must match.
@@ -203,6 +204,15 @@ for page in repeating:
                 errors.append(f"{page}:{number}: {pair[0].strip()} / {pair[1].strip()} is not a pair in "
                               "docs/accuracy.md or docs/performance.md (the two figures come from different "
                               "measurements)")
+
+# --- Changelog ---------------------------------------------------------------------------------
+# The current version has its section in CHANGELOG.md (CONTRIBUTING.md, Versions); check_exports.sh
+# checks against the latest tag that the section lists a change once results have moved.
+version = ".".join(re.search(rf"#define MDC_VERSION_{part} (\d+)", text("src/mdc.h")).group(1)
+                   for part in ("MAJOR", "MINOR", "PATCH"))
+if not (ROOT / "CHANGELOG.md").is_file() or not re.search(rf"^## {re.escape(version)}\s*$",
+                                                          text("CHANGELOG.md"), re.M):
+    errors.append(f"CHANGELOG.md: no section \"## {version}\" for the version in src/mdc.h")
 
 # --- Goldens and pages -------------------------------------------------------------------------
 tests_readme = text("tests/README.md")
