@@ -203,6 +203,14 @@ void MoonEquatorialAt(double tSec, double& raRad, double& decRad, double& distRa
     e2q(m.lonRad + f.tilt.dpsi * kArcsecToRad, m.latRad, f.tilt.tobl * kDegToRad, raRad, decRad);
 }
 
+void SunEquatorialAt(double tSec, double& raRad, double& decRad, double& distAu)
+{
+    const auto f = HorizonFrame(tSec, 0);
+    const auto s = SunBeforeNutation(f.tt);
+    distAu = s.radiusAu;
+    e2q(s.lonRad + f.tilt.dpsi * kArcsecToRad, s.latRad, f.tilt.tobl * kDegToRad, raRad, decRad);
+}
+
 void SunEclipticAt(double tSec, double& lonRad, double& distAu)
 {
     SunPos(Centuries(tSec), lonRad, distAu);
@@ -410,6 +418,7 @@ struct Crossings
     double* rise;
     double* set;
     int count = 0;
+    double lastA = 0, lastB = 0; // keep the final rising bracket when counting
 
     double operator()(double t) const { return height(t); }
 
@@ -429,7 +438,12 @@ struct Crossings
         if ((fa < 0) == (fb < 0)) return false;
         if (!rise)
         {
-            if (fa < 0) ++count;
+            if (fa < 0)
+            {
+                ++count;
+                lastA = a;
+                lastB = b;
+            }
             return false;
         }
         double* target = fa < 0 ? rise : set;
@@ -441,7 +455,8 @@ struct Crossings
 
 // Each bracket is open on the left and closed on the right. A null set
 // requests just the first rise. With both outputs null, count every rise.
-int RiseSetScan(double start, double end, double lon, double lat, bool moon, double* rise, double* set)
+int RiseSetScan(double start, double end, double lon, double lat, bool moon, double* rise, double* set,
+                double* lastRise = nullptr)
 {
     if (rise) *rise = std::nan("");
     if (set) *set = std::nan("");
@@ -468,15 +483,15 @@ int RiseSetScan(double start, double end, double lon, double lat, bool moon, dou
         a = b;
         fa = fb;
     }
+    // A lunar day needs only the last timestamp out of all the rises counted.
+    if (lastRise && scan.count)
+        *lastRise = RefineCrossing(scan.lastA, scan(scan.lastA), scan.lastB, scan(scan.lastB), scan);
     return scan.count;
 }
 
 void DailyCrossings(double start, double lon, double lat, bool moon, double& rise, double& set)
 {
-    // Convert [start, end) to the scanner's (a, b] on representable times.
-    const double a = std::nextafter(start, kMinSupportedTimeSeconds);
-    const double b = std::nextafter(start + 86400, start);
-    RiseSetScan(a, std::fmin(b, kMaxSupportedTimeSeconds), lon, lat, moon, &rise, &set);
+    RiseSetInWindow(start, start + 86400, lon, lat, moon, rise, set);
 }
 
 template <typename Height>
@@ -502,6 +517,14 @@ double NextRiseLimit(double from)
 }
 
 } // namespace
+
+void RiseSetInWindow(double start, double end, double lon, double lat, bool moon, double& rise, double& set)
+{
+    // Convert [start, end) to the scanner's (a, b] on representable times.
+    const double a = std::nextafter(start, kMinSupportedTimeSeconds);
+    const double b = std::nextafter(end, start);
+    RiseSetScan(a, std::fmin(b, kMaxSupportedTimeSeconds), lon, lat, moon, &rise, &set);
+}
 
 void MoonRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set)
 {
@@ -725,17 +748,20 @@ double NextZodiacIngress(double fromSec, double& boundaryRad)
     return fromSec + t;
 }
 
-double NextMoonLongitudeAfter(double fromSec, double targetLonRad)
+namespace
 {
-    // Find the next time the Moon's apparent ecliptic longitude of date reaches
-    // the fixed target. The caller supplies any offset from the tropical origin.
+
+double MoonCrossing(double fromSec, double targetLonRad, double direction)
+{
+    // Measure both time and longitude in the search direction so the
+    // unwrapped advance increases in either search.
     double lam, beta, dist;
     MoonPos(Centuries(fromSec), lam, beta, dist);
     const double lam0Deg = lam * 180 / kPi;
     const double targetDeg = norm(targetLonRad, 2 * kPi) * 180 / kPi;
     // Wrap the forward distance to [0, 360) degrees. A zero gap means the
     // next crossing is a full turn away.
-    double r0 = norm(targetDeg - lam0Deg, 360.0);
+    double r0 = norm(direction * (targetDeg - lam0Deg), 360.0);
     if (r0 == 0.0) r0 = 360.0;
 
     // These rates are bracket parameters. The rates measured from hourly longitude
@@ -748,8 +774,8 @@ double NextMoonLongitudeAfter(double fromSec, double targetLonRad)
     const double rateMid = (rateMin + rateMax) / 2;
     auto gapDeg = [&](double t) {   // unwrapped advance since fromSec, minus r0: the signed gap
         double l, b2, d2;
-        MoonPos(Centuries(fromSec + t), l, b2, d2);
-        double adv = norm(l * 180 / kPi - lam0Deg, 360.0);
+        MoonPos(Centuries(fromSec + direction * t), l, b2, d2);
+        double adv = norm(direction * (l * 180 / kPi - lam0Deg), 360.0);
         adv += 360.0 * std::floor((rateMid * t - adv) / 360.0 + 0.5);
         return adv - r0;
     };
@@ -782,7 +808,30 @@ double NextMoonLongitudeAfter(double fromSec, double targetLonRad)
         if (std::fabs(step) < .01) break;
     }
     if (!(t > 0)) t = (a + b) / 2.0;
-    return fromSec + t;
+    return fromSec + direction * t;
+}
+
+} // namespace
+
+double NextMoonLongitudeAfter(double fromSec, double targetLonRad)
+{
+    return MoonCrossing(fromSec, targetLonRad, 1);
+}
+
+double PreviousMoonLongitude(double before, double targetLonRad)
+{
+    const double t = MoonCrossing(before, targetLonRad, -1);
+    if (!TimeSupported(t) || before <= kMinSupportedTimeSeconds) return std::nan("");
+    return t < before ? t : std::nextafter(before, kMinSupportedTimeSeconds);
+}
+
+void LunarDayBounds(double t, double lon, double lat, int& number, double& start, double& end)
+{
+    const double reset = MostRecentNewMoon(t);
+    start = reset;
+    number = 1 + RiseSetScan(reset, t, lon, lat, true, nullptr, nullptr, &start);
+    if (!TimeSupported(start)) start = std::nan("");
+    end = NextLunarDayStart(t, lon, lat);
 }
 
 int LunarDayNumber(double tSec, double lonRad, double latRad)

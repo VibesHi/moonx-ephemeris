@@ -6,7 +6,7 @@ run time are compiled into the modules you link.
 
 | Link | Include | What you can calculate |
 |---|---|---|
-| `mcApi` | [mdc.h](src/mdc.h) | Sun and Moon positions, illumination, phases, rise and set, Sun altitude crossings, Moon transits, lunar days, tithis, lunar longitude crossings and mean sidereal time |
+| `mcApi` | [mdc.h](src/mdc.h) | Sun and Moon positions including equatorial coordinates, illumination, phases, rise and set in variable windows, Sun altitude crossings, Moon transits, lunar-day bounds, tithis, previous and next Moon longitude crossings and mean sidereal time |
 | `mcApiAstro` | [mdc_astro.h](src/mdc_astro.h) | Seasons, sidereal longitudes, lunar and solar eclipses with contacts and local visibility, constellations, apparent sidereal time, chart angles, houses, aspects, lunar nodes and apogee |
 | `mcApiPlanets` | [mdc_planets.h](src/mdc_planets.h) | Positions, rates, stations, retrograde cycles and tropical sign changes for Mercury through Pluto, excluding Earth, plus Chiron, Ceres, Pallas, Juno and Vesta. Exact Moon aspects to these bodies and the Sun |
 

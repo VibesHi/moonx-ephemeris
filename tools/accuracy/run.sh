@@ -65,6 +65,7 @@ planets() {
 
 case $GROUP in
 reference)
+    later sweep calendar "$B/calendar" "$DATA/helpers" > "$R/calendar.txt"
     later sweep positions "$B/positions" "$DE" 4 > "$R/positions.txt"
     later sweep chiron "$B/chiron" "$DE" "$CHIRON" > "$R/chiron.txt"
     later sweep ranges "$B/ranges" > "$R/ranges.txt"

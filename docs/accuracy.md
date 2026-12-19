@@ -77,6 +77,19 @@ The extrema describe that grid only.
 | Geocentric semidiameter, ″ | 881.11–1,005.65 | 942.06–977.04 |
 | Hourly motion, degrees per day | 11.757–15.402 | 0.9502–1.0227 |
 
+### Solar equatorial coordinates
+
+Compare directly with Horizons quantities 2 and 20 at the geocentre,
+every 755 TT hours across the supported era. The raw direction comparison
+includes the difference between Horizons' IAU 1976/1980 axes of date and
+the library's IAU 2006 axes. The range is the retarded distance.
+
+| Horizons | N | RMS / worst |
+|---|---:|---:|
+| Right ascension ″ | 58,053 | 2.6424 / 3.8297 |
+| Declination ″ | 58,053 | 0.8659 / 2.4773 |
+| Range km | 58,053 | 4.8607 / 24.2350 |
+
 ### Local pointing and appearance
 
 The daily DE grid rotates among five sea-level sites at (longitude, latitude)
@@ -154,6 +167,25 @@ moons the inclusive backward lookup returned the same time (RMS and worst
 0 s). Age is discontinuous at the reset. A query between two estimates
 of new moon can differ by a whole lunation.
 
+### Most recent Moon crossings
+
+Walk every sign change from 1900 through 2100. From one hour after
+each forward crossing, search backward for the same boundary. The first
+pair measures the time difference between these two searches. The second
+compares Horizons' geocentric apparent lunar longitude (quantity 31)
+with the target at the backward root, including the moving offset or
+constellation boundary. Interpolate six neighbouring three-hour TT
+samples after unwrapping longitude. The angular comparison includes
+frame differences and checks the Moon against an independent direction.
+
+| Boundary | N | Round trip s | Horizons longitude ″ |
+|---|---:|---:|---:|
+| Tropical | 32,244 | 0.000000295 / 0.000001907 | 0.1625 / 0.8128 |
+| Lahiri | 32,244 | 0.000000292 / 0.000001431 | 0.1625 / 0.7905 |
+| Krishnamurti | 32,244 | 0.000000293 / 0.000001907 | 0.1625 / 0.7897 |
+| Raman | 32,245 | 0.000000293 / 0.000002861 | 0.1625 / 0.7763 |
+| Constellation | 34,931 | 0.000000294 / 0.000001907 | 0.1623 / 0.8126 |
+
 ## Local events and lunar days
 
 Reference times use DE, common TT and UT1 and the library's [upper-limb
@@ -207,6 +239,29 @@ each event or, for close successive day starts, halfway between them.
 | Moonrise | 1,764,379 | 0.01195 | 0.1111 |
 | Moonset | 1,764,380 | 0.01194 | 0.1055 |
 | Lunar-day start, rise or reset | 1,826,221 | 0.05675 | 1.847 |
+
+### Civil windows and lunar days
+
+For 24-hour windows compare raw times against USNO's printed UT
+minutes on eight dates in 2024–2027 at five sites. Both sources report
+18 absent events. For 23-hour and 25-hour days use New York and the
+US daylight saving rule from 2007, applied through 2100. Filter two
+successive 24-hour calls to the interval between local midnights and
+compare their first events with one variable-window call.
+
+At longitude zero and 17 latitudes from 78° S to 78° N, walk lunar
+day starts in 1900, 2000, 2024, 2026 and 2100. Continue at the end of
+each empty 30-hour window. At the midpoint of each day in those years,
+compare the number with the separate number call and both bounds with
+the walk. All numbers agree. The 30-hour limit leaves 1,110 ends unavailable.
+These checks measure internal agreement.
+
+| Check | N | RMS / worst s |
+|---|---:|---:|
+| 24 h vs USNO | 142 | 17.59 / 33.25 |
+| 23 and 25 h vs daily calls | 740 | 0 / 0 |
+| Day start vs walk | 25,107 | 0 / 0 |
+| Day end vs walk | 23,997 | 0.000000000072 / 0.000000011176 |
 
 ## Planets, stations and cycles
 

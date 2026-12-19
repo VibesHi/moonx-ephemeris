@@ -33,6 +33,7 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcMoonEcliptic` | Apparent geocentric longitude and latitude of date, geometric reception distance |
 | `mdcMoonEquatorial` | Apparent right ascension and declination of date, same distance |
 | `mdcSunEcliptic` | Apparent geocentric longitude of date and retarded distance |
+| `mdcSunEquatorial(t, &ra, &dec, &distKm)` | Apparent geocentric right ascension and declination of date in radians, same retarded distance |
 | `mdcMoonSemidiameter`, `mdcSunSemidiameter` | Geocentric angular radius from the corresponding distance |
 | `mdcMoonHorizontal`, `mdcSunHorizontal` | Airless topocentric altitude and azimuth of the centre for a sea-level WGS84 observer, north through east |
 | `mdcMoonBrightLimbAngle` | Pre-parallax position angle toward the Sun, measured at the Moon from the zenith toward increasing azimuth, (−π, π] |
@@ -50,13 +51,16 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcNextOctantAfter` | Next sector boundary and sector entered |
 | `mdcPhasesInRange` | Up to `capacity` ordered `MdcPhaseEvent` records with `when` and `kind`, and number written |
 | `mdcMoonRiseSet`, `mdcSunRiseSet` | First rise and first set in the 86,400 s window beginning at the input, end excluded |
+| `mdcMoonRiseSetWindow`, `mdcSunRiseSetWindow` | Pass `from, to, lon, lat, &rise, &set` for the first events in [from, to). Both endpoints must be supported. A length outside (0, 172800] seconds returns 5 |
 | `mdcSunAltitudeCrossings` | Same window. First upward and downward crossings of `altRad` by the centre as in `mdcSunHorizontal`. Outside [−π/2, π/2] returns 5 |
 | `mdcMoonTransit` | Same window. Upper and lower meridian transit, including passages below the horizon |
 | `mdcMoonNextRise` | First rise strictly after the input, through 30 h later |
 | `mdcLunarDayNumber` | One plus the number of rises after the latest new moon through the input |
+| `mdcLunarDayBounds(t, lon, lat, &number, &start, &end)` | Same number, most recent start at or before t, and the result of `mdcNextLunarDayStart`. A start outside the range or an end beyond the search window is NaN |
 | `mdcNextLunarDayStart` | Earlier of the next rise and new moon within 30 h. A new moon starts day 1 even without a rise |
 | `mdcNextZodiacIngress` | Next tropical Moon sign change and boundary longitude in radians |
 | `mdcNextMoonLongitude` | Next time apparent lunar longitude reaches the requested target |
+| `mdcMostRecentMoonLongitude(before, target, &when)` | Previous crossing of the same target, strictly before the input |
 
 See [phases and illumination](phases-and-new-moon.md), [rise and set](rise-set.md)
 and [lunar days and crossings](moon-days-and-zodiac.md) for formulas.
@@ -92,6 +96,10 @@ If `mdcNextMoonLongitude` or an astro longitude or sign search cannot
 bracket the crossing, it returns 0 with NaN for `when`.
 See [equal targets and rounding](moon-days-and-zodiac.md#search-and-continuation).
 
+For the three previous Moon crossing calls, `before` is excluded. The same
+longitude checks and equality rules apply in reverse. A crossing outside
+the input range or a failed bracket gives NaN and, where applicable, sign −1.
+
 Resume phase, octant, longitude, sign, station and eclipse searches
 60 seconds after the event. For a retrograde cycle use its retrograde
 station plus 60 seconds. Check that the new start is in range. Core phase,
@@ -115,6 +123,7 @@ missing ephemeris data or a failed search.
 | `mdcMoonApogee` | Lunar apogee (Lilith) longitude in [0, 2π) and signed rate in radians per TT day. Kind 0 mean, 1 osculating, other values return 5. Both use the element sum on the true equinox of date |
 | `mdcNextSunLongitude` | Next apparent solar longitude crossing, including the seasonal targets at multiples of 90° |
 | `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal` | Next crossing of apparent longitude minus the moving ayanamsa. Same model codes as `mdcAyanamsa` |
+| `mdcMostRecentMoonLongitudeSidereal(before, model, target, &when)` | Previous Moon crossing, same moving target and models |
 | `mdcNextSolarEclipse`, `mdcNextLunarEclipse` | Greatest eclipse time and kind |
 | `mdcLunarEclipseDetails(peak, &details)` | Gamma, both magnitudes, greatest eclipse and contact times in `MdcLunarEclipse` |
 | `mdcLunarEclipseLocal(peak, lon, lat, &local)` | Moon altitudes and visibility bits in `MdcLunarLocal` |
@@ -124,6 +133,7 @@ missing ephemeris data or a failed search.
 | `mdcZodiacConstellation` | Sign index (0–12) at zero latitude and angular offset from its start |
 | `mdcZodiacConstellationStarts` | Thirteen start longitudes by sign index at the requested instant |
 | `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation` | Time of the next moving boundary crossing and index of the sign entered |
+| `mdcMostRecentMoonZodiacConstellation(before, &when, &signEntered)` | Previous Moon crossing and the sign entered then in forward time |
 
 **Houses.** System 0 is Placidus, which trisects semi-diurnal and semi-nocturnal
 arcs. When |latitude| ≥ π/2 − true obliquity it uses system 1, Porphyry,

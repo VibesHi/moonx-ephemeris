@@ -56,6 +56,13 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
   from 335 USNO times at sea level in 1999–2026 are 1.377 s RMS and 3.955 s
   worst. Core plus astro grows by 6,036 native bytes and 2,396 WebAssembly bytes.
   The core alone gains 64 native bytes and keeps its WebAssembly size.
+- `mdcSunEquatorial` gives apparent solar right ascension and declination.
+  `mdcMoonRiseSetWindow` and `mdcSunRiseSetWindow` accept windows of up to
+  48 hours. `mdcLunarDayBounds` gives the lunar day number and its bounds
+  with the same 30-hour limit on the next start. `mdcMostRecentMoonLongitude`,
+  `mdcMostRecentMoonLongitudeSidereal` and `mdcMostRecentMoonZodiacConstellation`
+  find the preceding crossings. The core grows by 1,632 native bytes and
+  1,161 WebAssembly bytes. Core plus astro grows by 3,992 and 3,235 bytes.
 
 ## 3.4.0
 

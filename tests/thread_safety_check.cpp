@@ -57,11 +57,19 @@ void Hammer(int seed)
         { double w; (void)mdcNextSunLongitude(t, 1.0, &w); (void)mdcNextSunLongitudeSidereal(t, 0, 1.0, &w); (void)mdcNextMoonLongitudeSidereal(t, 0, 1.0, &w); }
         { static const int kBodies[] = {1, 2, 4, 5, 6, 7, 8, 9, 2002060, 2000001, 2000002, 2000003, 2000004};
           double l, la, d, r; (void)mdcPlanetEcliptic(t, kBodies[i % 13], &l, &la, &d); (void)mdcPlanetLongitudeRate(t, kBodies[(i + 4) % 13], &r); }
+        (void)mdcSunEquatorial(t, &a, &b, &c);
         (void)mdcMoonHorizontal(t, -1.2916, 0.7106, &a, &b);
         (void)mdcSunHorizontal(t, -1.2916, 0.7106, &a, &b);
         (void)mdcMoonBrightLimbAngle(t, -1.2916, 0.7106, &a);
         if ((i % 200) == 0)
         {
+            int number, entered;
+            (void)mdcMoonRiseSetWindow(t, t+82800, 0, .9, &a, &b);
+            (void)mdcSunRiseSetWindow(t, t+90000, 0, .9, &a, &b);
+            (void)mdcLunarDayBounds(t, 0, .9, &number, &a, &b);
+            (void)mdcMostRecentMoonLongitude(t, 2.1, &a);
+            (void)mdcMostRecentMoonLongitudeSidereal(t, 0, 2.1, &a);
+            (void)mdcMostRecentMoonZodiacConstellation(t, &a, &entered);
             for (int model : {2, 3}) {
                 (void)mdcAyanamsa(t, model, &a);
                 (void)mdcNextSunLongitudeSidereal(t, model, 1.0, &a);

@@ -51,6 +51,15 @@ extern "C"
         return Ok();
     }
 
+    int mdcSunEquatorial(double t, double* raRad, double* decRad, double* distKm)
+    {
+        if (!ValidTime(t) || !raRad || !decRad || !distKm) return Bad();
+        double au;
+        mdc::core::SunEquatorialAt(t, *raRad, *decRad, au);
+        *distKm = au * kAstronomicalUnitKm;
+        return Ok();
+    }
+
     int mdcSunEcliptic(double t, double* lonRad, double* distKm)
     {
         if (!ValidTime(t) || !lonRad || !distKm) return Bad();
@@ -151,6 +160,22 @@ extern "C"
         return Ok();
     }
 
+    int mdcMoonRiseSetWindow(double from, double to, double lonRad, double latRad, double* rise, double* set)
+    {
+        if (!ValidTime(from) || !ValidTime(to) || to <= from || to - from > 172800 ||
+            !ValidLocation(lonRad, latRad) || !rise || !set) return Bad();
+        mdc::core::RiseSetInWindow(from, to, lonRad, latRad, true, *rise, *set);
+        return Ok();
+    }
+
+    int mdcSunRiseSetWindow(double from, double to, double lonRad, double latRad, double* rise, double* set)
+    {
+        if (!ValidTime(from) || !ValidTime(to) || to <= from || to - from > 172800 ||
+            !ValidLocation(lonRad, latRad) || !rise || !set) return Bad();
+        mdc::core::RiseSetInWindow(from, to, lonRad, latRad, false, *rise, *set);
+        return Ok();
+    }
+
     int mdcMoonRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set)
     {
         if (!ValidTime(dayStart) || !ValidLocation(lonRad, latRad) || !rise || !set) return Bad();
@@ -247,6 +272,21 @@ extern "C"
         if (!std::isfinite(targetLonRad) || targetLonRad < -kPi || targetLonRad > 2 * kPi)
             return Bad();
         *when = mdc::core::NextMoonLongitudeAfter(from, targetLonRad);
+        return Ok();
+    }
+
+    int mdcMostRecentMoonLongitude(double before, double targetLonRad, double* when)
+    {
+        if (!ValidTime(before) || !when || !std::isfinite(targetLonRad) ||
+            targetLonRad < -kPi || targetLonRad > 2 * kPi) return Bad();
+        *when = mdc::core::PreviousMoonLongitude(before, targetLonRad);
+        return Ok();
+    }
+
+    int mdcLunarDayBounds(double t, double lonRad, double latRad, int* number, double* start, double* end)
+    {
+        if (!ValidTime(t) || !ValidLocation(lonRad, latRad) || !number || !start || !end) return Bad();
+        mdc::core::LunarDayBounds(t, lonRad, latRad, *number, *start, *end);
         return Ok();
     }
 

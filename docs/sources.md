@@ -133,7 +133,12 @@ using directions after parallax can change the bright limb angle substantially.
 **Not claimed.** At a given clock time, uncertainty in ΔT can also affect the position (§5.3).
 Height and direction are for a sea-level observer without terrain.
 
-Functions: `mdcMoonEcliptic`, `mdcSunEcliptic`, `mdcMoonEquatorial`, `mdcMoonSemidiameter`,
+The [solar equatorial comparison](accuracy.md#solar-equatorial-coordinates)
+rotates the fitted direction using the true obliquity. At 58,053 epochs
+over the supported era the raw Horizons differences are 2.6424 / 3.8297″
+in right ascension and 0.8659 / 2.4773″ in declination, including the frame difference.
+
+Functions: `mdcMoonEcliptic`, `mdcSunEcliptic`, `mdcMoonEquatorial`, `mdcSunEquatorial`, `mdcMoonSemidiameter`,
 `mdcSunSemidiameter`, `mdcElongation`, `mdcElongationPrecise`, `mdcPhaseInfo`, `mdcEarthshine`,
 `mdcMoonBrightLimbAngle`, `mdcMoonHorizontal`, `mdcSunHorizontal`.
 
@@ -238,7 +243,13 @@ comparison above checks that reading against USNO's output.
 **Not claimed.** Not exact to the second in clock time (§5.3). Rise and set assume standard
 refraction and a sea-level horizon; weather and terrain can move the observed instant by more.
 
+The [variable-window checks](accuracy.md#civil-windows-and-lunar-days)
+use the same upper-limb search. On 142 USNO events in 2024–2027 raw
+differences give 17.59 / 33.25 s. All 740 events on short and long
+New York days agree with the daily functions.
+
 Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`, `mdcPhaseUsno`,
+`mdcSunRiseSetWindow`, `mdcMoonRiseSetWindow`,
 `mdcSunRiseSet`, `mdcMoonRiseSet`, `mdcSunAltitudeCrossings`, `mdcMoonTransit`, `mdcMoonNextRise`,
 `mdcNextSunLongitude`.
 
@@ -464,7 +475,15 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 
 **Not claimed.** No other house systems or ayanamsas.
 
+The [previous crossings](accuracy.md#most-recent-moon-crossings)
+reverse the same angular searches. From 1900 through 2100, the
+largest difference from the Horizons Moon at the tropical and
+sidereal sign boundaries is 0.8128″. [Lunar-day bounds](accuracy.md#civil-windows-and-lunar-days)
+use the last rise counted since new moon. All 25,107 starts in the
+five-year sample agree with a walk of successive day starts.
+
 Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcAyanamsa`, `mdcMoonNode`, `mdcMoonApogee`, `mdcNextZodiacIngress`,
+`mdcMostRecentMoonLongitude`, `mdcMostRecentMoonLongitudeSidereal`, `mdcLunarDayBounds`,
 `mdcNextMoonLongitude`, `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal`, `mdcAspects`,
 `mdcLunarDayNumber`, `mdcNextLunarDayStart`, `mdcPhaseOctant`, `mdcNextOctantAfter`, `mdcTithi`.
 
@@ -503,8 +522,13 @@ are moved to 1875 with the IAU 2006 precession.
 **Not claimed.** The library does not model the historical FK4 frame of the B1875 boundaries
 separately.
 
+For 34,931 [previous Moon entries](accuracy.md#most-recent-moon-crossings)
+in 1900–2100 the Horizons longitude at the solved time differs from
+the moving boundary by 0.1623 / 0.8126″ RMS / worst.
+
 Functions: `mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellationStarts`,
-`mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation`.
+`mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation`,
+`mdcMostRecentMoonZodiacConstellation`.
 
 ## 4. Statements that are accurate, and statements that are not
 

@@ -84,6 +84,29 @@ inline void ComputeAstroCrossings(double from, std::array<double, 16>& out) {
     (void)mdcNextMoonLongitudeSidereal(from, 0, 120.0 * kDegRad, &out[15]);
 }
 
+// Solar coordinates, the two local clock changes in New York and previous
+// Moon crossings. Store the sign entered in forward time.
+inline void ComputeCalendar(std::array<double, 32>& out) {
+    const double lon = -74.006*kDeg, lat = 40.7128*kDeg;
+    std::size_t i = 0;
+    for (double t : {Eng(2026, 3, 8, 5), Eng(2026, 11, 1, 4)}) {
+        double to = t + (i == 0 ? 82800 : 90000);
+        int n, sign;
+        (void)mdcSunEquatorial(t, &out[i], &out[i+1], &out[i+2]);
+        (void)mdcMoonRiseSetWindow(t, to, lon, lat, &out[i+3], &out[i+4]);
+        (void)mdcSunRiseSetWindow(t, to, lon, lat, &out[i+5], &out[i+6]);
+        (void)mdcLunarDayBounds(t, lon, lat, &n, &out[i+8], &out[i+9]);
+        out[i+7] = n;
+        (void)mdcMostRecentMoonLongitude(t, 0, &out[i+10]);
+        (void)mdcMostRecentMoonLongitudeSidereal(t, 0, 0, &out[i+11]);
+        (void)mdcMostRecentMoonLongitudeSidereal(t, 2, 0, &out[i+12]);
+        (void)mdcMostRecentMoonLongitudeSidereal(t, 3, 0, &out[i+13]);
+        (void)mdcMostRecentMoonZodiacConstellation(t, &out[i+14], &sign);
+        out[i+15] = sign;
+        i += 16;
+    }
+}
+
 // Annular at Albuquerque, total at Dallas, partial at Barcelona and a local miss.
 inline void ComputeSolarLocal(std::array<double, 72>& out) {
     constexpr double rad = 3.14159265358979323846 / 180;

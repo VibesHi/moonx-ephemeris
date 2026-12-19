@@ -30,7 +30,7 @@ requested as a byte range, which covers the library's whole supported interval.
 
 | Group | Inputs | Requests |
 |---|---|---|
-| reference | DE441 slice (470 MB), SOFA `sofa_c-20231011.zip`, CDS VI/42 `data.dat` and VI/49 `bound_18.dat`, `bound_20.dat.gz`, JPL Horizons Chiron, 16 sky tables and 80 asteroid observer tables | 102 |
+| reference | DE441 slice (470 MB), SOFA `sofa_c-20231011.zip`, CDS VI/42 `data.dat` and VI/49 `bound_18.dat`, `bound_20.dat.gz`, JPL Horizons Chiron, 16 sky tables, 80 asteroid observer tables and 22 Sun and Moon tables | 124 |
 | houses | Dalton's 1900 table of houses, transcribed in [dalton.csv](dalton.csv) | none |
 | eclipses | DE441 slice, NASA's eclipse canons and Besselian elements, NAOJ's eclipse list, USNO local circumstances | 339 |
 | almanacs | DE441 slice; USNO phases, seasons, rise/set, day-name and sidereal-time responses; NAOJ annual tables and solar terms; IMCCE OPALE phases; NASA Goddard phase tables; IERS EOP 20u24 C04; Indian Astronomical Ephemeris 2024–2027 | 12,863 |
@@ -115,6 +115,10 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   SOFA arguments, DE441 state vectors and [Horizons elements](../../tests/goldens/apogee.h).
   [asteroids.cpp](src/asteroids.cpp) checks the six-hour position grid, station and
   sign-change sequences, and the Moon minus body rate for Ceres through Vesta.
+  [calendar](src/calendar.cpp) uses the [observer tables](inputs/observer.tsv)
+  for solar equatorial coordinates and previous Moon crossings. It also walks
+  lunar days at 17 latitudes and checks variable windows against USNO and
+  pairs of daily calls on days with clock changes.
 - **houses.** [houses.py](houses.py) compares Placidus cusps with Dalton's printed table.
 - **eclipses.** [eclipse_census](src/eclipse_census.cpp) finds every syzygy in DE441 and samples
   the shadow geometry; [eclipses.py](eclipses.py) classifies it with the NASA canon conventions,

@@ -40,7 +40,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals, twilight and Moon transits |
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts and boundaries, polar gaps and zodiac ingress order |
-| `[api]` | [api_tests.cpp](api_tests.cpp) | C API status codes, output pointers, time and location ranges, window semantics, earthshine, bright limb, octants and semidiameters |
+| `[api]` | [api_tests.cpp](api_tests.cpp) | C API status codes, output pointers, time and location ranges, variable windows, solar equatorial coordinates, lunar day bounds, previous crossings, earthshine, bright limb, octants and semidiameters |
 | `[astro]` | [astro_tests.cpp](astro_tests.cpp) | Nutation and sidereal time against SOFA, Greenwich apparent sidereal time against USNO |
 | `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri against the Indian Astronomical Ephemeris, Krishnamurti and Raman against annual tables, nodes and apogees against SOFA, DE441 and Horizons |
 | `[astro]` | [astro_chart_tests.cpp](astro_chart_tests.cpp), [astro_aspects_tests.cpp](astro_aspects_tests.cpp) | Chart angles and house cusps from their geometry, polar fallback and aspect orbs |
@@ -584,6 +584,19 @@ to TT Julian dates to compare peaks and checks eclipse kinds and list membership
 Each lunar row also gives gamma, penumbral and umbral magnitude and three durations
 in minutes. A missing duration is stored as −1. The test compares TT intervals
 and checks each visibility bit against the next moonrise or moonset.
+
+### Sun equatorial and Moon longitude
+
+[The generator](gen_observer.py) selects geocentric apparent places from
+[Horizons tables](../tools/accuracy/inputs/observer.tsv) pinned by data-row SHA-256.
+The [fixture](goldens/horizons_sun_moon.h) samples Sun right ascension,
+declination and distance over the input range and Moon longitude from
+1900 through 2100. Set `DATA` to an accuracy input directory.
+
+```bash
+python3 -I tools/accuracy/fetch.py "$DATA" reference
+python3 -I tests/gen_observer.py "$DATA/helpers"
+```
 
 ### Local solar eclipses
 

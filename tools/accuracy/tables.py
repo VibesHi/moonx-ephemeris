@@ -212,6 +212,24 @@ def reference(raw, page):
     page.text(f"Moon right ascension {pair(pos[8], 3)}″, declination {pair(pos[9], 3)}″ "
               f"(N = {count(pos[8].n)} each)")
 
+    calendar = {}
+    for line in (raw / "calendar.txt").read_text().splitlines():
+        name, n, *v = line.split()
+        calendar[name] = Stat.from_rms(int(n), *map(float, v)) if v else int(n)
+    page.table("Solar equatorial coordinates", ["Horizons", "N", "RMS / worst"], [
+        [label, count(calendar[tag].n), pair(calendar[tag], 4)] for tag, label in
+        [("ra", "Right ascension ″"), ("dec", "Declination ″"), ("km", "Range km")]])
+    page.table("Most recent Moon crossings", ["Boundary", "N", "Round trip s", "Horizons longitude ″"], [
+        [label, count(calendar[tag].n), pair(calendar[tag+"Time"], 9), pair(calendar[tag], 4)]
+        for tag, label in [("tropical", "Tropical"), ("lahiri", "Lahiri"), ("kp", "Krishnamurti"),
+                           ("raman", "Raman"), ("constellation", "Constellation")]])
+    page.table("Civil windows and lunar days", ["Check", "N", "RMS / worst s"], [
+        [label, count(calendar[tag].n), pair(calendar[tag], digits)]
+        for tag, label, digits in [("usno", "24 h vs USNO", 2), ("dst", "23 and 25 h vs daily calls", 6),
+                                   ("start", "Day start vs walk", 6), ("end", "Day end vs walk", 12)]])
+    page.text(f"Both sources report {calendar['absent']} absent events")
+    page.text(f"The 30-hour limit leaves {count(calendar['missing'])} ends unavailable")
+
     ranges = read_ranges(raw / "ranges.txt")
 
     def span(key, digits, joiner="–"):

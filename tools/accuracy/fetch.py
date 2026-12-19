@@ -118,6 +118,10 @@ def manifest(name):
     return entries
 
 
+for line in (Path(__file__).parent / "inputs/observer.tsv").read_text().splitlines()[1:]:
+    path, sha, url = line.split("\t")
+    REFERENCE[path] = (url, sha, None, "horizons")
+
 for line in (Path(__file__).parent / "inputs/asteroids.tsv").read_text().splitlines()[1:]:
     path, sha, url = line.split("\t")
     REFERENCE[path] = (url, sha, None, "horizons")

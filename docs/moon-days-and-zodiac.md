@@ -19,6 +19,12 @@ a new moon lies inside the window, it returns that new moon. A successful
 NaN means neither event is in the window. Resume at the returned time
 or, for an empty window, at the end of the window.
 
+`mdcLunarDayBounds` gives the number, start and end at once. The count
+already spans every rise since the reset, so the scanner keeps the last
+rising bracket and refines just that one. If there is none, the reset
+is the start. The end has the same 30-hour limit as the next-start call.
+An absent end therefore leaves a usable number and start.
+
 The count and next-start search use the [rise/set scanner](rise-set.md)
 and the same [new-moon solver](phases-and-new-moon.md). If a rise and
 reset are almost simultaneous, small position differences can reverse
@@ -53,6 +59,12 @@ within 3.5 days. The arbitrary-target searches unwrap longitude around
 a mean advance and bracket with angular speed limits. A secant step
 outside the bracket falls back to the midpoint. The last correction is
 applied before stopping at a step smaller than 0.01 s or 30 iterations.
+
+For the most recent crossing use `mdcMostRecentMoonLongitude` for a
+fixed target, `mdcMostRecentMoonLongitudeSidereal` for a moving one
+or `mdcMostRecentMoonZodiacConstellation` for the previous 13-sign
+boundary. These calls search strictly backward. The sign index
+describes the sign entered at that crossing in ordinary time order.
 
 An equal target requests the next revolution. The astro searches allow
 a rounding margin of 10⁻¹² rad. For the core Moon target, an extremely

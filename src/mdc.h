@@ -50,6 +50,10 @@ extern "C"
     /* Apparent geocentric right ascension and declination of the Moon on the true equator
      * and equinox of date, with the same reception distance as mdcMoonEcliptic. */
     MDC_API int mdcMoonEquatorial(double t, double* raRad, double* decRad, double* distKm);
+    /* Apparent geocentric solar right ascension [0,2*pi) and declination [-pi/2,pi/2]
+     * in radians on the true equator and equinox of date. Same retarded km as
+     * mdcSunEcliptic. Return 5 on an invalid time or null output. */
+    MDC_API int mdcSunEquatorial(double t, double* raRad, double* decRad, double* distKm);
     /* Apparent geocentric solar longitude on the true ecliptic of date and retarded distance. */
     MDC_API int mdcSunEcliptic(double t, double* lonRad, double* distKm);
     /* Geocentric semidiameter, radians: asin(R/d) on the same distances the position calls
@@ -114,6 +118,11 @@ extern "C"
      * fixed 16' solar or distance-dependent lunar semidiameter, spherical lunar parallax). */
     MDC_API int mdcMoonRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
     MDC_API int mdcSunRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
+    /* Same first events and upper limbs in [from,to), engine seconds. Both times
+     * must be supported, 0 < to-from <= 172800. Missing events are NaN.
+     * Both calls return 5 for invalid times, span, location or null outputs. */
+    MDC_API int mdcMoonRiseSetWindow(double from, double to, double lonRad, double latRad, double* rise, double* set);
+    MDC_API int mdcSunRiseSetWindow(double from, double to, double lonRad, double latRad, double* rise, double* set);
     /* First upward and downward crossings of altRad by the Sun's centre as in mdcSunHorizontal.
      * Civil, nautical and astronomical twilight use -6, -12 and -18 degrees. Pass radians in
      * [-pi/2, pi/2]. Neither endpoint can be crossed. Both calls below search supported times in
@@ -180,10 +189,19 @@ extern "C"
      * Adding your ayanamsa to the target once gives a fixed offset. For a moving Lahiri
      * boundary, use mdcNextMoonLongitudeSidereal in mdc_astro.h. */
     MDC_API int mdcNextMoonLongitude(double from, double targetLonRad, double* when);
+    /* The same crossing strictly before 'before', in engine seconds. An equal
+     * target requests the previous revolution. NaN if outside the supported
+     * range or unbracketed. Same argument checks and status 5 as the forward call. */
+    MDC_API int mdcMostRecentMoonLongitude(double before, double targetLonRad, double* when);
 
     /* Traditional lunar day, one plus the number of moonrises after the most recent
      * new moon through t, including a rise at t. */
     MDC_API int mdcLunarDayNumber(double t, double lonRad, double latRad, int* day);
+    /* The same number and its bounds in engine seconds. Start at the latest new moon
+     * or moonrise through t, end at mdcNextLunarDayStart (30 h limit). NaN for a
+     * start before the supported interval or no end in the search window.
+     * Return 5 on an invalid time, location or null output. */
+    MDC_API int mdcLunarDayBounds(double t, double lonRad, double latRad, int* number, double* start, double* end);
     /* Earlier of a new moon and a moonrise strictly after `from`, within the same 30 h and
      * supported-time limits as mdcMoonNextRise. A new moon starts day 1 even without a rise.
      * NaN when neither event is in the window. Resume at the returned time. */

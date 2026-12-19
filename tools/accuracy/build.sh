@@ -58,7 +58,7 @@ program() { # name [objects to leave out]: src/<name>.cpp linked with the librar
 for name in positions chiron ranges crossings octant_roots new_moons definitions sidereal_signs \
             local_events daily_grid site_45n rates stations ingresses nodes frame clocks houses \
             eclipse_census eclipses_api almanac naoj_events relative right_ascension lunar_day_case \
-            constellation_starts twilight moon_aspects annual_offsets apogee asteroids; do
+            constellation_starts twilight moon_aspects annual_offsets apogee asteroids calendar; do
     program "$name"
 done
 program local_sky core.cpp.o          # compiles the library's core.cpp itself

@@ -8,7 +8,9 @@ what the solar fit represents and how to reproduce it.
 `mdcSunEcliptic` returns apparent geocentric longitude in radians on the true
 ecliptic and equinox of date, and retarded distance in kilometres. The internal
 solution also carries solar latitude. The horizon and equatorial rotations use
-it. The core phase geometry approximates it as zero.
+it. `mdcSunEquatorial` rotates that direction by the true obliquity
+of date, retaining the same retarded distance. The core phase geometry
+approximates solar latitude as zero.
 
 [SunPos](../src/sun/sunpos.cpp) converts engine time to TT and calls
 [SunBeforeNutation](../src/sun/solar_series.cpp). This evaluates a direct fit

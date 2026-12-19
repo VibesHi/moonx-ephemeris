@@ -741,3 +741,54 @@ sunrise criterion added 64 native bytes to the core alone.
 Cycling through the first 32 global peaks from 2025-12-31 at Greenwich,
 including local misses, gave 134.572 / 160.263 µs at -O2 / -Os (fastest
 of seven batches of 20,000 calls during the accuracy sweeps).
+
+### Commit 11 — solar coordinates, civil windows, lunar days and previous crossings
+
+The [calendar sweep](../tools/accuracy/src/calendar.cpp) sampled 58,053
+geocentric Sun positions every 755 TT hours across the supported era.
+The raw differences from Horizons quantities 2 and 20 were 2.6424 / 3.8297″
+in right ascension, 0.8659 / 2.4773″ in declination and 4.8607 / 24.2350 km
+in retarded range, RMS / worst including the different frames.
+The 1,096-row fixture sampled every 53rd position. Its maxima were
+3.820318″, 2.437844″ and 20.584505 km rounded up.
+
+The previous Moon searches reverse time and angular advance together.
+Across the 1900–2100 sign walks, the largest round-trip difference was
+0.000002861 s (32,245 Raman crossings). Against quantity 31 interpolated
+from six neighbouring three-hour samples, 32,244 tropical entries gave
+0.1625 / 0.8128″ and 34,931 constellation entries gave 0.1623 / 0.8126″.
+The additional test takes Horizons' longitude at 2,372 known TT instants
+as the target, with the offset at the sample subtracted for sidereal
+searches. The worst time difference across the four searches was 1.108958 s.
+
+The existing count already visits every rising bracket since the reset.
+Remembering the last one and refining only that bracket replaces a second
+backward rise scan. In 1900, 2000, 2024, 2026 and 2100 at 17 latitudes,
+25,107 midpoints gave the same number as the count and the same start
+as the forward walk. The 30-hour limit left 1,110 ends absent.
+The variable windows gave 17.59 / 33.25 s against 142 USNO events on
+40 site-days in 2024–2027 and exactly matched 740 first events in the
+daily calls at New York clock changes under the 2007 rule through 2100.
+
+The snapshot adds 32 fields for the two 2026 New York transitions.
+All earlier values and the DE441 goldens were unchanged. The core
+gained 1,632 native and 1,161 WebAssembly bytes. Both larger builds
+gained 3,992 native and 3,235 WebAssembly bytes.
+
+The fastest of seven batches of 20,000 calls from 2025-12-31, spacing
+0.027321582 day, gave the following times in µs. The sweeps ran
+concurrently. Local calls used Greenwich.
+
+| Call | -O2 | -Os |
+|---|---:|---:|
+| Sun equatorial | 0.542319 | 0.504492 |
+| Moon window, 23 h | 14.895 | 20.416 |
+| Sun window, 25 h | 11.626 | 10.644 |
+| Lunar day bounds | 122.519 | 167.696 |
+| Previous tropical crossing | 5.032 | 6.892 |
+| Previous Lahiri crossing | 3.747 | 5.554 |
+| Previous constellation entry | 4.676 | 6.554 |
+
+The first thread check failed to compile because two local names were
+already declared in the driver. The new calls use separate outputs.
+No library source, fixture or test limit changed for this fix.

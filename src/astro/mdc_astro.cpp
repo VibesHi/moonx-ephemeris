@@ -182,6 +182,16 @@ double NextZodiacConstellation(double from, Longitude lonAt, double rateMin, dou
                                              });
 }
 
+// Negating both the clock and the moving longitude turns the previous
+// crossing into a forward search with the same positive rate bounds.
+template <typename Longitude>
+double PreviousMoonCrossing(double before, double target, Longitude lonAt)
+{
+    const double t = -mdc::astro::NextLongitudeCrossing(-before, -target, kMoonRateMin, kMoonRateMax,
+                                                       [&](double u) { return -lonAt(-u); });
+    return ValidTime(t) ? t : std::nan("");
+}
+
 double RadToSeconds(double rad)
 {
     double s = std::fmod(rad / (2 * kPi) * 86400.0, 86400.0);
@@ -328,6 +338,31 @@ extern "C"
         *when =
             mdc::astro::NextLongitudeCrossing(from, siderealLonRad, kMoonRateMin, kMoonRateMax,
                                               [model](double t) { return MoonLongitude(t) - MeanOffsetRad(t, model); });
+        return Ok();
+    }
+
+    int mdcMostRecentMoonLongitudeSidereal(double before, int model, double siderealLonRad, double* when)
+    {
+        if (!ValidTime(before) || !ValidAyanamsa(model) || !ValidLongitude(siderealLonRad) || !when) return Bad();
+        *when = PreviousMoonCrossing(before, siderealLonRad,
+                                     [model](double t) { return MoonLongitude(t) - MeanOffsetRad(t, model); });
+        return Ok();
+    }
+
+    int mdcMostRecentMoonZodiacConstellation(double before, double* when, int* signEntered)
+    {
+        if (!ValidTime(before) || !when || !signEntered) return Bad();
+        constexpr int count = mdc::astro::kZodiacSignCount;
+        const auto frame = [](double t) { return mdc::astro::MeanEclipticToB1875(mdc::TerrestrialTimeDays(UtDays(t))); };
+        std::array<double, count> starts;
+        mdc::astro::ZodiacStartsMean(frame(before), starts);
+        double offset;
+        int sign = mdc::astro::ZodiacSignOf(starts, WrapRad(MoonLongitude(before)), &offset);
+        if (offset <= mdc::astro::kSameLongitudeRad) sign = (sign + count - 1) % count;
+        *when = PreviousMoonCrossing(before, 0, [&](double t) {
+            return MoonLongitude(t) - mdc::astro::ZodiacStartMean(frame(t), sign);
+        });
+        *signEntered = std::isfinite(*when) ? sign : -1;
         return Ok();
     }
 

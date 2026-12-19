@@ -85,6 +85,8 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   describes phase, season, sidereal and local tables. The [solar eclipse
   calculator](https://aa.usno.navy.mil/data/SolarEclipses) gives the units,
   radii and visibility convention for the local data.
+  The [daylight saving time rule](https://aa.usno.navy.mil/faq/daylight_time)
+  supplies 23-hour and 25-hour test dates in New York.
 - [IAU Resolution B3 (2015)](https://arxiv.org/pdf/1510.07674#page=3)
   gives the nominal solar radius. The Moon uses the mean radius in
   [NASA's Moon Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html).

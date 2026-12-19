@@ -109,6 +109,10 @@ extern "C"
      * it returns 0 with *when = NaN. */
     MDC_API int mdcNextSunLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
     MDC_API int mdcNextMoonLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
+    /* Same moving target strictly before 'before'. A gap <= 1e-12 rad requests
+     * the previous turn. NaN if outside supported times or unbracketed.
+     * Return 5 for an invalid time, model or longitude or null output. */
+    MDC_API int mdcMostRecentMoonLongitudeSidereal(double before, int model, double siderealLonRad, double* when);
 
     /* Eclipses: the first whose greatest eclipse lies strictly after `from`. kind: 1 penumbral (lunar),
      * 2 partial, 3 annular (solar), 4 total, 5 hybrid (solar). `peak` is greatest eclipse in engine
@@ -226,6 +230,10 @@ extern "C"
      * *when is finite before using *signEntered. */
     MDC_API int mdcNextSunZodiacConstellation(double from, double* when, int* signEntered);
     MDC_API int mdcNextMoonZodiacConstellation(double from, double* when, int* signEntered);
+    /* Previous 13-sign boundary strictly before 'before', with the sign entered
+     * in forward time. Same 1e-12 rad tolerance. NaN and -1 when outside the
+     * supported interval or unbracketed. Return 5 on bad time or null output. */
+    MDC_API int mdcMostRecentMoonZodiacConstellation(double before, double* when, int* signEntered);
 
 #ifdef __cplusplus
 } /* extern "C" */

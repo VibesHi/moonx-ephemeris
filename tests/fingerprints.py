@@ -61,6 +61,8 @@ FIT_FOLDERS = [f"src/{d}/*.{e}" for d in ("math", "moon", "sun") for e in ("cpp"
 # their own folder are added automatically, and so are the code blocks of the README section that
 # "how" names.
 ARTIFACTS = {
+    "observer": ([G + "horizons_sun_moon.h"], ["tests/gen_observer.py", "tools/accuracy/inputs/observer.tsv"],
+                 TR + "sun-equatorial-and-moon-longitude"),
     "solar_local": ([G + "solar_local.h"], ["tests/gen_solar_local.py", "tools/accuracy/solar.py",
                                            "tools/accuracy/inputs/solar.tsv"], TR + "local-solar-eclipses"),
     "asteroids": (["src/planets/asteroid_data.cpp", G + "horizons_asteroids.h", "tools/accuracy/inputs/asteroids.tsv"],

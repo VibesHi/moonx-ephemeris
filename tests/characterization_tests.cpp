@@ -195,6 +195,16 @@ TEST_CASE("characterization_astro_crossings_match_snapshot", "[char][astro]") {
     }
 }
 
+TEST_CASE("characterization_calendar", "[char]") {
+    std::array<double, 32> got{};
+    ComputeCalendar(got);
+    static_assert(std::size(kCharCalendar) == got.size());
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        CAPTURE(k);
+        CHECK(CharClose(got[k], kCharCalendar[k], 1e-11));
+    }
+}
+
 TEST_CASE("characterization_local_solar_eclipses", "[char][astro]") {
     std::array<double, 72> got{};
     ComputeSolarLocal(got);

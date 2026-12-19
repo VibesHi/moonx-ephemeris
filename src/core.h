@@ -18,6 +18,7 @@ namespace mdc::core
 void MoonEclipticAt(double tSec, double& lonRad, double& latRad, double& distRatio);
 void MoonEquatorialAt(double tSec, double& raRad, double& decRad, double& distRatio);
 void SunEclipticAt(double tSec, double& lonRad, double& distAu);
+void SunEquatorialAt(double tSec, double& raRad, double& decRad, double& distAu);
 [[nodiscard]] double MoonSemidiameterAt(double tSec);   // apparent geocentric, radians
 [[nodiscard]] double SunSemidiameterAt(double tSec);
 
@@ -49,6 +50,7 @@ void SunHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, 
 // First rise and first set in [windowStart, windowStart + 86400), clipped to supported times.
 void MoonRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set);
 void SunRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set);
+void RiseSetInWindow(double start, double end, double lon, double lat, bool moon, double& rise, double& set);
 void SunAltitudeCrossings(double start, double lon, double lat, double altitude, double& rising, double& setting);
 void MoonTransit(double start, double lon, double& upper, double& lower);
 [[nodiscard]] double MoonNextRise(double fromSec, double lonRad, double latRad);   // NaN if none within 30 h
@@ -57,6 +59,8 @@ void NextPhaseAfter(double fromSec, double& when, int& kind);
 void NextOctantAfter(double fromSec, double& when, int& octant);
 [[nodiscard]] double NextZodiacIngress(double fromSec, double& boundaryRad);
 [[nodiscard]] double NextMoonLongitudeAfter(double fromSec, double targetLonRad);
+[[nodiscard]] double PreviousMoonLongitude(double before, double targetLonRad);
+void LunarDayBounds(double t, double lon, double lat, int& number, double& start, double& end);
 [[nodiscard]] int LunarDayNumber(double tSec, double lonRad, double latRad);
 [[nodiscard]] double NextLunarDayStart(double fromSec, double lonRad, double latRad);
 

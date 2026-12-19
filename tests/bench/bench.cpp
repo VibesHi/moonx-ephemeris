@@ -88,6 +88,7 @@ int main()
     Time("mdcMoonEcliptic", [&](double t) { mdcMoonEcliptic(t, &a, &b, &c); Sink(a); });
     Time("mdcSunEcliptic", [&](double t) { mdcSunEcliptic(t, &a, &b); Sink(a); });
     Time("mdcMoonEquatorial", [&](double t) { mdcMoonEquatorial(t, &a, &b, &c); Sink(a); });
+    Time("mdcSunEquatorial", [&](double t) { mdcSunEquatorial(t, &a, &b, &c); Sink(a); });
     Time("mdcElongation", [&](double t) { mdcElongation(t, &a); Sink(a); });
     Time("mdcElongationPrecise", [&](double t) { mdcElongationPrecise(t, &a); Sink(a); });
     Time("mdcMoonSemidiameter", [&](double t) { mdcMoonSemidiameter(t, &a); Sink(a); });
@@ -316,6 +317,13 @@ int main()
          [&](double t) { mdcNextZodiacIngress(t, &a, &b); Sink(a); });
     Time("mdcNextMoonLongitude (search)",
          [&](double t) { mdcNextMoonLongitude(t, 2.1, &a); Sink(a); });
+    Time("mdcMostRecentMoonLongitude", [&](double t) { mdcMostRecentMoonLongitude(t, 2.1, &a); Sink(a); });
+    Time("mdcMostRecentMoonLongitudeSidereal", [&](double t) {
+        mdcMostRecentMoonLongitudeSidereal(t, 0, 2.1, &a); Sink(a);
+    });
+    Time("mdcMostRecentMoonZodiacConstellation", [&](double t) {
+        mdcMostRecentMoonZodiacConstellation(t, &a, &n); Sink(a);
+    });
     // One synodic month holds four principal phases, or five when the window catches one twice.
     Time("mdcPhasesInRange (one month)", [&](double t) {
         MdcPhaseEvent ev[8];
@@ -325,6 +333,13 @@ int main()
     Time("mdcMoonRiseSet (scan)",
          [&](double t) { mdcMoonRiseSet(t, kLon, kLat, &a, &b); Sink(a); });
     Time("mdcSunRiseSet (scan)", [&](double t) { mdcSunRiseSet(t, kLon, kLat, &a, &b); Sink(a); });
+    Time("mdcMoonRiseSetWindow (23 h)", [&](double t) {
+        mdcMoonRiseSetWindow(t, t+82800, kLon, kLat, &a, &b); Sink(a);
+    });
+    Time("mdcSunRiseSetWindow (25 h)", [&](double t) {
+        mdcSunRiseSetWindow(t, t+90000, kLon, kLat, &a, &b); Sink(a);
+    });
+    Time("mdcLunarDayBounds", [&](double t) { mdcLunarDayBounds(t, kLon, kLat, &n, &a, &b); Sink(a); });
     Time("mdcSunAltitudeCrossings (civil)", [&](double t) {
         mdcSunAltitudeCrossings(t, kLon, kLat, -kPi / 30, &a, &b); Sink(a);
     });

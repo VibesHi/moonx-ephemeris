@@ -14,9 +14,9 @@ the complete `.wasm` file, excluding JavaScript.
 
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
-| Core | 39,096 | 26,976 | 0 | 66,072 | 67,151 |
-| Core + astro | 66,424 | 37,016 | 704 | 104,144 | 102,539 |
-| Core + astro + planets | 78,356 | 2,409,288 | 1,600 | 2,489,244 | 2,487,470 |
+| Core | 40,728 | 26,976 | 0 | 67,704 | 68,312 |
+| Core + astro | 70,400 | 37,032 | 704 | 108,136 | 105,774 |
+| Core + astro + planets | 82,332 | 2,409,304 | 1,600 | 2,493,236 | 2,490,705 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -61,6 +61,7 @@ particularly when the distance to the next event varies.
 | `mdcMoonEcliptic` | 698.850 ns | 947.975 ns |
 | `mdcSunEcliptic` | 511.565 ns | 465.425 ns |
 | `mdcMoonEquatorial` | 734.185 ns | 987.727 ns |
+| `mdcSunEquatorial` | 542.319 ns | 504.492 ns |
 | `mdcElongation` | 860.763 ns | 1.085 µs |
 | `mdcElongationPrecise` | 866.444 ns | 1.101 µs |
 | `mdcMoonSemidiameter` | 709.379 ns | 952.210 ns |
@@ -125,15 +126,21 @@ particularly when the distance to the next event varies.
 | `mdcNextPhaseAfter` | 4.299 µs | 5.457 µs |
 | `mdcNextOctantAfter` | 8.710 µs | 11.022 µs |
 | `mdcNextZodiacIngress` | 3.267 µs | 4.382 µs |
-| `mdcNextMoonLongitude` | 4.733 µs | 6.477 µs |
+| `mdcNextMoonLongitude` | 4.871 µs | 6.683 µs |
+| `mdcMostRecentMoonZodiacConstellation` | 4.676 µs | 6.554 µs |
+| `mdcMostRecentMoonLongitudeSidereal` (Lahiri) | 3.747 µs | 5.554 µs |
+| `mdcMostRecentMoonLongitude` | 5.032 µs | 6.892 µs |
 | `mdcPhasesInRange` (one month) | 32.856 µs | 42.615 µs |
-| `mdcMoonRiseSet` | 15.228 µs | 20.557 µs |
-| `mdcSunRiseSet` | 11.545 µs | 10.533 µs |
+| `mdcMoonRiseSet` | 15.276 µs | 20.952 µs |
+| `mdcSunRiseSet` | 11.705 µs | 10.632 µs |
+| `mdcSunRiseSetWindow` (25 h) | 11.626 µs | 10.644 µs |
+| `mdcMoonRiseSetWindow` (23 h) | 14.895 µs | 20.416 µs |
 | `mdcSunAltitudeCrossings` (civil) | 12.159 µs | 11.006 µs |
 | `mdcMoonTransit` | 12.681 µs | 17.068 µs |
-| `mdcMoonNextRise` | 9.295 µs | 12.570 µs |
-| `mdcNextLunarDayStart` | 13.270 µs | 17.441 µs |
-| `mdcLunarDayNumber` | 102.761 µs | 137.989 µs |
+| `mdcMoonNextRise` | 9.294 µs | 12.687 µs |
+| `mdcNextLunarDayStart` | 13.285 µs | 17.676 µs |
+| `mdcLunarDayNumber` | 103.038 µs | 139.260 µs |
+| `mdcLunarDayBounds` | 122.519 µs | 167.696 µs |
 
 The Krishnamurti and Raman cases shift the timing grid back 36,525 days to exercise
 interpolation inside both tables. The Moon aspect cases use the Sun and Mercury through Pluto excluding Earth, with

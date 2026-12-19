@@ -6,12 +6,161 @@
 #include "../src/mdc_astro.h"
 #include "goldens/usno_phases.h"
 #include "goldens/usno_riseset.h"
+#include "goldens/horizons_sun_moon.h"
+#include "../src/math/deltat.h"
 #include <array>
 #include <cmath>
 #include <vector>
 
 using Catch::Matchers::IsNaN;
 using Catch::Matchers::WithinAbs;
+
+TEST_CASE("calendar_coordinates_and_previous_longitudes_at_horizons_times", "[api][calendar]") {
+    const auto engine = [](double jd) {
+        const double tt = jd - 2451545;
+        double ut = tt;
+        for (int i = 0; i < 4; ++i) ut += tt - mdc::TerrestrialTimeDays(ut);
+        return ut * 86400 + 64;
+    };
+    for (auto r : observer::kSun) {
+        CAPTURE(r.jd);
+        double a, d, km;
+        REQUIRE(mdcSunEquatorial(engine(r.jd), &a, &d, &km) == 0);
+        CHECK_THAT(a, InRange(0., 2*kPi));
+        CHECK_THAT(d, InRange(-kPi/2, kPi/2));
+        CHECK(3600 * std::abs(std::remainder(a/kDeg - r.raDeg, 360)) < 3.821);
+        CHECK(3600 * std::abs(d/kDeg - r.decDeg) < 2.438);
+        CHECK(std::abs(km - r.au*149597870.7) < 20.585);
+    }
+    for (auto r : observer::kMoon) {
+        const double t = engine(r.jd);
+        CAPTURE(r.jd);
+        double when;
+        REQUIRE(mdcMostRecentMoonLongitude(t + 3600, r.lonDeg*kDeg, &when) == 0);
+        CHECK(std::abs(t-when) < 1.109);
+        for (int model : {0, 2, 3}) {
+            double offset;
+            REQUIRE(mdcAyanamsa(t, model, &offset) == 0);
+            REQUIRE(mdcMostRecentMoonLongitudeSidereal(t+3600, model, r.lonDeg*kDeg-offset, &when) == 0);
+            CHECK(std::abs(t-when) < 1.109);
+        }
+    }
+}
+
+TEST_CASE("calendar_backward_searches_and_argument_checks", "[api][calendar]") {
+    double t = Eng(2026,1,1);
+    double a, b, d, w;
+    int s, next;
+    for (int i = 0; i < 100; ++i) {
+        REQUIRE(mdcNextMoonZodiacConstellation(t, &a, &next) == 0);
+        REQUIRE(mdcMostRecentMoonZodiacConstellation(a+3600, &w, &s) == 0);
+        CHECK(s == next);
+        CHECK(std::abs(w-a) < .000002);
+        t = a + 60;
+    }
+    REQUIRE(mdcMoonEcliptic(t, &a, &b, &d) == 0);
+    REQUIRE(mdcMostRecentMoonLongitude(t, a, &w) == 0);
+    CHECK(w < t - 25*86400);
+    REQUIRE(mdcAyanamsa(t, 0, &b) == 0);
+    REQUIRE(mdcMostRecentMoonLongitudeSidereal(t, 0, a-b, &w) == 0);
+    CHECK(w < t - 25*86400);
+    constexpr double lo = -40.*36525*86400;
+    REQUIRE(mdcMostRecentMoonLongitude(lo, 0, &w) == 0);
+    CHECK(std::isnan(w));
+    REQUIRE(mdcMostRecentMoonLongitudeSidereal(lo, 0, 0, &w) == 0);
+    CHECK(std::isnan(w));
+    REQUIRE(mdcMostRecentMoonZodiacConstellation(lo, &w, &s) == 0);
+    CHECK(std::isnan(w));
+    CHECK(s == -1);
+    CHECK(mdcMostRecentMoonLongitude(t, 7, &w) == 5);
+    CHECK(mdcMostRecentMoonLongitude(t, 0, nullptr) == 5);
+    CHECK(mdcMostRecentMoonLongitudeSidereal(t, 1, 0, &w) == 5);
+    CHECK(mdcMostRecentMoonLongitudeSidereal(t, 0, -4, &w) == 5);
+    CHECK(mdcMostRecentMoonLongitudeSidereal(t, 0, 0, nullptr) == 5);
+    CHECK(mdcMostRecentMoonZodiacConstellation(t, &w, nullptr) == 5);
+    CHECK(mdcMostRecentMoonZodiacConstellation(t, nullptr, &s) == 5);
+    CHECK(mdcSunEquatorial(t, &a, &b, nullptr) == 5);
+    CHECK(mdcSunEquatorial(t, &a, nullptr, &d) == 5);
+    CHECK(mdcSunEquatorial(t, nullptr, &b, &d) == 5);
+    for (double bad : {lo-1, std::nan("")}) {
+        CHECK(mdcSunEquatorial(bad, &a, &b, &d) == 5);
+        CHECK(mdcMostRecentMoonZodiacConstellation(bad, &w, &s) == 5);
+        CHECK(mdcMostRecentMoonLongitude(bad, 0, &w) == 5);
+        CHECK(mdcMostRecentMoonLongitudeSidereal(bad, 0, 0, &w) == 5);
+    }
+}
+
+TEST_CASE("calendar_rise_set_half_open_windows", "[api][calendar]") {
+    const double t = Eng(2026,3,8,5);
+    for (auto window : {mdcSunRiseSetWindow, mdcMoonRiseSetWindow}) {
+        double a,b,r,s;
+        REQUIRE(window(t,t+172800,0,0,&a,&b) == 0);
+        CHECK_THAT(a, InRange(t,t+86400));
+        CHECK_THAT(b, InRange(t,t+86400));
+        REQUIRE(window(t,a,0,0,&r,&s) == 0);
+        CHECK(std::isnan(r));
+        REQUIRE(window(a,a+1,0,0,&r,&s) == 0);
+        CHECK(r == a);
+        REQUIRE(window(b,b+1,0,0,&r,&s) == 0);
+        CHECK(s == b);
+        CHECK(window(t,t,0,0,&r,&s) == 5);
+        CHECK(window(t,t-1,0,0,&r,&s) == 5);
+        CHECK(window(t,t+172801,0,0,&r,&s) == 5);
+        CHECK(window(t,t+1,7,0,&r,&s) == 5);
+        CHECK(window(t,t+1,0,2,&r,&s) == 5);
+        CHECK(window(t,t+1,0,0,nullptr,&s) == 5);
+        CHECK(window(t,t+1,0,0,&r,nullptr) == 5);
+        CHECK(window(t,std::nan(""),0,0,&r,&s) == 5);
+    }
+    for (auto row : kUsnoRiseSet) {
+        const double start = Eng(row.year,row.month,row.day);
+        for (bool moon : {true,false}) {
+            auto window = moon ? mdcMoonRiseSetWindow : mdcSunRiseSetWindow;
+            double a,b;
+            REQUIRE(window(start,start+86400,row.lonDeg*kDeg,row.latDeg*kDeg,&a,&b) == 0);
+            const auto check = [&](double event, int minutes) {
+                if (minutes < 0) CHECK(std::isnan(event));
+                else CHECK(std::abs(event-start-60*minutes) < 33.246);
+            };
+            check(a, moon ? row.moonRise : row.sunRise);
+            check(b, moon ? row.moonSet : row.sunSet);
+        }
+    }
+}
+
+TEST_CASE("calendar_lunar_day_bounds_include_reset_rise_and_polar_gaps", "[api][calendar]") {
+    const double t = Eng(2026,1,1);
+    int n,m;
+    double a,b,w;
+    REQUIRE(mdcMostRecentNewMoon(t,&w) == 0);
+    REQUIRE(mdcLunarDayBounds(w,0,.7,&n,&a,&b) == 0);
+    CHECK(n == 1);
+    CHECK(a == w);
+    REQUIRE(std::isfinite(b));
+    w = b;
+    REQUIRE(mdcLunarDayBounds(w,0,.7,&n,&a,&b) == 0);
+    CHECK(a == w);
+    CHECK(n == 2);
+    int empty = 0;
+    for (double lat : {0., 1.2, -1.2, kPi/2, -kPi/2}) {
+        for (int i=0; i<35; ++i) {
+            const double now = t+i*86400;
+            REQUIRE(mdcLunarDayBounds(now,0,lat,&n,&a,&b) == 0);
+            REQUIRE(mdcLunarDayNumber(now,0,lat,&m) == 0);
+            REQUIRE(mdcNextLunarDayStart(now,0,lat,&w) == 0);
+            CHECK(n == m);
+            CHECK(a <= now);
+            if (std::isnan(w)) { CHECK(std::isnan(b)); ++empty; }
+            else CHECK(b == w);
+        }
+    }
+    CHECK(empty > 0);
+    CHECK(mdcLunarDayBounds(t,0,0,nullptr,&a,&b) == 5);
+    CHECK(mdcLunarDayBounds(t,0,0,&n,nullptr,&b) == 5);
+    CHECK(mdcLunarDayBounds(t,0,0,&n,&a,nullptr) == 5);
+    CHECK(mdcLunarDayBounds(t,0,2,&n,&a,&b) == 5);
+    CHECK(mdcLunarDayBounds(std::nan(""),0,0,&n,&a,&b) == 5);
+}
 
 TEST_CASE("lunar_apogee_inputs_and_endpoints", "[astro][apogee]") {
     double lon, rate;

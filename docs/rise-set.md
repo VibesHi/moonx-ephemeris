@@ -13,6 +13,12 @@ precede a rise. A day can contain two events in the same direction. Each
 output is independently NaN when that event is absent. Check the status
 before testing either output with `isnan`.
 
+Use `mdcMoonRiseSetWindow` or `mdcSunRiseSetWindow` for a civil day
+whose duration changes with the clocks. Convert each local midnight
+separately to an engine instant and pass the two times as `from` and
+`to`. The start is included and the end excluded. Both must be
+supported, with a positive interval of at most 48 hours.
+
 `mdcMoonNextRise` searches `(from, from + 108000]`, also clipped to the
 supported interval. To request another rise, pass the returned time
 directly. A successful NaN covers only that window. Advance to its end to

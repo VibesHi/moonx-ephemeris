@@ -59,8 +59,10 @@ the effective ΔT it uses. See the [comparison by era](accuracy.md#δt-and-calen
   uses apparent rotation with the position nutation. RAMC can therefore differ from `mdcLast`
   converted to radians. See the
   [clock and chart measurements](accuracy.md#clocks-chart-angles-and-astrology).
-- **`mdcMoonEquatorial`** rotates the apparent ecliptic position by the true obliquity (IAU 2006 mean
-  obliquity plus the position nutation in obliquity).
+- **`mdcMoonEquatorial` and `mdcSunEquatorial`** rotate the apparent geocentric ecliptic
+  positions by the true obliquity (IAU 2006 mean obliquity plus position nutation).
+  Right ascension in [0, 2π) and declination in [−π/2, π/2] are radians on the
+  true equator and equinox of date. Ranges in km match the ecliptic calls.
 - **Distances:** the Moon's is the geometric distance at reception; the Sun's and the planets' are
   the light-time distances. Sizes use these distances (§3).
 - **Local sky** (`mdcMoonHorizontal`, `mdcSunHorizontal`): airless, for an observer at sea level on
@@ -115,6 +117,10 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   returns the **first** rise and the **first** set in `[dayStart, dayStart + 86400)`, clipped to the
   domain; an absent event is NaN with success status. On the rare polar days with two events of the
   same kind, the second is not returned. Details: [rise-set.md](rise-set.md).
+- **Variable windows.** `mdcMoonRiseSetWindow` and `mdcSunRiseSetWindow` use the
+  identical thresholds in [from, to), returning the first rise and first set in
+  engine seconds and NaN for each missing event. Both endpoints must be supported
+  and the length must be positive and at most 172,800 seconds.
 - **Sun altitude crossings** (`mdcSunAltitudeCrossings`) give the first upward and first downward
   passages of the centre through an airless altitude in [−π/2, π/2] radians, as measured by
   `mdcSunHorizontal`. Civil, nautical and astronomical twilight use −6°, −12° and −18°.
@@ -130,6 +136,9 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   time to get the next one.
 - **Lunar day** (`mdcLunarDayNumber`) is 1 plus the number of local moonrises after the most
   recent new moon through `t`. A rise at `t` counts unless it coincides with the new moon.
+  `mdcLunarDayBounds` gives the same number. Its start is the later of that new
+  moon and the last rise at or before `t`. Its end is the next lunar day start below,
+  including the 30-hour limit. A start before the input range or a missing end is NaN.
 - **Next lunar day start** (`mdcNextLunarDayStart`): the earlier of the next new moon and the next
   moonrise, both strictly after `from`, within the same 30 hours. A new moon starts day 1 even when
   no moonrise precedes it, as in polar winter. NaN when neither falls in the window. Resume at the
@@ -139,6 +148,15 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
 - **Longitude crossings.** `mdcNextMoonLongitude` finds the next time the Moon's apparent longitude
   reaches the caller's target. Adding an ayanamsa to the target once gives a fixed offset.
   For a moving sidereal boundary, use `mdcNextMoonLongitudeSidereal` (§4).
+  `mdcMostRecentMoonLongitude` and `mdcMostRecentMoonLongitudeSidereal` reverse
+  the searches, strictly before the supplied time. An equal target requests the
+  preceding revolution. The sidereal search uses the same models and 10⁻¹² rad
+  equality tolerance as the forward search. `mdcMostRecentMoonZodiacConstellation`
+  uses that tolerance at the moving 13-sign boundaries and reports the sign
+  entered in **forward** time. A crossing outside the supported range or
+  without a bracket yields NaN and, for the constellation call, sign −1.
+  All these calls follow §1 for time, location, angle and pointer checks.
+  Invalid inputs, including a bad window or model, return 5.
 
 **Search limits.** Phase, octant, sign and longitude searches stop refining a candidate when the
 correction falls below 0.01 s in magnitude or the iteration limit is reached. The limit is 12
@@ -163,7 +181,7 @@ it returns the right endpoint when no representable time remains between the end
   Porphyry and reports it in `systemUsed`. It never returns approximate Placidus cusps.
 - **Ayanamsa** is the signed angle to subtract from an apparent ecliptic longitude for
   sidereal longitude. `mdcAyanamsa` returns the mean offset plus the position nutation
-  in longitude, in radians. It and both sidereal searches accept the following models
+  in longitude, in radians. It and the sidereal searches accept the following models
   over the full input range in §1. Other model numbers return 5.
   - **0 Lahiri.** Mean 23°51′25.53″ at J2000 plus IAU 2006 general precession.
   - **2 Krishnamurti.** Annual table for 1840–2001. Before 1840 apply the change in
