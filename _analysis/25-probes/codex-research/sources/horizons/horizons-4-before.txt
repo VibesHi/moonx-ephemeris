@@ -1,0 +1,5 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+No ephemeris for target "4 Vesta (A807 FA)" prior to A.D. 1599-DEC-10 23:58:09.4470 UT

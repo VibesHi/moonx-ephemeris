@@ -1,0 +1,14 @@
+lunar day number, 3.4.0 minus 3.3.0, 4,000 pseudo-random instants 1900-2100 per site:
+  New_York   differ    0 of 4000  {}
+  Greenwich  differ    0 of 4000  {}
+  Tromso     differ  146 of 4000  {1: 140, 3: 1, 2: 5}
+  Quito      differ    0 of 4000  {}
+  Sydney     differ    0 of 4000  {}
+--- other lines, 3.3.0 | 3.4.0
+riseset-days Reykjavik days=2557 rise=2105 set=2103  |  riseset-days Reykjavik days=2557 rise=2105 set=2103
+riseset-days Murmansk days=2557 rise=1499 set=1497  |  riseset-days Murmansk days=2557 rise=1499 set=1497
+riseset-days Tromso days=2557 rise=1428 set=1429  |  riseset-days Tromso days=2557 rise=1428 set=1429
+riseset-days Fairbanks days=2557 rise=2029 set=2031  |  riseset-days Fairbanks days=2557 rise=2029 set=2031
+nextrise-nan Tromso 2000 511  |  nextrise-nan Tromso 2000 510
+solar-eclipse-after-1935-01-01 unix=-1101627843 kind=2  |  solar-eclipse-after-1935-01-01 unix=-1104171878 kind=2
+reykjavik-2025-06-10 rise_unix=1749513898 set_unix=1749515226  |  reykjavik-2025-06-10 rise_unix=1749513926 set_unix=1749515198

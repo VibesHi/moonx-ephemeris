@@ -1,0 +1,10 @@
+tolerance = 0.5 * 1 arcsec * 0.95 au * scale
+Ceres  scale 1.0: segment 512 d degree  9     9652 bytes for 1900-2100  -> about   43433 bytes for 1600-2500   worst 1.08e-06 au (0.2347 arcsec at 0.95 au)
+Ceres  scale 0.1: segment 512 d degree 10    11851 bytes for 1900-2100  -> about   53329 bytes for 1600-2500   worst 1.91e-07 au (0.0414 arcsec at 0.95 au)
+Pallas scale 1.0: segment 512 d degree 13    12923 bytes for 1900-2100  -> about   58153 bytes for 1600-2500   worst 8.30e-07 au (0.1802 arcsec at 0.95 au)
+Pallas scale 0.1: segment 512 d degree 15    16194 bytes for 1900-2100  -> about   72872 bytes for 1600-2500   worst 9.03e-08 au (0.0196 arcsec at 0.95 au)
+Juno   scale 1.0: segment 512 d degree 14    13888 bytes for 1900-2100  -> about   62495 bytes for 1600-2500   worst 1.09e-06 au (0.2357 arcsec at 0.95 au)
+Juno   scale 0.1: segment 512 d degree 16    17481 bytes for 1900-2100  -> about   78664 bytes for 1600-2500   worst 1.40e-07 au (0.0303 arcsec at 0.95 au)
+Vesta  scale 1.0: segment 512 d degree 11    11207 bytes for 1900-2100  -> about   50431 bytes for 1600-2500   worst 6.71e-07 au (0.1458 arcsec at 0.95 au)
+Vesta  scale 0.1: segment 512 d degree 12    13781 bytes for 1900-2100  -> about   62014 bytes for 1600-2500   worst 1.52e-07 au (0.0329 arcsec at 0.95 au)
+four bodies, 1600-2500: scale 1 about 214514 bytes, scale 0.1 about 266880 bytes; Chiron today 19968 bytes

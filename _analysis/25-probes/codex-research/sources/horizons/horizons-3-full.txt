@@ -1,0 +1,5 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+No ephemeris for target "3 Juno (A804 RA)" after A.D. 2500-DEC-31 23:58:50.8163 UT

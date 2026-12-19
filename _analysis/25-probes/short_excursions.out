@@ -1,0 +1,14 @@
+== v3.3.0
+Anchorage   2024-10-09  rise none  set none  next-rise-after-day-start-1s 02:49:44
+Anchorage   2025-02-22  rise none  set none  next-rise-after-day-start-1s none
+Anchorage   2025-03-22  rise none  set none  next-rise-after-day-start-1s none
+Arkhangelsk 2027-01-31  rise none  set none  next-rise-after-day-start-1s none
+Tromso      2027-08-23  rise none  set none  next-rise-after-day-start-1s none
+Reykjavik   2025-06-10  rise 00:04:14  set 00:27:51  next-rise-after-day-start-1s 00:04:14
+== v3.4.0 (ca74c0c)
+Anchorage   2024-10-09  rise 02:08:22  set 02:49:00  next-rise-after-day-start-1s 02:08:22
+Anchorage   2025-02-22  rise 17:24:59  set 17:43:25  next-rise-after-day-start-1s 17:24:59
+Anchorage   2025-03-22  rise 16:02:03  set 16:37:32  next-rise-after-day-start-1s 16:02:03
+Arkhangelsk 2027-01-31  rise 04:18:06  set 04:25:43  next-rise-after-day-start-1s 04:18:06
+Tromso      2027-08-23  rise none  set none  next-rise-after-day-start-1s none
+Reykjavik   2025-06-10  rise 00:04:40  set 00:27:24  next-rise-after-day-start-1s 00:04:40

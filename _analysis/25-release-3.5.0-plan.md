@@ -1,0 +1,486 @@
+# 3.5.0 plan: what the library adds for a client that moves all its astronomy onto it
+
+Status: **plan for the owner's review, 2026-12-19. No library code has been written.** Base: v3.4.0
+(`ca74c0c`); `tests/run_tests.sh` passes on it today (246,943 assertions in 175 test cases). Probes and raw
+outputs are in [25-probes/](25-probes/README.md). A figure marked *measured* was measured in this session on
+that tree (the probe is named); *read* was read in the source named; *planned* is not yet measured.
+
+The client calculates the Sun, Moon, phases, rise and set, lunar days, signs, charts and eclipses with its own
+fork of an older engine and with another ephemeris package. It moves everything onto this library. It accepts
+every correction the library makes, including visible ones, so the only question is what the library must add.
+Its request list is cited below by its item IDs (E1–E10, L1–L11) only so that each item can be traced.
+
+## 1. Decisions
+
+**Settled by the owner** (their words are in the task; this plan builds them):
+- Phase names: one new function, `mdcPhaseUsno`; Rudhyar's names stay the existing `mdcPhaseOctant`; both return
+  the same eight values and the application chooses.
+- A sidereal user's lunar day is the tithi, as the Positional Astronomy Centre (India) defines it. The
+  `ceil(age)` day is dropped.
+- Krishnamurti, Raman and Fagan–Bradley ayanamsas, mean and true Lilith, Ceres, Pallas, Juno and Vesta go in.
+- The 3.4.0 changelog is corrected in this release. Release as 3.5.0 (minor). Afterwards a note for the client,
+  outside the repository (§8).
+
+**Settled by the rules** (CONTRIBUTING step 1; I decided them, the owner can overrule any):
+
+| # | Decision | Why |
+|---|---|---|
+| R1 | Tithi uses apparent longitudes of date. | *Measured:* the library's apparent Moon − Sun reaches three printed Indian Astronomical Ephemeris tithi ends within 3.0, 1.6 and 2.5 s; the same instants with geometric longitudes would be 35–38 s off (Sun aberration, 20.5″ at 0.55–0.59″/s). |
+| R2 | Each new ayanamsa is the author's own printed table inside the years it prints, continued outside them by the author's own rate where he gives one, else by IAU 2006 precession from the table's end; then, as for Lahiri, plus the nutation in longitude. | *Measured (§2.5):* no one-constant model reproduces Krishnamurti's table inside its 1′ unit (best worst-case 51″); Raman's own rule agrees with his table within 1.0″, IAU 2006 does not (3.4″ and 6.3″); Fagan–Bradley's 1950.0 anchor plus IAU 2006 is 1.3″ from his 2000 row. Adding the nutation keeps a sidereal longitude free of the nutation wobble, as Lahiri's published definition does. |
+| R3 | Twilight and transit follow USNO: Sun's centre at −6°, −12°, −18° geometric; "culmination" is the meridian transit, not the highest altitude. | *Measured:* 47 of 47 civil-twilight beginnings and ends and 45 of 45 Moon transits on USNO's printed minute. The highest point differs from the transit by up to 12.6 min on those days. |
+| R4 | Ceres, Pallas, Juno and Vesta cover 1600–2500, as Chiron does; JPL's nominal range for them. | Horizons gives all four over exactly that span (research report, §4). The same range keeps the planets module's range rule one sentence long. |
+| R5 | Eclipse magnitudes and contacts use the shadow conventions the library already follows (NASA's canons: Danjon's 1.01 enlargement). | `src/astro/eclipses.cpp` and `docs/api.md` already say so; two conventions in one module would be a defect. |
+| R6 | `mdcPhaseUsno` also returns the whole-percent figure it rounds to. | The rounding is part of USNO's published answer; returning it keeps name and number from disagreeing. |
+
+**Open questions for the owner** (the sources do not settle them):
+1. **Which "Lilith"?** The longitude of the apse line as the authorities publish it (Simon et al. for the mean
+   orbit; JPL's longitude of periapsis Ω + ω for the osculating one, +180°), or the longitude of the apogee
+   *point* where the apse line meets the celestial sphere. They differ by up to 6.9′ (*computed* for the
+   Moon's 5.145° inclination). Recommended: the published element sum, because both kinds then rest entirely on
+   published quantities and can be tested against Horizons' own columns. §2.6.
+2. **Page scans of books in the repository.** The research cites 17 page images (Krishnamurti, Raman, the
+   Indian Astronomical Ephemeris). They are third-party works. Recommended: keep the images out of the
+   public repository and commit only the transcribed values, the locators and SHA-256 of each image, which
+   the plan needs anyway for the tables' tests. Today the images sit in `25-probes/codex-research/sources/pages/`
+   (with the first bytes of nine Indian Astronomical Ephemeris and *Panchang* archives, `sources/catalogs/*.head`),
+   **untracked**; everything else from the research is committed.
+
+## 2. The additions
+
+Every new function follows the library's conventions (stateless, status 0 or 5, NaN time on success when the
+search leaves the supported range, outputs read only on 0). Each section gives the definition and source,
+the proposed interface, the test data, the accuracy check and the cost. What every function touches is in §4.
+
+### 2.1 `mdcPhaseUsno` (core)
+
+- **Definition.** USNO's phase name for a civil day: the lit fraction of the disc at local noon rounded to
+  a whole percent; 0 is New, 50 is First or Last Quarter, 100 is Full, below 50 a crescent, above a gibbous,
+  waxing while the elongation is under 180°. USNO publishes the result (`/api/rstt/oneday`, `curphase` and
+  `fracillum`), not the rule; the rule is the library's own wording of it, and is verified against the answers.
+- **Interface.**
+  ```c
+  /* USNO's name for the Moon's phase at t, with the whole percent it rests on. *phase takes mdcPhaseOctant's
+   * eight values: 0 New, 1 Waxing Crescent, 2 First Quarter, 3 Waxing Gibbous, 4 Full, 5 Waning Gibbous,
+   * 6 Last Quarter, 7 Waning Crescent. *percent is mdcPhaseInfo's lit fraction x 100, rounded half up.
+   * USNO applies it at local noon of a civil day: pass that instant for its day name. */
+  MDC_API int mdcPhaseUsno(double t, int* phase, int* percent);
+  ```
+- **Test data.** USNO one-day answers. Today's 485-day file comes from an earlier session's cache; the
+  generator (`tests/gen_usno_goldens.py`, extended) will refetch it and add about 1,500 days spread over 1700–2100 at
+  three UTC offsets, with the response digests in the golden's header.
+- **Accuracy.** *Measured:* identical on 485 of 485 cached days (`usno_phase_check.cpp`). Planned: the
+  1,500-day sample; the limit is the measured number of differing days (a mismatch needs the lit fraction within
+  USNO's own ephemeris error of a rounding boundary).
+- **What users must be told** (to go in `docs/conventions.md`; *measured*, 1950–2050, `usno_day_counts.cpp`):
+
+  | | at UTC | at UTC−5 |
+  |---|---|---|
+  | Full Moon is named on one / two / no day (1,250 full moons) | 980 / 260 / 10 | 1,039 / 205 / 6 |
+  | New Moon, one / two / none (1,249) | 990 / 235 / 24 | 1,017 / 230 / 2 |
+  | First Quarter named on any day (of 1,249) | 109 | 127 |
+  | Last Quarter named on any day (of 1,249) | 100 | 133 |
+
+  So USNO-style names almost never land on a quarter (the 50 % window is narrow), and a Full Moon is
+  sometimes named on two days. Example, UTC noon: 2025-12-04 Waxing Gibbous 99 %, 2025-12-05 Waning Gibbous
+  99 %, 2026-01-03 Full Moon 100 %.
+- **Cost.** One phase evaluation (0.92 µs measured by the benchmark for `mdcPhaseInfo`) plus the elongation.
+
+### 2.2 `mdcTithi` (core)
+
+- **Definition.** A tithi ends each time the Moon's geocentric longitude gains another 12° on the Sun's; 30 per
+  lunation. The first ends at 12°, the thirtieth at the new moon. Source: Indian Astronomical Ephemeris 2022,
+  Part VI pp. 378–379; Positional Astronomy Centre, *Rashtriya Panchang*, "Details of the Panchang"
+  (research report §2). The IAE defines lunar phases by apparent longitude difference (pp. 449, 451–452); the
+  tithi paragraphs do not name the column for every crossing, so apparent is the best-supported reading
+  and the measured agreement (R1) decides it.
+- **Interface.**
+  ```c
+  /* The tithi containing t: one of 30 steps of 12 degrees in mdcElongation. *tithi is 1..30: 1-15 waxing
+   * (15 the full moon), 16-30 waning (30 the new moon; the Indian Astronomical Ephemeris prints these as
+   * S 1-S 15, K 1-K 14 and K 30). *start and *end are the instants mdcElongation reaches (tithi-1)*12 and
+   * tithi*12 degrees, start <= t < end, in engine seconds; NaN when the search leaves the supported range.
+   * Independent of ayanamsa and of place. Returns 5 for an invalid t or a null pointer. */
+  MDC_API int mdcTithi(double t, int* tithi, double* start, double* end);
+  ```
+- **Test data.** The Indian Astronomical Ephemeris 2024–2027 prints every tithi end to 0.1 min IST (6 s),
+  about 1,500 ends. `tools/accuracy/iae.py` already reads those four issues for the Lahiri and sign-change
+  checks; tithi rows extend it. The 2018–2022 issues (archive.org) add five more years. Plus the *Rashtriya
+  Panchang* for a cross-check to 1 min.
+- **Accuracy.** *Measured on three printed ends* (`tithi_vs_iae.cpp`): K 4 and K 5 on 2022-03-22 and K 30 on
+  2022-01-02; ours − IAE = −3.0, −1.6, −2.5 s against a print resolution of ±3 s. All three are early by
+  about the same amount, which the 1,500-point comparison will show to be noise or a convention (the IAE
+  rounding). Limit: measured, rounded up.
+- **Cost.** Two root solves on the elongation (secant from the mean rate, as the phase events); same order as
+  `mdcNextPhaseAfter`.
+
+### 2.3 `mdcSunAltitudeCrossings` and `mdcMoonTransit` (core)
+
+- **Definition.** Sun at a given altitude: the Sun's centre crosses a geometric (airless, as
+  `mdcSunHorizontal`) altitude `altRad`; civil, nautical and astronomical twilight are −6°, −12° and −18°
+  (USNO: <https://aa.usno.navy.mil/faq/RST_defs>). Sunrise/sunset's −50′ stays in `mdcSunRiseSet`. Golden and
+  blue hour have no authority, so the library defines none: the caller passes the altitude. Moon transit:
+  the Moon crossing the local meridian (upper) or its anti-meridian (lower); USNO lists the upper one as
+  "Upper Transit"; its listing rule (only when the body is above the horizon) stays the caller's.
+- **Interface.**
+  ```c
+  /* The Sun's centre crossing the geometric altitude altRad (no refraction, as mdcSunHorizontal) in
+   * [dayStart, dayStart + 86400): *rising the upward crossing, *setting the downward one; NaN when absent.
+   * altRad in [-pi/2, pi/2]. Twilight: -6, -12 and -18 degrees. */
+  MDC_API int mdcSunAltitudeCrossings(double dayStart, double lonRad, double latRad, double altRad,
+                                      double* rising, double* setting);
+  /* The Moon's upper and lower meridian transits in [dayStart, dayStart + 86400); NaN when absent.
+   * Meridian transit, not highest altitude (they differ by up to 12.6 min on the days measured). */
+  MDC_API int mdcMoonTransit(double dayStart, double lonRad, double latRad, double* upper, double* lower);
+  ```
+- **Test data.** USNO: the one-day answers (civil twilight and transits; the repository already caches 48
+  site-days) and the yearly tables (`/calculated/rstt/year`, tasks 2, 3 and 4: civil, nautical, astronomical to
+  the minute, with `////` and `====` marking a Sun that never crosses the limit). The generator extends
+  `tests/gen_usno_goldens.py`; sites are chosen around each threshold's grazing latitude (about 48.6° N for −18°).
+- **Accuracy.** *Measured* with the existing calls (`usno_day_events.cpp`): civil twilight beginnings 47 of 47 and
+  ends 47 of 47 on USNO's printed minute (RAW RMS 0.30 and 0.29 min, worst 0.49 min), Sun upper transit 46 of 46
+  (0.32 min), Moon upper transit 45 of 45 (0.31 min), no presence disagreements. Planned: the yearly tables at
+  nine latitudes from 0° to 66.5°, presence included.
+- **What the code must do (measured trap).** The rise/set scan's step bands are tuned to the Sun grazing −50′.
+  At −18° and 50° N, June–July 2026, a 3-hour scan missed 2 of 9 astronomical-twilight events. The step
+  bands must move with the threshold.
+- **Cost.** One scan, like `mdcSunRiseSet`; benchmark case added.
+
+### 2.4 Void-of-course primitives: `mdcMostRecentMoonAspect`, `mdcNextMoonAspect` (planets)
+
+- **Definition.** An exact aspect is an instant at which the Moon's apparent longitude minus a body's apparent
+  longitude (both of date, `mdcMoonEcliptic`, `mdcSunEcliptic`, `mdcPlanetEcliptic`) equals +angle or −angle.
+  The caller passes the bodies (NAIF codes as `mdcPlanetEcliptic` takes them, plus 10 for the Sun) and the
+  angles in [0, π]. "Void of course" is *not* defined by the library: no published authority fixes its bodies
+  and angles (William Lilly's 1647 rule differs from the modern one, and the modern one's original is not
+  online), so the library gives the primitive and the caller owns the convention. A void period runs from the
+  most recent aspect to the Moon's next sign change (`mdcNextZodiacIngress`, the sidereal or the constellation
+  variant).
+- **Interface.**
+  ```c
+  /* The Moon's most recent exact aspect strictly before `before`, over `bodyCount` bodies and `angleCount`
+   * angles: the latest instant at which Moon minus body longitude equals +angle or -angle. *bodyIndex and
+   * *angleIndex say which pair. Returns 5 for an empty list, an angle outside [0, pi], an unsupported body,
+   * or when the search would leave the supported range or Chiron's span. */
+  MDC_API int mdcMostRecentMoonAspect(double before, const int* bodies, int bodyCount, const double* anglesRad,
+                                      int angleCount, double* when, int* bodyIndex, int* angleIndex);
+  /* The next one strictly after `from`; the same arguments. */
+  MDC_API int mdcNextMoonAspect(double from, const int* bodies, int bodyCount, const double* anglesRad,
+                                int angleCount, double* when, int* bodyIndex, int* angleIndex);
+  ```
+- **Method.** *Measured* (`voc_existing_calls.cpp`, `voc_chiron_envelope.cpp`): over −1999…+2999 every 6 h the
+  Moon-minus-body longitude rate stays within 9.563–16.753 °/day for the Sun and Mercury through Pluto, and
+  within 11.623–15.463 °/day for Chiron over its 1,314,857 samples. The relative angle only increases, so each
+  (body, angle) pair has exactly one root per relative cycle, and no scan grid is needed. The asteroids of §2.7
+  move far slower than the Moon; the envelope is re-measured when their data exist.
+- **Test data.** JPL Horizons apparent ecliptic longitudes (quantity 31) of the Moon, Sun and planets at
+  1-minute steps around each solved instant, by the existing `tests/gen_horizons_planets.py` pattern: 2026–2027
+  (about 1,900 aspects) plus a 1900–2100 sample.
+- **Accuracy.** Planned: within 5 s of the Horizons-derived instant. Expected: the Moon's longitude is
+  0.145″ RMS / 1.10″ worst against DE441 over the full interval (`docs/accuracy.md`), and the Moon gains on a
+  body at about 0.5″ per second, so about 0.3 s RMS and 2.2 s worst from the Moon alone; planets add little.
+- **Cost.** *Measured* with all 72 pairs (9 bodies × 8 signed angles) solved by plain secant over the existing
+  calls, no pruning: **1.26 ms per void-of-course period** (916 positions); 8,022 periods 2000–2050. Ranking
+  the pairs by one position per body first should cut that by an order of magnitude; to be measured, not
+  assumed. *Measured:* in 1 of 8,022 signs the Moon makes no aspect at all (longest period 57.4 h): the
+  caller then sees the previous period reach into the next sign; this belongs in the function's comment.
+
+### 2.5 Fagan–Bradley, Krishnamurti and Raman ayanamsas (astro)
+
+- **Interface.** No new function: `mdcAyanamsa` takes `model` 1 Fagan–Bradley, 2 Krishnamurti, 3 Raman
+  (0 stays Lahiri). `mdcNextSunLongitudeSidereal` and `mdcNextMoonLongitudeSidereal` today return 5 for any
+  model but 0; they accept 0–3.
+- **Definitions, from the original publications** (research report §1; every value read on a scan or page):
+
+  | Model | Printed definition | Data to embed | Outside the printed years |
+  |---|---|---|---|
+  | Fagan–Bradley | Mean vernal point 335°57′28.64″ at 1950.0, i.e. ayanamsa 24°02′31.36″ (Fagan & Firebrace, *Primer of Sidereal Astrology*, p. 14, 16); Table III pp. 142–143: annual mean positions 1800–2000 at 0.1″. | 201 rows | IAU 2006 precession from the nearest row |
+  | Krishnamurti | The author's table, Krishnamurti Padhdhati vol. I pp. 140–141: 1840–2001, whole arcminutes; for later years add 50.2388475″ a year (p. 141). | 162 rows | after 2001 the author's rate; before 1840 no author's rule: IAU 2006 from the 1840 row |
+  | Raman | Table IV, *Hindu Predictive Astrology* p. 287: 1880–2000 at 1″; the author's own rule (Y − 397) × 50⅓″ (*A Manual of Hindu Astrology*, ch. III; *Hindu Predictive Astrology*, App. A). | 121 rows | the author's rule, shifted to join the table |
+
+  Later "KP" formulas (Nayar, Balachandran, Senthilathiban) are other authors' variants; the author's own table
+  takes precedence. The book gives no instant within the year, no mean/true statement, and the Primer's
+  Table III precession law is not stated: these gaps are recorded in `docs/sources.md`, not guessed.
+- **Why a table, not a constant and a rate.** *Measured* (`kp_table_fit.py`, `ayanamsa_anchor_checks.py`):
+  - Krishnamurti, 162 rows, mean step 0.845′ (50.7″ a year, above his own 50.2388475″). The best one-constant fit
+    has worst residual 50.6″ with IAU 2006 precession and 51.4″ with his own rate (RMS 27″ and 26″), against a
+    printed unit of 60″: only the table reproduces the table.
+  - Raman: his rule minus his table is +1.0″ (1900), +1.0″ (1912), +0.7″ (1950), +0.3″ (2000); IAU 2006
+    anchored at his 1900 row is 3.4″ and 6.3″ low in 1950 and 2000. His rule is the better model; the table is
+    his finer statement.
+  - Fagan–Bradley: IAU 2006 from B1950.0 reaches B2000.0 at 24°44′25.43″; Table III's 2000 row gives
+    24°44′24.10″ (+1.33″, ten times the printed 0.1″).
+- **Test data.** The tables themselves, transcribed twice independently (double entry, difference zero) from the
+  scans, plus the printed worked examples: Raman 1912 → 21°10′55″ and 1918 → 21°15′57″; Fagan–Bradley
+  24°13′10.38″ at 0 h UT 1963-01-01; Krishnamurti's worked example of 23°15′ (his table's 1963 row). The transcriptions are inputs
+  with pinned digests (`tests/fingerprints.py`). Fagan–Bradley's Table III is not among the scans the research
+  saved: the Primer must be read from its Scribd text or the archive.org copy
+  (`primerofsidereal0000faga`); if neither can be read, Fagan–Bradley ships on its 1950.0 anchor and
+  IAU 2006 with 1.3″ stated, and the table follows.
+- **Accuracy.** Every printed row within half its printed unit after interpolation; the continuation outside the
+  years measured against the table's ends. Stated in `docs/accuracy.md` as agreement with the author's table,
+  never as agreement with "the sky".
+- **Cost.** About 1.7 KB of tables; negligible time.
+
+### 2.6 Lilith: `mdcMoonApogee` (astro)
+
+- **Definition.** Mean: Simon et al. 1994 mean longitude of lunar perigee ϖ, plus 180°, referred to the mean
+  equinox of date, plus the nutation in longitude as `mdcMoonNode` does. Osculating ("true"): the apogee of the
+  Moon's instantaneous orbit about the Earth from its geometric geocentric position and velocity
+  (Horizons manual, osculating elements; NASA/TM-2004-213230 App. A). The interpolated or "natural" apogee has
+  no reproducible published definition and is not included.
+- **Mean needs no new data.** *Computed* from the library's own fundamental arguments
+  (`src/astro/sidereal.cpp`): F + Ω − l has constant 83.35324312° and quadratic, cubic and quartic terms
+  (−37.1582, −0.04497, 0.00018948) identical to Simon et al. §3.4(b.2); the linear term differs by 0.2766″
+  per century. So the mean apogee is three lines on polynomials already compiled in.
+- **Interface** (open question 1 decides the quantity; shown for the recommended one).
+  ```c
+  /* The Moon's apogee longitude on the true equinox of date, [0, 2pi), and its rate, radians per day.
+   * kind 0 mean: Simon et al. (1994) mean perigee plus pi, plus the nutation in longitude.
+   * kind 1 osculating: Omega + omega + pi of the instantaneous geocentric orbit (JPL's longitude of
+   * periapsis plus pi). Any other kind: 5. */
+  MDC_API int mdcMoonApogee(double t, int kind, double* lonRad, double* rateRadPerDay);
+  ```
+- **Test data.** Mean: the same polynomial evaluated independently from Simon et al. (with the 0.28″/century
+  difference stated), and the three mean arguments against SOFA's `iauFal03`, `iauFaf03` and `iauFaom03`, as the
+  mean node is checked against `iauFaom03` today (0.0006″ RMS). Osculating:
+  Horizons osculating elements for target 301 about 500@399, DE441 (columns OM, W, IN, EC, A, AD), at about
+  1,000 epochs 1600–2500, rotated to the equinox of date; two saved rows are in `25-probes/codex-research`.
+- **Accuracy.** Mean: planned sub-arcsecond. **Osculating is not yet measured and is the risk.** The
+  eccentricity vector is 18 times more sensitive to velocity error than the orbit plane, which
+  `mdcMoonNode` kind 1 matches to 1.36″ RMS / 8.65″ worst by a ±1 h central difference. The same difference
+  would give an apogee error of the order of an arcminute (*estimated*), and the position the library
+  publishes is apparent, not geometric. A usable true Lilith needs the geometric position and an analytic
+  or higher-order velocity from the Moon series. Go/no-go checkpoint inside the commit: if the measured error
+  against Horizons is above 1′, ship the mean Lilith alone and report why.
+- **Cost.** Mean: about 1 µs (the mean node's measured cost). Osculating: a few Moon evaluations.
+
+### 2.7 Ceres, Pallas, Juno and Vesta (planets)
+
+- **Interface.** No new function. `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`,
+  `mdcNextRetrogradeCycle`, `mdcNextPlanetZodiacIngress` and the aspect calls accept the NAIF codes 2000001,
+  2000002, 2000003 and 2000004 (Chiron's 2002060 follows the same numbering). Outside 1600-01-01 .. 2500-01-01
+  TDB, or within a light time of its start, they return 5, as for Chiron.
+- **Source.** JPL's `sb441-n16.bsp`: 16 main-belt perturbers integrated with DE441 as reference, exact segment
+  bounds JD −1200525.5 .. 5008242.5 TDB, 645,727,232 bytes
+  (<https://ssd.jpl.nasa.gov/ftp/eph/small_bodies/asteroids_de441/>). Chebyshev records are read by byte range
+  and pinned by SHA-256 like DE441's. Test data: Horizons observer tables for the same targets (JPL
+  solutions #48, #74, #144 and #36, returned for 1600-01-01 .. 2500-12-31), an independent route. **Route
+  rule:** if the kernel and Horizons vectors agree to 1e-8 au (about 1.5 km) on the same days, fit the
+  kernel (reproducible byte for byte); if not, fit Horizons vectors as Chiron is and say so.
+- **Cost, measured** (`asteroid_fit_study.py`: daily Horizons vectors 1900–2100, fitted and packed with the
+  module's own routine, segment 512 d, degree 9–16, scaled to 1600–2500 by the day count; the full-span fit
+  will replace the scaling):
+
+  | body | tolerance 0.5″ × 0.95 au (as Mars) | tolerance ten times tighter (0.05″) |
+  |---|---|---|
+  | Ceres | 43 KB | 53 KB |
+  | Pallas | 58 KB | 73 KB |
+  | Juno | 62 KB | 79 KB |
+  | Vesta | 50 KB | 62 KB |
+  | **four** | **215 KB** (worst 0.15–0.24″ at 0.95 au) | **267 KB** (worst 0.02–0.04″) |
+
+  The planets module's read-only data is 2,142,600 bytes in `docs/performance.md`, so +10 % or +12.5 %;
+  Chiron costs 19,968 bytes. Recommended: the tighter tolerance, because stations and sign changes are
+  offered for every body and are sensitive to position error; the extra 52 KB buys ten times the accuracy.
+  The core and core + astro builds do not change (the split check keeps them apart).
+- **Accuracy.** Planned: full-interval comparison with Horizons observer tables (positions, then stations and sign
+  changes by the existing generators), RMS / worst in arcseconds, era and N stated; the fit's own error
+  after rounding is in the generated file's header.
+
+### 2.8 Eclipse contacts and local circumstances (astro)
+
+Today `mdcNextLunarEclipse` and `mdcNextSolarEclipse` return the peak and the kind. The largest item; three parts.
+
+- **Lunar contacts and magnitudes.** NASA's definitions (Five Millennium Canon of Lunar Eclipses, Espenak &
+  Meeus; shadow enlargement per Danjon, already in the code): contacts P1, U1, U2, greatest, U3, U4, P4 where
+  the Moon's limb touches the penumbra and umbra; penumbral and umbral magnitude; gamma.
+  ```c
+  typedef struct MdcLunarEclipse { double gamma, penumbralMagnitude, umbralMagnitude;
+                                   double p1, u1, u2, greatest, u3, u4, p4; /* NaN where absent */ } MdcLunarEclipse;
+  /* `peak` from mdcNextLunarEclipse; 5 if no lunar eclipse has its greatest eclipse within an hour of it. */
+  MDC_API int mdcLunarEclipseDetails(double peak, MdcLunarEclipse* out);
+  ```
+  Test data: the NASA catalogue files the repository already pins (`5MKLEcatalog.txt`: gamma, both magnitudes,
+  penumbral, partial and total durations for every eclipse). Compared: gamma, magnitudes, P4−P1, U4−U1, U3−U2
+  for the 1900–2100 windows already in `tests/goldens/nasa_eclipses.h` and the far windows. NASA gives the
+  durations in minutes (its catalogue key); the precision printed is read from the pinned file. Limits are
+  measured, rounded up, and wider before 500 AD where NASA departs from DE441.
+- **Lunar visibility at a place.** For a place, the Moon's altitude at each contact and whether it is above the
+  rise/set altitude then (the caller would otherwise have to rebuild the −(34′ + semidiameter − parallax)
+  threshold). No external authority beyond the Moon's position, which is already checked; the test is
+  consistency with `mdcMoonRiseSet` at the contacts.
+  ```c
+  typedef struct MdcLunarLocal { double altitude[7]; /* p1 u1 u2 greatest u3 u4 p4, radians */
+                                 int visibleMask; /* bit k set: above the rise/set altitude at contact k */ } MdcLunarLocal;
+  MDC_API int mdcLunarEclipseLocal(double peak, double lonRad, double latRad, MdcLunarLocal* out);
+  ```
+- **Solar local circumstances.** For a sea-level observer on WGS84: first contact C1, second C2, maximum,
+  third C3, fourth C4 (C2 and C3 NaN unless total or annular there), magnitude, obscuration, and the Sun's
+  altitude and azimuth at each; computed from the topocentric centres of the Sun and Moon (the library's
+  positions, vector parallax) as the instants the separation equals the sum or difference of the semidiameters.
+  ```c
+  typedef struct MdcSolarLocal { double c1, c2, maximum, c3, c4; double magnitude, obscuration;
+                                 double altitude[5], azimuth[5]; int visibleMask; } MdcSolarLocal;
+  MDC_API int mdcSolarEclipseLocal(double peak, double lonRad, double latRad, MdcSolarLocal* out);
+  ```
+  Test data, **two sources because one stops in 2026** (*measured, 2026-12-19*): USNO's solar-eclipse API
+  (`/api/eclipses/solar/date`) returns contacts to 0.1 s, altitude, azimuth, magnitude and obscuration for
+  1999-08-11, 2017-08-21, 2018-07-13, 2023-10-14, 2024-04-08, 2025-03-29 and 2026-08-12 at seven sites. It
+  answers HTTP 500 for every 2027 request (four tried, including the 2027-08-02 total eclipse over Spain and
+  Egypt) and for 1935-01-05. There is no lunar eclipse service (404). For 2027 onward and for older
+  eclipses the oracle is NASA's published Besselian elements with the textbook local-circumstance method
+  (Explanatory Supplement, ch. 11), implemented in a test script and first validated against every USNO
+  answer; that is a derivation from an authority's data, not another program's output.
+- **Accuracy.** Planned: contacts against USNO at each site and eclipse it serves (limits = measured worst,
+  rounded up), then the validated oracle for the rest. Observer height is not an argument (USNO takes one; the
+  library's rise/set and horizontal functions are sea-level) and is measured as a difference, not hidden.
+- **Cost.** Contact solves around the peak, tens of position evaluations; benchmark case added. New code
+  is the order of the existing `eclipses.cpp` (336 lines). Linked size: measured at the commit.
+
+### 2.9 Smaller additions (core and astro): each removes arithmetic from the client
+
+| Item | Interface | Definition and test |
+|---|---|---|
+| L7 Sun right ascension and declination | `mdcSunEquatorial(t, &ra, &dec, &distKm)` (core) | Mirrors `mdcMoonEquatorial`: apparent, true equator and equinox of date. Horizons apparent RA/Dec of date (quantity 2) as the oracle. |
+| L9 rise/set over a window that is not 24 h | `mdcMoonRiseSetWindow` and `mdcSunRiseSetWindow(from, to, lon, lat, &rise, &set)` (core) | First rise and first set in [from, to), `to − from` in (0, 172800] s, for 23- and 25-hour civil days. The internal scan already takes a window; tests are the existing USNO rise/set golden on days of 86400 s and a self-consistency sweep across daylight-saving days. |
+| L2 lunar-day bounds in one call | `mdcLunarDayBounds(t, lon, lat, &number, &start, &end)` (core) | The number of `mdcLunarDayNumber`; start = the later of the most recent new moon and the most recent moonrise at or before t (needs a backward rise search); end = `mdcNextLunarDayStart`. Test: agrees with a walk of `mdcNextLunarDayStart` at 17 latitudes, the way `tools/accuracy/lunar_day_stress.py` already checks it. |
+| L1 most recent Moon sign start | `mdcMostRecentMoonLongitude(before, targetLonRad, &when)` (core); `mdcMostRecentMoonLongitudeSidereal(before, model, siderealLonRad, &when)` and `mdcMostRecentMoonZodiacConstellation(before, &when, &signEntered)` (astro) | `mdcNextMoonLongitude` run backward. The Moon's longitude rate is positive, so there is one root per revolution. Test: round trip with the forward functions over 1900–2100, plus Horizons apparent longitude at the solved instants. |
+
+## 3. The 3.4.0 changelog correction
+
+The 3.4.0 section says `mdcLunarDayNumber` "gave the same day at all 2,000 instants tested". *Measured*
+(`v330_v340_compare.cpp`, v3.3.0 sources against v3.4.0, 4,000 pseudo-random instants 1900–2100 per site, five sites):
+
+| site | instants whose day number differs | by how much |
+|---|---|---|
+| Tromsø (69.6° N) | 146 of 4,000 | +1 day 140, +2 days 5, +3 days 1 |
+| New York, Greenwich, Quito, Sydney | 0 of 4,000 each | |
+
+(An earlier run with another random draw gave 127 of 4,000 at Tromsø: the same few per cent.) Cause: 3.3.0 sampled
+the Moon's height once an hour from the new moon and missed rises shorter than the sample step; 3.4.0 counts
+every rise.
+
+The same change fixed the rise/set search, which the section does not mention. *Measured*
+(`short_excursions.cpp`): on the four far-north days where an earlier analysis found a short Moon appearance that
+3.3.0 returned as no rise and no set, 3.4.0 returns it:
+
+| place | UTC day | 3.3.0 | 3.4.0 rise / set | Moon up |
+|---|---|---|---|---|
+| Anchorage 61.2° N | 2024-10-09 | none | 02:08:22 / 02:49:00 | 41 min |
+| Anchorage | 2025-02-22 | none | 17:24:59 / 17:43:25 | 18 min |
+| Anchorage | 2025-03-22 | none | 16:02:03 / 16:37:32 | 36 min |
+| Arkhangelsk 64.5° N | 2027-01-31 | none | 04:18:06 / 04:25:43 | 8 min |
+
+A fifth listed day (Tromsø 2027-08-23, a one-minute dip) returns none in both: with 3.4.0's Moon the dip is not
+found. `mdcMoonNextRise` agrees: it returned no rise on three of those days and, on 2024-10-09, a time a
+minute after 3.4.0's set. The first solar eclipse after 1935-01-01 was 1935-02-03 in 3.3.0 and is 1935-01-05
+05:35 UT (partial, NASA's catalogue lists it) in 3.4.0.
+
+**Not a change**, though an earlier summary listed it: `mdcMoonNextRise` already scanned a flat 30 h in 3.3.0
+(`kNextRiseHorizonSeconds`). Rise and set day counts for 2024–2030 at Reykjavik, Murmansk, Tromsø and Fairbanks
+(2,557 days each) are identical in both versions.
+
+Proposed text for CHANGELOG.md (in the commit that corrects it; the 3.4.0 line about `mdcLunarDayNumber` loses its
+last clause): under 3.4.0 *Changed*, a bullet "`mdcLunarDayNumber` counts every moonrise after the new moon;
+3.3.0 sampled the Moon's height hourly and missed shorter rises. At Tromsø it changed at 146 of 4,000 instants
+(+1 day 140, +2 5, +3 1); at New York, Greenwich, Quito and Sydney at none of 4,000 each." Under *Fixed*, a bullet
+"`mdcMoonRiseSet` and `mdcMoonNextRise` find Moon appearances of a few minutes to under an
+hour at high latitudes that 3.3.0 returned as no rise or set (Anchorage, 61.2° N: three days in 2024–2025 with
+the Moon up 41, 18 and 36 min; Arkhangelsk, 64.5° N: 8 min); `mdcNextSolarEclipse` returns the partial
+eclipse of 1935-01-05, which 3.3.0 skipped."
+
+## 4. Order, commits and what each touches
+
+Each commit is releasable on its own: a function, its tests, goldens, generator entries and all documents, all
+gates green, so the owner can stop after any commit. Order: documents, then the smallest and the blocking items,
+then the data-heavy ones, the largest last.
+
+| # | Commit | Why here |
+|---|---|---|
+| 1 | CHANGELOG: correct the 3.4.0 lunar-day and rise/set statements (§3) | documentation only; no version change |
+| 2 | `mdcPhaseUsno`; **version 3.5.0** and the 3.5.0 changelog section start here | smallest; the first change that needs the minor version |
+| 3 | `mdcTithi` | small; IAE extraction extends an existing tool |
+| 4 | `mdcSunAltitudeCrossings`, `mdcMoonTransit` | blockers; share the USNO generator |
+| 5 | `mdcMostRecentMoonAspect`, `mdcNextMoonAspect` | the first of the blockers that needs Horizons goldens |
+| 6 | Fagan–Bradley, Krishnamurti, Raman; sidereal searches accept them | the tables' transcription is the work |
+| 7 | `mdcMoonApogee` (mean, then osculating behind its go/no-go) | |
+| 8 | Ceres, Pallas, Juno, Vesta | the only commit that moves linked size by more than a few KB |
+| 9 | Lunar eclipse details and visibility | |
+| 10 | Solar eclipse local circumstances | largest; last of the blockers |
+| 11 | `mdcSunEquatorial`, rise/set windows, `mdcLunarDayBounds`, most-recent crossings | not blocking; after the blockers so the owner can cut them |
+| 12 | Release preparation: README module table, sizes, accuracy tables from `tools/accuracy`, sweep of every page; then I tag `v3.5.0` locally (annotated) | |
+
+**What every commit that adds a function does** (CONTRIBUTING's "New public function" row; nothing is skipped
+silently): header comment in `src/mdc*.h`; CHANGELOG under Added with the measured size; `docs/api.md`;
+contract in `docs/conventions.md`; `docs/sources.md` (whose method and data, what it was checked against, the
+headline agreement, linked to accuracy.md); the measurement in `docs/accuracy.md` through a new or extended
+`tools/accuracy` group, then its repeats; goldens by a generator under `tests/` with digests in the header;
+`tests/fingerprints.py` entries; `tests/README.md` for each golden; `LICENSE` and `docs/references.md` for each
+new source (the three books and the Indian Astronomical Ephemeris need their reuse terms read first); new
+tests in `tests/sources.sh`; snapshot (`tests/regen_characterization.sh`, reviewed value by value), the compared
+fields and the concurrent call in `thread_safety_check.cpp`; a case in `tests/bench/bench.cpp` and rows in
+`docs/performance.md`, sizes from `tests/measure_sizes.sh` before and after; `README.md` module table where
+a new kind of result appears. Gates per commit: `tests/run_tests.sh`, `tests/check_exports.sh`,
+`tests/check_wasm_split.sh`, the Android NDK build; for shared code also `tests/run_tidy.sh`,
+`tests/run_tsan.sh`, the sanitizer run and the suite under Node.js. No golden or the snapshot is regenerated to
+make a test pass: only for the intended new entries, with the diff reported. The final report of each commit
+ends with the Review step: each file the matching rows name, updated or why not.
+
+Changes to existing behaviour: none planned. Existing signatures, units and return codes are untouched; new
+inputs (models 1–3, four body codes) were errors and now work, which the versions rule lists as minor.
+
+## 5. Measured for this plan
+
+| What | Result | Probe |
+|---|---|---|
+| USNO day name rule vs USNO, 485 days | 485 of 485 identical | `usno_phase_check.cpp` |
+| Days named per principal phase, 1950–2050 | §2.1 table | `usno_day_counts.cpp` |
+| Tithi ends vs IAE 2022 | −3.0, −1.6, −2.5 s; geometric would be 35–38 s | `tithi_vs_iae.cpp` |
+| Civil twilight, transits vs USNO, 48 site-days | 47/47, 47/47, 46/46, 45/45 on the printed minute | `usno_day_events.cpp` |
+| −18° twilight on a 3 h scan, 50° N | misses 2 of 9 | same, part 2 |
+| Highest point − transit, daily 2026, lon 0 | RMS 0.80, 1.90, 3.71, 5.35, 8.46 min at 0°, 30°, 50°, 60°, 70° N; worst 12.42 min | same, part 3 |
+| Moon − body rate | 9.563–16.753 °/day (Sun, Mercury–Pluto), 11.623–15.463 (Chiron) | `voc_*.cpp` |
+| Void-of-course cost, unpruned, 72 pairs | 1.26 ms per period, 916 positions; 1 of 8,022 signs with no aspect | `voc_existing_calls.cpp` |
+| KP table vs one-constant models | worst 50.6″ / 51.4″, RMS 27″ / 26″ (unit 60″) | `kp_table_fit.py` |
+| Raman rule, IAU 2006; FB anchor | +1.0 … +0.3″; −3.4, −6.3″; +1.33″ | `ayanamsa_anchor_checks.py` |
+| Four asteroids, packed size 1600–2500 (from 1900–2100 ×4.5) | 215 KB / 267 KB | `asteroid_fit_study.py` |
+| Mean perigee vs library polynomials | constant, quadratic–quartic identical; linear 0.2766″/century | arithmetic on `sidereal.cpp` |
+| Apse point − element sum | up to 6.94′ at i = 5.145° | arithmetic |
+| Lunar day 3.3.0 → 3.4.0 | §3 | `v330_v340_compare.cpp` |
+| Short far-north appearances | §3 | `short_excursions.cpp` |
+| USNO solar-eclipse API | answers 1999–2026; HTTP 500 for 2027 and 1935; no lunar service | probe requests, 2026-12-19 |
+| Baseline | `tests/run_tests.sh` passes, 246,943 assertions in 175 cases | |
+
+## 6. Files and fetches the work needs
+
+Fetches the commits will make (public, read-only; sizes are those seen today or the research report's). The
+owner's standing rule is that download size is not a constraint.
+
+| From | What | Size | For |
+|---|---|---|---|
+| packolkata.imd.gov.in | `IAE2024.zip` … `IAE2027.zip` | 14,600,061 + 17,136,905 + 4,173,212 + 19,811,875 bytes | tithi, already used for Lahiri |
+| archive.org | IAE 2018–2022 PDFs | not yet checked | more tithi years |
+| ssd.jpl.nasa.gov | `sb441-n16.bsp` byte ranges for four bodies (file: 645,727,232 bytes); Horizons vectors and observer tables | up to a few hundred MB | asteroids, Lilith, aspects |
+| aa.usno.navy.mil | one-day, yearly-table and solar-eclipse JSON | thousands of small answers | phase names, twilight, transit, eclipses |
+| eclipse.gsfc.nasa.gov | Besselian elements (the page is there; the file's size is not checked) | | solar eclipses after 2026 |
+| archive.org, Scribd | pages of the four books for transcription | | ayanamsas |
+
+Already fetched for this plan and kept out of the repository: four Horizons vector files, 1900–2100
+(36 MB; digests in `25-probes/asteroid_vectors.sha256`). Page scans: see open question 2.
+
+## 7. Sources read for this plan
+
+USNO: <https://aa.usno.navy.mil/api/eclipses/solar/date> (the answers above), `/api/rstt/oneday` (cached
+answers), <https://aa.usno.navy.mil/faq/RST_defs> (twilight definitions, read in an earlier session). IMD
+Positional Astronomy Centre: Indian Astronomical Ephemeris 2022 pp. 382, 388 (scans in the research folder);
+`IAE2024` … `IAE2027` size headers. JPL: `sb441-n16` header records and Horizons responses saved by the
+research (`codex-research/sources`), Horizons vectors fetched here. Krishnamurti, Raman, Fagan and Firebrace,
+Simon et al. 1994: as cited in `codex-research/report.md` (pages read from the scans there). NASA Five
+Millennium Canons: the pinned catalogue files in `tests/goldens/nasa_eclipses.h`'s header. Nothing from another
+program is used as evidence.
+
+## 8. The note for the client (outside the library)
+
+Written after the last commit, not kept in this repository (`docs/` holds no application-specific statement, and
+`_analysis/` is published): what is new, which client code each addition replaces, and the corrections the
+client accepts, with sizes re-measured on 3.5.0 by the client's own comparison scripts.

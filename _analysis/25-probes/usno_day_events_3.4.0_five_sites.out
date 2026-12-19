@@ -1,0 +1,7 @@
+Part 1: 40 site-days against USNO (ours - USNO; USNO prints whole minutes)
+begin civil twilight   n=39  RAW mean +0.043 min  RMS 0.290  worst +0.486  minute-exact 39/39  presence disagreements 0
+end civil twilight     n=39  RAW mean -0.020 min  RMS 0.287  worst -0.491  minute-exact 39/39  presence disagreements 0
+Sun upper transit      n=38  RAW mean +0.031 min  RMS 0.311  worst +0.493  minute-exact 38/38  presence disagreements 0
+Moon upper transit     n=37  RAW mean -0.121 min  RMS 0.324  worst +0.491  minute-exact 37/37  presence disagreements 0
+Moon highest point - upper transit, these days: worst +12.6 min
+

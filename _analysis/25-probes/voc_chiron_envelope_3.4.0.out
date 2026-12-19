@@ -1,0 +1,2 @@
+Moon minus Chiron longitude rate, 1600..2500 every 6 h (1314857 samples, 0 failed calls): min 11.623 deg/day, max 15.463; Chiron's own rate -0.0806 .. 0.1483 deg/day
+tests/.build/voc_chiron_envelope  6.91s user 0.05s system 97% cpu 7.143 total

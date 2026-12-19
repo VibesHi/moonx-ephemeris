@@ -1,0 +1,4 @@
+1. Moon minus body longitude rate, -1999..+2999 every 6 h: min 9.563 deg/day (body 1), max 16.753
+2. 8022 periods 2000-2050: 1261.9 us per period, 202.5 ms per year, 916 positions per period (all 72 pairs solved; no pruning)
+3. signs with no aspect inside: 1 of 8022 (period starts in the previous sign); longest period 57.4 h
+tests/.build/voc_existing_calls  275.30s user 3.13s system 99% cpu 4:38.96 total
