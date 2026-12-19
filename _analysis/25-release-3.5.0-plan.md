@@ -32,17 +32,16 @@ Its request list is cited below by its item IDs (E1–E10, L1–L11) only so tha
 | R5 | Eclipse magnitudes and contacts use the shadow conventions the library already follows (NASA's canons: Danjon's 1.01 enlargement). | `src/astro/eclipses.cpp` and `docs/api.md` already say so; two conventions in one module would be a defect. |
 | R6 | `mdcPhaseUsno` also returns the whole-percent figure it rounds to. | The rounding is part of USNO's published answer; returning it keeps name and number from disagreeing. |
 
-**Open questions for the owner** (the sources do not settle them):
-1. **Which "Lilith"?** The longitude of the apse line as the authorities publish it (Simon et al. for the mean
-   orbit; JPL's longitude of periapsis Ω + ω for the osculating one, +180°), or the longitude of the apogee
-   *point* where the apse line meets the celestial sphere. They differ by up to 6.9′ (*computed* for the
-   Moon's 5.145° inclination). Recommended: the published element sum, because both kinds then rest entirely on
-   published quantities and can be tested against Horizons' own columns. §2.6.
-2. **Page scans of books in the repository.** The research cites 17 page images (Krishnamurti, Raman, the
-   Indian Astronomical Ephemeris). They are third-party works. Recommended: keep the images out of the
-   public repository and commit only the transcribed values, the locators and SHA-256 of each image, which
-   the plan needs anyway for the tables' tests. Today the images sit in `25-probes/codex-research/sources/pages/`,
-   **untracked**; everything else from the research is committed.
+**Answered by the owner (2026-12-19):**
+1. **Which "Lilith"?** The published element sum: Simon et al.'s mean longitude of perigee plus 180° for the mean
+   orbit, JPL's longitude of periapsis Ω + ω plus 180° for the osculating one, both tested against Horizons' own
+   columns. (The other reading, the apogee point where the apse line meets the sky, differs by up to 6.9′:
+   *computed* for the Moon's 5.145° inclination.) §2.6.
+2. **Page scans of books in the repository.** Not committed. The 17 page images the research cites
+   (Krishnamurti, Raman, the Indian Astronomical Ephemeris) are third-party works. They were copied to
+   `MoonDataCalculator_Library-sources/25-page-scans/` next to the repository, checked against their SHA-256 and
+   removed from the working tree. The repository keeps only the transcribed values, the page locators and the
+   digest of each image (`25-probes/codex-research/MANIFEST.sha256`).
 
 ## 2. The additions
 
@@ -234,7 +233,7 @@ the proposed interface, the test data, the accuracy check and the cost. What eve
   (`src/astro/sidereal.cpp`): F + Ω − l has constant 83.35324312° and quadratic, cubic and quartic terms
   (−37.1582, −0.04497, 0.00018948) identical to Simon et al. §3.4(b.2); the linear term differs by 0.2766″
   per century. So the mean apogee is three lines on polynomials already compiled in.
-- **Interface** (open question 1 decides the quantity; shown for the recommended one).
+- **Interface** (the quantity is the published element sum, as the owner decided).
   ```c
   /* The Moon's apogee longitude on the true equinox of date, [0, 2pi), and its rate, radians per day.
    * kind 0 mean: Simon et al. (1994) mean perigee plus pi, plus the nutation in longitude.
