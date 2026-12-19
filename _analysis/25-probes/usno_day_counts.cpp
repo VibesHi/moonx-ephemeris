@@ -49,14 +49,15 @@ int main()
         long hist[4][6] = {};
         for (const auto& e : ev)
         {
-            // civil days of the local calendar around the event; local noon of day k
-            const double localEvent = e.when + tz * 3600.0;
-            const double dayStart = std::floor(localEvent / kDay) * kDay;
+            // civil days of the local calendar around the event, counted in Unix time (the engine's
+            // zero is 11:58:56 UTC, so engine seconds cannot be divided into civil days directly)
+            const double localEvent = e.when + kUnixAtEngineZero + tz * 3600.0;
+            const double dayStart = std::floor(localEvent / kDay) * kDay; // local midnight, as a local clock reading
             int n = 0;
             for (int k = -3; k <= 3; ++k)
             {
                 const double noonLocal = dayStart + k * kDay + 12 * 3600.0;
-                const int pct = pctAtNoon(noonLocal - tz * 3600.0);
+                const int pct = pctAtNoon(noonLocal - tz * 3600.0 - kUnixAtEngineZero);
                 const int want = (e.kind == 0) ? 0 : (e.kind == 2) ? 100 : 50;
                 if (pct == want)
                     ++n;

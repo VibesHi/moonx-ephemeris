@@ -41,8 +41,7 @@ Its request list is cited below by its item IDs (E1–E10, L1–L11) only so tha
 2. **Page scans of books in the repository.** The research cites 17 page images (Krishnamurti, Raman, the
    Indian Astronomical Ephemeris). They are third-party works. Recommended: keep the images out of the
    public repository and commit only the transcribed values, the locators and SHA-256 of each image, which
-   the plan needs anyway for the tables' tests. Today the images sit in `25-probes/codex-research/sources/pages/`
-   (with the first bytes of nine Indian Astronomical Ephemeris and *Panchang* archives, `sources/catalogs/*.head`),
+   the plan needs anyway for the tables' tests. Today the images sit in `25-probes/codex-research/sources/pages/`,
    **untracked**; everything else from the research is committed.
 
 ## 2. The additions
@@ -75,14 +74,17 @@ the proposed interface, the test data, the accuracy check and the cost. What eve
 
   | | at UTC | at UTC−5 |
   |---|---|---|
-  | Full Moon is named on one / two / no day (1,250 full moons) | 980 / 260 / 10 | 1,039 / 205 / 6 |
-  | New Moon, one / two / none (1,249) | 990 / 235 / 24 | 1,017 / 230 / 2 |
-  | First Quarter named on any day (of 1,249) | 109 | 127 |
-  | Last Quarter named on any day (of 1,249) | 100 | 133 |
+  | Full Moon is named on one / two / no day (1,250 full moons) | 1,041 / 203 / 6 | 1,013 / 229 / 8 |
+  | New Moon, one / two / none (1,249) | 1,033 / 215 / 1 | 1,019 / 219 / 11 |
+  | First Quarter named on any day (of 1,249) | 136 | 111 |
+  | Last Quarter named on any day (of 1,249) | 140 | 111 |
 
-  So USNO-style names almost never land on a quarter (the 50 % window is narrow), and a Full Moon is
-  sometimes named on two days. Example, UTC noon: 2025-12-04 Waxing Gibbous 99 %, 2025-12-05 Waning Gibbous
-  99 %, 2026-01-03 Full Moon 100 %.
+  So a quarter is named on a day for only about one lunation in nine (the 50 % window is narrow), and a
+  Full Moon is sometimes named on two days or on none. The six UTC full moons with no Full Moon day are
+  1965-02-16, 1984-02-17, 2003-02-16, 2016-12-14, 2025-12-04 and 2044-12-04. Example, UTC noon: 2025-12-04
+  Waxing Gibbous 99 %, 2025-12-05 Waning Gibbous 99 %, 2026-01-03 Full Moon 100 %. The counts were checked a
+  second way, by counting runs of consecutive day names from `usno_phase_check` (the probe that reproduces USNO's
+  485 answers): identical.
 - **Cost.** One phase evaluation (0.92 µs measured by the benchmark for `mdcPhaseInfo`) plus the elongation.
 
 ### 2.2 `mdcTithi` (core)

@@ -27,9 +27,10 @@ mkdir -p tests/.build
 ## What is not here
 
 - `codex-research/sources/pages/` holds scans of pages of books and of the Indian Astronomical
-  Ephemeris, and `codex-research/sources/catalogs/*.head` the first bytes of nine IMD archives. They are
-  third-party works and are **not committed** until the owner decides
+  Ephemeris. They are third-party works and are **not committed** until the owner decides
   ([plan §1, open question 2](../25-release-3.5.0-plan.md)); `MANIFEST.sha256` lists their digests.
+  It also lists nine fragments of IMD archive headers (`sources/catalogs/*.head`) that were not kept: they
+  only showed the archives' member names.
 - The four Horizons vector files behind `asteroid_fit_study.out` (36 MB of text) are not kept; the
   request that makes them is in `tools/planets/fetch_horizons_chiron.sh` with `COMMAND='1;'` .. `'4;'`
   and the span `JD 2415020.5 .. 2488069.5`.
