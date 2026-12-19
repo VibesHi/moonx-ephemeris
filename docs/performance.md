@@ -14,9 +14,9 @@ the complete `.wasm` file, excluding JavaScript.
 
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
-| Core | 36,296 | 26,960 | 0 | 63,256 | 65,104 |
-| Core + astro | 54,780 | 36,280 | 704 | 91,764 | 94,132 |
-| Core + astro + planets | 64,852 | 2,142,600 | 1,344 | 2,208,796 | 2,211,332 |
+| Core | 39,004 | 26,976 | 0 | 65,980 | 67,151 |
+| Core + astro | 57,488 | 36,296 | 704 | 94,488 | 96,188 |
+| Core + astro + planets | 67,560 | 2,142,616 | 1,344 | 2,211,520 | 2,213,395 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -108,11 +108,13 @@ particularly when the distance to the next event varies.
 | `mdcNextZodiacIngress` | 3.267 µs | 4.382 µs |
 | `mdcNextMoonLongitude` | 4.733 µs | 6.477 µs |
 | `mdcPhasesInRange` (one month) | 32.856 µs | 42.615 µs |
-| `mdcMoonRiseSet` | 14.974 µs | 20.224 µs |
-| `mdcSunRiseSet` | 11.382 µs | 10.559 µs |
-| `mdcMoonNextRise` | 9.136 µs | 12.426 µs |
-| `mdcNextLunarDayStart` | 12.974 µs | 17.359 µs |
-| `mdcLunarDayNumber` | 101.074 µs | 138.243 µs |
+| `mdcMoonRiseSet` | 15.228 µs | 20.557 µs |
+| `mdcSunRiseSet` | 11.545 µs | 10.533 µs |
+| `mdcSunAltitudeCrossings` (civil) | 12.159 µs | 11.006 µs |
+| `mdcMoonTransit` | 12.681 µs | 17.068 µs |
+| `mdcMoonNextRise` | 9.295 µs | 12.570 µs |
+| `mdcNextLunarDayStart` | 13.270 µs | 17.441 µs |
+| `mdcLunarDayNumber` | 102.761 µs | 137.989 µs |
 
 ### Reproduce the timings
 

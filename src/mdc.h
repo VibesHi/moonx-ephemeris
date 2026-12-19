@@ -114,6 +114,17 @@ extern "C"
      * fixed 16' solar or distance-dependent lunar semidiameter, spherical lunar parallax). */
     MDC_API int mdcMoonRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
     MDC_API int mdcSunRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
+    /* First upward and downward crossings of altRad by the Sun's centre as in mdcSunHorizontal.
+     * Civil, nautical and astronomical twilight use -6, -12 and -18 degrees. Pass radians in
+     * [-pi/2, pi/2]. Neither endpoint can be crossed. Both calls below search supported times in
+     * [dayStart, dayStart + 86400) in engine seconds. Absent events are NaN on success.
+     * Invalid time, location, altitude or null output returns 5. */
+    MDC_API int mdcSunAltitudeCrossings(double dayStart, double lonRad, double latRad, double altRad,
+                                        double* rising, double* setting);
+    /* Moon crossing the meridian at apparent hour angles 0 and pi, even below the horizon.
+     * Upper transit can differ from the instant of highest altitude. Longitude defines the
+     * meridian at either pole. Same window, missing events and argument checks as above. */
+    MDC_API int mdcMoonTransit(double dayStart, double lonRad, double latRad, double* upper, double* lower);
     /* First moonrise strictly after `from`, through 30 h later or the supported upper
      * limit, whichever comes first. NaN when none. Resume at the returned time. */
     MDC_API int mdcMoonNextRise(double from, double lonRad, double latRad, double* rise);

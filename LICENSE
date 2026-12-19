@@ -154,7 +154,7 @@ SOFTWARE.
   permission to redistribute these rows.
 
 - `tests/goldens/usno_*.h` — values from the **U.S. Naval Observatory**, Astronomical Applications
-  Department (its phases, rise/set, seasons and sidereal-time services), for tests only. The
+  Department (phases, rise/set, twilight, transits, seasons and sidereal time), for tests only. The
   [USNO notice](https://aa.usno.navy.mil/about/PrivacyNotice) permits copying and distribution
   unless otherwise specified and requests appropriate credit.
 

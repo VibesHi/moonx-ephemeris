@@ -4,11 +4,87 @@
 #include "testing.h"
 #include "../src/mdc.h"
 #include "goldens/usno_riseset.h"
+#include "twilight_grid.h"
 #include <cmath>
 #include <cstring>
 
 using Catch::Matchers::IsNaN;
 using Catch::Matchers::WithinAbs;
+
+TEST_CASE("twilight_matches_usno_yearly_tables", "[riseset]") {
+    for (const auto& y : kUsnoTwilight) {
+        CAPTURE(y.year, y.latDeg, y.altitudeDeg);
+        TwilightGrid grid;
+        REQUIRE(grid.collect(y));
+        for (int j = 0; j < 2; ++j) {
+            REQUIRE(grid.printed[j].size() == grid.ours[j].size());
+            const double limit = y.altitudeDeg == -6 ? 32. : 33.;
+            for (size_t i = 0; i < grid.printed[j].size(); ++i)
+                CHECK_THAT(grid.ours[j][i], WithinAbs(grid.printed[j][i], limit));
+        }
+    }
+}
+
+TEST_CASE("civil_twilight_and_moon_transits_on_usno_days", "[riseset]") {
+    for (const auto& r : kUsnoRiseSet) {
+        CAPTURE(r.location, r.year, r.month, r.day);
+        const double start = Eng(r.year, r.month, r.day), x = r.lonDeg*kDeg, y = r.latDeg*kDeg;
+        double begin, end, upper, lower, oppositeUpper, oppositeLower;
+        REQUIRE(mdcSunAltitudeCrossings(start, x, y, -6*kDeg, &begin, &end) == 0);
+        REQUIRE(mdcMoonTransit(start, x, y, &upper, &lower) == 0);
+        REQUIRE(mdcMoonTransit(start, x+kPi, y, &oppositeUpper, &oppositeLower) == 0);
+        auto check = [&](double t, int minutes) {
+            if (minutes < 0) CHECK(std::isnan(t));
+            else CHECK_THAT(t, WithinAbs(start + minutes*60, 30));
+        };
+        check(begin, r.civilBegin);
+        check(end, r.civilEnd);
+        if (r.upperTransit >= 0) {
+            check(upper, r.upperTransit);
+            check(oppositeLower, r.upperTransit);
+        } else {
+            // Both unlisted transits in this grid are below the horizon at Tromsø.
+            double alt, az, radius;
+            REQUIRE(mdcMoonHorizontal(upper, x, y, &alt, &az) == 0);
+            REQUIRE(mdcMoonSemidiameter(upper, &radius) == 0);
+            CHECK(alt + radius + 34*kDeg/60 < 0);
+        }
+        if (std::isfinite(lower)) CHECK_THAT(oppositeUpper, WithinAbs(lower, 0.0001));
+        else CHECK(std::isnan(oppositeUpper));
+    }
+}
+
+TEST_CASE("centre_crossings_and_meridian_window_edges", "[riseset]") {
+    const double t = Eng(2026, 3, 10), lat = 50*kDeg;
+    double a, b, c, d;
+    for (double level : {-kPi/2, kPi/2}) {
+        REQUIRE(mdcSunAltitudeCrossings(t, 0, lat, level, &a, &b) == 0);
+        CHECK(std::isnan(a));
+        CHECK(std::isnan(b));
+    }
+    for (double level : {-18*kDeg, 0., 6*kDeg, 35*kDeg}) {
+        REQUIRE(mdcSunAltitudeCrossings(t, 0, lat, level, &a, &b) == 0);
+        REQUIRE((t <= a && a < b && b < t+86400));
+        for (double event : {a, b}) {
+            double alt, az;
+            REQUIRE(mdcSunHorizontal(event, 0, lat, &alt, &az) == 0);
+            CHECK_THAT(alt, WithinAbs(level, 1e-9));
+        }
+        REQUIRE(mdcSunAltitudeCrossings(a, 0, lat, level, &c, &d) == 0);
+        CHECK(c == a);
+        REQUIRE(mdcSunAltitudeCrossings(a-86400, 0, lat, level, &c, &d) == 0);
+        CHECK((std::isnan(c) || c < a));
+    }
+    REQUIRE(mdcMoonTransit(t, 0, kPi/2, &a, &b) == 0);
+    REQUIRE(mdcMoonTransit(a, 0, -kPi/2, &c, &d) == 0);
+    CHECK(c == a);
+    REQUIRE(mdcMoonTransit(a-86400, 0, lat, &c, &d) == 0);
+    CHECK(std::isnan(c));
+    const double last = 10.*36525*86400;
+    REQUIRE(mdcMoonTransit(last, 0, lat, &a, &b) == 0);
+    REQUIRE(mdcSunAltitudeCrossings(last, 0, lat, 0, &c, &d) == 0);
+    CHECK((std::isnan(a) && std::isnan(b) && std::isnan(c) && std::isnan(d)));
+}
 
 // On each UTC day, require NaN exactly where the USNO fixture marks an event absent with -1.
 TEST_CASE("riseset_usno_grid_within_documented_bands", "[riseset]") {

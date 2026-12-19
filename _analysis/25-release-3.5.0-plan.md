@@ -1,6 +1,6 @@
 # 3.5.0 plan: what the library adds for a client that moves all its astronomy onto it
 
-Status: **plan for the owner's review, 2026-12-19. No library code has been written.** Base: v3.4.0
+Status: **approved 2026-12-19, implementation in progress.** Base: v3.4.0
 (`ca74c0c`); `tests/run_tests.sh` passes on it today (246,943 assertions in 175 test cases). Probes and raw
 outputs are in [25-probes/](25-probes/README.md). A figure marked *measured* was measured in this session on
 that tree (the probe is named); *read* was read in the source named; *planned* is not yet measured.
@@ -467,7 +467,7 @@ owner's standing rule is that download size is not a constraint.
 | archive.org, Scribd | pages of the four books for transcription | | ayanamsas |
 
 Already fetched for this plan and kept out of the repository: four Horizons vector files, 1900–2100
-(36 MB; digests in `25-probes/asteroid_vectors.sha256`). Page scans: see open question 2.
+(36 MB; digests in `25-probes/asteroid_vectors.sha256`). Page scans: see the owner's decision in §1.
 
 ## 7. Sources read for this plan
 
@@ -485,3 +485,54 @@ program is used as evidence.
 Written after the last commit, not kept in this repository (`docs/` holds no application-specific statement, and
 `_analysis/` is published): what is new, which client code each addition replaces, and the corrections the
 client accepts, with sizes re-measured on 3.5.0 by the client's own comparison scripts.
+
+## 9. Implementation notes
+
+### Commits 1–3
+
+The changelog correction and phase names are in place. The tithi bounds follow the existing
+phase searches and can fall outside the input domain. The tithi reference uses the four issues'
+own years, one end per printed row, omitting second ends in parentheses. A separate column reader
+in `tests/gen_iae_tithi.py` preserves rows lost by the earlier extraction method. The generator
+records a contradictory fortnight letter, and the sweep scores an end about an hour away separately.
+The comparison covers 2024–2027. The earlier editions and the Panchang cross-check in §2.2 are
+outside that measurement.
+
+### Commit 4. Sun altitude crossings and Moon transits
+
+The solar search uses the sine of the airless topocentric altitude, smooth even at the zenith.
+The step bands shift with the target. For longitude zero the noon-to-noon comparison keeps short
+nights together. The USNO tables contain two second ends on 2026-07-12, at 50° N and 56° N.
+The generator keeps both continuation lines. The annual sample includes the endpoints of the
+service as well as 2026, nine latitudes from 0° to 66.5° N each year. All events paired.
+
+| USNO comparison | N | Raw RMS / worst, s | Same UT minute |
+|---|---:|---:|---:|
+| Civil, 1700, 2026 and 2100 | 18,946 | 17.27 / 31.82 | 18,671 |
+| Nautical, same | 17,622 | 17.33 / 32.03 | 17,363 |
+| Astronomical, same | 15,870 | 17.35 / 32.78 | 15,632 |
+| Moon upper transit, seven sites on 81 dates across 1700–2100 | 549 | 17.23 / 31.86 | 545 |
+
+USNO prints only upper transits. Checking visibility with the airless centre alone would drop
+two listed events at Tromsø. Adding the semidiameter and 34′ reproduces presence on all 567
+site-days. The public function returns both transits regardless of visibility. The one-day test
+fixture had 40 site-days at five sites, so the generator extends those rows and the accuracy
+sweep uses the larger sample. The snapshot adds four fields to 15 scenarios from 1970–2126,
+with no previous value changed. The planet and Moon reference regenerations were byte-identical.
+
+With the linked-size method in `docs/performance.md`, the native core grew from 63,256 to
+65,980 bytes and the WebAssembly core from 65,104 to 67,151 bytes.
+
+Greenwich, starting 2025-12-31, fastest of seven batches of 20,000 calls at 0.027321582-day
+steps after warm-up. Microseconds per call, `-O2` / `-Os`. Other sweeps overlapped parts of
+the benchmark, so small changes in the existing calls cannot be attributed to the code alone.
+
+| Call | Before | After |
+|---|---:|---:|
+| Civil twilight | | 12.159 / 11.006 |
+| Moon transit | | 12.681 / 17.068 |
+| Moon rise and set | 14.635 / 23.325 | 15.228 / 20.557 |
+| Sun rise and set | 11.341 / 12.758 | 11.545 / 10.533 |
+| Next moonrise | 9.101 / 15.128 | 9.295 / 12.570 |
+| Next lunar day | 13.018 / 20.720 | 13.270 / 17.441 |
+| Lunar day number | 99.888 / 142.351 | 102.761 / 137.989 |

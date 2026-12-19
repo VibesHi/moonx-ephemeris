@@ -50,6 +50,8 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcNextOctantAfter` | Next sector boundary and sector entered |
 | `mdcPhasesInRange` | Up to `capacity` ordered `MdcPhaseEvent` records with `when` and `kind`, and number written |
 | `mdcMoonRiseSet`, `mdcSunRiseSet` | First rise and first set in the 86,400 s window beginning at the input, end excluded |
+| `mdcSunAltitudeCrossings` | Same window. First upward and downward crossings of `altRad` by the centre as in `mdcSunHorizontal`. Outside [−π/2, π/2] returns 5 |
+| `mdcMoonTransit` | Same window. Upper and lower meridian transit, including passages below the horizon |
 | `mdcMoonNextRise` | First rise strictly after the input, through 30 h later |
 | `mdcLunarDayNumber` | One plus the number of rises after the latest new moon through the input |
 | `mdcNextLunarDayStart` | Earlier of the next rise and new moon within 30 h. A new moon starts day 1 even without a rise |

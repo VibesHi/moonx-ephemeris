@@ -165,6 +165,22 @@ extern "C"
         return Ok();
     }
 
+    int mdcSunAltitudeCrossings(double dayStart, double lonRad, double latRad, double altRad,
+                                double* rising, double* setting)
+    {
+        if (!ValidTime(dayStart) || !ValidLocation(lonRad, latRad) ||
+            !(altRad >= -kPi / 2 && altRad <= kPi / 2) || !rising || !setting) return Bad();
+        mdc::core::SunAltitudeCrossings(dayStart, lonRad, latRad, altRad, *rising, *setting);
+        return Ok();
+    }
+
+    int mdcMoonTransit(double dayStart, double lonRad, double latRad, double* upper, double* lower)
+    {
+        if (!ValidTime(dayStart) || !ValidLocation(lonRad, latRad) || !upper || !lower) return Bad();
+        mdc::core::MoonTransit(dayStart, lonRad, *upper, *lower);
+        return Ok();
+    }
+
     int mdcMoonNextRise(double from, double lonRad, double latRad, double* rise)
     {
         if (!ValidTime(from) || !ValidLocation(lonRad, latRad) || !rise) return Bad();

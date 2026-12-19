@@ -20,6 +20,11 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
   mean and 5.75 s RMS, library minus print, worst +20.4 s; the print has a resolution of 6 s, and
   one more end is printed an hour later than the library's. It adds 396 bytes to the native core and
   268 to the WebAssembly core.
+- `mdcSunAltitudeCrossings` gives the first upward and downward crossings of a chosen airless
+  altitude by the Sun's centre. `mdcMoonTransit` gives both meridian crossings, even below the
+  horizon. Against USNO's printed UT minutes, the largest raw differences were 32.78 s for
+  52,438 twilight events in 1700, 2026 and 2100 and 31.86 s for 549 upper transits sampled
+  across 1700–2100. Together the calls add 2,724 bytes to the native core and 2,047 to WebAssembly.
 
 ## 3.4.0
 

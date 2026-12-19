@@ -475,6 +475,21 @@ def almanacs(raw, page):
     page.text(f"TT tests against DE give {pair(get('USNO TT phase'), 2, 3)} s for the {count(get('USNO TT phase').n)} "
               f"phases and {pair(get('USNO TT season'), 2, 3)} s for the {count(get('USNO TT season').n)} seasons")
 
+    errors = defaultdict(list)
+    for line in (Path(raw) / "twilight.txt").read_text().splitlines():
+        year, lat, level, direction, minute, error = line.split()
+        errors[level].append(float(error))
+    for line in (Path(raw) / "usno.txt").read_text().splitlines():
+        if line.startswith("Transit "):
+            errors["Moon"].append(float(line.split()[-1]))
+    rows = []
+    for key, name in [("-6", "Civil"), ("-12", "Nautical"), ("-18", "Astronomical"), ("Moon", "Moon upper transit")]:
+        stat = Stat()
+        for error in errors[key]:
+            stat.add(error)
+        rows.append([name, count(stat.n), pair(stat, 2), count(sum(-30 <= e < 30 for e in errors[key]))])
+    page.table("USNO twilight and transit", ["Event", "N", "Library / print, s", "Same minute"], rows)
+
     daynames = [line.split() for line in (Path(raw) / "daynames.txt").read_text().splitlines()]
     eras = [row[1:] for row in daynames if row[0] == "Names"]
     sums = [sum(int(era[i]) for era in eras) for i in (1, 2, 3)]

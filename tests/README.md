@@ -38,7 +38,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[position]` | [position_tests.cpp](position_tests.cpp) | Solar longitude at the four USNO season starts in 2026, lunar elongation at USNO new moons in 2020, 2023, 2026 and 2030, and airless altitude and azimuth against JPL Horizons quantity 4 at matched TT |
 | `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names and the tithi |
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
-| `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals and crossing direction |
+| `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals, twilight and Moon transits |
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts and boundaries, polar gaps and zodiac ingress order |
 | `[api]` | [api_tests.cpp](api_tests.cpp) | C API status codes, output pointers, time and location ranges, window semantics, earthshine, bright limb, octants and semidiameters |
 | `[astro]` | [astro_tests.cpp](astro_tests.cpp) | Nutation and sidereal time against SOFA, Greenwich apparent sidereal time against USNO |
@@ -256,7 +256,13 @@ python3 -I tests/gen_usno_seasons.py
   [usno_riseset.h](goldens/usno_riseset.h). It pairs Greenwich, New York, Sydney, Quito
   and Tromsø with each of 2024-04-08, 2025-08-15, 2026-01-05, 2026-03-10, 2026-06-21,
   2026-09-02, 2026-12-21 and 2027-02-01. The fixture stores UTC minutes from midnight
-  or −1 for an absent event.
+  or −1 for an absent event, including civil twilight and the Moon's upper transit.
+- [usno_twilight.h](goldens/usno_twilight.h) comes from the same generator. It caches the
+  HTML of [USNO's annual tables](https://aa.usno.navy.mil/data/RS_OneYear) for tasks 2–4,
+  1700, 2026 and 2100, at 0°, 45°, 48.5°, 50°, 54.5°, 56°, 60.5°, 62° and 66.5° N on the
+  Greenwich meridian. The header records each response digest. [The grid](twilight_grid.h)
+  pairs all crossings, including continuation lines, with noon-to-noon searches. Raw limits
+  are the [measured maxima](../docs/accuracy.md#us-naval-observatory) rounded up to seconds.
 - The same script requests `/api/rstt/oneday` for the day name and lit percent of
   [usno_daynames.h](goldens/usno_daynames.h): every day of 2026 at UTC, February to May 2027 at
   UTC−5, and every 121st day from 1700-01-01 to 2100-12-31 at UTC, UTC−5 and UTC+9 in turn, 1,694

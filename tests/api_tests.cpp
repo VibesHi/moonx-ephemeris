@@ -318,6 +318,10 @@ TEST_CASE("api_every_out_param_is_null_checked", "[api]") {
     CHECK(mdcMoonRiseSet(t, lon, lat, &a, nullptr) == 5);
     CHECK(mdcSunRiseSet(t, lon, lat, nullptr, &b) == 5);
     CHECK(mdcSunRiseSet(t, lon, lat, &a, nullptr) == 5);
+    CHECK(mdcSunAltitudeCrossings(t, lon, lat, 0, nullptr, &b) == 5);
+    CHECK(mdcSunAltitudeCrossings(t, lon, lat, 0, &a, nullptr) == 5);
+    CHECK(mdcMoonTransit(t, lon, lat, nullptr, &b) == 5);
+    CHECK(mdcMoonTransit(t, lon, lat, &a, nullptr) == 5);
     CHECK(mdcMoonNextRise(t, lon, lat, nullptr) == 5);
 
     CHECK(mdcNextPhaseAfter(t, nullptr, &i) == 5);
@@ -364,6 +368,9 @@ TEST_CASE("api_every_out_param_is_null_checked", "[api]") {
         CHECK(mdcMoonBrightLimbAngle(bad, lon, lat, &a) == 5);
         CHECK(mdcMoonRiseSet(bad, lon, lat, &a, &b) == 5);
         CHECK(mdcSunRiseSet(bad, lon, lat, &a, &b) == 5);
+        CHECK(mdcSunAltitudeCrossings(bad, lon, lat, 0, &a, &b) == 5);
+        CHECK(mdcSunAltitudeCrossings(t, lon, lat, bad, &a, &b) == 5);
+        CHECK(mdcMoonTransit(bad, lon, lat, &a, &b) == 5);
         CHECK(mdcMoonNextRise(bad, lon, lat, &a) == 5);
         CHECK(mdcNextPhaseAfter(bad, &a, &i) == 5);
         CHECK(mdcNextZodiacIngress(bad, &a, &b) == 5);
@@ -414,6 +421,12 @@ TEST_CASE("api_location_range_contract", "[api]") {
     CHECK(mdcMoonBrightLimbAngle(t, 0.0, std::nan(""), &a) == 5);
     CHECK(mdcMoonRiseSet(t, 0.0, std::nan(""), &a, &b) == 5);
     CHECK(mdcSunRiseSet(t, 0.0, std::nan(""), &a, &b) == 5);
+    CHECK(mdcSunAltitudeCrossings(t, 7, 0, 0, &a, &b) == 5);
+    CHECK(mdcSunAltitudeCrossings(t, 0, 2, 0, &a, &b) == 5);
+    CHECK(mdcSunAltitudeCrossings(t, 0, 0, 1.571, &a, &b) == 5);
+    CHECK(mdcSunAltitudeCrossings(t, 0, 0, -1.571, &a, &b) == 5);
+    CHECK(mdcMoonTransit(t, 7, 0, &a, &b) == 5);
+    CHECK(mdcMoonTransit(t, 0, 2, &a, &b) == 5);
     CHECK(mdcMoonNextRise(t, 0.0, std::nan(""), &a) == 5);
     CHECK(mdcLunarDayNumber(t, 0.0, std::nan(""), &day) == 5);
     CHECK(mdcNextLunarDayStart(t, 0.0, std::nan(""), &a) == 5);

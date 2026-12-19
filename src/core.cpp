@@ -385,18 +385,18 @@ double RefineCrossing(double a, double fa, double b, double fb, const AltitudeAt
     return b;
 }
 
-// All searches walk the same upper-limb crossings in time order. Counting
+// Walk the crossings of a continuous function in time order. Counting
 // needs the direction of each crossing, but not a refined timestamp.
+template <typename Height>
 struct Crossings
 {
-    double lon, lat;
-    double (*height)(double, double, double);
+    Height height;
     double sqrtHalfCurvature;
     double* rise;
     double* set;
     int count = 0;
 
-    double operator()(double t) const { return height(t, lon, lat); }
+    double operator()(double t) const { return height(t); }
 
     bool interval(double a, double fa, double b, double fb)
     {
@@ -439,7 +439,9 @@ int RiseSetScan(double start, double end, double lon, double lat, bool moon, dou
     // to the vertical component. Allow for declination, conversion to
     // altitude near the horizon and the slowly varying limb correction.
     const double curvature = .12 * std::fabs(cos(lat)) + .003;
-    Crossings scan{lon, lat, moon ? MoonLimbHeightAt : SunLimbHeightAt, sqrt(curvature / 2) / 3600, rise, set};
+    auto limb = moon ? MoonLimbHeightAt : SunLimbHeightAt;
+    auto height = [=](double t) { return limb(t, lon, lat); };
+    Crossings<decltype(height)> scan{height, sqrt(curvature / 2) / 3600, rise, set};
     double a = start;
     double fa = scan(a);
     while (a < end)
@@ -462,6 +464,23 @@ void DailyCrossings(double start, double lon, double lat, bool moon, double& ris
     RiseSetScan(a, std::fmin(b, kMaxSupportedTimeSeconds), lon, lat, moon, &rise, &set);
 }
 
+template <typename Height>
+void DailyZeros(double start, double step, double curvature, Height height, double& up, double& down)
+{
+    up = down = std::nan("");
+    Crossings<Height> scan{height, sqrt(curvature / 2) / 3600, &up, &down};
+    double a = std::nextafter(start, kMinSupportedTimeSeconds);
+    const double end = std::fmin(std::nextafter(start + 86400, start), kMaxSupportedTimeSeconds);
+    double fa = height(a);
+    while (a < end)
+    {
+        const double b = std::fmin(end, a + step), fb = height(b);
+        if (scan.interval(a, fa, b, fb)) break;
+        a = b;
+        fa = fb;
+    }
+}
+
 double NextRiseLimit(double from)
 {
     return std::fmin(from + kNextRiseHorizonSeconds, kMaxSupportedTimeSeconds);
@@ -477,6 +496,42 @@ void MoonRiseSetInWindow(double windowStart, double lonRad, double latRad, doubl
 void SunRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set)
 {
     DailyCrossings(windowStart, lonRad, latRad, false, rise, set);
+}
+
+void SunAltitudeCrossings(double start, double lon, double lat, double altitude, double& rising, double& setting)
+{
+    if (std::fabs(altitude) == kPi / 2)
+    {
+        rising = setting = std::nan("");
+        return;
+    }
+    // The vertical component stays smooth even at the zenith. Evaluate the difference
+    // of sines as a product to retain the sign for high targets. The rotation term
+    // in its second derivative is bounded by 0.263² cos(lat) per hour² as above.
+    auto height = [=](double t) {
+        double alt, az;
+        SunHorizontalAt(t, lon, lat, alt, az);
+        return 2 * cos((alt + altitude) / 2) * sin((alt - altitude) / 2);
+    };
+    // The latitude at which the Sun can graze a limit shifts with its depression.
+    const double band = std::fabs(lat) + std::fabs(altitude);
+    const double step = band > DMS(66) ? 900 : band > DMS(63) ? 3600 : 10800;
+    DailyZeros(start, step, .12 * std::fabs(cos(lat)) + .003, height, rising, setting);
+}
+
+void MoonTransit(double start, double lon, double& upper, double& lower)
+{
+    // The observer lies in the meridian plane. Subtracting the station leaves
+    // the east component unchanged. sin(hour angle) rises through zero at upper
+    // transit and falls through zero at lower transit, independent of latitude.
+    auto meridian = [=](double t) {
+        const auto f = HorizonFrame(t, lon);
+        const auto m = MoonBeforeNutation(f.tt);
+        double ra, dec;
+        e2q(m.lonRad + f.tilt.dpsi * kArcsecToRad, m.latRad, f.tilt.tobl * kDegToRad, ra, dec);
+        return sin(f.local - ra);
+    };
+    DailyZeros(start, 6 * 3600, .12, meridian, upper, lower);
 }
 
 double MoonNextRise(double fromSec, double lonRad, double latRad)

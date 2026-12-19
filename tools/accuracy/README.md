@@ -122,7 +122,10 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   IMCCE and NASA phase lists and [iae.py](iae.py) the Indian Astronomical Ephemeris.
   [almanacs.py](almanacs.py) joins all of them to the library and to DE441. It scores the tithi ends
   from [iae_tithi.h](../../tests/goldens/iae_tithi.h), which `tests/gen_iae_tithi.py` reads from the
-  same four issues, through `clocks tithi`.
+  same four issues, through `clocks tithi`. The one-day answers also check the Moon's
+  upper transit in [usno.py](usno.py). [twilight.cpp](src/twilight.cpp) pairs the Sun's
+  altitude crossings with the [annual USNO tables](../../tests/goldens/usno_twilight.h)
+  by direction in time order.
 - **tests.** The reference values that the test suite states inline:
   `eclipses.py --test-cases` for [astro_eclipses_tests.cpp](../../tests/astro_eclipses_tests.cpp),
   [lunar_day_case](src/lunar_day_case.cpp) for [moonday_zodiac_tests.cpp](../../tests/moonday_zodiac_tests.cpp)

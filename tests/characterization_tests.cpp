@@ -64,6 +64,10 @@ TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
         CMP(sunSemidiam);
         CMP_INSTANT(tithiStart);   // phase events found to within 0.01 s, like newMoon
         CMP_INSTANT(tithiEnd);
+        CMP_INSTANT(civilBegin);
+        CMP_INSTANT(civilEnd);
+        CMP_INSTANT(upperTransit);
+        CMP_INSTANT(lowerTransit);
 #undef CMP
 #undef CMP_INSTANT
         INFO(Str("%s.lunarDay: got %d want %d", want.name, got.lunarDay, want.lunarDay));

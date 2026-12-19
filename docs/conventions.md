@@ -115,6 +115,16 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   returns the **first** rise and the **first** set in `[dayStart, dayStart + 86400)`, clipped to the
   domain; an absent event is NaN with success status. On the rare polar days with two events of the
   same kind, the second is not returned. Details: [rise-set.md](rise-set.md).
+- **Sun altitude crossings** (`mdcSunAltitudeCrossings`) give the first upward and first downward
+  passages of the centre through an airless altitude in [−π/2, π/2] radians, as measured by
+  `mdcSunHorizontal`. Civil, nautical and astronomical twilight use −6°, −12° and −18°.
+  Touching the zenith or nadir is never a crossing.
+- **Moon transits** (`mdcMoonTransit`) give the upper and lower passages through the local
+  meridian (apparent hour angles 0 and π). A transit can occur below the horizon. The Moon's
+  changing declination can put its highest altitude before or after upper transit. Longitude
+  defines the meridian even at a pole.
+  Both calls use engine seconds and the same clipped, half-open day as rise and set. Each
+  absent event is NaN on success. Invalid times, locations, altitudes or null outputs return 5.
 - **Next moonrise** (`mdcMoonNextRise`): the first moonrise strictly after `from`, through 30 hours
   later or the domain end, whichever comes first; NaN when there is none. Resume at the returned
   time to get the next one.

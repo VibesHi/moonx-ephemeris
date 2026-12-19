@@ -44,10 +44,11 @@ TR = "tests/README.md#"
 HZ = TR + "planet-and-chiron-tables-from-horizons"
 DE = TR + "de441-earth-moon-and-lunar-node"
 USNO = TR + "usno-almanacs-and-sidereal-time"
-# The tithi golden is the almanacs group's input besides the files it downloads. One build
+# The almanacs group also reads goldens besides the files it downloads. One build
 # snapshot serves every group, so every group lists it.
 ACCURACY = ["$MDC_SRCS", "tools/accuracy/src/*.cpp", "tools/accuracy/src/*.h", "tools/accuracy/*.py",
-            "tools/accuracy/*.sh", "tools/accuracy/*.csv", "tools/accuracy/inputs/*.tsv", G + "iae_tithi.h"]
+            "tools/accuracy/*.sh", "tools/accuracy/*.csv", "tools/accuracy/inputs/*.tsv", G + "iae_tithi.h",
+            G + "usno_twilight.h", "tests/twilight_grid.h", "tests/test_helpers.h"]
 RUN = "tools/accuracy/README.md#run: build.sh, run.sh {0}, then tables.py {0} OUT/{0} --compare docs/accuracy.md"
 # The Sun and Moon fit and the planet event tools compile named files from these folders; taking
 # the folders whole keeps a renamed or split file among the sources.
@@ -59,7 +60,7 @@ FIT_FOLDERS = [f"src/{d}/*.{e}" for d in ("math", "moon", "sun") for e in ("cpp"
 # their own folder are added automatically, and so are the code blocks of the README section that
 # "how" names.
 ARTIFACTS = {
-    "usno_goldens": ([G + "usno_phases.h", G + "usno_riseset.h", G + "usno_daynames.h"],
+    "usno_goldens": ([G + "usno_phases.h", G + "usno_riseset.h", G + "usno_daynames.h", G + "usno_twilight.h"],
                      ["tests/gen_usno_goldens.py"], USNO),
     "usno_sidereal": ([G + "usno_sidereal.h"], ["tests/gen_usno_sidereal.py"], USNO),
     "usno_seasons": ([G + "usno_seasons.h"], ["tests/gen_usno_seasons.py"], USNO),

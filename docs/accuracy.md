@@ -359,6 +359,26 @@ the daily API on 142 printed events in 2024–2027 (17.59 / 33.25 s).
 The corresponding full USNO-era **TT** tests against DE give 0.27 / 1.267 s
 for the 19,839 phases and 0.25 / 0.958 s for the 1,604 seasons.
 
+For twilight the [annual tables](../tests/goldens/usno_twilight.h) cover every day of
+1700, 2026 and 2100 at longitude zero and nine latitudes from 0° to 66.5° N. At each
+limit all beginnings and ends pair in order by direction, including two second ends.
+Noon-to-noon searches keep short nights together. For Moon transit the one-day sample
+covers 81 dates at seven sites in 1700–2100. Shifting the start back 30 s assigns events
+to the printed date. Screening for the upper limb above the horizon (airless topocentric
+altitude plus semidiameter and 34′) reproduces the listing on all 567 site-days.
+`mdcMoonTransit` itself has no visibility filter. USNO lists only upper transits.
+The tests also check lower transits against upper ones at the opposite longitude.
+
+The differences are unrounded library time minus the printed UT minute, RMS / worst.
+The last column counts matches after rounding to the nearest minute.
+
+| Event | N | Library / print, s | Same minute |
+|---|---:|---:|---:|
+| Civil | 18,946 | 17.27 / 31.82 | 18,671 |
+| Nautical | 17,622 | 17.33 / 32.03 | 17,363 |
+| Astronomical | 15,870 | 17.35 / 32.78 | 15,632 |
+| Moon upper transit | 549 | 17.23 / 31.86 | 545 |
+
 USNO's one-day service names each civil day and prints its lit percent. The table compares
 `mdcPhaseUsno` at local noon with 1,694 such answers: every day of 2026 at UTC, February to May
 2027 at UTC−5, and every 121st day of 1700–2100 at UTC, UTC−5 and UTC+9 in turn. The name does

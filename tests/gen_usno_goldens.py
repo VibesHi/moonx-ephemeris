@@ -8,8 +8,9 @@ Fetches (or reuses from the cache directory, default tests/.usno_cache/):
   - moon phases for YEARS and FAR_YEARS -> goldens/usno_phases.h
   - one-day rise/set for the LOCATIONS x DATES grid (tz=0) -> goldens/usno_riseset.h
   - the one-day phase name and lit percent for the days of dayname_days() -> goldens/usno_daynames.h
+  - annual civil, nautical and astronomical twilight tables -> goldens/usno_twilight.h
 
-Each header records the SHA-256 digest of its JSON responses without verifying it.
+Each header records the SHA-256 digest of its responses without verifying it.
 USNO publishes UT, rounded to the minute. Keep the generated headers checked in;
 the cache is disposable (gitignored). Requires network only for missing cache entries.
 """
@@ -18,6 +19,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import textwrap
@@ -46,10 +48,10 @@ DATES = ["2024-04-08", "2025-08-15", "2026-01-05", "2026-03-10",
          "2026-06-21", "2026-09-02", "2026-12-21", "2027-02-01"]
 
 
-def fetch(url, cache_path):
+def fetch(url, cache_path, html=False):
     if os.path.exists(cache_path) and os.path.getsize(cache_path) > 0:
         with open(cache_path) as f:
-            return json.load(f)
+            return f.read() if html else json.load(f)
     print("fetch", url, file=sys.stderr)
     for attempt in range(4):
         time.sleep(1.0)   # at most one request a second to USNO
@@ -63,7 +65,7 @@ def fetch(url, cache_path):
             time.sleep(5.0 * (attempt + 1))
     with open(cache_path, "wb") as f:
         f.write(data)
-    return json.loads(data)
+    return data.decode() if html else json.loads(data)
 
 
 def _comment(text):
@@ -148,6 +150,7 @@ def gen_riseset(cache):
         "    const char* location; double latDeg, lonDeg;",
         "    short year; unsigned char month, day;",
         "    short sunRise, sunSet, moonRise, moonSet;",
+        "    short civilBegin, civilEnd, upperTransit;",
         "};",
         "",
         "inline constexpr UsnoRiseSetDay kUsnoRiseSet[] = {",
@@ -161,10 +164,12 @@ def gen_riseset(cache):
             inputs.append((path, d))
             data = d["properties"]["data"]
             y, m, dd = map(int, date.split("-"))
-            out.append('    {"%s", %.4f, %.4f, %d, %d, %d, %d, %d, %d, %d},' % (
+            out.append('    {"%s", %.4f, %.4f, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d},' % (
                 name, lat, lon, y, m, dd,
                 minutes(data.get("sundata"), "Rise"), minutes(data.get("sundata"), "Set"),
-                minutes(data.get("moondata"), "Rise"), minutes(data.get("moondata"), "Set")))
+                minutes(data.get("moondata"), "Rise"), minutes(data.get("moondata"), "Set"),
+                minutes(data["sundata"], "Begin Civil Twilight"), minutes(data["sundata"], "End Civil Twilight"),
+                minutes(data["moondata"], "Upper Transit")))
             n += 1
     out += ["};", "",
             "inline constexpr int kUsnoRiseSetCount = sizeof(kUsnoRiseSet) / sizeof(kUsnoRiseSet[0]);", ""]
@@ -174,6 +179,57 @@ def gen_riseset(cache):
         *_comment(f"{RISESET_URL} (tz=0) at {sites} on each of " + ", ".join(DATES) + "."),
         *_input_comments(inputs),
     ]
+    return "\n".join(header + out), n
+
+
+def gen_twilight(cache):
+    base = "https://aa.usno.navy.mil/calculated/rstt/year"
+    header = [GENERATED, f"// {base} at longitude 0, UT. SHA-256 of each HTML response:"]
+    out = ["// Minutes UT from midnight, beginning and end for each day from January 1. -1 = absent.",
+           "#pragma once", "", "struct UsnoTwilightYear {",
+           "    int year; double latDeg, altitudeDeg; short minutes[365][2];",
+           "};", "", "inline constexpr UsnoTwilightYear kUsnoTwilight[] = {"]
+
+    def minutes(cell):
+        if cell in ("    ", "////", "===="):
+            return -1
+        assert re.fullmatch(r"[0-2]\d[0-5]\d", cell)
+        return int(cell[:2]) * 60 + int(cell[2:])
+
+    n = 0
+    extra = []
+    for year in (1700, 2026, 2100):
+        for lat in (0, 45, 48.5, 50, 54.5, 56, 60.5, 62, 66.5):
+            for task, kind in enumerate(("Civil", "Nautical", "Astronomical"), 2):
+                url = f"{base}?ID=AA&year={year}&task={task}&lat={lat}&lon=0&label=&tz=0&tz_sign=1&submit=Get+Data"
+                path = os.path.join(cache, f"twilight_{year}_{lat}_{task}.html")
+                data = fetch(url, path, html=True)
+                assert f"{kind} Twilight for {year}" in data and "Universal Time" in data
+                with open(path, "rb") as f:
+                    header.append(f"// {year} {lat} N {kind} {hashlib.sha256(f.read()).hexdigest()}")
+                rows = {}
+                for line in data.splitlines():
+                    if re.match(r"^\d\d  ", line):
+                        rows.setdefault(int(line[:2]), []).append(line.ljust(134))
+                assert list(rows) == list(range(1, 32))
+                out.append(f"    {{{year}, {lat}, {-6*(task-1)}, {{")
+                pairs = []
+                for i in range(365):
+                    d = datetime.date(year, 1, 1) + datetime.timedelta(days=i)
+                    j = 4 + 11 * (d.month - 1)
+                    for k, line in enumerate(rows[d.day]):
+                        a, b = minutes(line[j:j+4]), minutes(line[j+5:j+9])
+                        if k == 0:
+                            pairs.append("{%d,%d}" % (a, b))
+                        elif (a, b) != (-1, -1):
+                            extra.append(f"    {{{year}, {lat}, {-6*(task-1)}, {i}, {a}, {b}}},")
+                for i in range(0, len(pairs), 8):
+                    out.append("        " + ", ".join(pairs[i:i+8]) + ",")
+                out.append("    }},")
+                n += len(pairs)
+    out += ["};", "", "// Continuation lines for a second event in the same UT day.",
+            "struct UsnoTwilightExtra { int year; double latDeg, altitudeDeg; int dayIndex, begin, end; };",
+            "inline constexpr UsnoTwilightExtra kUsnoTwilightExtra[] = {", *extra, "};", ""]
     return "\n".join(header + out), n
 
 
@@ -248,6 +304,11 @@ def main():
     with open(os.path.join(HERE, "goldens", "usno_daynames.h"), "w") as f:
         f.write(dn)
     print(f"goldens/usno_daynames.h: {nd} rows")
+
+    tw, nt = gen_twilight(args.cache)
+    with open(os.path.join(HERE, "goldens", "usno_twilight.h"), "w") as f:
+        f.write(tw)
+    print(f"goldens/usno_twilight.h: {nt} days")
 
 
 if __name__ == "__main__":

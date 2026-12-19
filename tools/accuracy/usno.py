@@ -72,7 +72,8 @@ def library(path):
     lib.mdcPhasesInRange.argtypes = [D, D, C.POINTER(Phase), I, C.POINTER(I)]
     lib.mdcNextSunLongitude.argtypes = [D, D, C.POINTER(D)]
     lib.mdcGmst.argtypes = [D, C.POINTER(D)]
-    for fn in (lib.mdcMoonRiseSet, lib.mdcSunRiseSet):
+    lib.mdcMoonSemidiameter.argtypes = [D, C.POINTER(D)]
+    for fn in (lib.mdcMoonRiseSet, lib.mdcSunRiseSet, lib.mdcMoonTransit, lib.mdcMoonHorizontal):
         fn.argtypes = [D, D, D, C.POINTER(D), C.POINTER(D)]
     lib.modelDeltaT.argtypes = [D]
     lib.modelDeltaT.restype = D
@@ -153,6 +154,20 @@ def measure(root, lib, output):
             d = obj["properties"]["data"]
             assert dt.date(d["year"], d["month"], d["day"]) == day
             assert d["tz"] == 0 and not d["isdst"]
+
+            # Compare upper transit with the one-day listing. Shift the search by
+            # half a minute so that the rounded UT date determines membership.
+            upper, lower, alt, az, radius = D(), D(), D(), D(), D()
+            place = math.radians(lon), math.radians(lat)
+            assert lib.mdcMoonTransit(start-30, *place, upper, lower) == 0
+            listed = [e for e in d["moondata"] if e["phen"] == "Upper Transit"]
+            if math.isfinite(upper.value):
+                assert lib.mdcMoonHorizontal(upper, *place, alt, az) == 0
+                assert lib.mdcMoonSemidiameter(upper, radius) == 0
+            visible = math.isfinite(upper.value) and alt.value + radius.value + math.radians(34/60) > 0
+            assert len(listed) == int(visible), (site, day, listed, upper.value-start, alt.value)
+            if listed:
+                print("Transit", site, day, upper.value-seconds(parse(listed[0], day)))
 
             # Sensitivity only. Sample positions 90 s earlier while keeping
             # the rotation angle at the original UT. Check at each event.

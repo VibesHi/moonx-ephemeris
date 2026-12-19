@@ -41,6 +41,22 @@ sea-level WGS84 station. Both paths use true obliquity and apparent
 sidereal rotation. Mountains, dip of the horizon and actual atmospheric
 refraction can change visibility, especially for shallow crossings.
 
+## Twilight and Moon transits
+
+`mdcSunAltitudeCrossings` and `mdcMoonTransit` take the same window as the daily rise and
+set calls. For twilight pass the Sun's centre altitude in radians, for example `-π/30`
+for civil twilight. The crossing uses the airless altitude of `mdcSunHorizontal`, including
+vector parallax. Passing −50′ therefore gives slightly different instants from `mdcSunRiseSet`.
+The search compares sines of altitude so the function stays smooth near the zenith. It
+adds the absolute target altitude to the absolute latitude when choosing the solar step
+below. This protects short intervals at latitudes where the Sun can graze that altitude.
+
+The Moon crosses the meridian when the sine of local apparent sidereal angle minus
+apparent right ascension changes sign. A negative-to-positive crossing gives upper transit.
+The reverse gives lower transit. The site lies in that plane, so subtracting the station
+vector leaves the east component unchanged. Transit times depend on longitude alone.
+Use the altitude at the event to decide whether to display a transit below the horizon.
+
 ## How the scanner finds short intervals
 
 [The shared scanner](../src/core.cpp) works chronologically. Base steps

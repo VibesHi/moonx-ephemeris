@@ -192,6 +192,9 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
   ([USNO](https://aa.usno.navy.mil/faq/RST_defs)): the Sun's upper edge on the horizon, with 34′ of
   refraction. Moonrise and moonset: USNO's criterion, with the Moon's distance-dependent size and
   parallax.
+- [USNO twilight and transit](https://aa.usno.navy.mil/faq/RST_defs) use the Sun's geometric
+  centre altitude and the body's meridian passage. The library generalises the three twilight
+  limits to any altitude and includes the opposite meridian and transits below the horizon.
 - Equinoxes and solstices: the Sun's longitude at 0°, 90°, 180° and 270°, as USNO computes the seasons.
 - Day names: USNO's [one-day service](https://aa.usno.navy.mil/data/api) prints a phase name and a lit
   percent for each civil day. USNO publishes those answers, not the rule behind them.
@@ -201,6 +204,9 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
 **Checked.**
 - Independent DE441 searches with SOFA at equal TT cover all 247 371 principal Moon phases
   (0.282 / 1.847 s) and all 20 001 equinoxes and solstices (0.27 / 1.305 s).
+- Against [USNO's printed minutes](accuracy.md#us-naval-observatory), the 15,870 astronomical
+  twilight crossings in 1700, 2026 and 2100 give 17.35 / 32.78 s. The 549 upper Moon transits
+  sampled across 1700–2100 give 17.23 / 31.86 s.
 - The [rise and set checks](accuracy.md#local-events-and-lunar-days) use DE441 with the same
   limb definitions, TT and UT1. One rotating seven-day window per Julian year, with changing
   longitude, gives 665 000 site-days across the latitude groups. At 0°, ±35° and ±55° the RMS
@@ -233,7 +239,8 @@ comparison above checks that reading against USNO's output.
 refraction and a sea-level horizon; weather and terrain can move the observed instant by more.
 
 Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`, `mdcPhaseUsno`,
-`mdcSunRiseSet`, `mdcMoonRiseSet`, `mdcMoonNextRise`, `mdcNextSunLongitude`.
+`mdcSunRiseSet`, `mdcMoonRiseSet`, `mdcSunAltitudeCrossings`, `mdcMoonTransit`, `mdcMoonNextRise`,
+`mdcNextSunLongitude`.
 
 ### 3.4 Eclipses
 

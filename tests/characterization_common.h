@@ -41,6 +41,7 @@ struct CharScenario {
     int usnoName, usnoPercent;
     int tithi;
     double tithiStart, tithiEnd;
+    double civilBegin, civilEnd, upperTransit, lowerTransit;
 };
 
 struct CharPhaseEvent {
@@ -188,6 +189,8 @@ inline void ComputeScenario(CharScenario& s) {
     (void)mdcPhaseOctant(s.t, &s.octant);
     (void)mdcPhaseUsno(s.t, &s.usnoName, &s.usnoPercent);
     (void)mdcTithi(s.t, &s.tithi, &s.tithiStart, &s.tithiEnd);
+    (void)mdcSunAltitudeCrossings(dayStart, lon, lat, -6 * kDeg, &s.civilBegin, &s.civilEnd);
+    (void)mdcMoonTransit(dayStart, lon, lat, &s.upperTransit, &s.lowerTransit);
 }
 
 // First `n` phase events strictly after `start`.

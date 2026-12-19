@@ -56,6 +56,8 @@ void Hammer(int seed)
             { double w; int g, r; (void)mdcNextPlanetZodiacIngress(t, (i / 200) % 2 ? 9 : 2002060, &w, &g, &r); }
             (void)mdcMoonRiseSet(t, -1.2916, 0.7106, &a, &b);
             (void)mdcSunRiseSet(t, -1.2916, 0.7106, &a, &b);
+            (void)mdcSunAltitudeCrossings(t, -1.2916, 0.7106, -0.1, &a, &b);
+            (void)mdcMoonTransit(t, -1.2916, 0.7106, &a, &b);
             (void)mdcMoonNextRise(t, -1.2916, 0.7106, &a);
             int day;
             (void)mdcLunarDayNumber(t, -1.2916, 0.7106, &day);

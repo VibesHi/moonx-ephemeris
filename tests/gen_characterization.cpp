@@ -72,6 +72,10 @@ int main() {
         P(s.tithiStart);
         std::printf(", ");
         P(s.tithiEnd);
+        for (double v : {s.civilBegin, s.civilEnd, s.upperTransit, s.lowerTransit}) {
+            std::printf(", ");
+            P(v);
+        }
         std::printf("},\n");
     }
     std::printf("};\n\n");

@@ -72,7 +72,9 @@ also describes the SOFA use and acknowledgement for horizon rotation.
 - The [USNO phase definition](https://aa.usno.navy.mil/faq/moon_phases)
   specifies apparent longitude differences. The [crescent visibility guide](https://aa.usno.navy.mil/faq/crescent)
   defines lunar age. The [rise and set definitions](https://aa.usno.navy.mil/faq/RST_defs)
-  give the standard limb and refraction conventions. The [API documentation](https://aa.usno.navy.mil/data/api)
+  give the standard limb, refraction, twilight and transit conventions. The
+  [annual tables](https://aa.usno.navy.mil/data/RS_OneYear) give both ends of all three kinds
+  of twilight. The [API documentation](https://aa.usno.navy.mil/data/api)
   describes phase, season, sidereal and local tables.
 - [IAU Resolution B3 (2015)](https://arxiv.org/pdf/1510.07674#page=3)
   gives the nominal solar radius. The Moon uses the mean radius in

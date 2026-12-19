@@ -44,6 +44,8 @@ void SunHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, 
 // First rise and first set in [windowStart, windowStart + 86400), clipped to supported times.
 void MoonRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set);
 void SunRiseSetInWindow(double windowStart, double lonRad, double latRad, double& rise, double& set);
+void SunAltitudeCrossings(double start, double lon, double lat, double altitude, double& rising, double& setting);
+void MoonTransit(double start, double lon, double& upper, double& lower);
 [[nodiscard]] double MoonNextRise(double fromSec, double lonRad, double latRad);   // NaN if none within 30 h
 [[nodiscard]] double MostRecentNewMoon(double tSec);
 void NextPhaseAfter(double fromSec, double& when, int& kind);
