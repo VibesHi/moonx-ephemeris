@@ -37,8 +37,11 @@ start times in the same years. Agreement with the authorities is in
   and 15.5″ / 105.1″ below 80° altitude, more near the zenith. `mdcMoonBrightLimbAngle` moved
   11.4″ / 286″ below 80° altitude. Rise and set times moved 1.1 / 10.0 s.
 - `mdcNextLunarDayStart` starts day 1 at a new moon even when the Moon does not rise after it, as in
-  polar night, where 3.3.0 returned NaN. Other lunar-day starts moved 1.1 / 7.3 s; `mdcLunarDayNumber`
-  gave the same day at all 2,000 instants tested.
+  polar night, where 3.3.0 returned NaN. Other lunar-day starts moved 1.1 / 7.3 s.
+- `mdcLunarDayNumber` counts every moonrise after the new moon. 3.3.0 sampled the Moon's height once an hour
+  and missed rises shorter than that, so the number was too low on stretches of days at high latitudes. At
+  Tromsø (69.6° N) it changed at 146 of 4,000 instants (+1 day at 140, +2 at 5, +3 at 1); at New York,
+  Greenwich, Quito and Sydney at none of 4,000 each (pseudo-random instants from 1900 to 2100).
 - `mdcChartAngles` computes the right ascension of the meridian with the nutation used for
   positions instead of `mdcLast`'s; it, the Ascendant, the Midheaven and the house cusps moved less
   than 0.004″.
@@ -48,6 +51,12 @@ start times in the same years. Agreement with the authorities is in
 - `mdcSunRiseSet`, `mdcMoonRiseSet` and `mdcMoonNextRise` no longer return rises and sets past the
   end of the supported range, which 3.3.0 did for searches starting within a day of it; such events
   are NaN now.
+- `mdcMoonRiseSet` and `mdcMoonNextRise` find Moon appearances of a few minutes to under an hour at high
+  latitudes that 3.3.0 returned as no rise and no set. On the four such days checked, the Moon was up for 41, 18
+  and 36 minutes at Anchorage (61.2° N; 2024-10-09, 2025-02-22, 2025-03-22) and 8 minutes at Arkhangelsk
+  (64.5° N; 2027-01-31).
+- `mdcNextSolarEclipse` returns the partial eclipse of 1935-01-05 (greatest eclipse 05:35 UT), which 3.3.0
+  skipped in favour of the one on 1935-02-03.
 
 ### Unchanged
 
