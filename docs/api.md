@@ -52,8 +52,8 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcPhasesInRange` | Up to `capacity` ordered `MdcPhaseEvent` records with `when` and `kind`, and number written |
 | `mdcMoonRiseSet`, `mdcSunRiseSet` | First rise and first set in the 86,400 s window beginning at the input, end excluded |
 | `mdcMoonRiseSetWindow`, `mdcSunRiseSetWindow` | Pass `from, to, lon, lat, &rise, &set` for the first events in [from, to). Both endpoints must be supported. A length outside (0, 172800] seconds returns 5 |
-| `mdcSunAltitudeCrossings` | Same window. First upward and downward crossings of `altRad` by the centre as in `mdcSunHorizontal`. Outside [−π/2, π/2] returns 5 |
-| `mdcMoonTransit` | Same window. Upper and lower meridian transit, including passages below the horizon |
+| `mdcSunAltitudeCrossings` | In 86,400 seconds, first upward and downward crossings of `altRad` by the centre as in `mdcSunHorizontal`. Outside [−π/2, π/2] returns 5 |
+| `mdcMoonTransit` | Upper and lower meridian transit in 86,400 seconds, including passages below the horizon |
 | `mdcMoonNextRise` | First rise strictly after the input, through 30 h later |
 | `mdcLunarDayNumber` | One plus the number of rises after the latest new moon through the input |
 | `mdcLunarDayBounds(t, lon, lat, &number, &start, &end)` | Same number, most recent start at or before t, and the result of `mdcNextLunarDayStart`. A start outside the range or an end beyond the search window is NaN |
@@ -100,10 +100,11 @@ For the three previous Moon crossing calls, `before` is excluded. The same
 longitude checks and equality rules apply in reverse. A crossing outside
 the input range or a failed bracket gives NaN and, where applicable, sign −1.
 
-Resume phase, octant, longitude, sign, station and eclipse searches
-60 seconds after the event. For a retrograde cycle use its retrograde
+Resume forward phase, octant, longitude, sign, station and eclipse searches
+60 seconds after the event. For previous Moon crossings resume 60 seconds
+before the event. For a retrograde cycle use its retrograde
 station plus 60 seconds. Check that the new start is in range. Core phase,
-octant and longitude searches and astro event searches may return an
+octant and forward longitude searches and forward astro searches may return an
 instant beyond the input domain. A backward new moon can precede its lower
 limit. Planet searches instead return 5 for an out-of-range result,
 missing ephemeris data or a failed search.
@@ -197,6 +198,11 @@ C3 in a partial eclipse, have NaN times and angles. At maximum,
 success with all times and angles NaN and all other fields zero.
 An external graze has finite C1 and C4. Use the times to distinguish
 a miss from an event with no visible contacts.
+
+The masks sample individual instants. To ask whether **any part** of
+an eclipse is visible, also check for a rise between P1 and P4 or
+C1 and C4 using the corresponding rise/set window. The body can rise
+and set between two contacts. Check for finite, ordered times first.
 
 The constants are those of NASA's Five Millennium Canons: the Sun's radius
 959.63″ at 1 au; for solar eclipses the Moon's radius 0.2724880 Earth radii

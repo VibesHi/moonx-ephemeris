@@ -7,6 +7,12 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 
 ## 3.5.0
 
+This release adds 17 functions and keeps all previous signatures. The
+[linked sizes](docs/performance.md#linked-size) are 67,704 native bytes
+and 68,312 WebAssembly bytes for the core, 108,136 and 105,774 for core
+plus astro, and 2,493,236 and 2,490,705 for all three modules. The size
+changes below measure each addition in order.
+
 ### Added
 
 - `mdcPhaseUsno`, in the core: the name USNO gives a civil day and the lit percent it rests on, for

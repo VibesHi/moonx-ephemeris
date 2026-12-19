@@ -33,14 +33,16 @@ can be built with exceptions disabled. Use a C++ linker even for C callers.
    the core uses a fit of GAST minus the Earth rotation angle.
 4. Searches repeatedly evaluate the relevant continuous quantity. For example,
    phases use a longitude difference and local events use a limb height. The core
-   shares its crossing scanner between daily windows, next rise and lunar days.
+   shares its crossing scanner between fixed and variable windows, next rise
+   and lunar days. Local eclipse visibility uses the same limb criteria.
    The [API guide](api.md) describes the endpoint rules.
 
 ## Data and checks
 
 The [Sun and Moon generator](../tools/sunmoon/README.md) produces the two fit
 includes, the nutation argument indices and the horizon rotation coefficients.
-[Planet tables](../tools/planets/README.md) and [constellation boundaries](../tools/constellations/README.md)
+[Planet and small-body tables](../tools/planets/README.md),
+[annual ayanamsas](../tools/ayanamsa/README.md) and [constellation boundaries](../tools/constellations/README.md)
 have their own generators. The compiler consumes the checked-in outputs directly.
 
 Run `bash tests/run_tests.sh` for the native suite. `bash tests/check_exports.sh`

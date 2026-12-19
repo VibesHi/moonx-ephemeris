@@ -1,6 +1,6 @@
 # 3.5.0 plan: what the library adds for a client that moves all its astronomy onto it
 
-Status: **approved 2026-12-19, implementation in progress.** Base: v3.4.0
+Status: **approved 2026-12-19, implemented with the split in §9.** Base: v3.4.0
 (`ca74c0c`); `tests/run_tests.sh` passes on it today (246,943 assertions in 175 test cases). Probes and raw
 outputs are in [25-probes/](25-probes/README.md). A figure marked *measured* was measured in this session on
 that tree (the probe is named); *read* was read in the source named; *planned* is not yet measured.
@@ -792,3 +792,47 @@ concurrently. Local calls used Greenwich.
 The first thread check failed to compile because two local names were
 already declared in the driver. The new calls use separate outputs.
 No library source, fixture or test limit changed for this fix.
+
+### Commit 12 — release checks and the observed clock
+
+The public headers add 17 functions relative to v3.4.0. All previous
+signatures remain. The module table, references and topic pages now
+distinguish the day names, the two lunar-day definitions, the directions
+of crossing searches, the small-body span and the scope of the eclipse
+visibility bits. Fagan–Bradley remains separate as recorded under commit 6.
+
+The [almanac comparison](../tools/accuracy/almanacs.py) recomputed
+the Indian Astronomical Ephemeris ends through the last available
+daily IERS C04 observation, 2026-11-16. The solver bisected the Moon
+minus Sun longitude against the printed tithi's target with daily
+observed ΔT interpolated in UT1. Inverting the clock at the original
+TT root checked that only the time conversion changed. Across all
+1,019 covered ends the two methods differed by 0.000000329 s RMS
+and 0.000000835 s worst.
+
+| Issue | Ordinary ends | Model mean / RMS / worst, s | Observed mean / RMS / worst, s |
+|---|---:|---:|---:|
+| 2024 | 353 | −3.743 / 5.081 / 20.397 | +1.237 / 3.631 / 25.081 |
+| 2025 | 355 | −4.450 / 5.588 / 15.894 | +1.171 / 3.565 / 10.790 |
+| 2026 through Nov 15 | 310 | −5.104 / 5.986 / 16.426 | +1.054 / 3.291 / 10.263 |
+| All covered | 1,018 | −4.404 / 5.545 / 20.397 | +1.159 / 3.508 / 25.081 |
+
+The early trend disappears. A small positive offset remains and the
+largest ordinary discrepancy, on 2024-01-08, increases. The separate
+2024-07-04 discrepancy persists at −3,599.853 s. The remaining 397
+ends lack observations, including the entire 2027 issue. No extrapolation
+was used and the library's ΔT model is unchanged.
+
+Repeating the linked-size measurement yielded the same native and
+WebAssembly byte counts as commit 11. Core 67,704 and 68,312, core
+plus astro 108,136 and 105,774, full 2,493,236 and 2,490,705.
+
+Some intermediate timings overlapped the accuracy sweeps and the
+two optimization levels ran together. The contention affected the
+results. The release timing table uses a fresh sequential run after
+the sweeps. It covers all 85 workloads at -O2 and -Os, taking the best
+of seven batches of 20,000 calls after 2,000 warm-up calls. For
+example, at Greenwich the local solar calculation cycled through the
+first 32 global peaks from 2025-12-31 and took 132.741 / 164.072 µs.
+The [timing table](../docs/performance.md#native-calls) specifies the
+input grids and covers both optimization levels.

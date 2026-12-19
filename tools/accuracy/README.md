@@ -22,7 +22,8 @@ almanacs are compared at their printed precision.
 
 [fetch.py](fetch.py) downloads what a group needs, checks every file against its SHA-256 and
 never downloads a file that is already present. The digests of the reference group are in
-`fetch.py` and [asteroids.tsv](inputs/asteroids.tsv). Those of the eclipse and almanac groups, with each file's size and URL, are in
+`fetch.py`, [asteroids.tsv](inputs/asteroids.tsv) and [observer.tsv](inputs/observer.tsv).
+Those of the eclipse and almanac groups, with each file's size and URL, are in
 [inputs/](inputs/). JPL Horizons prints the time of the request in its header, so a Horizons
 file is pinned by the digest of its data rows (the lines between `$$SOE` and `$$EOE`). The DE441
 input is records 125225–182977 of `linux_m13000p17000.441` (bytes 1019848688–1490189119),
@@ -144,7 +145,11 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   IMCCE and NASA phase lists and [iae.py](iae.py) the Indian Astronomical Ephemeris.
   [almanacs.py](almanacs.py) joins all of them to the library and to DE441. It scores the tithi ends
   from [iae_tithi.h](../../tests/goldens/iae_tithi.h), which `tests/gen_iae_tithi.py` reads from the
-  same four issues, through `clocks tithi`. The one-day answers also check the Moon's
+  same four issues, through `clocks tithi`. For dates within IERS C04,
+  `clocks observed` bisects the same apparent elongation using observed
+  ΔT interpolated between adjacent daily samples. The script checks
+  those roots by converting the original TT instants to UT1 on the
+  observed clock. The one-day answers also check the Moon's
   upper transit in [usno.py](usno.py). [twilight.cpp](src/twilight.cpp) pairs the Sun's
   altitude crossings with the [annual USNO tables](../../tests/goldens/usno_twilight.h)
   by direction in time order.

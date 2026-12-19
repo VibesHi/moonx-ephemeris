@@ -661,6 +661,15 @@ def almanacs(raw, page):
               f"{pair(tithi, 2)} s RMS / worst, library minus print. The mean by issue is {by_year} s for "
               f"2024 to 2027. {count(off.n)} print names a tithi that the library ends {number(-off.mean, 1)} s earlier, "
               f"consistent with a printing error")
+    rows = []
+    for year, label in [("2024", "2024"), ("2025", "2025"), ("2026", "2026 through Nov 15"), ("all", "Together")]:
+        model, obs = (get(f"IAE clock {s} {year}") for s in ("model", "observed"))
+        rows.append([label, count(obs.n), number(model.mean, 3), pair(model, 3), number(obs.mean, 3), pair(obs, 3)])
+    page.table("Tithi ends on the observed clock",
+               ["Issue", "N", "Model mean s", "RMS / worst s", "Observed mean s", "RMS / worst s"], rows)
+    unobserved = next(int(s.split()[-1]) for s in lines if s.startswith("IAE uncovered "))
+    page.text(f"The outlier remains {number(-get('IAE clock other').mean, 3)} s early. "
+              f"The other {unobserved} ends fall beyond C04")
 
     eras = [("1962–1971", "1962", 4, 3), ("1972–1999", "1972", 4, 3), ("2000–2019", "2000", 3, 3),
             (f"2020 through {next(line.split()[2] for line in lines if line.startswith('C04 end '))}", "2020", 3, 3)]

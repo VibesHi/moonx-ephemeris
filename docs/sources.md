@@ -30,6 +30,7 @@ such as the default aspect orbs.
 | Sun | **a compact fit to NASA JPL's DE441** | NASA JPL | DE441 longitude 0.01097 / 0.05573″ |
 | Moon | a lunar series **with a fit to the residual against JPL DE441** | U.S. and UK Nautical Almanac Offices, NASA JPL | DE441 longitude 0.1453 / 1.0973″, distance RMS 0.187 km |
 | planets Mercury–Pluto, Chiron | packed fits to DE441 and JPL's orbit of Chiron | NASA JPL | longitude RMS 0.00202–0.03894″ per planet against DE441, 0.00123″ against the Horizons reconstruction for Chiron (1600–2500) |
+| Ceres, Pallas, Juno and Vesta | packed fits to individual orbit solutions | NASA JPL | [six-hour Horizons sample](accuracy.md#four-asteroids) over 1600–2499, longitude 0.738 / 3.523″ |
 | precession, nutation and sidereal time | IAU standards | International Astronomical Union (IAU), IERS | position nutation in longitude 0.000609 / 0.00329″ against IAU SOFA 2006/2000A. See §3.2 for the public clocks |
 | clock correction ΔT | **Espenak and Meeus's polynomials** | NASA Goddard | [four periods of daily IERS C04 observations](accuracy.md#δt-and-calendar-time), 1962-01-01 to 2026-11-16 |
 | four principal Moon phases, equinoxes and solstices | apparent longitude criteria | U.S. Naval Observatory (USNO) | DE441 at equal TT gives 0.282 / 1.847 s for phases and 0.27 / 1.305 s for seasons |
@@ -43,6 +44,9 @@ such as the default aspect orbs.
 | lunar days | Globa's moonrise count | see §3.6 | 1 826 221 day starts against DE441 at 45° N, 0° longitude, RMS 0.05675 s |
 | tithis | twelve-degree steps of the apparent elongation | Positional Astronomy Centre, India | 1,415 printed ends in the 2024–2027 issues give −4.70 s mean and 5.75 / 20.40 s |
 | the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
+| Day names | Rounded illumination at local noon | USNO | [Daily names and percentages](accuracy.md#us-naval-observatory) |
+| Annual sidereal offsets | Interpolation of the printed means | Krishnamurti and Raman | [Tests at the annual epochs](accuracy.md#annual-ayanamsas) |
+| Lunar apogee | Mean and osculating orbital elements | Simon et al., JPL | [SOFA, Horizons and DE441 comparisons](accuracy.md#lunar-apogee) |
 
 ## 2. What "NASA" means here
 
@@ -56,7 +60,7 @@ They are kept apart because they are easy to blur:
 
 | relation | what it means | results |
 |---|---|---|
-| **computed from NASA data** | the numbers are evaluated from JPL's ephemeris data, compressed or fitted | the Sun, the planets and Chiron, and everything built on them (stations, retrograde cycles, planet sign changes) |
+| **computed from NASA data** | the numbers are evaluated from JPL's ephemeris data, compressed or fitted | the Sun, the planets and five small bodies, and everything built on them (stations, retrograde cycles, planet sign changes) |
 | **a published theory with a fit to NASA data** | the library fits the residual of a lunar series against JPL DE441 | the Moon |
 | **NASA's formula or definition** | the library implements a published formula or convention | ΔT, greatest eclipse and eclipse type (lunar radius exception in §3.4) |
 | **checked against NASA** | JPL or Goddard supplies the reference | DE441 for Sun, Moon and planet positions, a Horizons reconstruction with a DE441 observer for Chiron, direct Horizons output for illumination, apparent size and local pointing, DE441 and NASA's canons for eclipses |
@@ -301,7 +305,7 @@ figures include pairs whose types differ.
 Functions: `mdcNextLunarEclipse`, `mdcNextSolarEclipse`, `mdcLunarEclipseDetails`,
 `mdcLunarEclipseLocal`, `mdcSolarEclipseLocal`.
 
-### 3.5 Planets and Chiron
+### 3.5 Planets and small bodies
 
 **What it is.** Where Mercury–Pluto and the five small bodies appear from the Earth's centre, and the events built
 on that: stations (where a planet turns retrograde or direct), retrograde cycles with their shadows,
@@ -536,7 +540,7 @@ Functions: `mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellation
 
 1. "On the full six-hour grid at equal TT, longitude RMS against NASA JPL's DE441 is 0.01097″
    for the Sun, 0.1453″ for the Moon and 0.00202–0.03894″ for Mercury through Pluto." — §3.1, §3.5.
-2. "The Sun and planets use DE441 data. Chiron uses JPL Horizons for 1600–2500. The Moon uses
+2. "The Sun and planets use DE441 data. The five small bodies use JPL Horizons for 1600–2500. The Moon uses
    a lunar series with a fit to the residual against JPL DE441." — §2.1, §3.5.
 3. "At equal TT over the full interval, the largest differences from DE441 are 1.847 s for
    principal Moon phases and 1.305 s for equinoxes and solstices." — §3.3.

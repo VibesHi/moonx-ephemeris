@@ -83,6 +83,13 @@ The name belongs to a day, so it differs from a phase event and from the 45° se
 The counts for 1950–2050 are in [accuracy.md](accuracy.md#us-naval-observatory), with the comparison
 against USNO's answers.
 
+For the [Indian ephemeris comparison](accuracy.md#indian-astronomical-ephemeris),
+`mdcTithi` divides the same apparent elongation into thirty 12° intervals.
+It returns the number and both time bounds of the interval containing
+the input. The first interval begins at new moon. A tithi is independent
+of location. For the day that changes at local moonrise or new moon,
+use [lunar-day bounds](moon-days-and-zodiac.md#local-lunar-days).
+
 ## 6. Display quantities
 
 `mdcPhaseInfo` returns `E / 2π` and the illuminated fraction. For the latter,

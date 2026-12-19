@@ -73,7 +73,7 @@ accuracy_almanacs	source	tests/goldens/usno_twilight.h	91e5f6b8d9e00c51
 accuracy_almanacs	source	tests/test_helpers.h	52f7e31b5fead981
 accuracy_almanacs	source	tests/twilight_grid.h	5ed76dc750a51446
 accuracy_almanacs	source	tools/accuracy/README.md#run	d1090e4bc35f0cf2
-accuracy_almanacs	source	tools/accuracy/almanacs.py	9972cd8e34689547
+accuracy_almanacs	source	tools/accuracy/almanacs.py	428236df10e615c0
 accuracy_almanacs	source	tools/accuracy/build.sh	e7ef092351a7a851
 accuracy_almanacs	source	tools/accuracy/dalton.csv	63d6f2398d073fd6
 accuracy_almanacs	source	tools/accuracy/daynames.py	bf5a6f6c73e460aa
@@ -98,7 +98,7 @@ accuracy_almanacs	source	tools/accuracy/src/asteroids.cpp	6ec78156e5ac4d2d
 accuracy_almanacs	source	tools/accuracy/src/book.h	e4cb81d5e2fb28c1
 accuracy_almanacs	source	tools/accuracy/src/calendar.cpp	3a942e32a18b189f
 accuracy_almanacs	source	tools/accuracy/src/chiron.cpp	300d3fefb770b095
-accuracy_almanacs	source	tools/accuracy/src/clocks.cpp	3b0a78b8cb9cd6fb
+accuracy_almanacs	source	tools/accuracy/src/clocks.cpp	e2acb2944f38b039
 accuracy_almanacs	source	tools/accuracy/src/common.h	a6cf065e1c13c7e5
 accuracy_almanacs	source	tools/accuracy/src/constellation_starts.cpp	53aef8061797b125
 accuracy_almanacs	source	tools/accuracy/src/constellations.h	cb75d3a6e52e8c6d
@@ -133,7 +133,7 @@ accuracy_almanacs	source	tools/accuracy/src/stations.cpp	51718039bdbd504a
 accuracy_almanacs	source	tools/accuracy/src/stress_roots.cpp	7d2be6c2341ec46d
 accuracy_almanacs	source	tools/accuracy/src/twilight.cpp	deb4e1059f1fdaa3
 accuracy_almanacs	source	tools/accuracy/src/usno_bridge.cpp	b72732a138995b3f
-accuracy_almanacs	source	tools/accuracy/tables.py	b8a18c02c9e76fc4
+accuracy_almanacs	source	tools/accuracy/tables.py	62fdc349d551337e
 accuracy_almanacs	source	tools/accuracy/usno.py	ec31b3fdd37d0bee
 accuracy_almanacs	expect	docs/accuracy.md	| Quarter phases | 19,839 | 25.17 / 113.63 | 25.15 / 113.65 |
 accuracy_almanacs	expect	docs/accuracy.md	| New moons alone | 4,960 | 25.33 / 113.63 | 25.32 / 113.65 |
@@ -168,6 +168,10 @@ accuracy_almanacs	expect	docs/accuracy.md	| NASA phases, 1900–2100 subset, rec
 accuracy_almanacs	expect	docs/accuracy.md	| Sun | 60 | 6.16 / 10.88 | 6.11 / 10.89 |
 accuracy_almanacs	expect	docs/accuracy.md	| Moon, all timed rows | 800 | 4,386 / 52,706 | 4,386 / 52,706 |
 accuracy_almanacs	expect	docs/accuracy.md	| Moon, within one minute of DE | 789 | 5.67 / 14.06 | 5.61 / 14.04 |
+accuracy_almanacs	expect	docs/accuracy.md	| 2024 | 353 | −3.743 | 5.081 / 20.397 | 1.237 | 3.631 / 25.081 |
+accuracy_almanacs	expect	docs/accuracy.md	| 2025 | 355 | −4.450 | 5.588 / 15.894 | 1.171 | 3.565 / 10.790 |
+accuracy_almanacs	expect	docs/accuracy.md	| 2026 through Nov 15 | 310 | −5.104 | 5.986 / 16.426 | 1.054 | 3.291 / 10.263 |
+accuracy_almanacs	expect	docs/accuracy.md	| Together | 1,018 | −4.404 | 5.545 / 20.397 | 1.159 | 3.508 / 25.081 |
 accuracy_almanacs	expect	docs/accuracy.md	| 1962–1971 | 3,652 | 0.0463 | 0.122 |
 accuracy_almanacs	expect	docs/accuracy.md	| 1972–1999 | 10,227 | 0.0569 | 0.165 |
 accuracy_almanacs	expect	docs/accuracy.md	| 2000–2019 | 7,305 | 0.966 | 2.215 |
@@ -217,6 +221,8 @@ accuracy_almanacs	expect	docs/accuracy.md	5.52
 accuracy_almanacs	expect	docs/accuracy.md	2024
 accuracy_almanacs	expect	docs/accuracy.md	2027
 accuracy_almanacs	expect	docs/accuracy.md	3,604.8
+accuracy_almanacs	expect	docs/accuracy.md	3,599.853
+accuracy_almanacs	expect	docs/accuracy.md	397
 accuracy_almanacs	expect	docs/accuracy.md	2000
 accuracy_almanacs	expect	docs/accuracy.md	2055
 accuracy_almanacs	expect	docs/accuracy.md	17.53
@@ -303,7 +309,7 @@ accuracy_eclipses	source	tests/goldens/usno_twilight.h	91e5f6b8d9e00c51
 accuracy_eclipses	source	tests/test_helpers.h	52f7e31b5fead981
 accuracy_eclipses	source	tests/twilight_grid.h	5ed76dc750a51446
 accuracy_eclipses	source	tools/accuracy/README.md#run	d1090e4bc35f0cf2
-accuracy_eclipses	source	tools/accuracy/almanacs.py	9972cd8e34689547
+accuracy_eclipses	source	tools/accuracy/almanacs.py	428236df10e615c0
 accuracy_eclipses	source	tools/accuracy/build.sh	e7ef092351a7a851
 accuracy_eclipses	source	tools/accuracy/dalton.csv	63d6f2398d073fd6
 accuracy_eclipses	source	tools/accuracy/daynames.py	bf5a6f6c73e460aa
@@ -328,7 +334,7 @@ accuracy_eclipses	source	tools/accuracy/src/asteroids.cpp	6ec78156e5ac4d2d
 accuracy_eclipses	source	tools/accuracy/src/book.h	e4cb81d5e2fb28c1
 accuracy_eclipses	source	tools/accuracy/src/calendar.cpp	3a942e32a18b189f
 accuracy_eclipses	source	tools/accuracy/src/chiron.cpp	300d3fefb770b095
-accuracy_eclipses	source	tools/accuracy/src/clocks.cpp	3b0a78b8cb9cd6fb
+accuracy_eclipses	source	tools/accuracy/src/clocks.cpp	e2acb2944f38b039
 accuracy_eclipses	source	tools/accuracy/src/common.h	a6cf065e1c13c7e5
 accuracy_eclipses	source	tools/accuracy/src/constellation_starts.cpp	53aef8061797b125
 accuracy_eclipses	source	tools/accuracy/src/constellations.h	cb75d3a6e52e8c6d
@@ -363,7 +369,7 @@ accuracy_eclipses	source	tools/accuracy/src/stations.cpp	51718039bdbd504a
 accuracy_eclipses	source	tools/accuracy/src/stress_roots.cpp	7d2be6c2341ec46d
 accuracy_eclipses	source	tools/accuracy/src/twilight.cpp	deb4e1059f1fdaa3
 accuracy_eclipses	source	tools/accuracy/src/usno_bridge.cpp	b72732a138995b3f
-accuracy_eclipses	source	tools/accuracy/tables.py	b8a18c02c9e76fc4
+accuracy_eclipses	source	tools/accuracy/tables.py	62fdc349d551337e
 accuracy_eclipses	source	tools/accuracy/usno.py	ec31b3fdd37d0bee
 accuracy_eclipses	expect	docs/accuracy.md	| DE solar TT | 11,897 | 0 | 0 | 1 | 0.306 / 1.512 |
 accuracy_eclipses	expect	docs/accuracy.md	| DE lunar TT | 12,067 | 0 | 0 | 1 | 0.295 / 1.606 |
@@ -489,7 +495,7 @@ accuracy_houses	source	tests/goldens/usno_twilight.h	91e5f6b8d9e00c51
 accuracy_houses	source	tests/test_helpers.h	52f7e31b5fead981
 accuracy_houses	source	tests/twilight_grid.h	5ed76dc750a51446
 accuracy_houses	source	tools/accuracy/README.md#run	d1090e4bc35f0cf2
-accuracy_houses	source	tools/accuracy/almanacs.py	9972cd8e34689547
+accuracy_houses	source	tools/accuracy/almanacs.py	428236df10e615c0
 accuracy_houses	source	tools/accuracy/build.sh	e7ef092351a7a851
 accuracy_houses	source	tools/accuracy/dalton.csv	63d6f2398d073fd6
 accuracy_houses	source	tools/accuracy/daynames.py	bf5a6f6c73e460aa
@@ -514,7 +520,7 @@ accuracy_houses	source	tools/accuracy/src/asteroids.cpp	6ec78156e5ac4d2d
 accuracy_houses	source	tools/accuracy/src/book.h	e4cb81d5e2fb28c1
 accuracy_houses	source	tools/accuracy/src/calendar.cpp	3a942e32a18b189f
 accuracy_houses	source	tools/accuracy/src/chiron.cpp	300d3fefb770b095
-accuracy_houses	source	tools/accuracy/src/clocks.cpp	3b0a78b8cb9cd6fb
+accuracy_houses	source	tools/accuracy/src/clocks.cpp	e2acb2944f38b039
 accuracy_houses	source	tools/accuracy/src/common.h	a6cf065e1c13c7e5
 accuracy_houses	source	tools/accuracy/src/constellation_starts.cpp	53aef8061797b125
 accuracy_houses	source	tools/accuracy/src/constellations.h	cb75d3a6e52e8c6d
@@ -549,7 +555,7 @@ accuracy_houses	source	tools/accuracy/src/stations.cpp	51718039bdbd504a
 accuracy_houses	source	tools/accuracy/src/stress_roots.cpp	7d2be6c2341ec46d
 accuracy_houses	source	tools/accuracy/src/twilight.cpp	deb4e1059f1fdaa3
 accuracy_houses	source	tools/accuracy/src/usno_bridge.cpp	b72732a138995b3f
-accuracy_houses	source	tools/accuracy/tables.py	b8a18c02c9e76fc4
+accuracy_houses	source	tools/accuracy/tables.py	62fdc349d551337e
 accuracy_houses	source	tools/accuracy/usno.py	ec31b3fdd37d0bee
 accuracy_houses	expect	docs/accuracy.md	1900
 accuracy_houses	expect	docs/accuracy.md	3.014
@@ -628,7 +634,7 @@ accuracy_reference	source	tests/goldens/usno_twilight.h	91e5f6b8d9e00c51
 accuracy_reference	source	tests/test_helpers.h	52f7e31b5fead981
 accuracy_reference	source	tests/twilight_grid.h	5ed76dc750a51446
 accuracy_reference	source	tools/accuracy/README.md#run	d1090e4bc35f0cf2
-accuracy_reference	source	tools/accuracy/almanacs.py	9972cd8e34689547
+accuracy_reference	source	tools/accuracy/almanacs.py	428236df10e615c0
 accuracy_reference	source	tools/accuracy/build.sh	e7ef092351a7a851
 accuracy_reference	source	tools/accuracy/dalton.csv	63d6f2398d073fd6
 accuracy_reference	source	tools/accuracy/daynames.py	bf5a6f6c73e460aa
@@ -653,7 +659,7 @@ accuracy_reference	source	tools/accuracy/src/asteroids.cpp	6ec78156e5ac4d2d
 accuracy_reference	source	tools/accuracy/src/book.h	e4cb81d5e2fb28c1
 accuracy_reference	source	tools/accuracy/src/calendar.cpp	3a942e32a18b189f
 accuracy_reference	source	tools/accuracy/src/chiron.cpp	300d3fefb770b095
-accuracy_reference	source	tools/accuracy/src/clocks.cpp	3b0a78b8cb9cd6fb
+accuracy_reference	source	tools/accuracy/src/clocks.cpp	e2acb2944f38b039
 accuracy_reference	source	tools/accuracy/src/common.h	a6cf065e1c13c7e5
 accuracy_reference	source	tools/accuracy/src/constellation_starts.cpp	53aef8061797b125
 accuracy_reference	source	tools/accuracy/src/constellations.h	cb75d3a6e52e8c6d
@@ -688,7 +694,7 @@ accuracy_reference	source	tools/accuracy/src/stations.cpp	51718039bdbd504a
 accuracy_reference	source	tools/accuracy/src/stress_roots.cpp	7d2be6c2341ec46d
 accuracy_reference	source	tools/accuracy/src/twilight.cpp	deb4e1059f1fdaa3
 accuracy_reference	source	tools/accuracy/src/usno_bridge.cpp	b72732a138995b3f
-accuracy_reference	source	tools/accuracy/tables.py	b8a18c02c9e76fc4
+accuracy_reference	source	tools/accuracy/tables.py	62fdc349d551337e
 accuracy_reference	source	tools/accuracy/usno.py	ec31b3fdd37d0bee
 accuracy_reference	expect	docs/accuracy.md	| Sun | 7,305,001 | 0.01097 / 0.05573 | 0.00394 / 0.02052 | 4.86 / 27.94 |
 accuracy_reference	expect	docs/accuracy.md	| Moon | 7,305,001 | 0.1453 / 1.0973 | 0.0691 / 0.5409 | 0.187 / 1.134 |
@@ -953,7 +959,7 @@ accuracy_tests	source	tests/goldens/usno_twilight.h	91e5f6b8d9e00c51
 accuracy_tests	source	tests/test_helpers.h	52f7e31b5fead981
 accuracy_tests	source	tests/twilight_grid.h	5ed76dc750a51446
 accuracy_tests	source	tools/accuracy/README.md#run	d1090e4bc35f0cf2
-accuracy_tests	source	tools/accuracy/almanacs.py	9972cd8e34689547
+accuracy_tests	source	tools/accuracy/almanacs.py	428236df10e615c0
 accuracy_tests	source	tools/accuracy/build.sh	e7ef092351a7a851
 accuracy_tests	source	tools/accuracy/dalton.csv	63d6f2398d073fd6
 accuracy_tests	source	tools/accuracy/daynames.py	bf5a6f6c73e460aa
@@ -978,7 +984,7 @@ accuracy_tests	source	tools/accuracy/src/asteroids.cpp	6ec78156e5ac4d2d
 accuracy_tests	source	tools/accuracy/src/book.h	e4cb81d5e2fb28c1
 accuracy_tests	source	tools/accuracy/src/calendar.cpp	3a942e32a18b189f
 accuracy_tests	source	tools/accuracy/src/chiron.cpp	300d3fefb770b095
-accuracy_tests	source	tools/accuracy/src/clocks.cpp	3b0a78b8cb9cd6fb
+accuracy_tests	source	tools/accuracy/src/clocks.cpp	e2acb2944f38b039
 accuracy_tests	source	tools/accuracy/src/common.h	a6cf065e1c13c7e5
 accuracy_tests	source	tools/accuracy/src/constellation_starts.cpp	53aef8061797b125
 accuracy_tests	source	tools/accuracy/src/constellations.h	cb75d3a6e52e8c6d
@@ -1013,7 +1019,7 @@ accuracy_tests	source	tools/accuracy/src/stations.cpp	51718039bdbd504a
 accuracy_tests	source	tools/accuracy/src/stress_roots.cpp	7d2be6c2341ec46d
 accuracy_tests	source	tools/accuracy/src/twilight.cpp	deb4e1059f1fdaa3
 accuracy_tests	source	tools/accuracy/src/usno_bridge.cpp	b72732a138995b3f
-accuracy_tests	source	tools/accuracy/tables.py	b8a18c02c9e76fc4
+accuracy_tests	source	tools/accuracy/tables.py	62fdc349d551337e
 accuracy_tests	source	tools/accuracy/usno.py	ec31b3fdd37d0bee
 accuracy_tests	expect	tests/astro_eclipses_tests.cpp	check(mdcNextSolarEclipse, 1450374.264772264, 2);
 accuracy_tests	expect	tests/astro_eclipses_tests.cpp	check(mdcNextSolarEclipse, 2150515.165111555, 2);

@@ -21,6 +21,8 @@ Prints rows "<key> N mean RMS signed-worst <date of worst>" in seconds unless st
   IAE tithi                  library minus print for the tithi ends (the golden in
                              tests/goldens/iae_tithi.h); IAE tithi other: the rows printed an hour or
                              more off, scored against the library's end of the tithi they name
+  IAE clock                  the same ends within C04, model and observed clocks separately
+  IAE inversion              observed-clock bisection minus inversion of the original TT root
   USNO TT phase|season       library minus DE at TT for the DE roots paired with USNO's rows
 """
 import bisect
@@ -128,6 +130,9 @@ for i, key in enumerate(['GMST', 'LMST', 'GAST', 'LAST']):
     show(key, (v[:, i]-clock[:, i+2]+day/2) % day-day/2, clock[:, 0])
 c04 = np.loadtxt(DATA/'iers/c04.txt')
 v = probe('c04', zip((c04[:, 4]-51544.5)*day+64, c04[:, 7]))
+# UT1 and TT at the daily UTC samples, with SOFA DAT and C04 DUT1.
+observed_ut = (c04[:, 4]-51544.5)*day+64+c04[:, 7]
+observed_tt = observed_ut+v[:, -1]
 # The last era runs to the file's last day, so a newer download extends it.
 for lo, hi in [(1962, 1971), (1972, 1999), (2000, 2019), (2020, int(c04[-1, 0]))]:
     mask = (c04[:, 0] >= lo) & (c04[:, 0] <= hi)
@@ -248,8 +253,36 @@ for key, before in [('IAE tithi', 3600), ('IAE tithi other', 7200)]:
             mask = same & (np.array([r[0] for r in tithi]) == year)
             show(f'IAE tithi {year}', (api[:, 1]-printed)[mask], tithi_dates[mask])
         first = same
+        ends = api[:, 1].copy()
     else:
         show(key, (api[:, 1]-printed)[~first & same], tithi_dates[~first & same])
+        assert np.all(first | same)
+        ends[~first] = api[~first, 1]
+
+# Keep the solved apparent elongation at its TT instant. Invert the
+# observed clock by interpolation, without predicting beyond C04.
+tt = ends+probe('delta', zip(ends, np.zeros(len(ends))))[:, 0]
+observed = np.interp(tt, observed_tt, observed_ut, left=np.nan, right=np.nan)
+inside = np.isfinite(observed)
+# Independently solve the same ends by evaluating both longitudes on the
+# interpolated observed clock. Use the UTC day containing each root.
+indices = np.searchsorted(observed_tt, tt[inside])-1
+delta = observed_tt-observed_ut
+slope = np.diff(delta)/np.diff(observed_ut)
+payload = ''.join(f"{printed[j]} {tithi[j][3]} {observed_ut[i]} {delta[i]} {slope[i]}\n"
+                  for j, i in zip(np.flatnonzero(inside), indices))
+direct = np.array(subprocess.check_output([OUT/'bin/clocks', 'observed'], input=payload.encode()).split(), float)
+assert np.max(np.abs(direct-observed[inside])) < .00001
+show('IAE inversion', direct-observed[inside], tithi_dates[inside])
+observed[inside] = direct
+for year in ('2024', '2025', '2026', 'all'):
+    mask = inside & first
+    if year != 'all':
+        mask &= np.char.startswith(tithi_dates, year)
+    for label, series in [('model', ends), ('observed', observed)]:
+        show(f'IAE clock {label} {year}', (series-printed)[mask], tithi_dates[mask])
+show('IAE clock other', (observed-printed)[inside & ~first], tithi_dates[inside & ~first])
+print('IAE uncovered', np.count_nonzero(~inside))
 
 # The full USNO-era phases and seasons at TT: library minus DE at the paired DE roots.
 for tag, index, names in [('phase', 0, ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter']),

@@ -6,8 +6,8 @@ run time are compiled into the modules you link.
 
 | Link | Include | What you can calculate |
 |---|---|---|
-| `mcApi` | [mdc.h](src/mdc.h) | Sun and Moon positions including equatorial coordinates, illumination, phases, rise and set in variable windows, Sun altitude crossings, Moon transits, lunar-day bounds, tithis, previous and next Moon longitude crossings and mean sidereal time |
-| `mcApiAstro` | [mdc_astro.h](src/mdc_astro.h) | Seasons, sidereal longitudes, lunar and solar eclipses with contacts and local visibility, constellations, apparent sidereal time, chart angles, houses, aspects, lunar nodes and apogee |
+| `mcApi` | [mdc.h](src/mdc.h) | Sun and Moon positions, illumination, phase events, octants and USNO day names, rise and set in variable windows, twilight, Moon transits, lunar-day bounds, tithis, previous and next Moon longitude crossings and mean sidereal time |
+| `mcApiAstro` | [mdc_astro.h](src/mdc_astro.h) | Seasons, sidereal longitudes with three ayanamsas, lunar and solar eclipses with contacts and local visibility, constellations, apparent sidereal time, chart angles, houses, aspects, lunar nodes and mean or osculating apogee |
 | `mcApiPlanets` | [mdc_planets.h](src/mdc_planets.h) | Positions, rates, stations, retrograde cycles and tropical sign changes for Mercury through Pluto, excluding Earth, plus Chiron, Ceres, Pallas, Juno and Vesta. Exact Moon aspects to these bodies and the Sun |
 
 Each optional module depends only on the core. The Sun is fitted directly to JPL DE441.
@@ -90,8 +90,8 @@ for the native calls.
   [Measured accuracy](docs/accuracy.md) separates errors at equal Terrestrial Time
   from differences against published almanac times.
 - Not included: topocentric or heliocentric planets, other asteroids, eclipse path maps,
-  house systems other than Placidus, Porphyry
-  and Whole Sign, and ayanamsas other than Lahiri, Krishnamurti and Raman.
+  house systems other than Placidus, Porphyry and Whole Sign, and ayanamsas other
+  than Lahiri, Krishnamurti and Raman.
 
 See the [documentation index](docs/README.md), [definitions](docs/conventions.md),
 [data sources](docs/sources.md), [primary references](docs/references.md),

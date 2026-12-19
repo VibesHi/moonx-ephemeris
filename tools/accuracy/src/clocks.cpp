@@ -8,6 +8,7 @@
 //                                seconds, Delta T, TT minus the DE441 root
 //   clocks clock | c04 | delta | ayan | offset    library clocks at the stdin times
 //   clocks tithi                 the tithi at each stdin time plus the second column, and its end
+//   clocks observed              solve at observed Delta T: print, tithi, UT1 day origin, Delta T and slope
 //   clocks sun | moon <DE441 slice>               sidereal crossings with DE441 roots
 #include <cassert>
 #include <cmath>
@@ -21,6 +22,8 @@
 #include "math/nutation.h"
 #include "math/nutation2000b.h"
 #include "math/utils.h"
+#include "moon/lunar_series.h"
+#include "sun/solar_series.h"
 #include "reference.h"
 extern "C" {
 #include "sofa.h"
@@ -164,6 +167,24 @@ double deRoot(const char* de441,double t,double target,int body,bool geometric,b
 }
 int main(int argc,char **argv) {
     if(argc==1) {sofa();return 0;}
+    if(!strcmp(argv[1],"observed")){
+        double printed,origin,delta,slope;
+        int n;
+        while(scanf("%lf%d%lf%lf%lf",&printed,&n,&origin,&delta,&slope)==5){
+            double a=printed-7200,b=printed+7200;
+            auto gap=[&](double u){
+                double tt=(u-64+delta+slope*(u-origin))/D;
+                return diff(mdc::MoonBeforeNutation(tt).lonRad-mdc::SunBeforeNutation(tt).lonRad,n*12*rad);
+            };
+            assert(gap(a)<0 && gap(b)>0);
+            for(int i=0;i<48;i++){
+                double mid=(a+b)/2;
+                (gap(mid)<0?a:b)=mid;
+            }
+            printf("%.9f\n",b);
+        }
+        return 0;
+    }
     const bool sidereal=!strcmp(argv[1],"sun") || !strcmp(argv[1],"moon");
     const bool seasons=!strcmp(argv[1],"seasons");
     if((sidereal || seasons) && (argc<3 || !*argv[2])) {
@@ -198,7 +219,7 @@ int main(int argc,char **argv) {
                 assert(!mdcChartAngles(t+x,151*rad,lat*rad,&r1,&h1,&c1));
                 printf(" %.9f %.9f",diff(h1,h0)*as,diff(c1,c0)*as);
             }
-            puts("");
+            printf(" %.10f\n",dat+32.184-x);
         } else if(!strcmp(argv[1],"delta")){
             printf("%.8f\n",mdc::DeltaTSeconds((t-64)/D));
         } else if(!strcmp(argv[1],"tithi")){

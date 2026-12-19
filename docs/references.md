@@ -44,9 +44,12 @@ and reference tables. [Accuracy](accuracy.md) reports the comparisons.
   and [quantity definitions](https://ssd.jpl.nasa.gov/horizons/manual.html#specific-quantities)
   distinguish astrometric ICRF directions, apparent coordinates of date,
   observer quantities and ranges. An apparent longitude comparison must
-  specify the frame as well as the time scale. For Moon aspects the observer is the
-  geocentre, quantity 31 gives apparent ecliptic longitude of date (IAU 1976/1980),
-  and the sampling times are TT Julian dates.
+  specify the frame as well as the time scale. The observer for Moon
+  aspects and previous crossings is the geocentre. Quantity 31 gives
+  apparent ecliptic longitude of date (IAU 1976/1980). For the Sun,
+  quantity 2 gives apparent right ascension and declination of date
+  and quantity 20 gives the light-time range. Sampling times are TT
+  Julian dates.
 
 ## Earth orientation and time
 

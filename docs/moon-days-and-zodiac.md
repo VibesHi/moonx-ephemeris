@@ -66,10 +66,11 @@ or `mdcMostRecentMoonZodiacConstellation` for the previous 13-sign
 boundary. These calls search strictly backward. The sign index
 describes the sign entered at that crossing in ordinary time order.
 
-An equal target requests the next revolution. The astro searches allow
-a rounding margin of 10⁻¹² rad. For the core Moon target, an extremely
-close crossing can round to the input time. For enumeration, resume
-longitude and sign searches at `when + 60` seconds.
+An equal target requests one revolution in the search direction.
+The astro searches allow a rounding margin of 10⁻¹² rad. In the
+forward core search, an extremely close crossing can round to the
+input time. Resume forward searches at `when + 60` seconds and
+previous crossings at `when − 60` seconds.
 
 Planets can reverse. Their search splits the path at stations and checks
 each monotone arc, including crossings during retrograde motion. See

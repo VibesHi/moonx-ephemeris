@@ -28,7 +28,7 @@ JPL vector data use TDB. The fit generator and independent reference convert
 TT to TDB. The input API takes neither Julian dates nor TDB.
 
 The input interval is [−126230400000, 31557600000] engine seconds. The
-[accuracy page](accuracy.md) gives ΔT by era and the shorter Chiron span.
+[accuracy page](accuracy.md) gives ΔT by era and the shorter span of the five small bodies.
 The library has no time zone or civil calendar. The nominal rise/set window
 is 86,400 seconds, clipped at the upper time limit.
 For a civil day with a clock change, convert both UTC endpoints to
@@ -41,7 +41,7 @@ Both paths use IAU 2006 mean obliquity. Their nutation arguments differ.
 
 | Quantity | Nutation |
 |---|---|
-| Apparent positions, chart angles, houses, nodes, Lahiri offset, constellations and local sky | **Position nutation**. The 77 IAU 2000B rows with IERS polynomial arguments and the IAU 2006 adjustment |
+| Apparent positions, chart angles, houses, nodes, apogee, ayanamsas, constellations and local sky | **Position nutation**. The 77 IAU 2000B rows with IERS polynomial arguments and the IAU 2006 adjustment |
 | `mdcNutation`, `mdcGast`, `mdcLast` | **IAU 2000B**. Linear arguments and fixed planetary offsets as in SOFA `iauNut00b` |
 | `mdcGmst`, `mdcLmst` | Mean sidereal time, independent of nutation |
 

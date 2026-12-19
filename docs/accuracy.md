@@ -649,6 +649,33 @@ issue's own calendar year, and not the second end that some days print in parent
 print. The mean is −3.74, −4.45, −5.07 and −5.52 s in the 2024 to 2027 issues. One print names a
 tithi that the library ends 3,604.8 s earlier, consistent with a printing error.
 
+### Tithi ends on the observed clock
+
+How much of the early timing follows from ΔT? Recompute the same 12°
+crossings with the [observed ΔT series](#δt-and-calendar-time). For each
+trial UT1 instant, interpolate ΔT linearly between daily IERS C04 samples
+and evaluate the same apparent longitudes at the resulting TT. Bisect
+the difference from the target elongation. As a check, convert the
+original TT root back to UT1 with the observed clock. Keep only the
+dates common to both calculations. All entries are seconds relative to
+print, positive for a later end.
+
+| Issue | N | Model mean s | RMS / worst s | Observed mean s | RMS / worst s |
+|---|---:|---:|---:|---:|---:|
+| 2024 | 353 | −3.743 | 5.081 / 20.397 | 1.237 | 3.631 / 25.081 |
+| 2025 | 355 | −4.450 | 5.588 / 15.894 | 1.171 | 3.565 / 10.790 |
+| 2026 through Nov 15 | 310 | −5.104 | 5.986 / 16.426 | 1.054 | 3.291 / 10.263 |
+| Together | 1,018 | −4.404 | 5.545 / 20.397 | 1.159 | 3.508 / 25.081 |
+
+Using observed ΔT removes the growing early bias on this subset.
+The ends now average 1.159 s late. The worst difference increases to
+25.081 s, beyond the six-second printing step. The clock difference
+therefore accounts for the direction and trend of the mean without
+explaining every discrepancy or establishing the ephemeris's adopted
+ΔT. The outlier remains 3,599.853 s early. The other 397 ends fall
+beyond C04, including all of 2027. No observed values were extrapolated.
+The public calls retain the Espenak–Meeus model.
+
 ## Eclipses
 
 Pair greatest eclipses by body and lunation, keeping different kinds in
