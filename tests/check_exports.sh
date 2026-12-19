@@ -60,9 +60,11 @@ if [ -n "$UNMARKED" ]; then
 fi
 echo "check_exports: OK (every public function is declared with MDC_API)"
 
-# The version must follow the public functions since the latest release tag (CONTRIBUTING.md,
-# step 2): a removed function needs a new major version, an added one at least a new minor.
-# Changed signatures and definitions are not detected here. Skipped without git history or tags.
+# The version must follow the changes since the latest release tag (CONTRIBUTING.md, Versions): a
+# removed function or a changed signature needs a new major version, an added function at least a
+# new minor, and any change to library code (comments aside) a new version. Once the
+# characterization snapshot differs from the tag's, CHANGELOG.md must list a change for the current
+# version. Changed definitions are for the reviewer. Skipped without git history or tags.
 TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
 if [ -z "$TAG" ]; then
     echo "check_exports: version check skipped (no v* tag in this checkout's history)"
@@ -96,7 +98,76 @@ else
         echo "check_exports: FAILED — version $NOW is lower than $TAG"
         exit 1
     fi
-    echo "check_exports: OK (version $NOW against $TAG: ${ADDED:+added $ADDED; }${REMOVED:+removed $REMOVED; }consistent)"
+    python3 -I - "$TAG" "$TMAJ.$TMIN.$TPAT" "$NOW" <<'PY' || exit 1
+import pathlib, re, subprocess, sys, tempfile
+sys.path.insert(0, "tests")
+import fingerprints  # comment-insensitive normalisation of sources
+
+tag, tag_version, version = sys.argv[1:4]
+HEADERS = ["src/mdc.h", "src/mdc_astro.h", "src/mdc_planets.h"]
+problems = []
+
+
+def at_tag(path):
+    shown = subprocess.run(["git", "show", f"{tag}:{path}"], capture_output=True)
+    return shown.stdout if shown.returncode == 0 else None
+
+
+def signatures(text):
+    """Each public function's parameter types, without parameter names or comments."""
+    text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
+    found = {}
+    for name, params in re.findall(r"MDC_API\s+int\s+(mdc\w+)\s*\(([^)]*)\)", text):
+        types = []
+        for param in params.split(","):
+            param = re.sub(r"\s+", " ", param).strip()
+            named = re.match(r"^(.*?[\s*])\s*[A-Za-z_]\w*$", param)
+            types.append(re.sub(r"\s*\*\s*", "*", (named.group(1) if named else param).strip()))
+        found[name] = ", ".join(types)
+    return found
+
+
+old = signatures("\n".join((at_tag(h) or b"").decode() for h in HEADERS))
+new = signatures("\n".join(pathlib.Path(h).read_text() for h in HEADERS))
+changed = sorted(n for n in old.keys() & new.keys() if old[n] != new[n])
+if changed and int(version.split(".")[0]) <= int(tag_version.split(".")[0]):
+    problems.append(f"signature changed since {tag} ({', '.join(changed)}); raise MDC_VERSION_MAJOR (now {version})")
+
+
+def normalised_at_tag(path):
+    data = at_tag(path)
+    if data is None:
+        return None
+    with tempfile.TemporaryDirectory() as folder:
+        copy = pathlib.Path(folder) / pathlib.Path(path).name
+        copy.write_bytes(data)
+        return fingerprints.normalize(copy)
+
+
+listed = lambda *cmd: set(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.split())
+paths = listed("git", "ls-tree", "-r", "--name-only", tag, "--", "src") | \
+    listed("git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "src")
+moved = sorted(p for p in paths if normalised_at_tag(p) !=
+               (fingerprints.normalize(pathlib.Path(p)) if pathlib.Path(p).is_file() else None))
+if moved and version == tag_version:
+    shown = ", ".join(moved[:5]) + (f" and {len(moved) - 5} more" if len(moved) > 5 else "")
+    problems.append(f"library code changed since {tag} ({shown}) but the version is still {version}; "
+                    "raise it (CONTRIBUTING.md, Versions)")
+
+snapshot = "tests/goldens/engine_characterization.h"
+if at_tag(snapshot) != pathlib.Path(snapshot).read_bytes():
+    log = pathlib.Path("CHANGELOG.md")
+    section = re.search(rf"^## {re.escape(version)}\s*$(.*?)(?=^## |\Z)", log.read_text(encoding="utf-8")
+                        if log.is_file() else "", re.M | re.S)
+    if not section or not re.search(r"^- ", section.group(1), re.M):
+        problems.append(f"results changed since {tag} (the characterization snapshot differs) but CHANGELOG.md "
+                        f"lists no change under {version}")
+
+for problem in problems:
+    print("check_exports: FAILED — " + problem)
+sys.exit(1 if problems else 0)
+PY
+    echo "check_exports: OK (version $NOW against $TAG: ${ADDED:+added $ADDED; }${REMOVED:+removed $REMOVED; }consistent; signatures, code and changelog checked)"
 fi
 
 # The core must build and link without other modules and export exactly the functions
