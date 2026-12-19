@@ -340,6 +340,30 @@ extern "C"
         return Ok();
     }
 
+    int mdcLunarEclipseDetails(double peak, MdcLunarEclipse* out)
+    {
+        if (!out || !ValidTime(peak)) return Bad();
+        return mdc::astro::LunarDetails(peak, *out) ? Ok() : Bad();
+    }
+
+    int mdcLunarEclipseLocal(double peak, double lonRad, double latRad, MdcLunarLocal* out)
+    {
+        MdcLunarEclipse e{};
+        if (!out || !ValidLocation(lonRad, latRad) || mdcLunarEclipseDetails(peak, &e) != Ok()) return Bad();
+        const std::array<double, 7> times = {e.p1, e.u1, e.u2, e.greatest, e.u3, e.u4, e.p4};
+        out->visibleMask = 0;
+        for (std::size_t i = 0; i < times.size(); ++i)
+        {
+            const double t = times[i];
+            out->altitude[i] = std::nan("");
+            if (!std::isfinite(t)) continue;
+            double az = 0;
+            mdc::core::MoonHorizontalAt(t, lonRad, latRad, out->altitude[i], az);
+            if (mdc::core::MoonAboveHorizon(t, lonRad, latRad)) out->visibleMask |= 1 << i;
+        }
+        return Ok();
+    }
+
     int mdcNextSolarEclipse(double from, double* peak, int* kind)
     {
         if (!ValidTime(from) || !peak || !kind) return Bad();

@@ -206,7 +206,23 @@ it returns the right endpoint when no representable time remains between the end
   ratio 0.2725076 (the IAU 1982 value; NASA's lunar canon uses 0.2724880, which can change a
   borderline penumbral or partial type). Solar: the canon's lunar radius ratios (0.2724880 for
   penumbral contact, 0.272281 for umbral), with the shadow cones tested against the Earth's WGS84
-  ellipsoid. No contacts, magnitude, path or local circumstances.
+  ellipsoid.
+- **Lunar contacts.** Supply the greatest eclipse in engine seconds within the input range.
+  A peak within one hour of the calculated instant identifies the same eclipse. Both calls
+  return 5 for a missing match or invalid arguments, including a null output. Times refer to
+  the whole Earth. P1/P4 bound penumbral overlap, U1/U4 umbral overlap and U2/U3 totality.
+  The contacts solve for the changing angular separation of the Moon and shadow axis
+  equalling the shadow radius plus the lunar radius (minus for totality). Absent contacts
+  have NaN times and altitudes. At greatest eclipse, gamma is the perpendicular distance
+  from the shadow axis in Earth equatorial radii, positive north. Each magnitude is the
+  overlap along the line of centres as a fraction of the Moon's diameter. An umbral
+  magnitude below zero means the Moon misses the umbra.
+- **Lunar visibility.** At P1, U1, U2, greatest, U3, U4 and P4 in order, the altitude is
+  that of the airless topocentric centre in radians at the sea-level location (§2).
+  Bit 0 through bit 6 of the mask refer to these instants. A bit is set only when the
+  event exists and the upper limb is above the standard moonrise threshold (§3).
+  This tests the same conventional parallax and refraction as moonrise. Testing the
+  returned centre altitude against zero would give a different result.
 - **Constellations** (`mdcConstellation`): the IAU's 1928 boundaries (Delporte, 1930), lines of
   constant right ascension and declination of the equinox B1875.0, searched in the order of Roman's
   table (1987, CDS VI/42) with each value restored to Delporte's exact second or arcminute. The
@@ -275,4 +291,4 @@ it returns the right endpoint when no representable time remains between the end
 - **Planets are geocentric only**, Mercury–Pluto, Chiron, Ceres, Pallas, Juno and Vesta. Mars–Pluto are
   system barycentres.
 - **Houses:** Placidus, Porphyry and Whole Sign only. **Ayanamsa:** Lahiri, Krishnamurti and Raman.
-- **Eclipses:** greatest eclipse and type only.
+- **Solar eclipses** have global peaks and types only.

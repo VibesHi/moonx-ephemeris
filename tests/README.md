@@ -581,6 +581,9 @@ year. The eight windows in [nasa_eclipses.h](goldens/nasa_eclipses.h) are
 `[−1990, −1970)`, `[−1000, −980)`, `[0, 20)`, `[1000, 1020)`, `[1500, 1520)`,
 `[1900, 2100)`, `[2500, 2520)` and `[2970, 2990)`. The test converts library instants
 to TT Julian dates to compare peaks and checks eclipse kinds and list membership.
+Each lunar row also gives gamma, penumbral and umbral magnitude and three durations
+in minutes. A missing duration is stored as −1. The test compares TT intervals
+and checks each visibility bit against the next moonrise or moonset.
 
 ### Values stated in the tests
 

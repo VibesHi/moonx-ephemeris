@@ -195,6 +195,16 @@ TEST_CASE("characterization_astro_crossings_match_snapshot", "[char][astro]") {
     }
 }
 
+TEST_CASE("characterization_lunar_contacts_and_visibility", "[char][astro]") {
+    std::array<double, 54> got{};
+    ComputeLunarDetails(got);
+    static_assert(std::size(kCharLunarDetails) == got.size());
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        CAPTURE(k);
+        CHECK(CharClose(got[k], kCharLunarDetails[k], k % 18 < 3 ? 1e-9 : 1e-8));
+    }
+}
+
 TEST_CASE("characterization_astro_eclipses_match_snapshot", "[char][astro]") {
     std::array<double, 16> got{};
     ComputeAstroEclipses(Eng(2026, 1, 1), got);

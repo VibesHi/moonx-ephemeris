@@ -92,6 +92,7 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   (NASA/TP-2006-214141) and [*Five Millennium Canon of Lunar Eclipses*](https://eclipse.gsfc.nasa.gov/SEpubs/5MCLE.html)
   (NASA/TP-2009-214172). See the [solar catalogue](https://eclipse.gsfc.nasa.gov/5MCSE/5MCSEcatalog.txt),
   [lunar catalogue](https://eclipse.gsfc.nasa.gov/5MCLE/5MKLEcatalog.txt),
+  [key to lunar magnitudes, gamma and durations](https://eclipse.gsfc.nasa.gov/LEcat5/LEcatkey.html),
   [ephemerides](https://eclipse.gsfc.nasa.gov/SEcat5/ephemeris.html)
   and [lunar shadow conventions](https://eclipse.gsfc.nasa.gov/LEcat5/shadow.html).
   [Eclipse calculations](../src/astro/eclipses.cpp) use the mean lunation

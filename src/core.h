@@ -37,6 +37,8 @@ void TithiAt(double tSec, int& tithi, double& start, double& end);   // 1..30 an
 
 // Airless pointing from WGS84 at zero height, geodetic latitude north-positive.
 void MoonHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad);
+// Same upper-limb criterion as the rise/set search.
+bool MoonAboveHorizon(double tSec, double lonRad, double latRad);
 void SunHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad);
 // Zenith-referenced angle from the geocentric directions.
 [[nodiscard]] double MoonBrightLimbAngleAt(double tSec, double lonRad, double latRad);

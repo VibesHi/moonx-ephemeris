@@ -116,6 +116,8 @@ missing ephemeris data or a failed search.
 | `mdcNextSunLongitude` | Next apparent solar longitude crossing, including the seasonal targets at multiples of 90° |
 | `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal` | Next crossing of apparent longitude minus the moving ayanamsa. Same model codes as `mdcAyanamsa` |
 | `mdcNextSolarEclipse`, `mdcNextLunarEclipse` | Greatest eclipse time and kind |
+| `mdcLunarEclipseDetails(peak, &details)` | Gamma, both magnitudes, greatest eclipse and contact times in `MdcLunarEclipse` |
+| `mdcLunarEclipseLocal(peak, lon, lat, &local)` | Moon altitudes and visibility bits in `MdcLunarLocal` |
 | `mdcAspects` | Matching pairs of input longitudes, winning rule and signed orb |
 | `mdcConstellation` | Constellation index (0–87) for a true-of-date ecliptic longitude and latitude |
 | `mdcZodiacConstellation` | Sign index (0–12) at zero latitude and angular offset from its start |
@@ -160,8 +162,17 @@ and `orbRad = separation − rule angle`.
 4 total and 5 hybrid solar. Greatest eclipse minimizes the shadow axis
 distance from Earth's centre for a solar eclipse or the Moon's centre
 for a lunar eclipse. Solar classification checks shadow cones against
-Earth's ellipsoid over the event. The API gives global peaks and types
-only. See [eclipse comparisons](accuracy.md#eclipses) for grazing cases.
+Earth's ellipsoid over the event. See [eclipse comparisons](accuracy.md#eclipses)
+for grazing cases.
+
+Pass a supported lunar peak to either detail call. Both return 5 on invalid
+input or if no greatest eclipse is within one hour. The details give
+`gamma` in Earth equatorial radii (north positive), `penumbralMagnitude`
+and `umbralMagnitude` in lunar diameters, then `p1, u1, u2, greatest, u3, u4, p4`
+in engine seconds. Those seven times index `altitude` (airless centre,
+radians) and bits 0–6 of `visibleMask` in that order. A set bit means the
+Moon is above the rise/set threshold. Missing contacts have NaN times
+and altitudes and clear bits. See the [definitions](conventions.md).
 
 The constants are those of NASA's Five Millennium Canons: the Sun's radius
 959.63″ at 1 au; for solar eclipses the Moon's radius 0.2724880 Earth radii

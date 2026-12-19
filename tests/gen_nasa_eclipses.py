@@ -21,6 +21,7 @@ def jd(y, mo, d, h, mi, s):  # Meeus eq. 7.1; the Julian calendar before 1582-10
 
 src = sys.argv[1]
 rows = {'S': [], 'L': []}
+lunar = []
 for kind, fn, iy, it in (('S', '5MCSEcatalog.txt', 2, 9), ('L', '5MKLEcatalog.txt', 1, 8)):
     path = os.path.join(src, fn)
     got = hashlib.sha256(open(path, 'rb').read()).hexdigest()
@@ -36,6 +37,8 @@ for kind, fn, iy, it in (('S', '5MCSEcatalog.txt', 2, 9), ('L', '5MKLEcatalog.tx
             continue
         if any(a <= y < b for a, b in WINDOWS):
             rows[kind].append((jd(y, mo, d, h, mi, s), CODE[kind][f[it][0]], f[it], '%d-%02d-%02d' % (y, mo, d)))
+            if kind == 'L':
+                lunar.append((rows[kind][-1][0], ['-1' if v == '-' else v for v in f[10:16]]))
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'goldens', 'nasa_eclipses.h')
 with open(out, 'w') as f:
@@ -57,6 +60,12 @@ with open(out, 'w') as f:
         for r in sorted(rows[kind]):
             f.write('    {%.6f, %d, "%s", "%s"},\n' % r)
         f.write('};\n')
+    f.write('// One row per kLunar entry. Durations in minutes, -1 if absent.\n'
+            'struct LunarDetails { double gamma, penumbral, umbral, penMin, partialMin, totalMin; };\n'
+            'constexpr LunarDetails kLunarDetails[] = {\n')
+    for _, values in sorted(lunar):
+        f.write('    {' + ', '.join(values) + '},\n')
+    f.write('};\n')
     f.write('// clang-format on\n} // namespace nasa_eclipses\n')
 print('wrote %s (%d solar, %d lunar)' % (out, len(rows['S']), len(rows['L'])))
 # Record the sources behind this output (tests/fingerprints.py).

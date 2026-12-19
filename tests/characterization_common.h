@@ -84,6 +84,27 @@ inline void ComputeAstroCrossings(double from, std::array<double, 16>& out) {
     (void)mdcNextMoonLongitudeSidereal(from, 0, 120.0 * kDegRad, &out[15]);
 }
 
+// Total, partial and penumbral, at Greenwich.
+inline void ComputeLunarDetails(std::array<double, 54>& out) {
+    constexpr double kDegRad = 3.14159265358979323846 / 180.0;
+    double t = Eng(2026, 1, 1);
+    std::size_t i = 0;
+    for (int k = 0; k < 3; ++k) {
+        double peak = 0;
+        int kind = 0;
+        MdcLunarEclipse d{};
+        MdcLunarLocal l{};
+        (void)mdcNextLunarEclipse(t, &peak, &kind);
+        (void)mdcLunarEclipseDetails(peak, &d);
+        (void)mdcLunarEclipseLocal(peak, 0, 51.48 * kDegRad, &l);
+        for (double v : {d.gamma, d.penumbralMagnitude, d.umbralMagnitude, d.p1, d.u1, d.u2,
+                         d.greatest, d.u3, d.u4, d.p4}) out[i++] = v;
+        for (double v : l.altitude) out[i++] = v;
+        out[i++] = l.visibleMask;
+        t = peak + 60;
+    }
+}
+
 // The golden stores the next four lunar eclipses from 2026-01-01, then the next four solar
 // eclipses. Each pair holds the peak time and eclipse kind.
 inline void ComputeAstroEclipses(double from, std::array<double, 16>& out) {

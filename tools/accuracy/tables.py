@@ -466,6 +466,8 @@ def eclipses(raw, page):
         f = line.split()
         if f[0] == "kinds":
             kinds[f[1] + f[2]] = f[3:]
+        elif f[0] == "visibility":
+            visible = list(map(int, f[1:]))
         else:
             timing[f[0]] = Stat.from_rms(int(f[1]), float(f[2]), float(f[3]), float(f[4]), f[5])
     rows = []
@@ -482,6 +484,17 @@ def eclipses(raw, page):
               f"(N = {count(t['LnTruemodern'].n)})")
     page.text(f"DE on the library clock gives {pair(t['SjFalseall'], 2)} s solar and {pair(t['LjFalseall'], 2)} s "
               "lunar on the paired NAOJ rows")
+    rows = []
+    for tag, label, digits in [("gamma", "Gamma", 5), ("pen", "Penumbral magnitude", 5),
+                               ("umb", "Umbral magnitude", 5), ("P", "P4 − P1, s", 2),
+                               ("U", "U4 − U1, s", 2), ("T", "U3 − U2, s", 2)]:
+        row = [label]
+        for band in ("full", "modern"):
+            s = t["lunar" + band + tag]
+            row.extend([count(s.n), pair(s, digits)])
+        rows.append(row)
+    page.table("Lunar eclipse details", ["Quantity", "Full N", "RMS / worst", "1900–2100 N", "RMS / worst"], rows)
+    page.text(f"All {count(visible[1])} visibility checks matched over {count(visible[0])} lunar eclipses")
 
 
 def almanacs(raw, page):

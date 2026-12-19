@@ -149,6 +149,84 @@ TEST_CASE("astro_eclipses_grazing_contacts_and_peaks_match_de441", "[astro]") {
     CHECK(JdTdOf(peak) > miss + 1);
 }
 
+TEST_CASE("lunar_details_match_nasa_durations_and_magnitudes", "[astro][lunar-details]") {
+    using namespace nasa_eclipses;
+    static_assert(std::size(kLunarDetails) == std::size(kLunar));
+    for (std::size_t i = 0; i < std::size(kLunar); ++i) {
+        const auto& row = kLunar[i];
+        const auto& want = kLunarDetails[i];
+        const bool ancient = row.jdTd < kWindows[3].jdStart; // the three windows before AD 500
+        CAPTURE(row.date);
+        const double t = EngineOfJdTd(row.jdTd);
+        MdcLunarEclipse e{};
+        REQUIRE(mdcLunarEclipseDetails(t, &e) == 0);
+        CHECK(std::fabs(e.gamma - want.gamma) <= (ancient ? .00215 : .000163));
+        CHECK(std::fabs(e.penumbralMagnitude - want.penumbral) <= (ancient ? .00406 : .000394));
+        CHECK(std::fabs(e.umbralMagnitude - want.umbral) <= (ancient ? .00402 : .000392));
+        const auto duration = [&](double a, double b, double minutes, double limit) {
+            if (minutes < 0) {
+                CHECK(std::isnan(a));
+                CHECK(std::isnan(b));
+                return;
+            }
+            CHECK(a < e.greatest);
+            CHECK(b > e.greatest);
+            CHECK(std::fabs((JdTdOf(b) - JdTdOf(a)) * 86400 - minutes * 60) <= limit);
+        };
+        duration(e.p1, e.p4, want.penMin, ancient ? 78.62 : 34.04);
+        duration(e.u1, e.u4, want.partialMin, ancient ? 85.74 : 6.36);
+        duration(e.u2, e.u3, want.totalMin, ancient ? 110.34 : 17.82);
+        if (row.kind >= 2) {
+            CHECK(e.p1 < e.u1);
+            CHECK(e.u4 < e.p4);
+        }
+        if (row.kind == 4) {
+            CHECK(e.u1 < e.u2);
+            CHECK(e.u3 < e.u4);
+        }
+        MdcLunarLocal local{};
+        REQUIRE(mdcLunarEclipseLocal(t, -1.2, .7, &local) == 0);
+        int j = 0;
+        for (double contact : {e.p1, e.u1, e.u2, e.greatest, e.u3, e.u4, e.p4}) {
+            const bool visible = (local.visibleMask & (1 << j)) != 0;
+            const double alt = local.altitude[j++];
+            if (std::isnan(contact)) {
+                CHECK_FALSE(visible);
+                CHECK(std::isnan(alt));
+                continue;
+            }
+            double a, az, rise, set;
+            REQUIRE(mdcMoonHorizontal(contact, -1.2, .7, &a, &az) == 0);
+            CHECK(a == alt);
+            REQUIRE(mdcMoonRiseSet(contact, -1.2, .7, &rise, &set) == 0);
+            REQUIRE((std::isfinite(rise) || std::isfinite(set)));
+            CHECK(visible == (!std::isfinite(rise) || set < rise));
+        }
+    }
+}
+
+TEST_CASE("lunar_details_validate_peak_and_location", "[astro][lunar-details]") {
+    double peak = 0;
+    int kind = 0;
+    REQUIRE(mdcNextLunarEclipse(0, &peak, &kind) == 0);
+    MdcLunarEclipse d{};
+    MdcLunarLocal l{};
+    for (double offset : {-3600., 0., 3600.}) {
+        REQUIRE(mdcLunarEclipseDetails(peak + offset, &d) == 0);
+        CHECK(d.greatest == peak);
+        CHECK(mdcLunarEclipseLocal(peak + offset, 0, 0, &l) == 0);
+    }
+    for (double t : {peak - 3601, peak + 3601, 0., 1e15, std::nan("")}) {
+        CHECK(mdcLunarEclipseDetails(t, &d) == 5);
+        CHECK(mdcLunarEclipseLocal(t, 0, 0, &l) == 5);
+    }
+    CHECK(mdcLunarEclipseDetails(peak, nullptr) == 5);
+    CHECK(mdcLunarEclipseLocal(peak, 0, 0, nullptr) == 5);
+    CHECK(mdcLunarEclipseLocal(peak, -4, 0, &l) == 5);
+    CHECK(mdcLunarEclipseLocal(peak, 0, 2, &l) == 5);
+    CHECK(mdcLunarEclipseLocal(peak, std::nan(""), 0, &l) == 5);
+}
+
 TEST_CASE("astro_eclipses_api_contract", "[astro]") {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const double t = 26.8 * 365.25 * 86400.0;

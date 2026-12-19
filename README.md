@@ -7,7 +7,7 @@ run time are compiled into the modules you link.
 | Link | Include | What you can calculate |
 |---|---|---|
 | `mcApi` | [mdc.h](src/mdc.h) | Sun and Moon positions, illumination, phases, rise and set, Sun altitude crossings, Moon transits, lunar days, tithis, lunar longitude crossings and mean sidereal time |
-| `mcApiAstro` | [mdc_astro.h](src/mdc_astro.h) | Seasons, sidereal longitudes, eclipses, constellations, apparent sidereal time, chart angles, houses, aspects, lunar nodes and apogee |
+| `mcApiAstro` | [mdc_astro.h](src/mdc_astro.h) | Seasons, sidereal longitudes, eclipses including lunar contacts and visibility, constellations, apparent sidereal time, chart angles, houses, aspects, lunar nodes and apogee |
 | `mcApiPlanets` | [mdc_planets.h](src/mdc_planets.h) | Positions, rates, stations, retrograde cycles and tropical sign changes for Mercury through Pluto, excluding Earth, plus Chiron, Ceres, Pallas, Juno and Vesta. Exact Moon aspects to these bodies and the Sun |
 
 Each optional module depends only on the core. The Sun is fitted directly to JPL DE441.
@@ -89,7 +89,7 @@ for the native calls.
 - Accuracy depends on the observable, epoch, reference frame and time scale.
   [Measured accuracy](docs/accuracy.md) separates errors at equal Terrestrial Time
   from differences against published almanac times.
-- Not included: topocentric or heliocentric planets, other asteroids, eclipse contacts,
+- Not included: topocentric or heliocentric planets, other asteroids, solar eclipse contacts,
   magnitudes, paths or local visibility, house systems other than Placidus, Porphyry
   and Whole Sign, and ayanamsas other than Lahiri, Krishnamurti and Raman.
 

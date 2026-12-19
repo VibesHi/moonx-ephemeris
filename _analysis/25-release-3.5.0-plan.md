@@ -666,3 +666,35 @@ From 2025-12-31 in steps of 0.027321582 day, the fastest of seven batches
 of 20,000 calls gave 1.918 / 2.869 µs for a Pallas position, 57.358 / 89.554 µs
 for a Ceres station and 61.081 / 90.956 µs for a Vesta ingress at -O2 / -Os.
 The benchmark overlapped the accuracy sweeps.
+
+### Commit 9 — lunar eclipse contacts and visibility
+
+The eight catalogue windows add six columns for 788 lunar eclipses. The
+comparison uses the Moon radius of the existing classification, including
+for contacts. These are the observed maxima in those windows before
+rounding the test limits up. Durations use differences of TT instants
+against the printed tenths of a minute.
+
+| Windows | N (penumbral / partial / total) | Gamma | Penumbral / umbral magnitude | P / U / total duration, s |
+|---|---:|---:|---:|---:|
+| Before 500 | 142 / 92 / 43 | 0.00214289 | 0.00405923 / 0.00401803 | 78.6114 / 85.7386 / 110.3379 |
+| Later | 646 / 408 / 223 | 0.00016279 | 0.00039334 / 0.00039108 | 34.0397 / 6.3591 / 17.8103 |
+
+The full comparison extends the windows to 12,061 paired peaks from
+−1999 through 2999. The next peak in May 3000 is beyond the input
+limit. Penumbral duration RMS / worst was 13.97 / 386.03 s overall
+and 4.45 / 34.04 s for 459 pairs in 1900–2100. The visibility bits
+agreed with all 175,551 checks of the next rise or set at longitude
+zero and latitudes −0.9, 0 and 0.9 rad. They use the actual rise
+criterion, which includes the cosine of geocentric altitude in the
+parallax term. The snapshot adds 54 fields over the first three
+eclipses from 2026, with Greenwich masks 0, 11 and 73. No prior
+field or DE441 golden moved.
+
+Sharing the rise criterion added 28 bytes to the native core alone.
+Core plus astro grew by 1,176 native bytes and 1,218 WebAssembly
+bytes. The full build grew by 1,176 and 1,225 bytes respectively.
+For the first 32 lunar eclipses after 2025-12-31, the best of seven
+batches of 20,000 calls gave 126.118 / 160.438 µs for details and
+134.033 / 171.057 µs for Greenwich visibility at -O2 / -Os.
+Both benchmark runs overlapped the accuracy sweeps.

@@ -122,6 +122,31 @@ extern "C"
     MDC_API int mdcNextLunarEclipse(double from, double* peak, int* kind);
     MDC_API int mdcNextSolarEclipse(double from, double* peak, int* kind);
 
+    typedef struct MdcLunarEclipse /* NOLINT(modernize-use-using) -- C ABI */
+    {
+        double gamma, penumbralMagnitude, umbralMagnitude;
+        double p1, u1, u2, greatest, u3, u4, p4;
+    } MdcLunarEclipse;
+
+    /* Supply a supported mdcNextLunarEclipse peak in engine seconds. Return 5 on invalid
+     * arguments or if no greatest eclipse is within one hour. Gamma is the signed axis
+     * distance in Earth equatorial radii (north positive). Danjon magnitudes are fractions
+     * of the lunar diameter at greatest eclipse. P1/P4, U1/U4 and U2/U3 bound penumbral,
+     * partial and total phases in engine seconds. Absent contacts are NaN. */
+    MDC_API int mdcLunarEclipseDetails(double peak, MdcLunarEclipse* out);
+
+    typedef struct MdcLunarLocal /* NOLINT(modernize-use-using) -- C ABI */
+    {
+        double altitude[7]; /* NOLINT(modernize-avoid-c-arrays) -- C ABI */
+        int visibleMask;
+    } MdcLunarLocal;
+
+    /* Airless topocentric centre altitude in radians at sea level, in P1, U1, U2, greatest,
+     * U3, U4, P4 order. Bit k is set when above the mdcMoonRiseSet threshold at instant k.
+     * Missing contacts have NaN altitude and a clear bit. Same peak and errors as
+     * mdcLunarEclipseDetails, also 5 for an invalid location. */
+    MDC_API int mdcLunarEclipseLocal(double peak, double lonRad, double latRad, MdcLunarLocal* out);
+
     /* An aspect rule: the exact angle, [0, pi], and its orb, [0, pi], radians. */
     typedef struct MdcAspectRule /* NOLINT(modernize-use-using) -- must stay valid C */
     {

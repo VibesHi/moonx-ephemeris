@@ -2,6 +2,8 @@
 #ifndef MDC_ASTRO_ECLIPSES_H
 #define MDC_ASTRO_ECLIPSES_H
 
+#include "../mdc_astro.h"
+
 namespace mdc::astro
 {
 
@@ -35,6 +37,7 @@ struct Eclipse
 //          the umbra, antumbra and penumbra for overlap with the ellipsoid near greatest eclipse.
 Eclipse NextLunarEclipse(double fromSec);
 Eclipse NextSolarEclipse(double fromSec);
+bool LunarDetails(double peak, MdcLunarEclipse& out);
 
 } // namespace mdc::astro
 

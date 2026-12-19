@@ -245,7 +245,8 @@ Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdc
 ### 3.4 Eclipses
 
 **What it is.** For each lunar and solar eclipse, the instant of greatest eclipse and its type
-(total, annular, partial and so on).
+(total, annular, partial and so on). Lunar details include contacts,
+magnitudes, axis distance and local visibility.
 
 **Computed from.** The library applies the methods of NASA's Five Millennium Canons to its Sun
 and Moon positions. For [solar eclipses](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html) it
@@ -272,9 +273,14 @@ figures include pairs whose types differ.
   In 1900–2100 the differences are 0.403 / 1.315 s for 454 solar pairs and 3.572 / 15.605 s
   for 459 lunar pairs.
 
-**Not claimed.** No contact times, magnitude, path or local circumstances.
+- The [lunar catalogue comparison](accuracy.md#lunar-eclipse-details) uses the
+  same Danjon shadow and lunar radius as the type calculation. For 459 eclipses
+  in 1900–2100, the penumbral duration differs by 4.45 / 34.04 s RMS / worst.
+  The local flags use the moonrise rule. All 175,551 visibility checks matched
+  the order of the next rise and set across the catalogue.
 
-Functions: `mdcNextLunarEclipse`, `mdcNextSolarEclipse`.
+Functions: `mdcNextLunarEclipse`, `mdcNextSolarEclipse`, `mdcLunarEclipseDetails`,
+`mdcLunarEclipseLocal`.
 
 ### 3.5 Planets and Chiron
 

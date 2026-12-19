@@ -34,6 +34,22 @@ inline void Sink(double v)
     if (v == v) gSink += v;
 }
 
+// Cycle through successive eclipses, keeping the global search out of the timer.
+std::vector<double> EclipsePeaks(int (*next)(double, double*, int*))
+{
+    std::vector<double> peaks;
+    double t = kT0;
+    for (int i = 0; i < 32; ++i)
+    {
+        double p = 0;
+        int k = 0;
+        next(t, &p, &k);
+        peaks.push_back(p);
+        t = p + 60;
+    }
+    return peaks;
+}
+
 struct Row
 {
     std::string name;
@@ -175,6 +191,18 @@ int main()
         int k = 0;
         mdcNextLunarEclipse(t, &a, &k);
         Sink(a);
+    });
+    const auto lunar = EclipsePeaks(mdcNextLunarEclipse);
+    std::size_t lunarIndex = 0;
+    Time("mdcLunarEclipseDetails", [&](double) {
+        MdcLunarEclipse e{};
+        mdcLunarEclipseDetails(lunar[lunarIndex++ % lunar.size()], &e);
+        Sink(e.p1);
+    });
+    Time("mdcLunarEclipseLocal", [&](double) {
+        MdcLunarLocal e{};
+        mdcLunarEclipseLocal(lunar[lunarIndex++ % lunar.size()], kLon, kLat, &e);
+        Sink(e.altitude[3]);
     });
     Time("mdcNextSolarEclipse (search)", [&](double t) {
         int k = 0;

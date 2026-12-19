@@ -1,6 +1,7 @@
 #include "eclipses.h"
 #include <array>
 #include <cmath>
+#include "../mdc_astro.h"
 #include "../math/deltat.h"
 #include "../math/nutation.h"
 #include "../math/utils.h"
@@ -161,7 +162,12 @@ double MeanSyzygySec(double k, double half)
     return (tt - DeltaTSeconds(tt) / 86400.0) * 86400.0 + kEngineEpochToUtSeconds;
 }
 
-EclipseKind LunarKind(const Geometry& g)
+struct Magnitudes
+{
+    double penumbral, umbral;
+};
+
+Magnitudes LunarMagnitudes(const Geometry& g)
 {
     const double dm = Norm(g.moon), ds = Norm(g.sun);
     const double piMoon = std::asin(kEarthEquatorialKm / dm), piSun = std::asin(kEarthEquatorialKm / ds);
@@ -171,9 +177,37 @@ EclipseKind LunarKind(const Geometry& g)
     const double umbra = kDanjon * piMoon - sSun + piSun, penumbra = kDanjon * piMoon + sSun + piSun;
     const double umbral = (umbra - delta + sMoon) / (2 * sMoon),
                  penumbral = (penumbra - delta + sMoon) / (2 * sMoon);
-    if (!(penumbral > 0)) return EclipseKind::None;
-    if (!(umbral > 0)) return EclipseKind::Penumbral;
-    return umbral >= 1 ? EclipseKind::Total : EclipseKind::Partial;
+    return {penumbral, umbral};
+}
+
+EclipseKind LunarKind(const Geometry& g)
+{
+    const auto m = LunarMagnitudes(g);
+    if (!(m.penumbral > 0)) return EclipseKind::None;
+    if (!(m.umbral > 0)) return EclipseKind::Penumbral;
+    return m.umbral >= 1 ? EclipseKind::Total : EclipseKind::Partial;
+}
+
+// Find a limb tangency on either side of maximum. The margin is positive
+// inside the phase. Keep a bracket for grazing contacts too.
+template <typename Margin> double Contact(double inside, double outside, Margin margin)
+{
+    while (std::fabs(outside - inside) > 0.0001)
+    {
+        const double t = (outside + inside) / 2;
+        (margin(t) > 0 ? inside : outside) = t;
+    }
+    return (outside + inside) / 2;
+}
+
+void LunarContacts(double peak, double Magnitudes::*field, double threshold, double& first, double& last)
+{
+    const auto margin = [=](double t) {
+        return LunarMagnitudes(GeometryAt(t, false)).*field - threshold;
+    };
+    constexpr double span = 6 * 3600.0;
+    first = Contact(peak, peak - span, margin);
+    last = Contact(peak, peak + span, margin);
 }
 
 // In the fundamental plane through Earth's centre normal to the shadow axis.
@@ -326,6 +360,24 @@ Eclipse NextEclipse(double fromSec, double half, Distance distance, Kind kind)
 Eclipse NextLunarEclipse(double fromSec)
 {
     return NextEclipse(fromSec, 0.5, LunarAxisDistance, LunarKindAt);
+}
+
+bool LunarDetails(double peak, MdcLunarEclipse& out)
+{
+    const auto e = NextLunarEclipse(peak - 3601);
+    if (!(std::fabs(e.peakSec - peak) <= 3600)) return false;
+    const auto g = GeometryAt(e.peakSec);
+    const auto m = LunarMagnitudes(g);
+    const Vec offset = Axpy(g.moon, -Dot(g.moon, g.sun) / Dot(g.sun, g.sun), g.sun);
+    out.gamma = std::copysign(Norm(offset) / kEarthEquatorialKm, Dot(offset, g.pole));
+    out.penumbralMagnitude = m.penumbral;
+    out.umbralMagnitude = m.umbral;
+    out.greatest = e.peakSec;
+    LunarContacts(e.peakSec, &Magnitudes::penumbral, 0, out.p1, out.p4);
+    out.u1 = out.u2 = out.u3 = out.u4 = std::nan("");
+    if (m.umbral > 0) LunarContacts(e.peakSec, &Magnitudes::umbral, 0, out.u1, out.u4);
+    if (m.umbral >= 1) LunarContacts(e.peakSec, &Magnitudes::umbral, 1, out.u2, out.u3);
+    return true;
 }
 
 Eclipse NextSolarEclipse(double fromSec)

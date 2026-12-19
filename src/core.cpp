@@ -316,6 +316,11 @@ double LmstAt(double tSec, double lonRad)
     return norm(LocalStellarTime(Centuries(tSec), lonRad), 86400.0);
 }
 
+bool MoonAboveHorizon(double tSec, double lonRad, double latRad)
+{
+    return MoonLimbHeightAt(tSec, lonRad, latRad) > 0;
+}
+
 void MoonHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad)
 {
     const auto f = HorizonFrame(tSec, lonRad);

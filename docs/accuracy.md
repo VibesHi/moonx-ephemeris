@@ -628,6 +628,32 @@ On 1553-07-25 the lunar radius ratio 0.2725076 gives a partial eclipse,
 while the canon ratio 0.2724880 on the DE sky gives a penumbral one.
 The five lunar events additional to NASA are penumbral in DE too.
 
+### Lunar eclipse details
+
+These are library minus NASA values for paired lunar peaks within the
+input range, from −1999 through 2999. The final peak returned by the
+forward search is beyond the input limit. Gamma is in equatorial Earth
+radii and magnitudes in lunar diameters. NASA prints four decimals
+for these and tenths of a minute for durations. Convert both contact
+instants to TT before subtracting and include a duration only when
+both sources have that phase. A short graze is sensitive to small
+changes in the position and radius of the Moon.
+
+| Quantity | Full N | RMS / worst | 1900–2100 N | RMS / worst |
+|---|---:|---:|---:|---:|
+| Gamma | 12,061 | 0.00060 / 0.00215 | 459 | 0.00004 / 0.00015 |
+| Penumbral magnitude | 12,061 | 0.00111 / 0.00406 | 459 | 0.00014 / 0.00035 |
+| Umbral magnitude | 12,061 | 0.00110 / 0.00402 | 459 | 0.00009 / 0.00028 |
+| P4 − P1, s | 12,061 | 13.97 / 386.03 | 459 | 4.45 / 34.04 |
+| U4 − U1, s | 7,685 | 11.49 / 309.71 | 288 | 2.13 / 5.84 |
+| U3 − U2, s | 3,479 | 11.61 / 218.16 | 166 | 2.38 / 17.81 |
+
+At longitude zero and latitudes −0.9, 0 and +0.9 rad, compare the Moon's
+altitude at each contact and greatest eclipse with `mdcMoonHorizontal`.
+When the next 24 hours contain a crossing, a set before a rise implies
+the Moon was up. All 175,551 visibility checks matched over 12,061 lunar eclipses.
+This tests consistency with `mdcMoonRiseSet`.
+
 ## Limits
 
 ### ΔT and calendar time
@@ -681,7 +707,7 @@ See [endpoint rules](api.md#continuation-and-endpoint-rules).
 These comparisons do not establish physical accuracy of the ancient or
 future UT clock, the underlying JPL orbits, or Chiron's long extrapolation.
 They do not measure actual visibility through weather or terrain, the
-photometric brightness of earthshine, or local eclipse circumstances.
+photometric brightness of earthshine, or local solar eclipse circumstances.
 Finite grids leave unsampled dates and sites. Near a tangent, a station,
 a label boundary or a singular direction, agreement elsewhere does not
 guarantee the same event, date, label or angle.

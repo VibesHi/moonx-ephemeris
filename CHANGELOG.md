@@ -45,6 +45,12 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
   and search coverage. Against 5,259,476 six-hour Horizons samples, longitude differs
   by 0.738″ RMS and 3.523″ worst. The full build grows by 266,392 native bytes and
   266,160 WebAssembly bytes. Both smaller builds keep their previous sizes.
+- `mdcLunarEclipseDetails` gives contacts, gamma and magnitudes.
+  `mdcLunarEclipseLocal` gives the Moon's altitude and visibility at each contact
+  and greatest eclipse. Over 459 lunar eclipses in 1900–2100 the penumbral
+  duration differs from NASA by 4.45 s RMS and 34.04 s worst. Core plus astro
+  grows by 1,176 native bytes and 1,218 WebAssembly bytes. Sharing the rise
+  criterion adds 28 native bytes to the core alone, with no WebAssembly increase.
 
 ## 3.4.0
 

@@ -183,7 +183,11 @@ def nasa(folder):
             k = key(body, tt)
             assert k[1] == int(f[i+5]) and int(f[0]) == n
             typ = f[i+7]
-            yield k, dict(n=typ[0], code=typ, cat=n, td=tt, ndt=float(f[i+4]))
+            fields = dict(n=typ[0], code=typ, cat=n, td=tt, ndt=float(f[i+4]))
+            if body == 'L':
+                fields['shadow'] = [float(v) for v in f[10:13]] + [
+                    60*float(v) if v != '-' else math.nan for v in f[13:16]]
+            yield k, fields
         assert n == {'S': 11898, 'L': 12064}[body]
 
 
@@ -218,8 +222,11 @@ def join(data, raw):
     census (d, ref, margins in km)."""
     events = defaultdict(dict)
     for line in (raw/'api.txt').read_text().splitlines():
-        body, t, kind, delta, _ = line.split()
-        events[key(body, float(t))].update(m=kind, mt=float(t), delta=float(delta))
+        body, t, kind, delta, _, *details = line.split()
+        e = events[key(body, float(t))]
+        e.update(m=kind, mt=float(t), delta=float(delta))
+        if details:
+            e.update(details=list(map(float, details[:6])), checks=int(details[6]))
     for k, fields in nasa(data):
         events[k].update(fields)
     for k, fields in japan(data/'naoj'):
@@ -256,6 +263,14 @@ def statistics(events):
             for mode in ([True] if ref == 'd' else [True, False]):
                 for tag, subset in [('all', pairs), ('modern', [e for e in pairs if 1900 <= e['year'] <= 2100])]:
                     show(body+ref+str(mode)+tag, [residual(e, mode) for e in subset], [e['date'] for e in subset])
+
+
+    paired = [e for e in events.values() if 'shadow' in e and 'details' in e]
+    for band, subset in [('full', paired), ('modern', [e for e in paired if 1900 <= e['year'] <= 2100])]:
+        for i, name in enumerate(('gamma', 'pen', 'umb', 'P', 'U', 'T')):
+            rows = [(e['details'][i]-e['shadow'][i], e['date']) for e in subset]
+            show('lunar'+band+name, *zip(*[(x, d) for x, d in rows if math.isfinite(x)]))
+    print('visibility', len(paired), sum(e['checks'] for e in paired))
 
 
 # The cases tests/astro_eclipses_tests.cpp pins: solar eclipses, by lunation, whose kind rests on

@@ -119,7 +119,9 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
 - **eclipses.** [eclipse_census](src/eclipse_census.cpp) finds every syzygy in DE441 and samples
   the shadow geometry; [eclipses.py](eclipses.py) classifies it with the NASA canon conventions,
   joins the library's enumeration ([eclipses_api](src/eclipses_api.cpp)), NASA and NAOJ by
-  lunation and prints counts and peak-time statistics.
+  lunation and prints counts and peak-time statistics. For lunar peaks in range
+  it also compares gamma, magnitudes and TT contact intervals against NASA
+  and checks the local mask against the order of the next rise and set.
 - **almanacs.** [usno.py](usno.py) pairs the library with every USNO phase and season in
   1700–2100 and with rise and set tables at seven sites; [daynames.py](daynames.py) compares
   the library's day names with 1,694 USNO one-day answers and counts the days named for each phase;
