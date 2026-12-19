@@ -1,0 +1,57 @@
+# Changelog
+
+What changed in each release, for programs that use the library, newest first. The version rule is
+in [CONTRIBUTING.md](CONTRIBUTING.md#versions): a major version means a program may need changes;
+a minor or patch version keeps every function, argument, unit and return code, while computed values
+may move by the amounts listed here. Releases before 3.4.0 are available as git tags.
+
+## 3.4.0
+
+Sizes compare 3.4.0 with 3.3.0 on the same inputs, as RMS / worst: 20,000 random instants from 1900
+to 2100 at five sites (New York, Greenwich, Tromsø, Quito and Sydney), and 400 searches from random
+start times in the same years. Agreement with the authorities is in
+[docs/accuracy.md](docs/accuracy.md).
+
+### Added
+
+- Constellations, in the astro module: `mdcConstellation` gives the IAU constellation (0–87) of an
+  ecliptic direction; `mdcZodiacConstellation`, `mdcZodiacConstellationStarts`,
+  `mdcNextSunZodiacConstellation` and `mdcNextMoonZodiacConstellation` give the thirteen
+  constellations along the ecliptic, their moving starts, and the times the Sun and Moon enter them.
+
+### Changed
+
+- Sun and Moon positions use new series fitted to JPL DE441, and the Moon's position is now
+  apparent: light time is applied, as it already was for the Sun. Sun longitude moved 0.62″ / 2.45″
+  and its distance 722 / 2,182 km; Moon longitude 0.78″ / 4.25″, latitude 0.37″ / 1.30″ and distance
+  10.6 / 15.7 km; the Sun–Moon elongation 0.96″ / 4.53″.
+- Event times moved with them: equinoxes, solstices and other Sun longitude crossings 14 / 49 s,
+  sidereal Sun crossings 13 / 37 s, Moon phases and octants 2.9 / 9.1 s, Moon longitude crossings
+  1.4 / 5.6 s, the Moon's age 2.0 / 6.7 s, eclipse peaks 2.0 / 6.1 s (lunar) and 2.2 / 5.9 s
+  (solar). The true lunar node moved 5.6″ / 21.2″.
+- `mdcMoonEquatorial` rotates with the true obliquity instead of the mean: right ascension moved
+  1.33″ / 5.02″ and declination 4.49″ / 9.96″.
+- `mdcSunHorizontal` and `mdcMoonHorizontal` apply parallax as a vector for a sea-level observer on
+  the WGS84 ellipsoid. 3.3.0 corrected only the Moon's altitude, for a spherical Earth, and left out
+  the Sun's parallax. Altitude moved 10.6″ / 26.0″ for the Sun and 23.1″ / 52.5″ for the Moon; azimuth 13.0″ / 79.3″
+  and 15.5″ / 105.1″ below 80° altitude, more near the zenith. `mdcMoonBrightLimbAngle` moved
+  11.4″ / 286″ below 80° altitude. Rise and set times moved 1.1 / 10.0 s.
+- `mdcNextLunarDayStart` starts day 1 at a new moon even when the Moon does not rise after it, as in
+  polar night, where 3.3.0 returned NaN. Other lunar-day starts moved 1.1 / 7.3 s; `mdcLunarDayNumber`
+  gave the same day at all 2,000 instants tested.
+- `mdcChartAngles` computes the right ascension of the meridian with the nutation used for
+  positions instead of `mdcLast`'s; it, the Ascendant, the Midheaven and the house cusps moved less
+  than 0.004″.
+
+### Fixed
+
+- `mdcSunRiseSet`, `mdcMoonRiseSet` and `mdcMoonNextRise` no longer return rises and sets past the
+  end of the supported range, which 3.3.0 did for searches starting within a day of it; such events
+  are NaN now.
+
+### Unchanged
+
+- Every function, argument and return code of 3.3.0.
+- `mdcGmst`, `mdcGast`, `mdcLmst`, `mdcLast` and `mdcNutation`: identical results.
+- `mdcAyanamsa`, the mean lunar node and planet positions moved less than 0.005″, planet longitude
+  rates less than 0.12″ per day, and planet stations and sign changes less than 1 s.
