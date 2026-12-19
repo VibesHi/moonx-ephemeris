@@ -2,7 +2,8 @@
 
 For developers using this library. For each result, this page states exactly what is computed: the
 time scale, the frame, the definition of the event and the edge cases. It is the library's
-contract: a release that breaks a statement here is a breaking change, even if every test passes.
+contract. [CONTRIBUTING.md](../CONTRIBUTING.md#versions) says which changes to it need a new major
+version, and [CHANGELOG.md](../CHANGELOG.md) lists every change with its size.
 
 Where else to look:
 - **Whose definition** each result follows, and why it can be trusted: [sources.md](sources.md).
