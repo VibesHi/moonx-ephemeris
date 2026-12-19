@@ -79,7 +79,7 @@ quantities under `MDC_ORACLE_STRICT`. Use the JPL comparisons to assess the fits
 ```bash
 tests/coverage.sh               # instrument the suite and report coverage for src/
 tests/coverage.sh "[astro]"     # restrict execution to one tag
-tests/check_exports.sh          # exports, C headers and independent module links
+tests/check_exports.sh          # exports, C headers, module links, version and changelog vs the last tag
 tests/run_tidy.sh               # clang-tidy with the repository configuration; any finding fails
 tests/run_tsan.sh               # standalone ThreadSanitizer driver
 tests/check_wasm_split.sh       # compare core-only WebAssembly builds with em++
