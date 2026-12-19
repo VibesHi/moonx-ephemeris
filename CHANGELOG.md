@@ -51,6 +51,11 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
   duration differs from NASA by 4.45 s RMS and 34.04 s worst. Core plus astro
   grows by 1,176 native bytes and 1,218 WebAssembly bytes. Sharing the rise
   criterion adds 28 native bytes to the core alone, with no WebAssembly increase.
+- `mdcSolarEclipseLocal` gives the local contacts, maximum, magnitude, obscuration
+  and the Sun's position and visibility at each instant. The raw differences
+  from 335 USNO times at sea level in 1999–2026 are 1.377 s RMS and 3.955 s
+  worst. Core plus astro grows by 6,036 native bytes and 2,396 WebAssembly bytes.
+  The core alone gains 64 native bytes and keeps its WebAssembly size.
 
 ## 3.4.0
 

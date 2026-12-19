@@ -123,7 +123,8 @@ for line in (Path(__file__).parent / "inputs/asteroids.tsv").read_text().splitli
     REFERENCE[path] = (url, sha, None, "horizons")
 
 DE441 = {"de441_rec125225_182977.bin": REFERENCE["de441_rec125225_182977.bin"]}
-GROUPS = {"reference": REFERENCE, "houses": {}, "eclipses": {**DE441, **manifest("eclipses")},
+GROUPS = {"reference": REFERENCE, "houses": {},
+          "eclipses": {**DE441, **manifest("eclipses"), **manifest("solar")},
           "almanacs": {**DE441, **manifest("almanacs")}}
 GROUPS["tests"] = {**GROUPS["eclipses"], "cds/bound_20.dat.gz": REFERENCE["cds/bound_20.dat.gz"]}
 

@@ -131,6 +131,12 @@ SOFTWARE.
   NASA/TP-2009-214173. NASA permits reproduction with the following acknowledgement.
   "Eclipse Predictions by Fred Espenak (NASA's GSFC)"
 
+- `tests/goldens/solar_local.h` includes local circumstances from the U.S. Naval Observatory,
+  Astronomical Applications Department, under the [USNO notice](https://aa.usno.navy.mil/about/PrivacyNotice)
+  described below. Other rows are derived from NASA's Besselian elements. NASA permits
+  [reproduction with credit](https://eclipse.gsfc.nasa.gov/solar.html).
+  "Eclipse Predictions by Fred Espenak, NASA's GSFC"
+
 - `src/astro/constellation_data.cpp` — the IAU constellation boundaries (E. Delporte,
   *Délimitation scientifique des constellations*, 1930), in the order of N. G. Roman's table
   (*Identification of a Constellation From a Position*, PASP 99, 695, 1987,

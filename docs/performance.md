@@ -14,9 +14,9 @@ the complete `.wasm` file, excluding JavaScript.
 
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
-| Core | 39,032 | 26,976 | 0 | 66,008 | 67,151 |
-| Core + astro | 60,388 | 37,016 | 704 | 98,108 | 100,143 |
-| Core + astro + planets | 72,320 | 2,409,288 | 1,600 | 2,483,208 | 2,485,080 |
+| Core | 39,096 | 26,976 | 0 | 66,072 | 67,151 |
+| Core + astro | 66,424 | 37,016 | 704 | 104,144 | 102,539 |
+| Core + astro + planets | 78,356 | 2,409,288 | 1,600 | 2,489,244 | 2,487,470 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -47,8 +47,9 @@ calls, then reports the fastest of seven batches of 20,000 calls, divided
 by the batch size. The unit is shown in each cell. The timed input begins
 at engine second 820454464 and advances by 0.027321582 day per call.
 Location-dependent cases use Greenwich, 51.48° N, 0° E, unless indicated.
-The lunar detail and local calls cycle over the first 32 lunar eclipses
-after the starting instant, with the global search outside the timer.
+The eclipse detail and local calls cycle over the first 32 eclipses of
+the corresponding body after the starting instant. The global search
+runs outside the timer.
 The harness consumes the outputs and varies the arguments. These are batch
 averages under favourable conditions. Individual searches can take longer,
 particularly when the distance to the next event varies.
@@ -100,7 +101,8 @@ particularly when the distance to the next event varies.
 | `mdcNextLunarEclipse` | 38.057 µs | 49.817 µs |
 | `mdcLunarEclipseDetails` | 126.118 µs | 160.438 µs |
 | `mdcLunarEclipseLocal` | 134.033 µs | 171.057 µs |
-| `mdcNextSolarEclipse` | 86.684 µs | 108.730 µs |
+| `mdcNextSolarEclipse` | 86.291 µs | 107.682 µs |
+| `mdcSolarEclipseLocal` | 134.572 µs | 160.263 µs |
 | `mdcPlanetEcliptic` (Mercury) | 2.447 µs | 3.375 µs |
 | `mdcPlanetEcliptic` (Jupiter) | 1.841 µs | 2.776 µs |
 | `mdcPlanetLongitudeRate` (Venus) | 4.822 µs | 6.657 µs |

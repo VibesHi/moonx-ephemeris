@@ -364,6 +364,12 @@ extern "C"
         return Ok();
     }
 
+    int mdcSolarEclipseLocal(double peak, double lonRad, double latRad, MdcSolarLocal* out)
+    {
+        if (!out || !ValidTime(peak) || !ValidLocation(lonRad, latRad)) return Bad();
+        return mdc::astro::SolarLocal(peak, lonRad, latRad, *out) ? Ok() : Bad();
+    }
+
     int mdcNextSolarEclipse(double from, double* peak, int* kind)
     {
         if (!ValidTime(from) || !peak || !kind) return Bad();

@@ -48,7 +48,25 @@ void details(double peak) {
 }
 }
 
-int main() {
+// Read each full-precision UT peak and site in degrees. Emit the public
+// circumstances in the same column order as solar.py, with angles in degrees.
+void localSolar() {
+    double peak, lat, lon;
+    constexpr double rad=mdc::api::kPi/180;
+    while(std::scanf("%lf%lf%lf",&peak,&lat,&lon)==3){
+        MdcSolarLocal s{};
+        int rc=mdcSolarEclipseLocal(peak,lon*rad,lat*rad,&s);
+        std::printf("%d %d",rc,s.visibleMask);
+        for(double v : {s.c1,s.c2,s.maximum,s.c3,s.c4,s.magnitude,s.obscuration})
+            std::printf(" %.17g",v);
+        for(double v : s.altitude) std::printf(" %.10f",v/rad);
+        for(double v : s.azimuth) std::printf(" %.10f",v/rad);
+        std::puts("");
+    }
+}
+
+int main(int argc, char**) {
+    if(argc==2){ localSolar(); return 0; }
     using namespace mdc;
     for(char body : {'S','L'}){
         auto next = body=='S' ? mdcNextSolarEclipse : mdcNextLunarEclipse;

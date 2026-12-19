@@ -32,7 +32,7 @@ requested as a byte range, which covers the library's whole supported interval.
 |---|---|---|
 | reference | DE441 slice (470 MB), SOFA `sofa_c-20231011.zip`, CDS VI/42 `data.dat` and VI/49 `bound_18.dat`, `bound_20.dat.gz`, JPL Horizons Chiron, 16 sky tables and 80 asteroid observer tables | 102 |
 | houses | Dalton's 1900 table of houses, transcribed in [dalton.csv](dalton.csv) | none |
-| eclipses | DE441 slice; NASA's Five Millennium Canons of solar and lunar eclipses; NAOJ's eclipse list, 242 pages | 245 |
+| eclipses | DE441 slice, NASA's eclipse canons and Besselian elements, NAOJ's eclipse list, USNO local circumstances | 339 |
 | almanacs | DE441 slice; USNO phases, seasons, rise/set, day-name and sidereal-time responses; NAOJ annual tables and solar terms; IMCCE OPALE phases; NASA Goddard phase tables; IERS EOP 20u24 C04; Indian Astronomical Ephemeris 2024–2027 | 12,863 |
 | tests | the eclipse inputs and `bound_20.dat.gz` | — |
 
@@ -122,6 +122,14 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   lunation and prints counts and peak-time statistics. For lunar peaks in range
   it also compares gamma, magnitudes and TT contact intervals against NASA
   and checks the local mask against the order of the next rise and set.
+  [Local solar comparisons](solar.py) use the [pinned tables and requests](inputs/solar.tsv).
+  Project the WGS84 station into the fundamental plane using the tabulated
+  declination and hour angle, allowing for ΔT. At each trial time subtract
+  the station's sunward coordinate times the tangent of each cone angle
+  from the corresponding signed radius. Minimize the distance to the
+  shadow axis and bracket each tangency within the polynomial's six hours.
+  Validate against every USNO result before comparing the library with the elements.
+  The compiled library solves angular separation directly.
 - **almanacs.** [usno.py](usno.py) pairs the library with every USNO phase and season in
   1700–2100 and with rise and set tables at seven sites; [daynames.py](daynames.py) compares
   the library's day names with 1,694 USNO one-day answers and counts the days named for each phase;

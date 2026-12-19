@@ -84,6 +84,25 @@ inline void ComputeAstroCrossings(double from, std::array<double, 16>& out) {
     (void)mdcNextMoonLongitudeSidereal(from, 0, 120.0 * kDegRad, &out[15]);
 }
 
+// Annular at Albuquerque, total at Dallas, partial at Barcelona and a local miss.
+inline void ComputeSolarLocal(std::array<double, 72>& out) {
+    constexpr double rad = 3.14159265358979323846 / 180;
+    const double sites[][3] = {{Eng(2023, 10, 1), 35.1, -106.6}, {Eng(2024, 4, 1), 32.78, -96.8},
+                               {Eng(2026, 8, 1), 41.39, 2.17}, {Eng(2024, 4, 1), -80, -180}};
+    std::size_t i = 0;
+    for (const auto& site : sites) {
+        double p = 0;
+        int kind = 0;
+        MdcSolarLocal e{};
+        (void)mdcNextSolarEclipse(site[0], &p, &kind);
+        (void)mdcSolarEclipseLocal(p, site[2]*rad, site[1]*rad, &e);
+        for (double v : {e.c1, e.c2, e.maximum, e.c3, e.c4, e.magnitude, e.obscuration}) out[i++] = v;
+        for (double v : e.altitude) out[i++] = v;
+        for (double v : e.azimuth) out[i++] = v;
+        out[i++] = e.visibleMask;
+    }
+}
+
 // Total, partial and penumbral, at Greenwich.
 inline void ComputeLunarDetails(std::array<double, 54>& out) {
     constexpr double kDegRad = 3.14159265358979323846 / 180.0;

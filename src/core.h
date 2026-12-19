@@ -39,6 +39,9 @@ void TithiAt(double tSec, int& tithi, double& start, double& end);   // 1..30 an
 void MoonHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad);
 // Same upper-limb criterion as the rise/set search.
 bool MoonAboveHorizon(double tSec, double lonRad, double latRad);
+bool SunAboveHorizon(double tSec, double lonRad, double latRad);
+// Apparent angle of the meridian used by the local sky functions, radians.
+double LocalMeridian(double tSec, double lonRad);
 void SunHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad);
 // Zenith-referenced angle from the geocentric directions.
 [[nodiscard]] double MoonBrightLimbAngleAt(double tSec, double lonRad, double latRad);

@@ -698,3 +698,46 @@ For the first 32 lunar eclipses after 2025-12-31, the best of seven
 batches of 20,000 calls gave 126.118 / 160.438 µs for details and
 134.033 / 171.057 µs for Greenwich visibility at -O2 / -Os.
 Both benchmark runs overlapped the accuracy sweeps.
+
+### Commit 10 — local solar eclipses
+
+The owner specified fractional area, magnitude in solar diameters and a
+successful local miss with zero coverage and mask, all times and angles
+NaN. The external contacts remain finite at a graze. Contacts below
+the horizon are retained. The library uses the solar canon's two lunar
+radii, vector parallax for both bodies and the sunrise criterion.
+
+Repeated all eight original USNO requests with the supplied heights.
+The [input list](../tools/accuracy/inputs/solar.tsv) adds sea-level
+controls, Greenwich, Paris, Dallas, Albuquerque, Carbondale, Hobart and
+Reykjavík where served on the seven dates, and the point of greatest
+eclipse on every date in 1999–2026. USNO returned 93 tables covering
+62 dates. There were 26 site requests with HTTP 400 and no usable
+table. NASA's elements supplied additional sites below the horizon
+and outside the eclipse on all seven dates. The 2018 and 2025 events
+were partial worldwide, so no central site exists for either.
+
+The independent fundamental-plane calculation uses the polynomial
+catalogue and a bounded numerical search for tangencies. It reproduced
+352 printed UT1 times within 1.507 / 7.062 s RMS / worst. Across the
+17 paired times in Munich, Albuquerque, Dallas and Barcelona, requested
+height minus sea level gave 0.925 / 1.800 s. The library against 335
+sea-level times gave 1.377 / 3.955 s. It included one unlisted C3,
+on 2014-04-29, above the sunset threshold.
+
+The NASA comparison at 11,896 greatest-eclipse sites from −1999 through
+2999 had one unmatched eclipse and 183 disagreements on inner contact
+presence. In 1900–2100 the 1,958 paired times at 454 sites gave
+0.605 / 5.304 s. The library lacks inner contacts on 1986-10-03 at
+the tabulated site. The test fixture retains that difference and
+two in the earlier sample. All seven misses and seven wholly dark
+events had clear masks. The 72 new snapshot fields cover annular,
+total, partial and absent cases with masks 31, 31, 5 and 0.
+No earlier snapshot field or DE441 golden moved.
+
+Core plus astro grew by 6,036 native bytes and 2,396 WebAssembly bytes.
+The full build grew by 6,036 and 2,390 bytes. Sharing the meridian and
+sunrise criterion added 64 native bytes to the core alone.
+Cycling through the first 32 global peaks from 2025-12-31 at Greenwich,
+including local misses, gave 134.572 / 160.263 µs at -O2 / -Os (fastest
+of seven batches of 20,000 calls during the accuracy sweeps).

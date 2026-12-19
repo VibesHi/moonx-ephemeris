@@ -1,7 +1,9 @@
 #include "eclipses.h"
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include "../mdc_astro.h"
+#include "../core.h"
 #include "../math/deltat.h"
 #include "../math/nutation.h"
 #include "../math/utils.h"
@@ -322,6 +324,64 @@ EclipseKind SolarKind(double peakSec)
     return EclipseKind::None;
 }
 
+// Angular radii and centre separation at a sea-level site. Rotate the
+// WGS84 station from equatorial into the true ecliptic axes of Geometry.
+struct Discs
+{
+    double sun, moon, innerMoon, separation;
+};
+
+Discs DiscsAt(double t, double lon, double lat)
+{
+    const auto g = GeometryAt(t);
+    const double s = std::sin(lat), c = std::cos(lat);
+    const double n = kEarthEquatorialKm / std::sqrt(1 - kEarthE2 * s * s);
+    const double angle = core::LocalMeridian(t, lon);
+    const double y = n * c * std::sin(angle), z = n * (1 - kEarthE2) * s;
+    const Vec site = {n * c * std::cos(angle), y * g.pole[2] + z * g.pole[1],
+                      z * g.pole[2] - y * g.pole[1]};
+    const Vec m = Axpy(g.moon, -1, site), v = Axpy(g.sun, -1, site);
+    const double dm = Norm(m), ds = Norm(v);
+    // Chord length avoids loss of precision near concentricity.
+    const double chord = Norm(Axpy(m, -dm / ds, v)) / dm;
+    return {std::asin(kSunRadiusKm / ds), std::asin(kMoonPenumbralK * kEarthEquatorialKm / dm),
+            std::asin(kMoonUmbralK * kEarthEquatorialKm / dm), 2 * std::asin(chord / 2)};
+}
+
+// Sum the two circular segments, scaling lengths by the solar radius.
+double Obscuration(const Discs& p)
+{
+    const double r = p.moon / p.sun, d = p.separation / p.sun;
+    if (d >= 1 + r) return 0;
+    if (d <= std::fabs(1 - r)) return std::fmin(1.0, r * r);
+    const double x = (1 + d * d - r * r) / (2 * d);
+    const double y = std::sqrt(std::fmax(0.0, 1 - x * x));
+    const double area = std::atan2(y, x) + r * r * std::atan2(y, d - x) - d * y;
+    return std::fmin(1.0, std::fmax(0.0, area / (180 * Deg())));
+}
+
+// The varying radii can shift the maximum overlap a little from closest
+// approach. Check the vertex of the local margin parabola at a graze.
+template <typename Margin>
+bool SolarContacts(double t, Margin margin, double& first, double& last)
+{
+    const double m = margin(t);
+    if (m < 0)
+    {
+        if (m < -kArcsecToRad) return false;
+        constexpr double h = 2;
+        const double left = margin(t - h), right = margin(t + h);
+        const double curvature = left + right - 2 * m;
+        if (!(curvature < 0)) return false;
+        t += 0.5 * h * (left - right) / curvature;
+        if (margin(t) < 0) return false;
+    }
+    constexpr double span = 6 * 3600.0;
+    first = Contact(t, t - span, margin);
+    last = Contact(t, t + span, margin);
+    return true;
+}
+
 EclipseKind LunarKindAt(double peakSec)
 {
     return LunarKind(GeometryAt(peakSec));
@@ -377,6 +437,43 @@ bool LunarDetails(double peak, MdcLunarEclipse& out)
     out.u1 = out.u2 = out.u3 = out.u4 = std::nan("");
     if (m.umbral > 0) LunarContacts(e.peakSec, &Magnitudes::umbral, 0, out.u1, out.u4);
     if (m.umbral >= 1) LunarContacts(e.peakSec, &Magnitudes::umbral, 1, out.u2, out.u3);
+    return true;
+}
+
+bool SolarLocal(double peak, double lonRad, double latRad, MdcSolarLocal& out)
+{
+    const auto e = NextSolarEclipse(peak - 3601);
+    if (!(std::fabs(e.peakSec - peak) <= 3600)) return false;
+    const auto at = [=](double t) { return DiscsAt(t, lonRad, latRad); };
+    constexpr double span = 6 * 3600.0;
+    const double t = Minimum(e.peakSec - span, e.peakSec + span, [&](double u) { return at(u).separation; });
+    const auto outer = [&](double u) {
+        const auto d = at(u);
+        return d.moon + d.sun - d.separation;
+    };
+    const auto inner = [&](double u) {
+        const auto d = at(u);
+        return std::fabs(d.innerMoon - d.sun) - d.separation;
+    };
+    out = {};
+    out.c1 = out.c2 = out.maximum = out.c3 = out.c4 = std::nan("");
+    if (SolarContacts(t, outer, out.c1, out.c4))
+    {
+        out.maximum = std::fmax(out.c1, std::fmin(t, out.c4));
+        SolarContacts(t, inner, out.c2, out.c3);
+        const auto d = at(out.maximum);
+        out.magnitude = std::fmax(0.0, (d.moon + d.sun - d.separation) / (2 * d.sun));
+        out.obscuration = Obscuration(d);
+    }
+    const std::array<double, 5> times = {out.c1, out.c2, out.maximum, out.c3, out.c4};
+    for (std::size_t i = 0; i < times.size(); ++i)
+    {
+        const double u = times[i];
+        out.altitude[i] = out.azimuth[i] = std::nan("");
+        if (!std::isfinite(u)) continue;
+        core::SunHorizontalAt(u, lonRad, latRad, out.altitude[i], out.azimuth[i]);
+        if (core::SunAboveHorizon(u, lonRad, latRad)) out.visibleMask |= 1 << i;
+    }
     return true;
 }
 

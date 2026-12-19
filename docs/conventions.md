@@ -223,6 +223,21 @@ it returns the right endpoint when no representable time remains between the end
   event exists and the upper limb is above the standard moonrise threshold (§3).
   This tests the same conventional parallax and refraction as moonrise. Testing the
   returned centre altitude against zero would give a different result.
+- **Local solar eclipses.** Supply the global peak in engine seconds within the input
+  range. As for the Moon, an invalid argument or no peak within one hour returns 5.
+  At a sea-level WGS84 site, local maximum minimizes the angular separation of the
+  apparent topocentric centres. The external contacts C1 and C4 occur at the sum
+  of the semidiameters and C2 and C3 at the absolute difference. Use the solar
+  canon's penumbral lunar radius for overlap and its umbral radius for the inner
+  contacts. The Sun's airless altitude and azimuth in radians (§2) and the
+  visibility bits run in C1, C2, maximum, C3, C4 order. Bit 0 is C1. A bit is
+  set for an existing event above the sunrise threshold (§3). Contact times
+  include those below the horizon. Missing times and angles are NaN.
+  At maximum, magnitude is the sum of the angular radii less the separation,
+  divided by the Sun's angular diameter. It can exceed one in totality.
+  Obscuration is the area shared by the two apparent discs divided by the Sun's
+  disc area, in [0, 1]. A local miss returns 0 with all times and angles NaN,
+  both measures zero and no bits set. An external tangency has finite C1 and C4.
 - **Constellations** (`mdcConstellation`): the IAU's 1928 boundaries (Delporte, 1930), lines of
   constant right ascension and declination of the equinox B1875.0, searched in the order of Roman's
   table (1987, CDS VI/42) with each value restored to Delporte's exact second or arcminute. The
@@ -291,4 +306,4 @@ it returns the right endpoint when no representable time remains between the end
 - **Planets are geocentric only**, Mercury–Pluto, Chiron, Ceres, Pallas, Juno and Vesta. Mars–Pluto are
   system barycentres.
 - **Houses:** Placidus, Porphyry and Whole Sign only. **Ayanamsa:** Lahiri, Krishnamurti and Raman.
-- **Solar eclipses** have global peaks and types only.
+- **Solar eclipses** use smooth circular limbs. There is no lunar terrain model or path map.

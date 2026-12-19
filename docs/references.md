@@ -82,7 +82,9 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   give the standard limb, refraction, twilight and transit conventions. The
   [annual tables](https://aa.usno.navy.mil/data/RS_OneYear) give both ends of all three kinds
   of twilight. The [API documentation](https://aa.usno.navy.mil/data/api)
-  describes phase, season, sidereal and local tables.
+  describes phase, season, sidereal and local tables. The [solar eclipse
+  calculator](https://aa.usno.navy.mil/data/SolarEclipses) gives the units,
+  radii and visibility convention for the local data.
 - [IAU Resolution B3 (2015)](https://arxiv.org/pdf/1510.07674#page=3)
   gives the nominal solar radius. The Moon uses the mean radius in
   [NASA's Moon Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html).
@@ -93,6 +95,8 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   (NASA/TP-2009-214172). See the [solar catalogue](https://eclipse.gsfc.nasa.gov/5MCSE/5MCSEcatalog.txt),
   [lunar catalogue](https://eclipse.gsfc.nasa.gov/5MCLE/5MKLEcatalog.txt),
   [key to lunar magnitudes, gamma and durations](https://eclipse.gsfc.nasa.gov/LEcat5/LEcatkey.html),
+  [Besselian elements and fundamental plane](https://eclipse.gsfc.nasa.gov/SEcat5/beselm.html),
+  [polynomial tables](https://eclipse.gsfc.nasa.gov/eclipse_besselian_from_mysqldump2.csv),
   [ephemerides](https://eclipse.gsfc.nasa.gov/SEcat5/ephemeris.html)
   and [lunar shadow conventions](https://eclipse.gsfc.nasa.gov/LEcat5/shadow.html).
   [Eclipse calculations](../src/astro/eclipses.cpp) use the mean lunation

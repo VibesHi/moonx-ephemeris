@@ -654,6 +654,64 @@ When the next 24 hours contain a crossing, a set before a rise implies
 the Moon was up. All 175,551 visibility checks matched over 12,061 lunar eclipses.
 This tests consistency with `mdcMoonRiseSet`.
 
+### Local solar eclipses
+
+The library solves for the topocentric Sun and Moon at a sea-level
+WGS84 site. Compare raw UT1 times at the contacts and maximum in
+seconds. Magnitude is in solar diameters and obscuration is a fraction
+of the disc area. Each pair is RMS / worst. The site count is the
+number of eclipse and location pairs.
+
+The independent calculation projects the site into the shadow plane
+using [NASA's elements](references.md#positions-calendars-and-eclipses)
+and their ΔT. First compare with all 93 USNO replies on 62 eclipse
+dates in 1999–2026. USNO gives visible events to tenths of a second,
+uses radii of 696,000 and 1,737.4 km and describes its altitude as
+refracted. The library uses the solar canon's radii and airless
+pointing. The elements give the direction of the shadow axis as an
+approximation to the Sun's direction. Compare azimuth modulo 360°.
+
+| Comparison | Times | RMS / worst s | Sites | Magnitude | Obscuration |
+|---|---:|---:|---:|---:|---:|
+| Elements − USNO | 352 | 1.507 / 7.062 | 93 | 0.000325 / 0.000716 | 0.000437 / 0.001077 |
+| Elevated − sea level | 17 | 0.925 / 1.800 | 4 | 0.000500 / 0.001000 | 0 / 0 |
+| Library − USNO | 335 | 1.377 / 3.955 | 89 | 0.000363 / 0.000839 | 0.000443 / 0.001133 |
+| Library − elements | 50,715 | 49.641 / 302.709 | 11,895 | 0.001572 / 0.013490 | 0.001062 / 0.011822 |
+| Library − elements, 1900–2100 | 1,958 | 0.605 / 5.304 | 454 | 0.000316 / 0.000524 | 0.000813 / 0.001510 |
+| Below horizon | 29 | 0.216 / 0.407 | 7 | 0.000355 / 0.000456 | 0.000595 / 0.001261 |
+
+Elements minus USNO altitude 0.028 / 0.056° and azimuth 0.032 / 0.090°
+over 352 events. Library minus USNO altitude 0.028 / 0.054° and azimuth
+0.032 / 0.085° over the 335 sea-level events. USNO lists 335 visible
+instants. The mask misses 0 and adds 1. At 70.64552° S, 131.26288° E
+on 2014-04-29, C3 at −0.022° airless centre altitude still clears the
+sunset threshold. USNO lists maximum and sunset but omits C3.
+
+The full comparison uses the location of greatest eclipse for each
+catalogue entry from −1999 through 2999. Of 11,896 greatest-eclipse
+sites, 1 lacked a global match, 0 differed on local overlap and 183 on
+inner contacts. The unmatched event is −1838-04-04. Compare times only
+when both calculations find that contact. In 1900–2100 the one inner
+contact pair absent from the library is on 1986-10-03. The two lunar
+radii used for external and internal tangency mean that near a graze
+the magnitude alone cannot determine whether C2 and C3 exist.
+On seven dates in 1999–2026 the elements also select one site with
+all contacts below the horizon and one outside the penumbra per date.
+All fourteen masks were clear. The seven misses returned NaN times.
+
+### Effect of site height
+
+For Munich, Albuquerque, Dallas and Barcelona in date order, subtract
+USNO's sea-level times from those requested at the heights shown.
+Only the sea-level answers enter the library comparison.
+
+| Date | Height, m | Times | RMS s | Worst s |
+|---|---:|---:|---:|---:|
+| 1999-08-11 | 520 | 5 | 0.241 | 0.400 |
+| 2023-10-14 | 1,500 | 5 | 1.686 | 1.800 |
+| 2024-04-08 | 130 | 5 | 0.089 | 0.100 |
+| 2026-08-12 | 10 | 2 | 0.000 | 0.000 |
+
 ## Limits
 
 ### ΔT and calendar time
@@ -706,8 +764,8 @@ See [endpoint rules](api.md#continuation-and-endpoint-rules).
 
 These comparisons do not establish physical accuracy of the ancient or
 future UT clock, the underlying JPL orbits, or Chiron's long extrapolation.
-They do not measure actual visibility through weather or terrain, the
-photometric brightness of earthshine, or local solar eclipse circumstances.
+They do not measure actual visibility through weather or terrain or the
+photometric brightness of earthshine.
 Finite grids leave unsampled dates and sites. Near a tangent, a station,
 a label boundary or a singular direction, agreement elsewhere does not
 guarantee the same event, date, label or angle.

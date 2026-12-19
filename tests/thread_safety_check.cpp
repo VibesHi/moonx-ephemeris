@@ -50,6 +50,8 @@ void Hammer(int seed)
             (void)mdcLunarEclipseDetails(p, &d);
             (void)mdcLunarEclipseLocal(p, 0, .9, &l);
             (void)mdcNextSolarEclipse(t, &p, &k);
+            MdcSolarLocal s{};
+            (void)mdcSolarEclipseLocal(p, 0, .9, &s);
         }
         { double l[3] = {0.1, 2.2, 4.3}; MdcAspect o[3]; int n; (void)mdcAspects(l, 3, nullptr, 0, o, 3, &n); }
         { double w; (void)mdcNextSunLongitude(t, 1.0, &w); (void)mdcNextSunLongitudeSidereal(t, 0, 1.0, &w); (void)mdcNextMoonLongitudeSidereal(t, 0, 1.0, &w); }

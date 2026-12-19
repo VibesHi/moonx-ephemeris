@@ -496,6 +496,35 @@ def eclipses(raw, page):
     page.table("Lunar eclipse details", ["Quantity", "Full N", "RMS / worst", "1900–2100 N", "RMS / worst"], rows)
     page.text(f"All {count(visible[1])} visibility checks matched over {count(visible[0])} lunar eclipses")
 
+    values = {}
+    heights = []
+    for line in (Path(raw) / "solar.txt").read_text().splitlines():
+        key, *f = line.split()
+        if key.startswith("site"):
+            heights.append([key[4:], count(int(f[0])), f[1], number(float(f[2]), 3), number(float(f[3]), 3)])
+        elif key.startswith("pairs") or key == "flags":
+            values[key] = list(map(int, f))
+        else:
+            values[key] = Stat.from_rms(int(f[0]), float(f[1]), float(f[2]), float(f[3]))
+    rows = []
+    for prefix, label in [("validation", "Elements − USNO"), ("height", "Elevated − sea level"),
+                          ("usno", "Library − USNO"), ("global", "Library − elements"),
+                          ("modern", "Library − elements, 1900–2100"), ("night", "Below horizon")]:
+        r = [label, count(values[prefix+"time"].n), pair(values[prefix+"time"], 3),
+             count(values[prefix+"mag"].n), pair(values[prefix+"mag"], 6), pair(values[prefix+"area"], 6)]
+        rows.append(r)
+    page.table("Local solar eclipses", ["Comparison", "Times", "RMS / worst s", "Sites", "Magnitude",
+                                       "Obscuration"], rows)
+    for tag, label in [("validation", "Elements"), ("usno", "Library")]:
+        page.text(f"{label} minus USNO altitude {pair(values[tag+'alt'], 3)}° and azimuth "
+                  f"{pair(values[tag+'az'], 3)}°")
+    total, absent, local, misses, inner = values["pairsglobal"]
+    page.text(f"Of {count(total)} greatest-eclipse sites, {absent} lacked a global match, {misses} "
+              f"differed on local overlap and {inner} on inner contacts")
+    n, missing, extra = values["flags"]
+    page.text(f"USNO lists {count(n)} visible instants. The mask misses {missing} and adds {extra}")
+    page.table("Effect of site height", ["Date", "Height, m", "Times", "RMS s", "Worst s"], heights)
+
 
 def almanacs(raw, page):
     lines = (Path(raw) / "almanacs.txt").read_text().splitlines()

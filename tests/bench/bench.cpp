@@ -209,6 +209,13 @@ int main()
         mdcNextSolarEclipse(t, &a, &k);
         Sink(a);
     });
+    const auto solar = EclipsePeaks(mdcNextSolarEclipse);
+    std::size_t solarIndex = 0;
+    Time("mdcSolarEclipseLocal", [&](double) {
+        MdcSolarLocal e{};
+        mdcSolarEclipseLocal(solar[solarIndex++ % solar.size()], kLon, kLat, &e);
+        Sink(e.magnitude);
+    });
     const int bodies[] = {10, 1, 2, 4, 5, 6, 7, 8, 9};
     const double angles[] = {0, kPi/3, kPi/2, 2*kPi/3, kPi};
     Time("mdcMostRecentMoonAspect (9 x 5)", [&](double t) {

@@ -316,6 +316,16 @@ double LmstAt(double tSec, double lonRad)
     return norm(LocalStellarTime(Centuries(tSec), lonRad), 86400.0);
 }
 
+bool SunAboveHorizon(double tSec, double lonRad, double latRad)
+{
+    return SunLimbHeightAt(tSec, lonRad, latRad) > 0;
+}
+
+double LocalMeridian(double tSec, double lonRad)
+{
+    return HorizonFrame(tSec, lonRad).local;
+}
+
 bool MoonAboveHorizon(double tSec, double lonRad, double latRad)
 {
     return MoonLimbHeightAt(tSec, lonRad, latRad) > 0;

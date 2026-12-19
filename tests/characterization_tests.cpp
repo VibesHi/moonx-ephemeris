@@ -195,6 +195,16 @@ TEST_CASE("characterization_astro_crossings_match_snapshot", "[char][astro]") {
     }
 }
 
+TEST_CASE("characterization_local_solar_eclipses", "[char][astro]") {
+    std::array<double, 72> got{};
+    ComputeSolarLocal(got);
+    static_assert(std::size(kCharSolarLocal) == got.size());
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        CAPTURE(k);
+        CHECK(CharClose(got[k], kCharSolarLocal[k], 1e-8));
+    }
+}
+
 TEST_CASE("characterization_lunar_contacts_and_visibility", "[char][astro]") {
     std::array<double, 54> got{};
     ComputeLunarDetails(got);

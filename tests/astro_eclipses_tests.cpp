@@ -5,6 +5,7 @@
 #include "../src/mdc_astro.h"
 #include "../src/math/deltat.h"
 #include "goldens/nasa_eclipses.h"
+#include "goldens/solar_local.h"
 #include <cmath>
 #include <iterator>
 #include <limits>
@@ -225,6 +226,97 @@ TEST_CASE("lunar_details_validate_peak_and_location", "[astro][lunar-details]") 
     CHECK(mdcLunarEclipseLocal(peak, -4, 0, &l) == 5);
     CHECK(mdcLunarEclipseLocal(peak, 0, 2, &l) == 5);
     CHECK(mdcLunarEclipseLocal(peak, std::nan(""), 0, &l) == 5);
+}
+
+TEST_CASE("solar_local_matches_visible_usno_events_and_nasa_elements", "[astro][solar-local]") {
+    constexpr double rad = 3.14159265358979323846 / 180;
+    const auto compare = [&](const solar_local::Row& r, bool usno) {
+        const std::string date = r.date;
+        CAPTURE(date, r.lon, r.lat);
+        const bool night = !usno && std::isfinite(r.alt[2]) && r.alt[2] < -5;
+        const bool modern = date >= "1900" && date < "2101";
+        const double lon = r.lon * rad, lat = r.lat * rad;
+        MdcSolarLocal s{};
+        REQUIRE(mdcSolarEclipseLocal(r.peak, lon, lat, &s) == 0);
+        const double times[] = {s.c1, s.c2, s.maximum, s.c3, s.c4};
+        const double timeLimit = usno ? 3.955 : night ? .408 : modern ? 5.304 : 201.054;
+        const double magLimit = usno ? .000840 : night ? .000456 : modern ? .000524 : .009751;
+        const double areaLimit = usno ? .001134 : night ? .001262 : modern ? .001510 : .011823;
+        CHECK(std::fabs(s.magnitude - r.mag) <= magLimit);
+        CHECK(std::fabs(s.obscuration - r.area) <= areaLimit);
+        CHECK(s.obscuration >= 0);
+        CHECK(s.obscuration <= 1);
+        // The two skies place these three observers on opposite sides of the
+        // inner-contact boundary. Retain the outer and maximum comparisons.
+        const bool lostInner = !usno && (date == "-1800-04-03" || date == "-1500-02-17" ||
+                                         date == "1986-10-03");
+        int printed = 0;
+        for (int j = 0; j < 5; ++j) {
+            CAPTURE(j);
+            const bool inner = j == 1 || j == 3;
+            if (std::isfinite(r.times[j])) printed |= 1 << j;
+            if (!usno)
+                CHECK(std::isfinite(times[j]) == (std::isfinite(r.times[j]) && !(inner && lostInner)));
+            if (std::isfinite(r.times[j]) && !(inner && lostInner)) {
+                CHECK(std::fabs(times[j] - r.times[j]) <= timeLimit);
+                if (usno) {
+                    CHECK(std::fabs(s.altitude[j] / rad - r.alt[j]) <= .055);
+                    CHECK(std::fabs(std::remainder(s.azimuth[j] / rad - r.az[j], 360)) <= .085);
+                }
+            }
+            if (!std::isfinite(times[j])) {
+                CHECK(std::isnan(s.altitude[j]));
+                CHECK(std::isnan(s.azimuth[j]));
+                CHECK((s.visibleMask & (1 << j)) == 0);
+                continue;
+            }
+            double a, az, rise, set;
+            REQUIRE(mdcSunHorizontal(times[j], lon, lat, &a, &az) == 0);
+            CHECK(s.altitude[j] == a);
+            CHECK(s.azimuth[j] == az);
+            REQUIRE(mdcSunRiseSet(times[j], lon, lat, &rise, &set) == 0);
+            if (std::isfinite(rise) || std::isfinite(set))
+                CHECK(((s.visibleMask & (1 << j)) != 0) == (!std::isfinite(rise) || set < rise));
+        }
+        if (usno) {
+            // C3 is above the sunset threshold on 2014-04-29, and absent in the USNO table.
+            CHECK(s.visibleMask == (date == "2014-04-29" ? printed | 8 : printed));
+        }
+        if (night) CHECK(s.visibleMask == 0);
+        if (std::isnan(r.times[2]) && !usno) {
+            CHECK(s.magnitude == 0);
+            CHECK(s.obscuration == 0);
+            CHECK(s.visibleMask == 0);
+        } else {
+            CHECK(s.c1 <= s.maximum);
+            CHECK(s.maximum <= s.c4);
+            if (std::isfinite(s.c2)) {
+                CHECK(s.c1 < s.c2);
+                CHECK(s.c2 <= s.maximum);
+                CHECK(s.maximum <= s.c3);
+                CHECK(s.c3 < s.c4);
+            }
+        }
+    };
+    for (const auto& r : solar_local::kUsno) compare(r, true);
+    for (const auto& r : solar_local::kNasa) compare(r, false);
+}
+
+TEST_CASE("solar_local_requires_global_peak_and_valid_site", "[astro][solar-local]") {
+    double peak = 0;
+    int kind = 0;
+    REQUIRE(mdcNextSolarEclipse(0, &peak, &kind) == 0);
+    MdcSolarLocal s{};
+    CHECK(mdcSolarEclipseLocal(peak + 3600, 0, 0, &s) == 0);
+    CHECK(mdcSolarEclipseLocal(peak - 3600, 0, 0, &s) == 0);
+    CHECK(mdcSolarEclipseLocal(peak - 3601, 0, 0, &s) == 5);
+    CHECK(mdcSolarEclipseLocal(peak + 3601, 0, 0, &s) == 5);
+    CHECK(mdcSolarEclipseLocal(peak, 0, 0, nullptr) == 5);
+    CHECK(mdcSolarEclipseLocal(peak, -4, 0, &s) == 5);
+    CHECK(mdcSolarEclipseLocal(peak, 0, -2, &s) == 5);
+    CHECK(mdcSolarEclipseLocal(peak, 0, std::nan(""), &s) == 5);
+    CHECK(mdcSolarEclipseLocal(std::nan(""), 0, 0, &s) == 5);
+    CHECK(mdcSolarEclipseLocal(1e15, 0, 0, &s) == 5);
 }
 
 TEST_CASE("astro_eclipses_api_contract", "[astro]") {

@@ -118,6 +118,7 @@ missing ephemeris data or a failed search.
 | `mdcNextSolarEclipse`, `mdcNextLunarEclipse` | Greatest eclipse time and kind |
 | `mdcLunarEclipseDetails(peak, &details)` | Gamma, both magnitudes, greatest eclipse and contact times in `MdcLunarEclipse` |
 | `mdcLunarEclipseLocal(peak, lon, lat, &local)` | Moon altitudes and visibility bits in `MdcLunarLocal` |
+| `mdcSolarEclipseLocal(peak, lon, lat, &local)` | Contact times, maximum, magnitude, obscuration, solar position and visibility in `MdcSolarLocal` |
 | `mdcAspects` | Matching pairs of input longitudes, winning rule and signed orb |
 | `mdcConstellation` | Constellation index (0–87) for a true-of-date ecliptic longitude and latitude |
 | `mdcZodiacConstellation` | Sign index (0–12) at zero latitude and angular offset from its start |
@@ -173,6 +174,19 @@ in engine seconds. Those seven times index `altitude` (airless centre,
 radians) and bits 0–6 of `visibleMask` in that order. A set bit means the
 Moon is above the rise/set threshold. Missing contacts have NaN times
 and altitudes and clear bits. See the [definitions](conventions.md).
+
+For a solar eclipse pass the **global** peak from `mdcNextSolarEclipse`.
+Invalid inputs, a null output or no global peak within one hour return 5.
+At the given sea-level site `c1, c2, maximum, c3, c4` are engine seconds.
+The same order indexes `altitude`, `azimuth` (airless radians, azimuth east
+of north) and bits 0–4 of `visibleMask`. Bits follow the sunrise threshold.
+Times can be finite below the horizon. Missing contacts, including C2 and
+C3 in a partial eclipse, have NaN times and angles. At maximum,
+`magnitude` is measured in solar diameters and can exceed one.
+`obscuration` is an area fraction from zero to one. A local miss is a
+success with all times and angles NaN and all other fields zero.
+An external graze has finite C1 and C4. Use the times to distinguish
+a miss from an event with no visible contacts.
 
 The constants are those of NASA's Five Millennium Canons: the Sun's radius
 959.63″ at 1 au; for solar eclipses the Moon's radius 0.2724880 Earth radii

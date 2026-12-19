@@ -147,6 +147,25 @@ extern "C"
      * mdcLunarEclipseDetails, also 5 for an invalid location. */
     MDC_API int mdcLunarEclipseLocal(double peak, double lonRad, double latRad, MdcLunarLocal* out);
 
+    typedef struct MdcSolarLocal /* NOLINT(modernize-use-using) -- C ABI */
+    {
+        double c1, c2, maximum, c3, c4;
+        double magnitude, obscuration;
+        double altitude[5], azimuth[5]; /* NOLINT(modernize-avoid-c-arrays) -- C ABI */
+        int visibleMask;
+    } MdcSolarLocal;
+
+    /* Local solar contacts and closest approach at sea level, in engine seconds.
+     * Supply a supported mdcNextSolarEclipse peak. Invalid inputs, a null output or
+     * no global peak within one hour return 5. At maximum, magnitude is in solar
+     * diameters (can exceed 1), obscuration is the area fraction [0,1]. Airless
+     * altitudes and azimuths (radians, east of north) and visibleMask bits 0..4
+     * follow C1, C2, maximum, C3, C4. Bits use the mdcSunRiseSet threshold.
+     * Missing times and angles are NaN, including C2/C3 for a partial eclipse.
+     * A local miss returns 0 with all times and angles NaN and other fields zero.
+     * A graze has finite C1 and C4. */
+    MDC_API int mdcSolarEclipseLocal(double peak, double lonRad, double latRad, MdcSolarLocal* out);
+
     /* An aspect rule: the exact angle, [0, pi], and its orb, [0, pi], radians. */
     typedef struct MdcAspectRule /* NOLINT(modernize-use-using) -- must stay valid C */
     {

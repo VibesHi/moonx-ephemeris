@@ -38,6 +38,7 @@ struct Eclipse
 Eclipse NextLunarEclipse(double fromSec);
 Eclipse NextSolarEclipse(double fromSec);
 bool LunarDetails(double peak, MdcLunarEclipse& out);
+bool SolarLocal(double peak, double lonRad, double latRad, MdcSolarLocal& out);
 
 } // namespace mdc::astro
 

@@ -585,6 +585,24 @@ Each lunar row also gives gamma, penumbral and umbral magnitude and three durati
 in minutes. A missing duration is stored as −1. The test compares TT intervals
 and checks each visibility bit against the next moonrise or moonset.
 
+### Local solar eclipses
+
+[The generator](gen_solar_local.py) reads the [pinned requests](../tools/accuracy/inputs/solar.tsv)
+for USNO solar eclipse circumstances and NASA's polynomial Besselian elements.
+Run with NumPy installed. Set `DATA` to an accuracy input directory.
+
+```bash
+python3 -I tools/accuracy/fetch.py "$DATA" eclipses
+python3 -I -B tests/gen_solar_local.py "$DATA/eclipses/local"
+```
+
+[solar_local.h](goldens/solar_local.h) contains only sea-level cases. USNO
+lists visible events. Its obscuration percent becomes an area fraction here.
+The [independent calculation](../tools/accuracy/solar.py) first checks its
+predictions against every USNO answer, including the elevated controls.
+It supplies rows at greatest eclipse for 1900–2100 and each fiftieth year
+across the canon, plus below-horizon events and local misses on seven dates.
+
 ### Values stated in the tests
 
 Three tests state their reference values inline. The `tests` group of the

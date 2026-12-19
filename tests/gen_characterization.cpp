@@ -191,6 +191,17 @@ int main() {
         std::printf("};\n");
     }
     {
+        std::array<double, 72> solar{};
+        ComputeSolarLocal(solar);
+        std::printf("\ninline const double kCharSolarLocal[] = {\n");
+        for (double v : solar) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
+    {
         std::array<double, 54> lunar{};
         ComputeLunarDetails(lunar);
         std::printf("\ninline const double kCharLunarDetails[] = {\n");
