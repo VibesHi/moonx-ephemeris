@@ -2,7 +2,7 @@
 #define MDC_MDC_PLANETS_H
 
 /* MoonDataCalculator — Planets module. The compiled tables cover Mercury through Pluto from
- * JPL DE441 and Chiron from JPL's small-body integration. See docs/api.md.
+ * JPL DE441 and five small bodies from JPL Horizons. See docs/api.md.
  *
  * The core (mdc.h) is independent of these tables. See docs/performance.md for sizes.
  *
@@ -19,8 +19,9 @@
  * fall outside those limits if the ephemeris covers the required lookups.
  *
  * Bodies are NAIF integer codes: 1 Mercury, 2 Venus, 4 Mars, 5 Jupiter, 6 Saturn, 7 Uranus, 8 Neptune,
- * 9 Pluto, 2002060 Chiron. Codes 4-9 give DE441's system barycentres.
- * Chiron is limited to JPL's integration span, 1600-01-01 .. 2500-01-01 TDB. A position also
+ * 9 Pluto, 2000001 Ceres, 2000002 Pallas, 2000003 Juno, 2000004 Vesta, 2002060 Chiron.
+ * Codes 4-9 give DE441's system barycentres. All functions accept these small bodies
+ * within JPL's integration span, 1600-01-01 .. 2500-01-01 TDB. A position also
  * needs data one light time earlier, which excludes that interval at the start.
  */
 

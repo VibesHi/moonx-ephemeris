@@ -94,7 +94,10 @@ SOFTWARE.
 - `src/planets/chiron_data.cpp` — Chebyshev fits of 2060 Chiron's positions from JPL's small-body
   solution JPL#171. `tools/planets/gen_planets.py chiron` fits positions from **JPL Horizons**
   (Solar System Dynamics Group, Jet Propulsion Laboratory / NASA). The planets module ships
-  the fits without JPL code.
+  the fits without JPL code. `src/planets/asteroid_data.cpp` uses the same source
+  for Ceres (JPL#48), Pallas (#74), Juno (#144) and Vesta (#36), fitted and packed
+  by `tools/planets/gen_asteroids.py`. The [observer tests](tests/goldens/horizons_asteroids.h)
+  use separate Horizons tables for the same solutions.
 
   The [NASA/JPL Solar System Dynamics FAQ](https://ssd.jpl.nasa.gov/faq.html#a05) states that the
   data provided on its site are considered public domain and that no permission is needed to

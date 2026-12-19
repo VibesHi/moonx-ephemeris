@@ -9,7 +9,7 @@ namespace mdc::planets
 {
 
 // One body's packed Chebyshev series, as tools/planets/gen_planets.py writes them: into planet_data.cpp
-// from JPL DE441, and into chiron_data.cpp from JPL Horizons.
+// from JPL DE441, and into chiron_data.cpp and asteroid_data.cpp from JPL Horizons.
 // Barycentric ICRF position, au, TDB.
 //
 // Segment s covers [jd0 + s * segmentDays, jd0 + (s + 1) * segmentDays).
@@ -42,7 +42,7 @@ struct Series
 };
 
 // Series index: Mercury, Venus, the Earth-Moon barycentre, the system barycentres of Mars
-// through Pluto, then 2060 Chiron.
+// through Pluto, then 2060 Chiron and asteroids 1 through 4.
 enum SeriesIndex : int
 {
     kMercury = 0,
@@ -55,6 +55,10 @@ enum SeriesIndex : int
     kNeptune,
     kPluto,
     kChiron,
+    kCeres,
+    kPallas,
+    kJuno,
+    kVesta,
     kSeriesCount
 };
 
@@ -67,9 +71,11 @@ constexpr int kMaxDegree = 16;
 extern const std::array<Series, kDe441SeriesCount> kSeries;
 // Chiron: JPL's small-body solution, 1600-2500 only (chiron_data.cpp).
 extern const Series kChironSeries;
+extern const std::array<Series, 4> kAsteroids;
 
 inline const Series& SeriesAt(int index)
 {
+    if (index >= kCeres) return kAsteroids[index-kCeres];
     return index == kChiron ? kChironSeries : kSeries[index];
 }
 

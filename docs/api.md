@@ -217,14 +217,15 @@ both halves of Serpens (Caput and Cauda).
 ## Planets module
 
 [mdc_planets.h](../src/mdc_planets.h) accepts NAIF codes 1 Mercury,
-2 Venus, 4 Mars, 5 Jupiter, 6 Saturn, 7 Uranus, 8 Neptune, 9 Pluto and
+2 Venus, 4 Mars, 5 Jupiter, 6 Saturn, 7 Uranus, 8 Neptune, 9 Pluto,
+2000001 Ceres, 2000002 Pallas, 2000003 Juno, 2000004 Vesta and
 2002060 Chiron. Codes 4–9 identify system barycentres, the centres of
 mass of each planet and its moons.
 
-Chiron's ephemeris spans 1600-01-01 through 2500-01-01 TDB. Each position
+The five small-body ephemerides span 1600-01-01 through 2500-01-01 TDB. Each position
 or search step needs data at the evaluation time (the anchor) and at
 emission, one light time earlier. For a longitude rate, the ±1 h samples
-share Earth's segment at the anchor and Chiron's segment selected by the
+share Earth's segment at the anchor and the body's segment selected by the
 first sample's light-time calculation. The sample times need no separate
 segment lookups.
 

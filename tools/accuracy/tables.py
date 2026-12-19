@@ -354,6 +354,15 @@ def reference(raw, page):
         for name, k in [("Pre-shadow begins", "pre"), ("Retrograde station returned in cycle", "retro"),
                         ("Direct station returned in cycle", "direct"), ("Post-shadow ends", "post")]])
 
+    rocks = read_report(raw / "asteroids.txt")
+    bodies = [("Ceres", "1"), ("Pallas", "2"), ("Juno", "3"), ("Vesta", "4")]
+    page.table("Asteroid positions", ["Body", "N", "Longitude ″", "Latitude ″", "Range km"], [
+        [name, count(rocks["lon", i].n), pair(rocks["lon", i], 3), pair(rocks["lat", i], 3),
+         pair(rocks["km", i], 2)] for name, i in bodies])
+    page.table("Asteroid events", ["Body", "Stations", "Time s", "Sign changes", "Time s"], [
+        [name, count(rocks["station", i].n), pair(rocks["station", i], 2), count(rocks["ingress", i].n),
+         pair(rocks["ingress", i], 2)] for name, i in bodies])
+
     aspects = defaultdict(Stat)
     for line in (raw / "moon_aspects.txt").read_text().splitlines():
         body, angle, jd, forward, backward = line.split()

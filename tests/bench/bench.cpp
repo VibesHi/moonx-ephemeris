@@ -224,6 +224,16 @@ int main()
         mdcPlanetEcliptic(t, 2002060, &a, &b, &c);
         Sink(a);
     });
+    Time("mdcPlanetEcliptic (Pallas)", [&](double t) {
+        mdcPlanetEcliptic(t, 2000002, &a, &b, &c); Sink(a);
+    });
+    Time("mdcNextPlanetStation (Ceres)", [&](double t) {
+        mdcNextPlanetStation(t, 2000001, &a, &n); Sink(a);
+    });
+    Time("mdcNextPlanetZodiacIngress (Vesta)", [&](double t) {
+        int retro = 0;
+        mdcNextPlanetZodiacIngress(t, 2000004, &a, &n, &retro); Sink(a);
+    });
     Time("mdcNextPlanetStation (Chiron, search)", [&](double t) {
         int k = 0;
         mdcNextPlanetStation(t, 2002060, &a, &k);

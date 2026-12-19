@@ -219,6 +219,18 @@ TEST_CASE("characterization_planets_match_snapshot", "[char][planets]") {
     }
 }
 
+TEST_CASE("characterization_asteroids_match_snapshot", "[char][planets][asteroids]") {
+    std::array<double, 72> got{};
+    ComputeAsteroids(got);
+    static_assert(std::size(kCharAsteroids) == 72);
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        const auto i = k % 18;
+        const bool station = i == 4 || i == 6 || (i >= 9 && i <= 12);
+        const double tol = station ? 1.0 : (i == 15 || i == 16) ? 0.0001 : 0.;
+        CHECK(CharClose(got[k], kCharAsteroids[k], tol));
+    }
+}
+
 TEST_CASE("characterization_annual_offsets_match_snapshot", "[char][astro]") {
     std::array<double, 18> got{};
     ComputeAnnualOffsets(got);

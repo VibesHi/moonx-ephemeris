@@ -24,14 +24,25 @@ constexpr int kMaxRefine = 100;
 // finding the same station again.
 constexpr double kPastStationDays = 60.0 / 86400.0;
 
+// All four asteroid series end on the same TDB day. Scan the last partial step
+// too, so an event just inside the integration span still gets a bracket.
+double ScanEnd(int index, double proposed)
+{
+    return index >= kCeres ? std::fmin(proposed, 2634166.5 - 2451545.0) : proposed;
+}
+
 // Scan step and mean synodic period in days for each series. Each step is under half the body's
 // shortest retrograde arc, so one step cannot hold two stations. Stations and ingresses use the
 // same scan step. The station search rounds 1.5 periods up to a whole number of steps.
 // The Earth-Moon barycentre (index 2) is not a published body. Chiron's synodic period is from
 // JPL's osculating mean motion, 0.019552262 deg/day.
-constexpr std::array<double, kSeriesCount> kScanStepDays = {4.0, 8.0, 0.0, 10.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0};
+// The final four periods are mean spacings of like stations in the 1600-2500
+// Horizons tables. Their closest successive turns are at least 72 days apart.
+constexpr std::array<double, kSeriesCount> kScanStepDays = {4.0, 8.0, 0.0, 10.0, 20.0, 20.0, 20.0, 20.0,
+                                                           20.0, 20.0, 20.0, 20.0, 20.0, 20.0};
 constexpr std::array<double, kSeriesCount> kSynodicDays = {115.88, 583.92, 0.0,    779.94, 398.88,
-                                                           378.09, 369.66, 367.49, 366.73, 372.65};
+                                                           378.09, 369.66, 367.49, 366.73, 372.65,
+                                                           466.59, 466.35, 473.90, 504.21};
 
 double ApparentLongitude(int index, double tt, bool& ok)
 {
@@ -108,7 +119,8 @@ bool NextStation(int index, double fromTt, Station& out)
     const int steps = static_cast<int>(std::ceil(1.5 * kSynodicDays[index] / stepDays));
     for (int i = 0; i < steps; ++i)
     {
-        const double b = a + stepDays;
+        const double b = ScanEnd(index, a + stepDays);
+        if (b <= a) return false;
         const double fb = rate(b, ok);
         if (!ok) return false;
         if (fb == 0 || (fa > 0) != (fb > 0)) // a sample on the station ends the scan
@@ -146,10 +158,11 @@ constexpr double kSignRad = kPi / 6;
 // limit only guarantees termination.
 constexpr double kMaxIngressSearchDays = 40 * 365.25;
 // An upper bound on the absolute apparent longitude rate for each series, deg/day: the largest rate
-// found by sampling the whole data every 12 h, plus 5 %. The ingress jump below is safe only while
+// found by sampling every 12 h (6 h for asteroids 1-4), plus 5 %. The ingress jump below is safe only while
 // this is a true upper bound.
 constexpr std::array<double, kSeriesCount> kMaxRateDegPerDay = {2.32, 1.33, 0.0,   0.84,  0.26,
-                                                                0.14, 0.068, 0.043, 0.043, 0.156};
+                                                                0.14, 0.068, 0.043, 0.043, 0.156,
+                                                                0.49, 0.65, 0.63, 0.58};
 
 // How far `lon` is past boundary k (longitude k * 30 deg) in direction `dir`: negative before it. The
 // boundary choice and the crossing's bracket both use this one function, so the compiler's contraction
@@ -229,7 +242,7 @@ bool NextZodiacIngress(int index, double fromTt, Ingress& out)
     };
 
     if (!start(fromTt)) return false;
-    const double endTt = fromTt + kMaxIngressSearchDays;
+    const double endTt = ScanEnd(index, fromTt + kMaxIngressSearchDays);
     while (a < endTt)
     {
         // Estimate the time to the nearer boundary at the assumed maximum rate. If it exceeds
@@ -242,7 +255,7 @@ bool NextZodiacIngress(int index, double fromTt, Ingress& out)
             if (!start(a + reachDays)) return false;
             continue;
         }
-        const double b = a + stepDays;
+        const double b = ScanEnd(index, a + stepDays);
         const double rb = rate(b, ok);
         if (!ok) return false;
         const double lb = ApparentLongitude(index, b, ok);

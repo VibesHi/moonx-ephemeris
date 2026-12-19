@@ -44,8 +44,8 @@ void Hammer(int seed)
         { double p; int k; (void)mdcNextLunarEclipse(t, &p, &k); (void)mdcNextSolarEclipse(t, &p, &k); }
         { double l[3] = {0.1, 2.2, 4.3}; MdcAspect o[3]; int n; (void)mdcAspects(l, 3, nullptr, 0, o, 3, &n); }
         { double w; (void)mdcNextSunLongitude(t, 1.0, &w); (void)mdcNextSunLongitudeSidereal(t, 0, 1.0, &w); (void)mdcNextMoonLongitudeSidereal(t, 0, 1.0, &w); }
-        { static const int kBodies[] = {1, 2, 4, 5, 6, 7, 8, 9, 2002060}; // every body, Chiron included
-          double l, la, d, r; (void)mdcPlanetEcliptic(t, kBodies[i % 9], &l, &la, &d); (void)mdcPlanetLongitudeRate(t, kBodies[(i + 4) % 9], &r); }
+        { static const int kBodies[] = {1, 2, 4, 5, 6, 7, 8, 9, 2002060, 2000001, 2000002, 2000003, 2000004};
+          double l, la, d, r; (void)mdcPlanetEcliptic(t, kBodies[i % 13], &l, &la, &d); (void)mdcPlanetLongitudeRate(t, kBodies[(i + 4) % 13], &r); }
         (void)mdcMoonHorizontal(t, -1.2916, 0.7106, &a, &b);
         (void)mdcSunHorizontal(t, -1.2916, 0.7106, &a, &b);
         (void)mdcMoonBrightLimbAngle(t, -1.2916, 0.7106, &a);

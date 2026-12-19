@@ -81,6 +81,7 @@ reference)
     later planets
     later sweep nodes "$B/nodes" "$DE" > "$R/nodes.txt"
     later sweep apogee "$B/apogee" "$DE" > "$R/apogee.txt"
+    later sweep asteroids "$B/asteroids" "$DATA/asteroids" > "$R/asteroids.txt"
     later sweep moon-aspects "$B/moon_aspects" > "$R/moon_aspects.txt"
     later sweep annual-offsets "$B/annual_offsets" > "$R/annual_offsets.txt"
     later sweep frame "$B/frame" "$DE" "$CHIRON" "$OUT/cds" > "$R/frame.txt"

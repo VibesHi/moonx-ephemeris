@@ -16,7 +16,7 @@ the complete `.wasm` file, excluding JavaScript.
 |---|---:|---:|---:|---:|---:|
 | Core | 39,004 | 26,976 | 0 | 65,980 | 67,151 |
 | Core + astro | 59,228 | 37,000 | 704 | 96,932 | 98,925 |
-| Core + astro + planets | 70,928 | 2,143,368 | 1,344 | 2,215,640 | 2,217,695 |
+| Core + astro + planets | 71,160 | 2,409,272 | 1,600 | 2,482,032 | 2,483,855 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -97,16 +97,19 @@ particularly when the distance to the next event varies.
 | `mdcNextMoonZodiacConstellation` | 4.518 µs | 6.356 µs |
 | `mdcNextLunarEclipse` | 37.987 µs | 48.244 µs |
 | `mdcNextSolarEclipse` | 86.211 µs | 106.703 µs |
-| `mdcPlanetEcliptic` (Mercury) | 2.433 µs | 3.335 µs |
-| `mdcPlanetEcliptic` (Jupiter) | 1.841 µs | 2.746 µs |
-| `mdcPlanetLongitudeRate` (Venus) | 4.828 µs | 6.524 µs |
-| `mdcNextPlanetStation` (Mercury) | 80.223 µs | 109.797 µs |
-| `mdcNextPlanetStation` (Mars) | 152.990 µs | 209.893 µs |
-| `mdcNextRetrogradeCycle` (Mars) | 337.463 µs | 461.522 µs |
-| `mdcPlanetEcliptic` (Chiron) | 1.855 µs | 2.706 µs |
-| `mdcNextPlanetStation` (Chiron) | 43.477 µs | 64.606 µs |
-| `mdcNextPlanetZodiacIngress` (Mercury) | 76.955 µs | 104.900 µs |
-| `mdcNextPlanetZodiacIngress` (Pluto) | 336.162 µs | 503.792 µs |
+| `mdcPlanetEcliptic` (Mercury) | 2.447 µs | 3.375 µs |
+| `mdcPlanetEcliptic` (Jupiter) | 1.841 µs | 2.776 µs |
+| `mdcPlanetLongitudeRate` (Venus) | 4.822 µs | 6.657 µs |
+| `mdcNextPlanetStation` (Mercury) | 79.894 µs | 110.999 µs |
+| `mdcNextPlanetStation` (Mars) | 153.219 µs | 213.972 µs |
+| `mdcNextRetrogradeCycle` (Mars) | 337.212 µs | 473.266 µs |
+| `mdcPlanetEcliptic` (Chiron) | 1.863 µs | 2.813 µs |
+| `mdcPlanetEcliptic` (Pallas) | 1.918 µs | 2.869 µs |
+| `mdcNextPlanetStation` (Ceres) | 57.358 µs | 89.554 µs |
+| `mdcNextPlanetZodiacIngress` (Vesta) | 61.081 µs | 90.956 µs |
+| `mdcNextPlanetStation` (Chiron) | 43.981 µs | 65.644 µs |
+| `mdcNextPlanetZodiacIngress` (Mercury) | 78.156 µs | 106.557 µs |
+| `mdcNextPlanetZodiacIngress` (Pluto) | 508.813 µs | 495.681 µs |
 | `mdcMostRecentMoonAspect` (9 bodies, 5 angles) | 71.863 µs | 101.508 µs |
 | `mdcNextMoonAspect` (9 bodies, 5 angles) | 71.890 µs | 101.908 µs |
 | `mdcAspects` (12 points, default set) | 454.719 ns | 563.792 ns |

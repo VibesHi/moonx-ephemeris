@@ -35,6 +35,11 @@ and reference tables. [Accuracy](accuracy.md) reports the comparisons.
   vector. [Chiron](../src/planets/chiron_data.cpp) uses daily barycentric
   ICRF vectors for JPL small-body solution 171 from
   [Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html).
+- [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) barycentric ICRF vectors
+  and apparent geocentric observer tables for 1 Ceres (solution 48), 2 Pallas (74),
+  3 Juno (144) and 4 Vesta (36). The comparison with
+  [SB441-N16](https://ssd.jpl.nasa.gov/ftp/eph/small_bodies/asteroids_de441/)
+  uses the [NAIF SPK Type 2 format](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/spk.html).
 - The [Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html)
   and [quantity definitions](https://ssd.jpl.nasa.gov/horizons/manual.html#specific-quantities)
   distinguish astrometric ICRF directions, apparent coordinates of date,

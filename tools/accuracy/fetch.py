@@ -118,6 +118,10 @@ def manifest(name):
     return entries
 
 
+for line in (Path(__file__).parent / "inputs/asteroids.tsv").read_text().splitlines()[1:]:
+    path, sha, url = line.split("\t")
+    REFERENCE[path] = (url, sha, None, "horizons")
+
 DE441 = {"de441_rec125225_182977.bin": REFERENCE["de441_rec125225_182977.bin"]}
 GROUPS = {"reference": REFERENCE, "houses": {}, "eclipses": {**DE441, **manifest("eclipses")},
           "almanacs": {**DE441, **manifest("almanacs")}}

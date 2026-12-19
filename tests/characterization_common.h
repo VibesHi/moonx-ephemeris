@@ -125,6 +125,33 @@ inline void ComputePlanets(std::array<double, 144>& out) {
     }
 }
 
+inline void ComputeAsteroids(std::array<double, 72>& out) {
+    const double t = Eng(2026, 1, 1);
+    for (int i = 0; i < 4; ++i) {
+        int body = 2000001+i, kind = 0, sign = 0, retro = 0, b = 0, a = 0;
+        double* row = &out[18*i];
+        (void)mdcPlanetEcliptic(t, body, row, row+1, row+2);
+        (void)mdcPlanetLongitudeRate(t, body, row+3);
+        (void)mdcNextPlanetStation(t, body, row+4, &kind);
+        row[5] = kind;
+        (void)mdcNextPlanetZodiacIngress(t, body, row+6, &sign, &retro);
+        row[7] = sign;
+        row[8] = retro;
+        MdcRetrogradeCycle cycle{};
+        (void)mdcNextRetrogradeCycle(t, body, &cycle);
+        row[9] = cycle.shadowStart;
+        row[10] = cycle.stationRetrograde;
+        row[11] = cycle.stationDirect;
+        row[12] = cycle.shadowEnd;
+        row[13] = cycle.lonStationRetrograde;
+        row[14] = cycle.lonStationDirect;
+        const double angles[] = {0, kPi/2};
+        (void)mdcMostRecentMoonAspect(t, &body, 1, angles, 2, row+15, &b, &a);
+        (void)mdcNextMoonAspect(t, &body, 1, angles, 2, row+16, &b, &a);
+        row[17] = a;
+    }
+}
+
 inline void ComputeAnnualOffsets(std::array<double, 18>& out) {
     int i = 0;
     for (int model : {2, 3}) {

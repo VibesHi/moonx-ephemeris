@@ -233,9 +233,12 @@ it returns the right endpoint when no representable time remains between the end
   frame of §2. Bodies are NAIF codes; 4–9 are DE441's **system barycentres** (the planet with its
   moons).
 - **Planet inputs and returned events** must lie within the domain (§1), including all four times
-  of a retrograde cycle. **Chiron** (NAIF 2002060) is further limited to JPL's integration span,
+  of a retrograde cycle. **Ceres, Pallas, Juno, Vesta** (NAIF 2000001 through 2000004
+  respectively) and **Chiron** (NAIF 2002060) are further limited to JPL's integration span,
   1600-01-01 through 2500-01-01 TDB. A position also needs the body at emission, one light time
-  earlier. Out-of-range times and unavailable ephemeris data give `ArgumentRange`.
+  earlier. All positions, rates, stations, cycles, sign changes and Moon aspect searches
+  use the same geocentric apparent frame and time scales as the planets. Out-of-range
+  times and unavailable ephemeris data give `ArgumentRange` (5).
 - **Longitude rates** in radians per TT day use a centred difference of apparent longitudes
   one TT hour before and after the requested instant. Both samples use the same ephemeris
   segments for Earth and the body to avoid a jump at a join. A sample can fall slightly outside
@@ -263,13 +266,13 @@ it returns the right endpoint when no representable time remains between the end
 
 - **Not an ephemeris of record.** Positions come from the library's own series and its fits to
   JPL DE441 and Horizons, not from those ephemerides directly. The [position comparisons](accuracy.md#positions) at equal
-  Terrestrial Time use JPL DE441 for the Sun, Moon and planets and JPL Horizons for Chiron.
+  Terrestrial Time use JPL DE441 for the Sun, Moon and planets and JPL Horizons for small bodies.
 - **Clock times depend on the ΔT model** (§1). They can differ from observed times and from
   published almanac times.
 - **Not valid outside the declared domain**, by construction (§1).
 - **The local sky is airless and at sea level** (§2); rise and set use the standard thresholds
   (§3). Weather, terrain and observer height are not modelled.
-- **Planets are geocentric only**, Mercury–Pluto and Chiron; no other asteroids; Mars–Pluto are
+- **Planets are geocentric only**, Mercury–Pluto, Chiron, Ceres, Pallas, Juno and Vesta. Mars–Pluto are
   system barycentres.
 - **Houses:** Placidus, Porphyry and Whole Sign only. **Ayanamsa:** Lahiri, Krishnamurti and Raman.
 - **Eclipses:** greatest eclipse and type only.

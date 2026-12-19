@@ -1,7 +1,7 @@
 # tools/planets — the planets module's data from JPL DE441 and Horizons
 
-Nothing in this folder is compiled into the library. `gen_planets.py` builds the two tables
-compiled into the planets module. It uses `de441.py`
+Nothing in this folder is compiled into the library. `gen_asteroids.py` builds the four
+asteroid series. `gen_planets.py` builds the planet and Chiron tables. It uses `de441.py`
 and `kepler.py` for the DE441 fit in `src/planets/planet_data.cpp`. The Chiron fit in
 `src/planets/chiron_data.cpp` uses JPL Horizons vectors. The C++ tools generate test goldens
 for stations, retrograde cycles and sign changes.
@@ -18,6 +18,25 @@ See the [sources](../../docs/references.md) and [measurements](../../docs/accura
 
 Both event generators can use the packed data or raw DE441. With `--header SOURCE_NOTE`,
 each prints a C++ header to standard output. The shell redirects it to a file with `>`.
+
+## Four asteroids
+
+The [download](fetch_asteroids.py) needs Python 3 and curl. Give it a new directory
+to fetch fresh tables. Existing files in the cache are reused. The [generator](gen_asteroids.py)
+uses NumPy and the packing routines of `gen_planets.py`.
+
+```bash
+python3 -I -B tools/planets/fetch_asteroids.py build/accuracy/data/asteroids
+python3 -I -B tools/planets/gen_asteroids.py build/accuracy/data/asteroids
+```
+
+The five vector chunks per body supply daily barycentric ICRF positions from
+1600-01-01 to 2500-01-01 TDB. The fit requires one solution per body, one daily
+sequence and a maximum Euclidean error after rounding of 0.05″ at 0.95 au.
+The [packed data](../../src/planets/asteroid_data.cpp) list each response digest,
+degree, interval, size and worst error. The same run derives the [observer checks](../../tests/goldens/horizons_asteroids.h)
+and the [accuracy input list](../accuracy/inputs/asteroids.tsv) from separate
+geocentric tables. Review any change in orbit solution before accepting new data.
 
 ## Regenerate
 

@@ -19,7 +19,7 @@ Vector3 KeplerIcrf(int series, double tdbJd);
 void KeplerIcrfState(int series, double tdbJd, Vector3& pos, Vector3& vel);
 
 // Barycentric ICRF position (au) of series `index` (planet_data.h) at TDB Julian date `tdbJd`.
-// The Chebyshev fits use JPL Horizons for Chiron and JPL DE441 for all other series.
+// The Chebyshev fits use JPL Horizons for small bodies and JPL DE441 for the planets.
 // Returns false if the date is outside the series' coverage.
 bool Barycentric(int index, double tdbJd, Vector3& out);
 

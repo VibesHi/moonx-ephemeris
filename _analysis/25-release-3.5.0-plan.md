@@ -629,3 +629,40 @@ By the linked-size method in `docs/performance.md`, core plus astro grew from
 From 2025-12-31, fastest of seven warmed batches of 20,000 calls at 0.027321582-day
 steps, mean apogee took 514.421 / 598.794 ns and osculating 16.482 / 33.531 µs
 (`-O2` / `-Os`). Parts of the benchmark overlapped the accuracy sweeps.
+
+### Commit 8. Four asteroids
+
+[The source comparison](25-probes/asteroid_route.py) evaluated the Sun-centred ICRF
+vectors in the SB441-N16 segments against Horizons on the same 901 equally spaced
+epochs per body from 1600-01-01 to 2500-01-01 TDB. [Raw output and SHA-256
+digests](25-probes/asteroid_route.out). All four exceed the 1e-8 au threshold.
+The fit therefore uses Horizons, the tighter tolerance in §2.7 and 328,720 daily
+barycentric samples per body. The fixed segments divide the entire span exactly.
+
+| Body | Solution | Kernel minus Horizons, RMS / worst au | Packed bytes | Worst daily fit error au |
+|---|---|---:|---:|---:|
+| Ceres | 48 | 1.285e-5 / 2.935e-5 | 52,888 | 8.571e-8 |
+| Pallas | 74 | 1.620e-6 / 5.170e-6 | 73,584 | 1.291e-7 |
+| Juno | 144 | 6.065e-6 / 1.598e-5 | 78,488 | 1.519e-7 |
+| Vesta | 36 | 3.834e-6 / 1.559e-5 | 60,760 | 9.399e-8 |
+
+The observer check spans 1600-01-02 through 2499-12-31 every six TT hours,
+1,314,869 samples per body. All 5,259,476 raw longitude differences against
+quantity 31 give 0.738 / 3.523″ RMS / worst. Using local quartics on the same
+grid rather than hourly tables limits the download while covering the full
+interval. The 5,510 stations give 3.66 / 31.76 s and 12,957 sign changes
+77.67 / 1,545.52 s, including frame differences. The last scan step must stop
+at the integration limit to return the last Ceres and Juno crossings in 2499.
+All stations and signs paired in sequence. Moon minus asteroid rates at ±60 s
+on that grid ran from 11.170 to 15.723°/day.
+
+The 2026-01-01 snapshot adds 18 values per asteroid. All previous entries, Moon
+and planet goldens and the packed DE441 data were unchanged. The full linked
+size in `docs/performance.md` grew from 2,215,640 to 2,482,032 native bytes
+and from 2,217,695 to 2,483,855 WebAssembly bytes. Both smaller builds kept
+their sizes.
+
+From 2025-12-31 in steps of 0.027321582 day, the fastest of seven batches
+of 20,000 calls gave 1.918 / 2.869 µs for a Pallas position, 57.358 / 89.554 µs
+for a Ceres station and 61.081 / 90.956 µs for a Vesta ingress at -O2 / -Os.
+The benchmark overlapped the accuracy sweeps.

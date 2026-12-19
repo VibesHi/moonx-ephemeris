@@ -16,13 +16,13 @@ almanacs are compared at their printed precision.
 - `clang` and `clang++` with C++17, `ar`, `unzip`, `gunzip`, `bash`.
 - Python 3 with NumPy and lxml. The Indian Astronomical Ephemeris step also needs PyMuPDF (the
   figures were made with PyMuPDF 2.2); set `PYTHON` to an interpreter that has it.
-- About 770 MB for the inputs and 790 MB for the build directory.
+- About 1.2 GB for the inputs and 830 MB for the build directory.
 
 ## Inputs
 
 [fetch.py](fetch.py) downloads what a group needs, checks every file against its SHA-256 and
 never downloads a file that is already present. The digests of the reference group are in
-`fetch.py`; those of the eclipse and almanac groups, with each file's size and URL, are in
+`fetch.py` and [asteroids.tsv](inputs/asteroids.tsv). Those of the eclipse and almanac groups, with each file's size and URL, are in
 [inputs/](inputs/). JPL Horizons prints the time of the request in its header, so a Horizons
 file is pinned by the digest of its data rows (the lines between `$$SOE` and `$$EOE`). The DE441
 input is records 125225–182977 of `linux_m13000p17000.441` (bytes 1019848688–1490189119),
@@ -30,7 +30,7 @@ requested as a byte range, which covers the library's whole supported interval.
 
 | Group | Inputs | Requests |
 |---|---|---|
-| reference | DE441 slice (470 MB), SOFA `sofa_c-20231011.zip`, CDS VI/42 `data.dat` and VI/49 `bound_18.dat`, `bound_20.dat.gz`, JPL Horizons Chiron and 16 sky tables | 22 |
+| reference | DE441 slice (470 MB), SOFA `sofa_c-20231011.zip`, CDS VI/42 `data.dat` and VI/49 `bound_18.dat`, `bound_20.dat.gz`, JPL Horizons Chiron, 16 sky tables and 80 asteroid observer tables | 102 |
 | houses | Dalton's 1900 table of houses, transcribed in [dalton.csv](dalton.csv) | none |
 | eclipses | DE441 slice; NASA's Five Millennium Canons of solar and lunar eclipses; NAOJ's eclipse list, 242 pages | 245 |
 | almanacs | DE441 slice; USNO phases, seasons, rise/set, day-name and sidereal-time responses; NAOJ annual tables and solar terms; IMCCE OPALE phases; NASA Goddard phase tables; IERS EOP 20u24 C04; Indian Astronomical Ephemeris 2024–2027 | 12,863 |
@@ -113,6 +113,8 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   and substitutes both sidereal searches back into the longitude functions.
   [apogee.cpp](src/apogee.cpp) compares the mean and osculating lunar apogee with
   SOFA arguments, DE441 state vectors and [Horizons elements](../../tests/goldens/apogee.h).
+  [asteroids.cpp](src/asteroids.cpp) checks the six-hour position grid, station and
+  sign-change sequences, and the Moon minus body rate for Ceres through Vesta.
 - **houses.** [houses.py](houses.py) compares Placidus cusps with Dalton's printed table.
 - **eclipses.** [eclipse_census](src/eclipse_census.cpp) finds every syzygy in DE441 and samples
   the shadow geometry; [eclipses.py](eclipses.py) classifies it with the NASA canon conventions,

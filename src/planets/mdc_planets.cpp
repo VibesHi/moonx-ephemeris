@@ -40,6 +40,14 @@ int SeriesOf(int body)
         return mdc::planets::kPluto;
     case 2002060:
         return mdc::planets::kChiron;
+    case 2000001:
+        return mdc::planets::kCeres;
+    case 2000002:
+        return mdc::planets::kPallas;
+    case 2000003:
+        return mdc::planets::kJuno;
+    case 2000004:
+        return mdc::planets::kVesta;
     default:
         return -1;
     }

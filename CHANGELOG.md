@@ -40,6 +40,11 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
   longitude gives 0.000608″ RMS and 0.003297″ worst against SOFA for the mean,
   7.989″ RMS and 51.309″ worst against DE441 for the osculating orbit. Core plus
   astro grows by 1,136 native bytes and 1,495 WebAssembly bytes.
+- All planets-module functions accept Ceres (2000001), Pallas (2000002), Juno (2000003)
+  and Vesta (2000004) from 1600 through the start of 2500 TDB, subject to light time
+  and search coverage. Against 5,259,476 six-hour Horizons samples, longitude differs
+  by 0.738″ RMS and 3.523″ worst. The full build grows by 266,392 native bytes and
+  266,160 WebAssembly bytes. Both smaller builds keep their previous sizes.
 
 ## 3.4.0
 

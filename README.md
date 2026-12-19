@@ -8,11 +8,11 @@ run time are compiled into the modules you link.
 |---|---|---|
 | `mcApi` | [mdc.h](src/mdc.h) | Sun and Moon positions, illumination, phases, rise and set, Sun altitude crossings, Moon transits, lunar days, tithis, lunar longitude crossings and mean sidereal time |
 | `mcApiAstro` | [mdc_astro.h](src/mdc_astro.h) | Seasons, sidereal longitudes, eclipses, constellations, apparent sidereal time, chart angles, houses, aspects, lunar nodes and apogee |
-| `mcApiPlanets` | [mdc_planets.h](src/mdc_planets.h) | Positions, rates, stations, retrograde cycles and tropical sign changes for Mercury through Pluto, excluding Earth, plus Chiron. Exact Moon aspects to these bodies and the Sun |
+| `mcApiPlanets` | [mdc_planets.h](src/mdc_planets.h) | Positions, rates, stations, retrograde cycles and tropical sign changes for Mercury through Pluto, excluding Earth, plus Chiron, Ceres, Pallas, Juno and Vesta. Exact Moon aspects to these bodies and the Sun |
 
 Each optional module depends only on the core. The Sun is fitted directly to JPL DE441.
 The Moon combines a lunar series with a DE441 fit. Both directions are apparent,
-including light time. The planet tables represent DE441 and the Chiron tables use
+including light time. The planet tables represent DE441 and the small-body tables use
 JPL Horizons. Positions share an IAU 2006 frame and a common nutation model.
 [Where the results come from](docs/sources.md) names, for every result, the authority
 whose data or definition it uses and how closely it matches that authority.
@@ -84,7 +84,7 @@ for the native calls.
 - Do not build with `-ffast-math` or `-ffinite-math-only`: an absent event is NaN, and
   the searches test for it.
 - The input interval is −40 through +10 Julian centuries from the engine epoch.
-  Chiron has a shorter integration span. Search limits and continuation rules vary by
+  The five small bodies cover 1600–2500. Search limits and continuation rules vary by
   function. See the [API guide](docs/api.md).
 - Accuracy depends on the observable, epoch, reference frame and time scale.
   [Measured accuracy](docs/accuracy.md) separates errors at equal Terrestrial Time

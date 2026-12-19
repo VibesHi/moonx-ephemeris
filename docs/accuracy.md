@@ -26,7 +26,7 @@ reasons. Neither figure is a guarantee for a particular civil date.
   Times are seconds. Samples establish observed errors, not bounds.
 - **Full** means the supported interval, about −2000…3000, with astronomical
   year numbers. The [exact limits](#limits) matter near the endpoints.
-  Chiron uses 1600–2500 throughout because the JPL solution ends there.
+  The five small bodies use JPL's 1600–2500 integration span throughout.
 - **DE** means JPL DE441 evaluated independently with IAU SOFA. At reception
   TT, convert to TDB, recover Earth from the Earth–Moon barycentre and Moon,
   iterate light time, apply aberration and rotate into IAU 2006/2000A of date.
@@ -247,6 +247,47 @@ table includes Chiron and excludes cycles cut by a domain edge.
 | Retrograde station returned in cycle | 46,401 | 7.57 | 86.99 |
 | Direct station returned in cycle | 46,401 | 7.56 | 88.55 |
 | Post-shadow ends | 46,401 | 2.03 | 16.47 |
+
+### Four asteroids
+
+The source comparison evaluated SB441-N16 type 2 Chebyshev records and Horizons
+geometric Sun-centred ICRF vectors at the same 901 equally spaced TDB epochs per
+body from 1600-01-01 to 2500-01-01. The largest Euclidean difference was 0.00002935 au
+for Ceres. The fitted data use the individual Horizons solutions.
+
+The [Horizons observer tables](../tools/accuracy/inputs/asteroids.tsv) give apparent
+geocentric longitude, latitude and range every six hours from 1600-01-02 through
+2499-12-31 at 00:00 TT. This omits a day at either end for emission and search
+samples. Differences are raw RMS / worst, including the difference between
+Horizons' IAU 1976/1980 frame of date and the library's IAU 2006 frame, and
+including passages behind the Sun. The separate [fit errors](../src/planets/asteroid_data.cpp)
+measure only compression of the daily barycentric vectors.
+
+| Body | N | Longitude ″ | Latitude ″ | Range km |
+|---|---:|---:|---:|---:|
+| Ceres | 1,314,869 | 0.739 / 2.931 | 0.033 / 1.970 | 9.85 / 68.41 |
+| Pallas | 1,314,869 | 0.736 / 2.063 | 0.032 / 1.677 | 9.28 / 65.88 |
+| Juno | 1,314,869 | 0.738 / 3.090 | 0.032 / 2.043 | 9.96 / 71.72 |
+| Vesta | 1,314,869 | 0.739 / 3.523 | 0.033 / 2.137 | 9.98 / 63.94 |
+
+[Local quartics](../tools/planets/gen_asteroids.py) in unwrapped longitude give
+station times from five neighbouring observations and sign changes from six.
+Starting once per body at the first observation and resuming 60 seconds after
+each returned event gives every listed station kind and every sign and direction
+in order. The table gives raw TT seconds, RMS / worst. Near a station a small
+longitude difference can move a sign change by many minutes.
+
+| Body | Stations | Time s | Sign changes | Time s |
+|---|---:|---:|---:|---:|
+| Ceres | 1,410 | 3.66 / 31.76 | 2,991 | 75.76 / 786.08 |
+| Pallas | 1,410 | 3.64 / 27.80 | 3,205 | 70.60 / 697.61 |
+| Juno | 1,386 | 3.91 / 29.24 | 3,155 | 90.99 / 1,545.52 |
+| Vesta | 1,304 | 3.40 / 20.10 | 3,606 | 72.42 / 1,491.86 |
+
+Across all four bodies the 5,259,476 longitudes give 0.738 / 3.523″, the
+5,510 stations 3.66 / 31.76 s and the 12,957 sign changes 77.67 / 1,545.52 s.
+The same six-hour samples, with the Moon minus body rate calculated at ±60 s,
+give 11.170–15.723° per day. All relative rates were positive.
 
 ### Exact Moon aspects
 
@@ -634,7 +675,7 @@ epoch, inclusive. On the model TT clock this is JD 990545.53952 through
 2816795.05060 (−2001-12-03 to 3000-01-08 proleptic Gregorian). The
 whole-century limit extends slightly beyond the nominal starting year
 of NASA's ΔT polynomials. Longer DE441 coverage does not extend the API.
-Chiron needs emission and search times within its JPL integration.
+The small bodies need emission and search times within their JPL integrations.
 See [endpoint rules](api.md#continuation-and-endpoint-rules).
 
 These comparisons do not establish physical accuracy of the ancient or

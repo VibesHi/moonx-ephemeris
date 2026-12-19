@@ -15,7 +15,7 @@ MDC_ASTRO_SRCS="src/astro/mdc_astro.cpp src/astro/sidereal.cpp src/astro/chart.c
       src/astro/ayanamsa.cpp src/astro/lunar_node.cpp src/astro/aspects.cpp \
       src/astro/eclipses.cpp src/astro/constellations.cpp src/astro/constellation_data.cpp"
 MDC_PLANETS_SRCS="src/planets/mdc_planets.cpp src/planets/ephemeris.cpp src/planets/apparent.cpp \
-      src/planets/stations.cpp src/planets/planet_data.cpp src/planets/chiron_data.cpp"
+      src/planets/stations.cpp src/planets/planet_data.cpp src/planets/chiron_data.cpp src/planets/asteroid_data.cpp"
 MDC_SRCS="$MDC_CORE_SRCS $MDC_ASTRO_SRCS $MDC_PLANETS_SRCS"
 
 # The Catch2 suite. tests/gen_characterization.cpp is deliberately absent: it is a standalone

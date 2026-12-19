@@ -49,7 +49,7 @@ USNO = TR + "usno-almanacs-and-sidereal-time"
 ACCURACY = ["$MDC_SRCS", "tools/accuracy/src/*.cpp", "tools/accuracy/src/*.h", "tools/accuracy/*.py",
             "tools/accuracy/*.sh", "tools/accuracy/*.csv", "tools/accuracy/inputs/*.tsv", G + "iae_tithi.h",
             G + "usno_twilight.h", "tests/twilight_grid.h", "tests/test_helpers.h", G + "horizons_aspects.h",
-            G + "annual_ayanamsa.h", G + "apogee.h"]
+            G + "annual_ayanamsa.h", G + "apogee.h", G + "horizons_asteroids.h"]
 RUN = "tools/accuracy/README.md#run: build.sh, run.sh {0}, then tables.py {0} OUT/{0} --compare docs/accuracy.md"
 # The Sun and Moon fit and the planet event tools compile named files from these folders; taking
 # the folders whole keeps a renamed or split file among the sources.
@@ -61,6 +61,9 @@ FIT_FOLDERS = [f"src/{d}/*.{e}" for d in ("math", "moon", "sun") for e in ("cpp"
 # their own folder are added automatically, and so are the code blocks of the README section that
 # "how" names.
 ARTIFACTS = {
+    "asteroids": (["src/planets/asteroid_data.cpp", G + "horizons_asteroids.h", "tools/accuracy/inputs/asteroids.tsv"],
+                  ["tools/planets/gen_asteroids.py", "tools/planets/fetch_asteroids.py"],
+                  "tools/planets/README.md#four-asteroids"),
     "apogee": ([G + "apogee.h"], ["tests/gen_apogee.py", "tests/gen_apogee.c"], TR + "lunar-apogee"),
     "annual_ayanamsa": (["src/astro/ayanamsa_tables.inc", G + "annual_ayanamsa.h"],
                         ["tools/ayanamsa/gen_tables.py", "tools/ayanamsa/kp.tsv", "tools/ayanamsa/raman.tsv"],

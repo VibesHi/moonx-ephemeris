@@ -15,6 +15,7 @@
 #include "goldens/de441_stations.h"
 #include "goldens/horizons_chiron.h"
 #include "goldens/horizons_aspects.h"
+#include "goldens/horizons_asteroids.h"
 #include "goldens/horizons_ingress.h"
 #include "goldens/horizons_planets.h"
 #include "goldens/horizons_stations.h"
@@ -337,6 +338,80 @@ void CheckCycleDefinition(int body, const MdcRetrogradeCycle& c) {
 }
 
 } // namespace
+
+TEST_CASE("asteroid_positions_and_searches_against_horizons", "[planets][asteroids]") {
+    // Per-body limits are the full six-hour maxima rounded up (docs/accuracy.md).
+    constexpr double limits[4][5] = {
+        {2.94, 1.98, 69, 32, 787}, {2.07, 1.68, 66, 28, 698},
+        {3.10, 2.05, 72, 30, 1546}, {3.53, 2.14, 64, 21, 1492}
+    };
+    for (const auto& r : asteroids::positions) {
+        CAPTURE(r.body, r.jd);
+        const auto& limit = limits[r.body-2000001];
+        double l, b, d;
+        REQUIRE(mdcPlanetEcliptic(EngineOfTt(r.jd-2451545), r.body, &l, &b, &d) == 0);
+        CHECK(std::abs(std::remainder(l-r.lon*kDeg, 2*kPi))*kArcsecPerRad < limit[0]);
+        CHECK(std::abs(b-r.lat*kDeg)*kArcsecPerRad < limit[1]);
+        CHECK(std::abs(d-r.au*kAuKm) < limit[2]);
+    }
+    // Start once and enumerate the full lists, including the final partial scan
+    // step of Ceres and Juno in 2499. A missed or duplicate event shifts the list.
+    for (int body = 2000001; body <= 2000004; ++body) {
+        const auto& limit = limits[body-2000001];
+        const double start = EngineOfTt(2305448.5-2451545);
+        double from = start, t;
+        int kind, retro;
+        for (const auto& s : asteroids::stations) if (s.body == body) {
+            CAPTURE(body, s.jd);
+            REQUIRE(mdcNextPlanetStation(from, body, &t, &kind) == 0);
+            REQUIRE(kind == s.kind);
+            REQUIRE(std::abs(TtOf(t)+2451545-s.jd)*86400 < limit[3]);
+            from = t+60;
+        }
+        CHECK(mdcNextPlanetStation(from, body, &t, &kind) == 5);
+        from = start;
+        for (const auto& s : asteroids::ingresses) if (s.body == body) {
+            CAPTURE(body, s.jd);
+            REQUIRE(mdcNextPlanetZodiacIngress(from, body, &t, &kind, &retro) == 0);
+            REQUIRE(kind == s.sign);
+            REQUIRE(retro == s.retro);
+            REQUIRE(std::abs(TtOf(t)+2451545-s.jd)*86400 < limit[4]);
+            from = t+60;
+        }
+        CHECK(mdcNextPlanetZodiacIngress(from, body, &t, &kind, &retro) == 5);
+    }
+}
+
+TEST_CASE("asteroid_cycles_aspects_and_limits", "[planets][asteroids]") {
+    const double start = EngineOfTt(2305447.5-2451545), end = EngineOfTt(2634166.5-2451545);
+    for (int body = 2000001; body <= 2000004; ++body) {
+        CAPTURE(body);
+        MdcRetrogradeCycle cycle{};
+        double a, b, c;
+        int i, j;
+        const double target = 0;
+        for (double t : {start-86400, start, end+86400}) {
+            CHECK(mdcPlanetEcliptic(t, body, &a, &b, &c) == 5);
+            CHECK(mdcPlanetLongitudeRate(t, body, &a) == 5);
+            CHECK(mdcNextPlanetStation(t, body, &a, &i) == 5);
+            CHECK(mdcNextRetrogradeCycle(t, body, &cycle) == 5);
+            CHECK(mdcNextPlanetZodiacIngress(t, body, &a, &i, &j) == 5);
+            CHECK(mdcNextMoonAspect(t, &body, 1, &target, 1, &a, &i, &j) == 5);
+            CHECK(mdcMostRecentMoonAspect(t, &body, 1, &target, 1, &a, &i, &j) == 5);
+        }
+        REQUIRE(mdcPlanetEcliptic(start+86400, body, &a, &b, &c) == 0);
+        REQUIRE(mdcPlanetEcliptic(end-86400, body, &a, &b, &c) == 0);
+        REQUIRE(mdcNextRetrogradeCycle(Eng(2026,1,1), body, &cycle) == 0);
+        CheckCycleDefinition(body, cycle);
+        REQUIRE(mdcNextMoonAspect(0, &body, 1, &target, 1, &a, &i, &j) == 0);
+        REQUIRE(mdcMostRecentMoonAspect(a+60, &body, 1, &target, 1, &b, &i, &j) == 0);
+        CHECK(std::abs(a-b) < .0001);
+        double l, d;
+        REQUIRE(mdcMoonEcliptic(a, &b, &c, &d) == 0);
+        REQUIRE(mdcPlanetEcliptic(a, body, &l, &c, &d) == 0);
+        CHECK(std::abs(std::remainder(l-b, 2*kPi)) < 1e-9);
+    }
+}
 
 TEST_CASE("planets_retrograde_cycles_match_exact_de441", "[planets]") {
     for (const auto& g : de441_stations::kCycles) {

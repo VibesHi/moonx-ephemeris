@@ -365,6 +365,16 @@ tests/gen_de441_moon.sh "$MOON_DIR"
   See [the Sun and Moon tools](../tools/sunmoon/README.md) for the fitted series
   and Earth orientation data in `src/`.
 
+### Four asteroids
+
+The [asteroid recipe](../tools/planets/README.md#four-asteroids) produces
+[horizons_asteroids.h](goldens/horizons_asteroids.h). The position sample takes
+every 1,461st six-hour observation of each body. The event lists keep all stations
+and sign changes found from the six-hour tables, with a zero longitude increment
+counted as direct to avoid duplicating a turn. The [tests](planets_tests.cpp) also
+check cycles, Moon aspects and the integration limits. The snapshot exercises all
+four bodies from 2026-01-01.
+
 ### Exact Moon aspects from Horizons
 
 [The generator](gen_horizons_aspects.py) uses the Sun, Mercury through Pluto excluding
