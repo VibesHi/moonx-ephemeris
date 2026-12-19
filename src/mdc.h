@@ -23,7 +23,7 @@
 /* NOLINTBEGIN(modernize-macro-to-enum) -- preprocessor-checkable version macros are the point
    (C header; sqlite3 idiom) */
 #define MDC_VERSION_MAJOR 3
-#define MDC_VERSION_MINOR 4
+#define MDC_VERSION_MINOR 5
 #define MDC_VERSION_PATCH 0
 /* NOLINTEND(modernize-macro-to-enum) */
 
@@ -78,6 +78,14 @@ extern "C"
      * 1 waxing crescent, 2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous,
      * 6 last quarter, 7 waning crescent. A quarter event of kind k begins octant 2k. */
     MDC_API int mdcPhaseOctant(double t, int* octant);
+    /* The name USNO gives a day, for the instant t the caller chooses (USNO uses local noon of
+     * the civil day). percent is the lit percent of the disc, rounded to a whole number. phase
+     * takes the eight values of mdcPhaseOctant: 0 at 0 percent, 4 at 100, 2 or 6 at 50, and
+     * otherwise a crescent (1 waxing, 7 waning) below 50 or a gibbous (3 waxing, 5 waning)
+     * above, waxing while mdcElongation is under pi. The names follow the percent, not the
+     * 45-degree sectors, so the two can differ at the same t, and some days have no name
+     * for a given phase (docs/phases-and-new-moon.md). Both pointers are required. */
+    MDC_API int mdcPhaseUsno(double t, int* phase, int* percent);
     /* Age of the Moon: days elapsed since the actual preceding new moon (USNO's definition).
      * This runs a bounded search. See docs/performance.md for timings. */
     MDC_API int mdcMoonAge(double t, double* ageDays);

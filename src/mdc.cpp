@@ -102,6 +102,13 @@ extern "C"
         return Ok();
     }
 
+    int mdcPhaseUsno(double t, int* phase, int* percent)
+    {
+        if (!ValidTime(t) || !phase || !percent) return Bad();
+        mdc::core::PhaseUsnoAt(t, *phase, *percent);
+        return Ok();
+    }
+
     int mdcMoonAge(double t, double* ageDays)
     {
         if (!ValidTime(t) || !ageDays) return Bad();

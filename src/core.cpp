@@ -267,6 +267,27 @@ int PhaseOctantAt(double tSec)
     return oct > 7 ? 7 : oct;
 }
 
+void PhaseUsnoAt(double tSec, int& phase, int& percent)
+{
+    // USNO names a day from the lit percent of the disc, rounded to a whole percent: new at 0,
+    // full at 100, a quarter at 50, otherwise a crescent below 50 and a gibbous above, waxing
+    // while the elongation is under 180 degrees. The values are those of PhaseOctantAt.
+    double fraction, lit;
+    PhaseInfoAt(tSec, fraction, lit);
+    percent = (int)lround(lit * 100);
+    const bool waxing = fraction < 0.5;
+    if (percent == 0)
+        phase = 0;
+    else if (percent == 100)
+        phase = 4;
+    else if (percent == 50)
+        phase = waxing ? 2 : 6;
+    else if (percent < 50)
+        phase = waxing ? 1 : 7;
+    else
+        phase = waxing ? 3 : 5;
+}
+
 double MoonAgeAt(double tSec)
 {
     // Age is the elapsed time in days since the most recent new moon at or before tSec (USNO's

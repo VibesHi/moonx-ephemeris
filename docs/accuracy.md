@@ -359,6 +359,32 @@ the daily API on 142 printed events in 2024–2027 (17.59 / 33.25 s).
 The corresponding full USNO-era **TT** tests against DE give 0.27 / 1.267 s
 for the 19,839 phases and 0.25 / 0.958 s for the 1,604 seasons.
 
+USNO's one-day service names each civil day and prints its lit percent. The table compares
+`mdcPhaseUsno` at local noon with 1,694 such answers: every day of 2026 at UTC, February to May
+2027 at UTC−5, and every 121st day of 1700–2100 at UTC, UTC−5 and UTC+9 in turn. The name does
+not depend on the coordinates sent with the request.
+
+| USNO day names | N | Same percent | Same name |
+|---|---:|---:|---:|
+| 1700–1899 | 604 | 603 | 604 |
+| 1900–2025 | 381 | 381 | 381 |
+| 2026–2027 | 489 | 489 | 489 |
+| 2028–2100 | 220 | 220 | 220 |
+| All days | 1,694 | 1,693 | 1,694 |
+
+The percent differs on one day, 1842-02-15 at UTC: USNO prints 21, and the library's unrounded value is
+21.5001, which rounds to 22. No name differs. The library's own counts show how often a phase has
+no day, one day or two days of its name: a day is named after a phase when its rounded percent is 0
+for a new moon, 100 for a full moon and 50 for a quarter, within three days of each phase event in
+1950–2050.
+
+| Days named for the phase, 1950–2050 | UTC: none / one / two | UTC−5: none / one / two |
+|---|---:|---:|
+| New moon (1,249 events) | 1 / 1,033 / 215 | 11 / 1,019 / 219 |
+| First quarter (1,249 events) | 1,113 / 136 / 0 | 1,138 / 111 / 0 |
+| Full moon (1,250 events) | 6 / 1,041 / 203 | 8 / 1,013 / 229 |
+| Last quarter (1,249 events) | 1,109 / 140 / 0 | 1,138 / 111 / 0 |
+
 The USNO sidereal service covers 1800–2050. Probes include every date at
 two longitudes and additional hourly series. For four inconsistent date
 labels the requested sequence determines the instant. The table compares

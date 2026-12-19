@@ -26,6 +26,7 @@ void SunEclipticAt(double tSec, double& lonRad, double& distAu);
 [[nodiscard]] double ElongationPreciseAt(double tSec);
 void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction);
 [[nodiscard]] int PhaseOctantAt(double tSec);   // 0..7, the 45-degree-sector convention
+void PhaseUsnoAt(double tSec, int& phase, int& percent);   // USNO's day name 0..7 and lit percent
 [[nodiscard]] double MoonAgeAt(double tSec);   // days since the preceding new moon (a search)
 [[nodiscard]] double EarthshineAt(double tSec);   // illuminated fraction of Earth seen from the Moon
 

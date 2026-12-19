@@ -81,6 +81,11 @@ int main()
         mdcPhaseOctant(t, &o);
         Sink((double)o);
     });
+    Time("mdcPhaseUsno", [&](double t) {
+        int o = 0, p = 0;
+        mdcPhaseUsno(t, &o, &p);
+        Sink((double)(o + p));
+    });
     Time("mdcPhaseInfo", [&](double t) { mdcPhaseInfo(t, &a, &b); Sink(a); });
     Time("mdcEarthshine", [&](double t) { mdcEarthshine(t, &a); Sink(a); });
     Time("mdcMoonHorizontal", [&](double t) { mdcMoonHorizontal(t, kLon, kLat, &a, &b); Sink(a); });

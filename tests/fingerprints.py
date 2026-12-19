@@ -57,7 +57,8 @@ FIT_FOLDERS = [f"src/{d}/*.{e}" for d in ("math", "moon", "sun") for e in ("cpp"
 # their own folder are added automatically, and so are the code blocks of the README section that
 # "how" names.
 ARTIFACTS = {
-    "usno_goldens": ([G + "usno_phases.h", G + "usno_riseset.h"], ["tests/gen_usno_goldens.py"], USNO),
+    "usno_goldens": ([G + "usno_phases.h", G + "usno_riseset.h", G + "usno_daynames.h"],
+                     ["tests/gen_usno_goldens.py"], USNO),
     "usno_sidereal": ([G + "usno_sidereal.h"], ["tests/gen_usno_sidereal.py"], USNO),
     "usno_seasons": ([G + "usno_seasons.h"], ["tests/gen_usno_seasons.py"], USNO),
     "sofa_astro": ([G + "sofa_astro.h"], ["tests/gen_sofa_goldens.sh", "tests/gen_sofa_goldens.c"], TR + "iau-sofa"),

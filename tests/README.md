@@ -36,7 +36,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[utils]` | [utils_tests.cpp](utils_tests.cpp) | Angle units, signs and a sweep just below multiples of 2π to check that wrapped angles stay in `[0, 2π)` |
 | `[transform]` | [transform_tests.cpp](transform_tests.cpp) | GMST at J2000, local sidereal time, coordinate rotation and exact declination at both poles where the `asin` clamp reaches ±1 |
 | `[position]` | [position_tests.cpp](position_tests.cpp) | Solar longitude at the four USNO season starts in 2026, lunar elongation at USNO new moons in 2020, 2023, 2026 and 2030, and airless altitude and azimuth against JPL Horizons quantity 4 at matched TT |
-| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Phase order, first event in a window, empty ranges and USNO comparisons |
+| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Phase order, first event in a window, empty ranges, USNO comparisons and USNO's day names |
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals and crossing direction |
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts and boundaries, polar gaps and zodiac ingress order |
@@ -257,6 +257,12 @@ python3 -I tests/gen_usno_seasons.py
   and Tromsø with each of 2024-04-08, 2025-08-15, 2026-01-05, 2026-03-10, 2026-06-21,
   2026-09-02, 2026-12-21 and 2027-02-01. The fixture stores UTC minutes from midnight
   or −1 for an absent event.
+- The same script requests `/api/rstt/oneday` for the day name and lit percent of
+  [usno_daynames.h](goldens/usno_daynames.h): every day of 2026 at UTC, February to May 2027 at
+  UTC−5, and every 121st day from 1700-01-01 to 2100-12-31 at UTC, UTC−5 and UTC+9 in turn, 1,694
+  days. The name does not depend on the coordinates, so the requests use (0°, 0°).
+  `phase_usno_day_names_match_usno` asks `mdcPhaseUsno` for local noon of each day and requires
+  USNO's percent and name; the script stops on a name it does not know.
 - [Sidereal time](gen_usno_sidereal.py) requests `/api/siderealtime` at (0°, 0°)
   without a cache. The grid has 41 UT1 instants from 1800-01-01 00:00:00 through
   2050-10-09 15:59:20, roughly 6¼ years apart at varying hours. Of the three values

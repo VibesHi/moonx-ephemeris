@@ -5,6 +5,16 @@ in [CONTRIBUTING.md](CONTRIBUTING.md#versions): a major version means a program 
 a minor or patch version keeps every function, argument, unit and return code, while computed values
 may move by the amounts listed here. Releases before 3.4.0 are available as git tags.
 
+## 3.5.0
+
+### Added
+
+- `mdcPhaseUsno`, in the core: the name USNO gives a civil day and the lit percent it rests on, for
+  the instant the caller passes (local noon of the day). It returns the eight values of
+  `mdcPhaseOctant`. Against 1,694 USNO answers from 1700 to 2100 at UTC, UTC−5 and UTC+9 the names
+  agree on all days and the percent on 1,693; on 1842-02-15 the library's 21.5001 rounds to 22 and
+  USNO prints 21. It adds 240 bytes to the native core and 399 to the WebAssembly core.
+
 ## 3.4.0
 
 Sizes compare 3.4.0 with 3.3.0 on the same inputs, as RMS / worst: 20,000 random instants from 1900

@@ -7,6 +7,7 @@ Usage:
 Fetches (or reuses from the cache directory, default tests/.usno_cache/):
   - moon phases for YEARS and FAR_YEARS -> goldens/usno_phases.h
   - one-day rise/set for the LOCATIONS x DATES grid (tz=0) -> goldens/usno_riseset.h
+  - the one-day phase name and lit percent for the days of dayname_days() -> goldens/usno_daynames.h
 
 Each header records the SHA-256 digest of its JSON responses without verifying it.
 USNO publishes UT, rounded to the minute. Keep the generated headers checked in;
@@ -20,6 +21,7 @@ import os
 import subprocess
 import sys
 import textwrap
+import time
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -49,8 +51,16 @@ def fetch(url, cache_path):
         with open(cache_path) as f:
             return json.load(f)
     print("fetch", url, file=sys.stderr)
-    with urllib.request.urlopen(url, timeout=30) as r:
-        data = r.read()
+    for attempt in range(4):
+        time.sleep(1.0)   # at most one request a second to USNO
+        try:
+            with urllib.request.urlopen(url, timeout=30) as r:
+                data = r.read()
+            break
+        except OSError:
+            if attempt == 3:
+                raise
+            time.sleep(5.0 * (attempt + 1))
     with open(cache_path, "wb") as f:
         f.write(data)
     return json.loads(data)
@@ -167,6 +177,56 @@ def gen_riseset(cache):
     return "\n".join(header + out), n
 
 
+# USNO's name for a day. "Third Quarter" is what the service prints; "Last Quarter" is accepted too.
+DAYNAMES = {"New Moon": 0, "Waxing Crescent": 1, "First Quarter": 2, "Waxing Gibbous": 3,
+            "Full Moon": 4, "Waning Gibbous": 5, "Third Quarter": 6, "Last Quarter": 6,
+            "Waning Crescent": 7}
+
+
+def dayname_days():
+    """(date, UTC offset in hours): every day of 2026 at UTC; February-May 2027 at UTC-5; and
+    every 121st day of 1700-2100, the service's span, at UTC, UTC-5 and UTC+9 in turn."""
+    days = [(datetime.date(2026, 1, 1) + datetime.timedelta(i), 0) for i in range(365)]
+    days += [(datetime.date(2027, 2, 1) + datetime.timedelta(i), -5) for i in range(120)]
+    first, last = datetime.date(1700, 1, 1), datetime.date(2100, 12, 31)
+    for k in range((last - first).days // 121 + 1):
+        days.append((first + datetime.timedelta(121 * k), (0, -5, 9)[k % 3]))
+    return sorted(set(days))
+
+
+def gen_daynames(cache):
+    rows, inputs = [], []
+    for date, tz in dayname_days():
+        path = os.path.join(cache, f"daynames_{date}_{tz}.json")
+        d = fetch(f"{RISESET_URL}?date={date}&coords=0.0,0.0&tz={tz}", path)
+        inputs.append((path, d))
+        data = d["properties"]["data"]
+        assert (data["year"], data["month"], data["day"]) == (date.year, date.month, date.day), path
+        assert data["tz"] == tz and not data["isdst"], path
+        percent = data["fracillum"]
+        assert percent.endswith("%"), path
+        rows.append((date.year, date.month, date.day, tz, int(percent[:-1]), DAYNAMES[data["curphase"]]))
+    out = [
+        GENERATED,
+        *_comment(f"{RISESET_URL} (coords=0.0,0.0; the name does not depend on them) for every day of "
+                  "2026 at UTC, February-May 2027 at UTC-5, and every 121st day from 1700-01-01 to "
+                  "2100-12-31 at UTC, UTC-5 and UTC+9 in turn."),
+        *_input_comments(inputs),
+        "// USNO's curphase and fracillum for the civil day at its UTC offset (hours). percent is the",
+        "// printed lit percent; name: 0 New Moon, 1 Waxing Crescent, 2 First Quarter, 3 Waxing Gibbous,",
+        "// 4 Full Moon, 5 Waning Gibbous, 6 Third Quarter, 7 Waning Crescent.",
+        "#pragma once",
+        "",
+        "struct UsnoDayName { short year; unsigned char month, day; signed char utcOffset; unsigned char percent, name; };",
+        "",
+        "inline constexpr UsnoDayName kUsnoDayNames[] = {",
+    ]
+    out += ["    {%d, %d, %d, %d, %d, %d}," % r for r in rows]
+    out += ["};", "",
+            "inline constexpr int kUsnoDayNameCount = sizeof(kUsnoDayNames) / sizeof(kUsnoDayNames[0]);", ""]
+    return "\n".join(out), len(rows)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=os.path.join(HERE, ".usno_cache"))
@@ -183,6 +243,11 @@ def main():
     with open(os.path.join(HERE, "goldens", "usno_riseset.h"), "w") as f:
         f.write(rs)
     print(f"goldens/usno_riseset.h: {nr} rows")
+
+    dn, nd = gen_daynames(args.cache)
+    with open(os.path.join(HERE, "goldens", "usno_daynames.h"), "w") as f:
+        f.write(dn)
+    print(f"goldens/usno_daynames.h: {nd} rows")
 
 
 if __name__ == "__main__":

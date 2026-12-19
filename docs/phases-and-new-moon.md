@@ -61,7 +61,29 @@ sector at the event itself because floating-point evaluation can place
 the angle on either side. Resume at `when + 60` only if that start time
 is finite and within the supported input range.
 
-## 5. Display quantities
+## 5. USNO's day names
+
+USNO's one-day service names each civil day. The name comes from the lit percent of the disc at
+local noon, rounded to a whole number, and the side of the cycle. `mdcPhaseUsno` applies that rule to
+the instant it is given: 0 is new, 100 full, 50 a quarter, below 50 a crescent and above 50 a
+gibbous, waxing while `E < π`. It returns the percent and the name as one of the eight values of
+`mdcPhaseOctant`. The caller supplies the instant, local noon of the civil day in the time zone the
+calendar uses, in engine seconds.
+
+The name belongs to a day, so it differs from a phase event and from the 45° sectors in four ways.
+
+- A day is named after a quarter only when its rounded percent is exactly 50. Most quarters fall on
+  days named a crescent or a gibbous, and the days named a quarter are rarer than the quarter events.
+- A full or new moon can have two days of its name, when noon on both sides of the event rounds to
+  100 or to 0, or none, when neither does.
+- The name changes with the time zone, because it depends on which instant is local noon.
+- A name can disagree with `mdcPhaseOctant` at the same instant, because the octant uses the
+  elongation and the name uses the percent.
+
+The counts for 1950–2050 are in [accuracy.md](accuracy.md#us-naval-observatory), with the comparison
+against USNO's answers.
+
+## 6. Display quantities
 
 `mdcPhaseInfo` returns `E / 2π` and the illuminated fraction. For the latter,
 let ψ be the angular separation, D the lunar distance and R the solar

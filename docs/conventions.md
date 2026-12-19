@@ -79,6 +79,16 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   that longitude difference, **starting at the quarter events**, numbered 0 new, 1 waxing crescent,
   2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent. A
   quarter event of kind k begins sector 2k; the even boundaries are the same instants as the phases.
+- **USNO's day name** (`mdcPhaseUsno`): the name the U.S. Naval Observatory gives a civil day. It is
+  the lit percent of the disc at local noon, rounded to a whole percent: 0 is new, 100 full, 50 a
+  quarter, below 50 a crescent and above 50 a gibbous, waxing while the elongation is under 180°. The
+  function returns the percent and one of the eight values of `mdcPhaseOctant`, for the instant the
+  caller gives; the caller passes local noon of the day, because the function has no time zone. This
+  is a naming rule for days, not the 45° sectors, so the two can give different values at the same
+  instant, and a day is named after a quarter only when its rounded percent is exactly 50. The
+  names follow from that rule, so a phase can have more or fewer than one day of its own name: in
+  1950–2050 about one full moon in six has two days named Full Moon and a few have none. The counts
+  are in [accuracy.md](accuracy.md#us-naval-observatory).
 - **Age** (`mdcMoonAge`) is the time elapsed since the most recent new moon. `mdcMostRecentNewMoon`
   returns the latest new moon at or before its input, which can precede the input domain. Passed
   an in-range new moon it returned, it returns that same instant, and `mdcMoonAge` there gives 0.

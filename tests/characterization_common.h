@@ -21,7 +21,7 @@ struct CharScenario {
     // The UTC offset `tz` (hours) only selects the local civil day for rise and set.
     // CivilDayStart in test_helpers.h finds the start of that day.
     double t, lonDeg, latDeg, tz;
-    // Outputs are doubles except for the integers `lunarDay` and `octant`.
+    // Outputs are doubles except for the integers `lunarDay`, `octant`, `usnoName` and `usnoPercent`.
     double moonLon, moonLat, moonDistKm;
     double moonRa, moonDec;
     double sunLon, sunDistKm;
@@ -37,6 +37,7 @@ struct CharScenario {
     double moonSemidiam, sunSemidiam;
     int lunarDay;
     int octant;
+    int usnoName, usnoPercent;
 };
 
 struct CharPhaseEvent {
@@ -182,6 +183,7 @@ inline void ComputeScenario(CharScenario& s) {
     (void)mdcSunSemidiameter(s.t, &s.sunSemidiam);
     (void)mdcLunarDayNumber(s.t, lon, lat, &s.lunarDay);
     (void)mdcPhaseOctant(s.t, &s.octant);
+    (void)mdcPhaseUsno(s.t, &s.usnoName, &s.usnoPercent);
 }
 
 // First `n` phase events strictly after `start`.

@@ -122,6 +122,7 @@ almanacs)
         sweep naoj-events "$B/naoj_events" < "$R/years.txt" > "$R/ours.txt"
     }
     later sweep usno python3 -I -B "$HERE/usno.py" "$DATA" "$B/usno.so" "$R/usno.csv" > "$R/usno.txt"
+    later sweep daynames python3 -I -B "$HERE/daynames.py" "$DATA" "$B/usno.so" > "$R/daynames.txt"
     later sweep iae "$PYTHON" -I -B "$HERE/iae.py" "$DATA" > "$R/iae.tsv"
     later phases
     later relative

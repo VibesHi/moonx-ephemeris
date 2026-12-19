@@ -330,6 +330,8 @@ TEST_CASE("api_every_out_param_is_null_checked", "[api]") {
     // Check null outputs for mdcPhaseOctant, mdcNextOctantAfter, mdcMoonSemidiameter,
     // mdcSunSemidiameter and mdcNextMoonLongitude.
     CHECK(mdcPhaseOctant(t, nullptr) == 5);
+    CHECK(mdcPhaseUsno(t, nullptr, &i) == 5);
+    CHECK(mdcPhaseUsno(t, &i, nullptr) == 5);
     CHECK(mdcNextOctantAfter(t, nullptr, &i) == 5);
     CHECK(mdcNextOctantAfter(t, &a, nullptr) == 5);
     CHECK(mdcMoonSemidiameter(t, nullptr) == 5);
@@ -365,6 +367,10 @@ TEST_CASE("api_every_out_param_is_null_checked", "[api]") {
         CHECK(mdcPhasesInRange(t, bad, ev, 4, &i) == 5);
         // Invalid inputs for octants, semidiameters and lunar longitude crossings.
         CHECK(mdcPhaseOctant(bad, &i) == 5);
+        {
+            int percent = 0;
+            CHECK(mdcPhaseUsno(bad, &i, &percent) == 5);
+        }
         CHECK(mdcNextOctantAfter(bad, &a, &i) == 5);
         CHECK(mdcMoonSemidiameter(bad, &a) == 5);
         CHECK(mdcSunSemidiameter(bad, &a) == 5);

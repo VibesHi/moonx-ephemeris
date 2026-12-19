@@ -68,7 +68,7 @@ int main() {
             P(v);
             std::printf(", ");
         }
-        std::printf("%d, %d},\n", s.lunarDay, s.octant);
+        std::printf("%d, %d, %d, %d},\n", s.lunarDay, s.octant, s.usnoName, s.usnoPercent);
     }
     std::printf("};\n\n");
 

@@ -475,6 +475,26 @@ def almanacs(raw, page):
     page.text(f"TT tests against DE give {pair(get('USNO TT phase'), 2, 3)} s for the {count(get('USNO TT phase').n)} "
               f"phases and {pair(get('USNO TT season'), 2, 3)} s for the {count(get('USNO TT season').n)} seasons")
 
+    daynames = [line.split() for line in (Path(raw) / "daynames.txt").read_text().splitlines()]
+    eras = [row[1:] for row in daynames if row[0] == "Names"]
+    sums = [sum(int(era[i]) for era in eras) for i in (1, 2, 3)]
+    page.table("USNO day names", ["USNO day names", "N", "Same percent", "Same name"],
+               [[era.replace("-", "–"), count(int(n)), count(int(percent)), count(int(name))]
+                for era, n, percent, name, _ in eras] + [["All days", *map(count, sums)]])
+    for _, day, offset, printed, percent, unrounded, _, _ in (row for row in daynames if row[0] == "Differs"):
+        page.text(f"The percent differs on {day} at {offset}: USNO prints {printed}, the library's unrounded value is "
+                  f"{unrounded} and rounds to {percent}")
+    page.text(f"Days with a different name: {sum(row[0] == 'Differs' and row[6] != row[7] for row in daynames)}")
+    days = {(int(row[1]), row[2]): [int(v) for v in row[3:]] for row in daynames if row[0] == "Days"}
+    rows = []
+    for kind, label in [("New", "New moon"), ("First", "First quarter"), ("Full", "Full moon"), ("Last", "Last quarter")]:
+        events = days[0, kind][0]
+        assert days[-5, kind][0] == events and days[0, kind][4] == days[-5, kind][4] == 0
+        rows.append([f"{label} ({count(events)} events)"]
+                    + [" / ".join(count(v) for v in days[offset, kind][1:4]) for offset in (0, -5)])
+    page.table("Days named for each phase", ["Days named for the phase, 1950–2050", "UTC: none / one / two",
+                                             "UTC−5: none / one / two"], rows)
+
     gm, ga = get("GMST"), get("GAST")
     assert (gm.n, gm.rms, gm.worst) == (get("LMST").n, get("LMST").rms, get("LMST").worst)
     page.table("Sidereal time, 1800–2050", ["Sidereal time, 1800–2050", "USNO readings (N)", "RMS s", "Worst s"],

@@ -1,8 +1,10 @@
 // Check phase enumeration and compare event times with USNO's published UT minutes.
 // For 2020–2030, check individual raw errors, their mean and RMS, and the outlier count.
 // See “US Naval Observatory” in docs/accuracy.md for the full almanac comparison.
+// Also check mdcPhaseUsno, USNO's day name, against USNO's one-day answers.
 #include "testing.h"
 #include "../src/mdc.h"
+#include "goldens/usno_daynames.h"
 #include "goldens/usno_phases.h"
 #include <cmath>
 #include <vector>
@@ -313,5 +315,81 @@ TEST_CASE("phase_usno_far_year_mean_error_and_minute_matches", "[phase]") {
         CHECK(mean > era.meanLo);
         CHECK(mean < era.meanHi);
         CHECK(pct >= era.minExactLo);
+    }
+}
+
+// USNO's day names come from the lit percent at local noon. Every row of the generated file is
+// one USNO answer. The library's name must match on every row. Its percent must match too, except
+// where its unrounded percent lies within kBoundaryBand percentage points of a rounding boundary:
+// 1842-02-15 gives 21.5001 against USNO's 21, the only such day among the 1,694 (measured).
+TEST_CASE("phase_usno_day_names_match_usno", "[phase]") {
+    constexpr double kBoundaryBand = 0.001;
+    int wrongPercent = 0, wrongName = 0;
+    for (int i = 0; i < kUsnoDayNameCount; ++i) {
+        const UsnoDayName& r = kUsnoDayNames[i];
+        // Local noon of the civil day at its UTC offset.
+        const double noon = Eng(r.year, r.month, r.day, 12) - r.utcOffset * 3600.0;
+        int phase = -1, percent = -1;
+        double fraction = 0, lit = 0;
+        REQUIRE(mdcPhaseUsno(noon, &phase, &percent) == 0);
+        REQUIRE(mdcPhaseInfo(noon, &fraction, &lit) == 0);
+        INFO(Str("%04d-%02d-%02d at UTC%+d: USNO %d%% name %d, library %d%% (%.6f) name %d", r.year,
+                 r.month, r.day, r.utcOffset, r.percent, r.name, percent, lit * 100, phase));
+        if (percent != r.percent) {
+            ++wrongPercent;
+            CHECK(std::fabs(lit * 100 - r.percent) <= 0.5 + kBoundaryBand);
+        }
+        wrongName += phase != r.name;
+    }
+    CHECK(kUsnoDayNameCount == 1694);
+    CHECK(wrongPercent <= 1);
+    CHECK(wrongName == 0);
+}
+
+// The percent is mdcPhaseInfo's lit fraction rounded, and the name follows it and the side of
+// the elongation, whatever the instant.
+TEST_CASE("phase_usno_name_follows_percent_and_side", "[phase]") {
+    int seen[8] = {};
+    for (int i = 0; i < 20000; ++i) {
+        const double t = Eng(2000, 1, 1) + i * 7919.0;   // 20,000 instants 2.2 h apart, about 5 years
+        int phase = -1, percent = -1;
+        double fraction = 0, lit = 0;
+        REQUIRE(mdcPhaseUsno(t, &phase, &percent) == 0);
+        REQUIRE(mdcPhaseInfo(t, &fraction, &lit) == 0);
+        const bool waxing = fraction < 0.5;
+        INFO(Str("t %.1f: %d%% name %d, lit %.6f fraction %.6f", t, percent, phase, lit, fraction));
+        REQUIRE(percent == (int)std::lround(lit * 100));
+        int want;
+        if (percent == 0) want = 0;
+        else if (percent == 100) want = 4;
+        else if (percent == 50) want = waxing ? 2 : 6;
+        else if (percent < 50) want = waxing ? 1 : 7;
+        else want = waxing ? 3 : 5;
+        REQUIRE(phase == want);
+        ++seen[phase];
+    }
+    for (int k = 0; k < 8; ++k) CHECK(seen[k] > 0);
+}
+
+// At the four principal phases the percent is where the definition puts it, and the name is a
+// neighbour of the phase: a quarter is at 50 percent only to the rounding, so its day can be
+// named a crescent or a gibbous instead.
+TEST_CASE("phase_usno_name_at_principal_phases", "[phase]") {
+    for (const MdcPhaseEvent& e : PhasesInRange(Eng(2026, 1, 1), Eng(2028, 1, 1))) {
+        int phase = -1, percent = -1;
+        REQUIRE(mdcPhaseUsno(e.when, &phase, &percent) == 0);
+        INFO(Str("%s: %d%% name %d", FmtUtc(e.when).c_str(), percent, phase));
+        if (e.kind == 0) {
+            CHECK(percent == 0);
+            CHECK(phase == 0);
+        } else if (e.kind == 2) {
+            CHECK(percent >= 99);
+            CHECK((phase == 4 || phase == 3 || phase == 5));
+        } else {
+            CHECK(percent >= 49);
+            CHECK(percent <= 51);
+            if (e.kind == 1) CHECK((phase >= 1 && phase <= 3));
+            else CHECK((phase >= 5 && phase <= 7));
+        }
     }
 }

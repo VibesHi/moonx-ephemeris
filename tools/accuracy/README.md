@@ -33,7 +33,7 @@ requested as a byte range, which covers the library's whole supported interval.
 | reference | DE441 slice (470 MB), SOFA `sofa_c-20231011.zip`, CDS VI/42 `data.dat` and VI/49 `bound_18.dat`, `bound_20.dat.gz`, JPL Horizons Chiron and 16 sky tables | 22 |
 | houses | Dalton's 1900 table of houses, transcribed in [dalton.csv](dalton.csv) | none |
 | eclipses | DE441 slice; NASA's Five Millennium Canons of solar and lunar eclipses; NAOJ's eclipse list, 242 pages | 245 |
-| almanacs | DE441 slice; USNO phases, seasons, rise/set and sidereal-time responses; NAOJ annual tables and solar terms; IMCCE OPALE phases; NASA Goddard phase tables; IERS EOP 20u24 C04; Indian Astronomical Ephemeris 2024–2027 | 11,169 |
+| almanacs | DE441 slice; USNO phases, seasons, rise/set, day-name and sidereal-time responses; NAOJ annual tables and solar terms; IMCCE OPALE phases; NASA Goddard phase tables; IERS EOP 20u24 C04; Indian Astronomical Ephemeris 2024–2027 | 12,863 |
 | tests | the eclipse inputs and `bound_20.dat.gz` | — |
 
 `fetch.py` sends at most one request per second to USNO, NAOJ, IMCCE and JPL Horizons, so a
@@ -113,7 +113,9 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   joins the library's enumeration ([eclipses_api](src/eclipses_api.cpp)), NASA and NAOJ by
   lunation and prints counts and peak-time statistics.
 - **almanacs.** [usno.py](usno.py) pairs the library with every USNO phase and season in
-  1700–2100 and with rise and set tables at seven sites; [almanac](src/almanac.cpp) solves the
+  1700–2100 and with rise and set tables at seven sites; [daynames.py](daynames.py) compares
+  the library's day names with 1,694 USNO one-day answers and counts the days named for each phase;
+  [almanac](src/almanac.cpp) solves the
   same rises and sets in DE441. [naoj_events](src/naoj_events.cpp), [relative](src/relative.cpp)
   and [right_ascension](src/right_ascension.cpp) enumerate the events of NAOJ's tables and
   stations in right ascension; [naoj.py](naoj.py) reads NAOJ's pages, [lists.py](lists.py) the

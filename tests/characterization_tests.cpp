@@ -68,6 +68,10 @@ TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
         CHECK(got.lunarDay == want.lunarDay);
         INFO(Str("%s.octant: got %d want %d", want.name, got.octant, want.octant));
         CHECK(got.octant == want.octant);
+        INFO(Str("%s.usnoName: got %d want %d", want.name, got.usnoName, want.usnoName));
+        CHECK(got.usnoName == want.usnoName);
+        INFO(Str("%s.usnoPercent: got %d want %d", want.name, got.usnoPercent, want.usnoPercent));
+        CHECK(got.usnoPercent == want.usnoPercent);
     }
 }
 

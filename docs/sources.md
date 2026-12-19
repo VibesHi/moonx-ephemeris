@@ -192,6 +192,8 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
   refraction. Moonrise and moonset: USNO's criterion, with the Moon's distance-dependent size and
   parallax.
 - Equinoxes and solstices: the Sun's longitude at 0°, 90°, 180° and 270°, as USNO computes the seasons.
+- Day names: USNO's [one-day service](https://aa.usno.navy.mil/data/api) prints a phase name and a lit
+  percent for each civil day. USNO publishes those answers, not the rule behind them.
 
 **Computed from.** These definitions, on the Moon and Sun positions (§3.1) and ΔT (§3.2).
 
@@ -221,12 +223,15 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
 **The library's own choices.** Phases are taken as seen from the Earth's centre, so a phase instant
 is the same everywhere; USNO says phases are location-independent *"for practical purposes"*. The
 daily rise and set functions return the first rise and the first set of each day; on the rare
-polar days with two of the same kind, the second is not returned.
+polar days with two of the same kind, the second is not returned. The day name is the library's
+reading of USNO's answers: the lit percent at local noon, rounded to a whole number, with 0 new,
+100 full, 50 a quarter, otherwise a crescent or a gibbous by whether the Moon is waxing; the
+comparison above checks that reading against USNO's output.
 
 **Not claimed.** Not exact to the second in clock time (§5.3). Rise and set assume standard
 refraction and a sea-level horizon; weather and terrain can move the observed instant by more.
 
-Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`,
+Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`, `mdcPhaseUsno`,
 `mdcSunRiseSet`, `mdcMoonRiseSet`, `mdcMoonNextRise`, `mdcNextSunLongitude`.
 
 ### 3.4 Eclipses

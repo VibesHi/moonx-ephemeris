@@ -73,6 +73,8 @@ void Hammer(int seed)
             (void)mdcNextMoonZodiacConstellation(t, &a, &sign);
             (void)mdcNextMoonLongitude(t, 1.234, &a);
             (void)mdcPhaseOctant(t, &kind);
+            int dayName, percent;
+            (void)mdcPhaseUsno(t, &dayName, &percent);
         }
     }
 }
