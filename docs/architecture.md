@@ -44,7 +44,8 @@ includes, the nutation argument indices and the horizon rotation coefficients.
 have their own generators. The compiler consumes the checked-in outputs directly.
 
 Run `bash tests/run_tests.sh` for the native suite. `bash tests/check_exports.sh`
-checks C headers, exports and module independence. With Emscripten installed,
+checks C headers, exports and module independence, and the version and changelog against the
+latest release tag. With Emscripten installed,
 `bash tests/check_wasm_split.sh` compares core-only exports built with each
 source selection. [Performance](performance.md) explains the size measurement.
 
