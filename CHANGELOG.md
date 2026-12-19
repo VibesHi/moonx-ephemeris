@@ -14,6 +14,12 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
   `mdcPhaseOctant`. Against 1,694 USNO answers from 1700 to 2100 at UTC, UTC−5 and UTC+9 the names
   agree on all days and the percent on 1,693; on 1842-02-15 the library's 21.5001 rounds to 22 and
   USNO prints 21. It adds 240 bytes to the native core and 399 to the WebAssembly core.
+- `mdcTithi`, in the core: the tithi containing an instant (1 to 30, one of the thirty 12° steps of
+  the apparent elongation, numbered from the new moon) and the instants it starts and ends. Against
+  the 1,415 tithi ends printed in the Indian Astronomical Ephemeris 2024–2027 it gives −4.70 s
+  mean and 5.75 s RMS, library minus print, worst +20.4 s; the print has a resolution of 6 s, and
+  one more end is printed an hour later than the library's. It adds 396 bytes to the native core and
+  268 to the WebAssembly core.
 
 ## 3.4.0
 

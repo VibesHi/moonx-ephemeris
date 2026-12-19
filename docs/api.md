@@ -43,6 +43,7 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcEarthshine` | Complement of lit fraction, an approximation to Earth's phase |
 | `mdcPhaseOctant` | Sector 0–7 in 45° steps beginning at new moon |
 | `mdcPhaseUsno` | USNO's day name 0–7 and the rounded lit percent it rests on, at the instant the caller gives |
+| `mdcTithi` | Tithi 1–30, a 12° step of the elongation numbered from new moon, and the instants it starts and ends |
 | `mdcMoonAge` | Elapsed days since the most recent new moon |
 | `mdcMostRecentNewMoon` | New moon at or before the input, including a returned event exactly |
 | `mdcNextPhaseAfter` | Next quarter event and kind 0 new, 1 first quarter, 2 full, 3 last quarter |

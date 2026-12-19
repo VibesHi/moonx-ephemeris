@@ -75,6 +75,9 @@ void Hammer(int seed)
             (void)mdcPhaseOctant(t, &kind);
             int dayName, percent;
             (void)mdcPhaseUsno(t, &dayName, &percent);
+            int tithi;
+            double tithiStart, tithiEnd;
+            (void)mdcTithi(t, &tithi, &tithiStart, &tithiEnd);
         }
     }
 }

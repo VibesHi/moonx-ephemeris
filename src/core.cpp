@@ -585,6 +585,32 @@ void NextOctantAfter(double fromSec, double& when, int& octant)
     octant = octantOdd;
 }
 
+void TithiAt(double tSec, int& tithi, double& start, double& end)
+{
+    // A tithi is one of thirty 12-degree steps of the elongation, numbered from the new moon.
+    // Seed each boundary from the mean rate and refine it as the phase events are refined.
+    const double step = 12 * Deg();
+    const double rate = 2 * kPi / kSynodicMonthSec;
+    const double e = ElongationAt(tSec);
+    int k = (int)floor(e / step);
+    if (k > 29) k = 29;
+    // The refinement stops within 0.01 s of a boundary. For t that close to one, the boundary can
+    // land on the wrong side of t, so move to the neighbouring tithi when that happens.
+    for (int pass = 0; pass < 3; ++pass)
+    {
+        const double lower = k * step, upper = (k + 1) * step;
+        start = RefinePhase(tSec - std::remainder(e - lower, 2 * kPi) / rate, lower);
+        end = RefinePhase(tSec + std::remainder(upper - e, 2 * kPi) / rate, upper);
+        if (start > tSec)
+            k = (k + 29) % 30;
+        else if (end <= tSec)
+            k = (k + 1) % 30;
+        else
+            break;
+    }
+    tithi = k + 1;
+}
+
 double NextZodiacIngress(double fromSec, double& boundaryRad)
 {
     // Find the next multiple of 30 degrees by bracketed secant iteration.

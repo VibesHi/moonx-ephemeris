@@ -18,6 +18,9 @@ Prints rows "<key> N mean RMS signed-worst <date of worst>" in seconds unless st
                              pluto at TT or with the printed Delta T; moon UT, planet UT)
   IAE <group>                Indian Astronomical Ephemeris: true ayanamsa (arcseconds) and
                              sidereal sign entries of the Sun and Moon
+  IAE tithi                  library minus print for the tithi ends (the golden in
+                             tests/goldens/iae_tithi.h); IAE tithi other: the rows printed an hour or
+                             more off, scored against the library's end of the tithi they name
   USNO TT phase|season       library minus DE at TT for the DE roots paired with USNO's rows
 """
 import bisect
@@ -26,6 +29,7 @@ import datetime
 from collections import defaultdict
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -227,6 +231,25 @@ for group in ['True', 'sun', 'moon']:
         for label, x in [('api', api[:, 0]-printed), ('DE', api[:, 0]-printed-api[:, 5]), ('TT', api[:, 5])]:
             show('IAE '+group+' '+label, x, dates)
             show('IAE '+group+' '+label+' screened', x[mask], np.array(dates)[mask])
+
+# IAE tithi ends (tests/goldens/iae_tithi.h): library minus print. The library is asked an hour
+# before each print, so a print wrong by hours shows as another tithi; such a row is asked again
+# two hours before, and scored apart.
+golden = (Path(__file__).resolve().parents[2]/'tests'/'goldens'/'iae_tithi.h').read_text()
+tithi = [tuple(map(int, m.groups())) for m in re.finditer(r'\{(\d+), (\d+), (\d+), (\d+), (\d+), (\d+)\},', golden)]
+tithi_dates = np.array([f'{y}-{m:02d}-{d:02d}' for y, m, d, *_ in tithi])
+printed = np.array([(datetime.datetime(y, m, d)-epoch).total_seconds()+64-19800+h*3600+t*6 for y, m, d, n, h, t in tithi])
+for key, before in [('IAE tithi', 3600), ('IAE tithi other', 7200)]:
+    api = probe('tithi', zip(printed, np.full(len(tithi), -before)))
+    same = api[:, 0] == [r[3] for r in tithi]
+    if key == 'IAE tithi':
+        show(key, (api[:, 1]-printed)[same], tithi_dates[same])
+        for year in range(2024, 2028):
+            mask = same & (np.array([r[0] for r in tithi]) == year)
+            show(f'IAE tithi {year}', (api[:, 1]-printed)[mask], tithi_dates[mask])
+        first = same
+    else:
+        show(key, (api[:, 1]-printed)[~first & same], tithi_dates[~first & same])
 
 # The full USNO-era phases and seasons at TT: library minus DE at the paired DE roots.
 for tag, index, names in [('phase', 0, ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter']),

@@ -109,6 +109,13 @@ extern "C"
         return Ok();
     }
 
+    int mdcTithi(double t, int* tithi, double* start, double* end)
+    {
+        if (!ValidTime(t) || !tithi || !start || !end) return Bad();
+        mdc::core::TithiAt(t, *tithi, *start, *end);
+        return Ok();
+    }
+
     int mdcMoonAge(double t, double* ageDays)
     {
         if (!ValidTime(t) || !ageDays) return Bad();

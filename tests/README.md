@@ -36,7 +36,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[utils]` | [utils_tests.cpp](utils_tests.cpp) | Angle units, signs and a sweep just below multiples of 2π to check that wrapped angles stay in `[0, 2π)` |
 | `[transform]` | [transform_tests.cpp](transform_tests.cpp) | GMST at J2000, local sidereal time, coordinate rotation and exact declination at both poles where the `asin` clamp reaches ±1 |
 | `[position]` | [position_tests.cpp](position_tests.cpp) | Solar longitude at the four USNO season starts in 2026, lunar elongation at USNO new moons in 2020, 2023, 2026 and 2030, and airless altitude and azimuth against JPL Horizons quantity 4 at matched TT |
-| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Phase order, first event in a window, empty ranges, USNO comparisons and USNO's day names |
+| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names and the tithi |
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals and crossing direction |
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts and boundaries, polar gaps and zodiac ingress order |
@@ -465,6 +465,28 @@ before the listed date's 00:00 UT. The script removes duplicate column boundarie
 and excludes the last 25 entries starting 2027-02-13 because of the
 [offset in the printed table](../docs/accuracy.md#indian-astronomical-ephemeris).
 The printed means use J2000.0, 2026.0 and 2027.0 (January 0.0 TT for the latter two).
+
+### Indian Astronomical Ephemeris tithi ends
+
+The tithi ends come from all four issues, `IAE2024.zip` to `IAE2027.zip`. The
+[generator](gen_iae_tithi.py) checks each ZIP's SHA-256 pin, reads the day tables
+with [PyMuPDF](https://pymupdf.readthedocs.io/) and records its sources in the fingerprint file.
+
+```bash
+D=build/accuracy/data/iae
+build/accuracy/venv/bin/python -I tests/gen_iae_tithi.py $D/IAE2024.zip $D/IAE2025.zip $D/IAE2026.zip $D/IAE2027.zip
+```
+
+[iae_tithi.h](goldens/iae_tithi.h) has one row for each day of an issue's own calendar year on which a
+tithi ends, 1,416 rows. Each row is the date, the tithi (1–30; the print's S n is n, K n is 15 + n and
+K 30 is 30) and the end in IST as hours, which pass 24 after midnight, and tenths of a minute. A
+second end on the same day, printed in parentheses, is not included. The generator counts one day
+per row from the first row's printed date and checks every weekday and month name, because the PDF
+text loses a digit of the day of the month on some rows. It rejects a row whose end falls outside its
+sunrise-to-sunrise day or whose tithi does not follow the previous one. Its header lists the one print whose letter contradicts the succession
+(2026-01-28, printed K 10, which is tithi 10, S 10). `phase_tithi_matches_iae_ends` compares the
+library's end of each tithi, asked an hour before the print, and requires the one end printed an
+hour late (2024-07-04) to differ by that hour.
 
 ### Swiss Ephemeris house calculations
 

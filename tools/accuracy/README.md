@@ -120,7 +120,9 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   and [right_ascension](src/right_ascension.cpp) enumerate the events of NAOJ's tables and
   stations in right ascension; [naoj.py](naoj.py) reads NAOJ's pages, [lists.py](lists.py) the
   IMCCE and NASA phase lists and [iae.py](iae.py) the Indian Astronomical Ephemeris.
-  [almanacs.py](almanacs.py) joins all of them to the library and to DE441.
+  [almanacs.py](almanacs.py) joins all of them to the library and to DE441. It scores the tithi ends
+  from [iae_tithi.h](../../tests/goldens/iae_tithi.h), which `tests/gen_iae_tithi.py` reads from the
+  same four issues, through `clocks tithi`.
 - **tests.** The reference values that the test suite states inline:
   `eclipses.py --test-cases` for [astro_eclipses_tests.cpp](../../tests/astro_eclipses_tests.cpp),
   [lunar_day_case](src/lunar_day_case.cpp) for [moonday_zodiac_tests.cpp](../../tests/moonday_zodiac_tests.cpp)

@@ -146,9 +146,10 @@ SOFTWARE.
   (DOI: 10.26093/cds/vizier). The original description of the VizieR service was published
   in A&AS 143, 23 (2000)."
 
-- `tests/goldens/iae_ayanamsa.h` — selected true-ayanamsa rows and mean values from page 419 of
-  the **Indian Astronomical Ephemeris 2026** (Positional Astronomy Centre, India Meteorological
-  Department), for tests only. The Centre [disclaims](https://packolkata.imd.gov.in/disclaimer.php)
+- `tests/goldens/iae_ayanamsa.h` and `tests/goldens/iae_tithi.h` — selected true-ayanamsa rows and
+  mean values from page 419 of the **Indian Astronomical Ephemeris 2026**, and the tithi end times
+  in the day tables of the **Indian Astronomical Ephemeris 2024 to 2027** (Positional Astronomy
+  Centre, India Meteorological Department), for tests only. The Centre [disclaims](https://packolkata.imd.gov.in/disclaimer.php)
   any warranty of accuracy or freedom from copyright claims. Its notice gives no express
   permission to redistribute these rows.
 

@@ -62,6 +62,8 @@ TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
         CMP_INSTANT(newMoon);
         CMP(moonSemidiam);
         CMP(sunSemidiam);
+        CMP_INSTANT(tithiStart);   // phase events found to within 0.01 s, like newMoon
+        CMP_INSTANT(tithiEnd);
 #undef CMP
 #undef CMP_INSTANT
         INFO(Str("%s.lunarDay: got %d want %d", want.name, got.lunarDay, want.lunarDay));
@@ -72,6 +74,8 @@ TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
         CHECK(got.usnoName == want.usnoName);
         INFO(Str("%s.usnoPercent: got %d want %d", want.name, got.usnoPercent, want.usnoPercent));
         CHECK(got.usnoPercent == want.usnoPercent);
+        INFO(Str("%s.tithi: got %d want %d", want.name, got.tithi, want.tithi));
+        CHECK(got.tithi == want.tithi);
     }
 }
 

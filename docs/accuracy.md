@@ -465,6 +465,12 @@ absent from the overlapping 2027 issue. Excluding that block leaves 619
 entries at 0.0295 / 0.0527″. The full-interval SOFA comparison above
 checks the underlying formula separately.
 
+The day tables print, for each day, the tithi that ends in it, to 0.1 minute. Counting each
+issue's own calendar year, and not the second end that some days print in parentheses, there are
+1,416 ends. Of these, 1,415 give −4.70 s mean and 5.75 / 20.40 s RMS / worst, library minus
+print. The mean is −3.74, −4.45, −5.07 and −5.52 s in the 2024 to 2027 issues. One print names a
+tithi that the library ends 3,604.8 s earlier, consistent with a printing error.
+
 ## Eclipses
 
 Pair greatest eclipses by body and lunation, keeping different kinds in

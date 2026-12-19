@@ -332,6 +332,12 @@ TEST_CASE("api_every_out_param_is_null_checked", "[api]") {
     CHECK(mdcPhaseOctant(t, nullptr) == 5);
     CHECK(mdcPhaseUsno(t, nullptr, &i) == 5);
     CHECK(mdcPhaseUsno(t, &i, nullptr) == 5);
+    {
+        double s = 0, e = 0;
+        CHECK(mdcTithi(t, nullptr, &s, &e) == 5);
+        CHECK(mdcTithi(t, &i, nullptr, &e) == 5);
+        CHECK(mdcTithi(t, &i, &s, nullptr) == 5);
+    }
     CHECK(mdcNextOctantAfter(t, nullptr, &i) == 5);
     CHECK(mdcNextOctantAfter(t, &a, nullptr) == 5);
     CHECK(mdcMoonSemidiameter(t, nullptr) == 5);
@@ -370,6 +376,8 @@ TEST_CASE("api_every_out_param_is_null_checked", "[api]") {
         {
             int percent = 0;
             CHECK(mdcPhaseUsno(bad, &i, &percent) == 5);
+            double s = 0, e = 0;
+            CHECK(mdcTithi(bad, &i, &s, &e) == 5);
         }
         CHECK(mdcNextOctantAfter(bad, &a, &i) == 5);
         CHECK(mdcMoonSemidiameter(bad, &a) == 5);

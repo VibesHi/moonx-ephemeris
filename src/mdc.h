@@ -86,6 +86,13 @@ extern "C"
      * 45-degree sectors, so the two can differ at the same t, and some days have no name
      * for a given phase (docs/phases-and-new-moon.md). Both pointers are required. */
     MDC_API int mdcPhaseUsno(double t, int* phase, int* percent);
+    /* The tithi containing t: one of the thirty 12-degree steps of mdcElongation, numbered from
+     * the new moon. *tithi is 1 to 30: 1-15 waxing (15 ends at the full moon), 16-30 waning (30
+     * ends at the new moon). *start and *end are the instants at which mdcElongation reaches
+     * (tithi-1)*12 and tithi*12 degrees, start <= t < end, in engine seconds; they can lie outside
+     * the supported times when t is near their ends. A tithi does not depend on place or ayanamsa.
+     * All pointers are required. */
+    MDC_API int mdcTithi(double t, int* tithi, double* start, double* end);
     /* Age of the Moon: days elapsed since the actual preceding new moon (USNO's definition).
      * This runs a bounded search. See docs/performance.md for timings. */
     MDC_API int mdcMoonAge(double t, double* ageDays);

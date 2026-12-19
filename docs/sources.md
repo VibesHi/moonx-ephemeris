@@ -41,6 +41,7 @@ such as the default aspect orbs.
 | tropical signs | twelve 30° signs from the spring equinox | Ptolemy | DE441 crossing times for the Sun and Moon (§3.6) and planets (§3.5) |
 | aspects | four angles from Ptolemy, plus conjunction and quintile | Ptolemy and library defaults | independent shorter-arc checks of the default rules, including the library's orbs and numerical tolerances (§3.6) |
 | lunar days | Globa's moonrise count | see §3.6 | 1 826 221 day starts against DE441 at 45° N, 0° longitude, RMS 0.05675 s |
+| tithis | twelve-degree steps of the apparent elongation | Positional Astronomy Centre, India | 1,415 printed ends in the 2024–2027 issues give −4.70 s mean and 5.75 / 20.40 s |
 | the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
 
 ## 2. What "NASA" means here
@@ -59,7 +60,7 @@ They are kept apart because they are easy to blur:
 | **a published theory with a fit to NASA data** | the library fits the residual of a lunar series against JPL DE441 | the Moon |
 | **NASA's formula or definition** | the library implements a published formula or convention | ΔT, greatest eclipse and eclipse type (lunar radius exception in §3.4) |
 | **checked against NASA** | JPL or Goddard supplies the reference | DE441 for Sun, Moon and planet positions, a Horizons reconstruction with a DE441 observer for Chiron, direct Horizons output for illumination, apparent size and local pointing, DE441 and NASA's canons for eclipses |
-| **other sources** | another authority's standard or a written definition | Earth orientation (IAU), phases, seasons and rise and set (USNO), Lahiri (India), constellations (IAU) and astrology definitions |
+| **other sources** | another authority's standard or a written definition | Earth orientation (IAU), phases, seasons and rise and set (USNO), Lahiri and tithi (India), constellations (IAU) and astrology definitions |
 
 The same position difference can shift event times by different amounts. For example, a body
 that grazes the horizon can take a long time to cross it. Section 3 gives separate checks for
@@ -345,8 +346,15 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 - **Lunar days**: day 1 begins at the new moon and each later day at local moonrise, until the next
   new moon. This count comes from Russian astrology: P. P. and T. M. Globa, *О чем молчит Луна*
   (1991), p. 7, and P. P. Globa, *Лунная астрология*, 2nd ed. (Мир Урании, 2006,
-  ISBN 5-900191-81-8). Other traditions count lunar days differently (for example the Indian
-  tithi); this library implements Globa's.
+  ISBN 5-900191-81-8). Other traditions count lunar days differently; `mdcLunarDayNumber`
+  implements Globa's, and the Indian tithi is the next item.
+- **The tithi** is one of thirty 12° steps of the Moon's elongation from the Sun, numbered from the new
+  moon, as the Positional Astronomy Centre's
+  [Indian Astronomical Ephemeris](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
+  prints it in Indian Standard Time: S 1–S 15 for the bright half, K 1–K 14 and K 30 for the dark
+  half. The Ephemeris does not say in every paragraph which longitudes it differences. The library
+  uses apparent ones, the reading the printed ends support: three printed ends of 2022 agree
+  with apparent longitudes within 3.0 s and differ from geometric ones by 35 to 38 s.
 - **The eight phases** use [Rudhyar's eight 45° sectors](https://www.khaldea.com/rudhyar/astroarticles/lunationguidance.php)
   with [USNO's](https://aa.usno.navy.mil/faq/moon_phases) phase names. The first sector starts
   at new moon. The four principal phases mark alternate boundaries.
@@ -367,6 +375,9 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 - Against the same issues' sign-entry times printed to 0.1 minute, 60 Sun entries give
   6.16 / 10.88 s and all 800 timed Moon entries give 4 386 / 52 706 s. The 789 Moon entries
   within one minute of DE441 give 5.67 / 14.06 s. The other eleven differ by hours from DE441 too.
+- The same issues print the end of each tithi to 0.1 minute. Of 1,416 ends, 1,415 give −4.70 s mean
+  and 5.75 / 20.40 s, library minus print; the mean moves from −3.74 s in 2024 to −5.52 s in 2027.
+  One print names a tithi that the library ends 3,604.8 s earlier.
 - On the five-day grid (365 250 samples), the mean node differs from SOFA's mean node plus
   nutation by 0.000608 / 0.00330″ and the true node from DE441's orbital plane by 1.356 / 8.653″.
 - Against [DE441 crossings at equal TT](accuracy.md#phase-and-longitude-events), tropical sign
@@ -400,7 +411,7 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 
 Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcAyanamsa`, `mdcMoonNode`, `mdcNextZodiacIngress`,
 `mdcNextMoonLongitude`, `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal`, `mdcAspects`,
-`mdcLunarDayNumber`, `mdcNextLunarDayStart`, `mdcPhaseOctant`, `mdcNextOctantAfter`.
+`mdcLunarDayNumber`, `mdcNextLunarDayStart`, `mdcPhaseOctant`, `mdcNextOctantAfter`, `mdcTithi`.
 
 ### 3.7 Constellations and the 13-sign zodiac
 

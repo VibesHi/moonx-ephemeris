@@ -27,6 +27,7 @@ void SunEclipticAt(double tSec, double& lonRad, double& distAu);
 void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction);
 [[nodiscard]] int PhaseOctantAt(double tSec);   // 0..7, the 45-degree-sector convention
 void PhaseUsnoAt(double tSec, int& phase, int& percent);   // USNO's day name 0..7 and lit percent
+void TithiAt(double tSec, int& tithi, double& start, double& end);   // 1..30 and its 12-degree bounds
 [[nodiscard]] double MoonAgeAt(double tSec);   // days since the preceding new moon (a search)
 [[nodiscard]] double EarthshineAt(double tSec);   // illuminated fraction of Earth seen from the Moon
 

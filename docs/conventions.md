@@ -89,6 +89,13 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   names follow from that rule, so a phase can have more or fewer than one day of its own name: in
   1950–2050 about one full moon in six has two days named Full Moon and a few have none. The counts
   are in [accuracy.md](accuracy.md#us-naval-observatory).
+- **Tithi** (`mdcTithi`): one of the thirty 12° steps of the Moon's elongation from the Sun, numbered
+  from the new moon. Tithis 1–15 are the waxing half and end at the full moon; 16–30 are the waning
+  half and 30 ends at the new moon. A tithi ends when the apparent elongation gains another 12°, so
+  it lasts from about 19.5 to 26.8 hours. The function returns the number and the two instants that
+  bound it; it does not depend on place or ayanamsa. The Indian Astronomical Ephemeris prints the
+  numbers 1–15 with S (the bright half) and 16–30 as K 1–K 14 and K 30. Near the ends of the
+  supported times the bounds can fall outside them.
 - **Age** (`mdcMoonAge`) is the time elapsed since the most recent new moon. `mdcMostRecentNewMoon`
   returns the latest new moon at or before its input, which can precede the input domain. Passed
   an in-range new moon it returned, it returns that same instant, and `mdcMoonAge` there gives 0.

@@ -44,8 +44,10 @@ TR = "tests/README.md#"
 HZ = TR + "planet-and-chiron-tables-from-horizons"
 DE = TR + "de441-earth-moon-and-lunar-node"
 USNO = TR + "usno-almanacs-and-sidereal-time"
+# The tithi golden is the almanacs group's input besides the files it downloads. One build
+# snapshot serves every group, so every group lists it.
 ACCURACY = ["$MDC_SRCS", "tools/accuracy/src/*.cpp", "tools/accuracy/src/*.h", "tools/accuracy/*.py",
-            "tools/accuracy/*.sh", "tools/accuracy/*.csv", "tools/accuracy/inputs/*.tsv"]
+            "tools/accuracy/*.sh", "tools/accuracy/*.csv", "tools/accuracy/inputs/*.tsv", G + "iae_tithi.h"]
 RUN = "tools/accuracy/README.md#run: build.sh, run.sh {0}, then tables.py {0} OUT/{0} --compare docs/accuracy.md"
 # The Sun and Moon fit and the planet event tools compile named files from these folders; taking
 # the folders whole keeps a renamed or split file among the sources.
@@ -75,6 +77,7 @@ ARTIFACTS = {
                                                       "tests/fetch_horizons_ingress.sh"], HZ),
     "iae_ayanamsa": ([G + "iae_ayanamsa.h"], ["tests/gen_iae_ayanamsa.sh", "tests/gen_iae_parse_table.py",
                                               "tests/gen_iae_pdfpages.swift"], TR + "indian-astronomical-ephemeris"),
+    "iae_tithi": ([G + "iae_tithi.h"], ["tests/gen_iae_tithi.py"], TR + "indian-astronomical-ephemeris-tithi-ends"),
     "nasa_eclipses": ([G + "nasa_eclipses.h"], ["tests/gen_nasa_eclipses.py"], TR + "nasa-eclipses"),
     "swe_houses": ([G + "swe_houses.h"], ["tests/gen_swe_houses.py"], TR + "swiss-ephemeris-house-calculations"),
     "characterization": ([G + "engine_characterization.h"],

@@ -543,6 +543,14 @@ def almanacs(raw, page):
     page.text(f"True Lahiri table: all {count(true.n)} entries {pair(true, 3)}″; excluding the 2026 issue's last "
               f"{true.n - screened.n} entries, {count(screened.n)} entries {pair(screened, 4)}″")
 
+    tithi, off = get("IAE tithi"), get("IAE tithi other")
+    by_year = ", ".join(number(get(f"IAE tithi {y}").mean, 2) for y in range(2024, 2028))
+    page.text(f"Tithi ends in the day tables (each issue's own year, the second end of a day not counted): "
+              f"{count(tithi.n + off.n)} printed. {count(tithi.n)} give {number(tithi.mean, 2)} s mean and "
+              f"{pair(tithi, 2)} s RMS / worst, library minus print. The mean by issue is {by_year} s for "
+              f"2024 to 2027. {count(off.n)} print names a tithi that the library ends {number(-off.mean, 1)} s earlier, "
+              f"consistent with a printing error")
+
     eras = [("1962–1971", "1962", 4, 3), ("1972–1999", "1972", 4, 3), ("2000–2019", "2000", 3, 3),
             (f"2020 through {next(line.split()[2] for line in lines if line.startswith('C04 end '))}", "2020", 3, 3)]
     page.table("Model minus observed ΔT", ["Model minus observed ΔT", "N", "RMS s", "Worst s"],

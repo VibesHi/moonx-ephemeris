@@ -7,6 +7,7 @@
 //   clocks seasons <DE441 slice> every Sun 15-degree crossing from the time on stdin: angle, UT
 //                                seconds, Delta T, TT minus the DE441 root
 //   clocks clock | c04 | delta | ayan | offset    library clocks at the stdin times
+//   clocks tithi                 the tithi at each stdin time plus the second column, and its end
 //   clocks sun | moon <DE441 slice>               sidereal crossings with DE441 roots
 #include <cassert>
 #include <cmath>
@@ -200,6 +201,11 @@ int main(int argc,char **argv) {
             puts("");
         } else if(!strcmp(argv[1],"delta")){
             printf("%.8f\n",mdc::DeltaTSeconds((t-64)/D));
+        } else if(!strcmp(argv[1],"tithi")){
+            int n;
+            double start,end;
+            assert(!mdcTithi(t+x,&n,&start,&end));
+            printf("%d %.6f\n",n,end);
         } else if(!strcmp(argv[1],"ayan")){
             double a,p,q,m,b;
             assert(!mdcAyanamsa(t,0,&a) && !mdcNutation(t,&p,&q,&m,&b));

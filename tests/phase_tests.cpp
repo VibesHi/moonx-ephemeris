@@ -1,9 +1,11 @@
 // Check phase enumeration and compare event times with USNO's published UT minutes.
 // For 2020–2030, check individual raw errors, their mean and RMS, and the outlier count.
 // See “US Naval Observatory” in docs/accuracy.md for the full almanac comparison.
-// Also check mdcPhaseUsno, USNO's day name, against USNO's one-day answers.
+// Also check mdcPhaseUsno, USNO's day name, against USNO's one-day answers, and mdcTithi against
+// the tithi ends printed in the Indian Astronomical Ephemeris 2024-2027.
 #include "testing.h"
 #include "../src/mdc.h"
+#include "goldens/iae_tithi.h"
 #include "goldens/usno_daynames.h"
 #include "goldens/usno_phases.h"
 #include <cmath>
@@ -391,5 +393,130 @@ TEST_CASE("phase_usno_name_at_principal_phases", "[phase]") {
             if (e.kind == 1) CHECK((phase >= 1 && phase <= 3));
             else CHECK((phase >= 5 && phase <= 7));
         }
+    }
+}
+
+// The Indian Astronomical Ephemeris prints, for each day, the tithi that ends in it and the end in
+// IST to 0.1 minute (the generated file has 1,416 of them in 2024-2027). The library's end of the
+// same tithi, asked an hour before the print, must agree to a few seconds. Measured: 1,415 ends
+// give -4.70 s mean and 5.75 s RMS (library minus print), -16.4 s to +20.4 s, drifting from -3.7 s
+// in 2024 to -5.5 s in 2027. One print, the end of tithi 28 on 2024-07-04, is an hour later than the
+// library's end of that tithi (the printed end of tithi 27, the day before, differs from the library's
+// by -3.5 s); it is checked apart.
+TEST_CASE("phase_tithi_matches_iae_ends", "[phase]") {
+    const iae_tithi::Row* misprint = nullptr;
+    std::vector<double> diffs;
+    for (int i = 0; i < iae_tithi::kCount; ++i) {
+        const iae_tithi::Row& r = iae_tithi::kRows[i];
+        const double printed = Eng(r.year, r.month, r.day) + r.hour * 3600.0 + r.minuteTenths * 6.0 - 5.5 * 3600.0;
+        int tithi = 0;
+        double start = 0, end = 0;
+        REQUIRE(mdcTithi(printed - 3600.0, &tithi, &start, &end) == 0);
+        INFO(Str("%04d-%02d-%02d: printed tithi %d ends %s UTC; library tithi %d ends %s", r.year, r.month,
+                 r.day, r.tithi, FmtUtc(printed).c_str(), tithi, FmtUtc(end).c_str()));
+        if (tithi != r.tithi) {
+            REQUIRE(misprint == nullptr);   // only one print may differ, and it must be this one
+            misprint = &r;
+            REQUIRE(r.year == 2024);
+            REQUIRE(r.month == 7);
+            REQUIRE(r.day == 4);
+            REQUIRE(mdcTithi(printed - 7200.0, &tithi, &start, &end) == 0);
+            CHECK(tithi == r.tithi);
+            CHECK_THAT(end - printed, WithinAbs(-3600.0, 10.0));
+            continue;
+        }
+        CHECK(start <= printed - 3600.0);
+        CHECK(std::fabs(end - printed) < 30.0);
+        diffs.push_back(end - printed);
+    }
+    CHECK(misprint != nullptr);
+    REQUIRE(diffs.size() == 1415);
+    double mean = 0;
+    for (double d : diffs) mean += d;
+    mean /= (double)diffs.size();
+    CHECK(mean > -6.0);
+    CHECK(mean < -3.5);
+}
+
+// A tithi is a 30th of the lunation in elongation: 12 degrees, numbered from the new moon. Its
+// bounds follow each other, contain the instant, and last between 18 and 28 hours (the real range
+// is about 19.5 to 26.8).
+TEST_CASE("phase_tithi_partitions_the_elongation", "[phase]") {
+    int seen[31] = {};
+    double previousStart = 0, previousEnd = 0;
+    int previousTithi = 0;
+    for (int i = 0; i < 20000; ++i) {
+        const double t = Eng(2000, 1, 1) + i * 7919.0;   // 20,000 instants 2.2 h apart, about 5 years
+        int tithi = 0;
+        double start = 0, end = 0, fraction = 0, lit = 0;
+        REQUIRE(mdcTithi(t, &tithi, &start, &end) == 0);
+        REQUIRE(mdcPhaseInfo(t, &fraction, &lit) == 0);
+        INFO(Str("t %.1f: tithi %d [%.3f, %.3f), phase fraction %.6f", t, tithi, start, end, fraction));
+        REQUIRE(tithi >= 1);
+        REQUIRE(tithi <= 30);
+        REQUIRE(tithi == (int)std::floor(fraction * 30.0) + 1);
+        REQUIRE(start <= t);
+        REQUIRE(t < end);
+        REQUIRE(end - start > 18 * 3600.0);
+        REQUIRE(end - start < 28 * 3600.0);
+        if (previousTithi) {
+            // The instants are closer than any tithi is long: the same tithi again, with the same
+            // bounds to within the refinement, or the next one, which starts where the last ended.
+            if (tithi == previousTithi) {
+                REQUIRE(std::fabs(start - previousStart) < 0.05);
+                REQUIRE(std::fabs(end - previousEnd) < 0.05);
+            } else {
+                REQUIRE(tithi == previousTithi % 30 + 1);
+                REQUIRE(std::fabs(start - previousEnd) < 0.05);
+            }
+        }
+        previousStart = start;
+        previousEnd = end;
+        previousTithi = tithi;
+        ++seen[tithi];
+    }
+    for (int k = 1; k <= 30; ++k) CHECK(seen[k] > 0);
+}
+
+// At each new and full moon of 2026-2027 the tithi turns over: 30 to 1 at the new moon, and 15 to
+// 16 at the full moon.
+TEST_CASE("phase_tithi_turns_at_new_and_full_moon", "[phase]") {
+    int checked = 0;
+    for (const MdcPhaseEvent& e : PhasesInRange(Eng(2026, 1, 1), Eng(2028, 1, 1))) {
+        if (e.kind != 0 && e.kind != 2) continue;
+        int before = 0, after = 0;
+        double start = 0, end = 0;
+        REQUIRE(mdcTithi(e.when - 1.0, &before, &start, &end) == 0);
+        CHECK_THAT(end - e.when, WithinAbs(0.0, 0.05));   // the refinement stops within 0.01 s
+        REQUIRE(mdcTithi(e.when + 1.0, &after, &start, &end) == 0);
+        CHECK_THAT(start - e.when, WithinAbs(0.0, 0.05));
+        INFO(Str("%s: tithi %d then %d", FmtUtc(e.when).c_str(), before, after));
+        CHECK(before == (e.kind == 0 ? 30 : 15));
+        CHECK(after == (e.kind == 0 ? 1 : 16));
+        ++checked;
+    }
+    CHECK(checked == 50);
+}
+
+// Whatever the instant, the bounds returned contain it, including within milliseconds of a
+// boundary, where the refined bound can fall on either side of the instant.
+TEST_CASE("phase_tithi_bounds_contain_the_instant_at_boundaries", "[phase]") {
+    double t = Eng(2020, 1, 1);
+    for (int i = 0; i < 400; ++i) {
+        int tithi = 0;
+        double start = 0, end = 0;
+        REQUIRE(mdcTithi(t, &tithi, &start, &end) == 0);
+        const double boundary = end;
+        for (const double offset : {-0.02, -0.005, -0.001, 0.0, 0.001, 0.005, 0.02}) {
+            int next = 0;
+            double s = 0, e = 0;
+            REQUIRE(mdcTithi(boundary + offset, &next, &s, &e) == 0);
+            INFO(Str("boundary %.4f %+g s: tithi %d [%.4f, %.4f)", boundary, offset, next, s, e));
+            REQUIRE(s <= boundary + offset);
+            REQUIRE(boundary + offset < e);
+            if (offset < -0.015) CHECK(next == tithi);
+            if (offset > 0.015) CHECK(next == tithi % 30 + 1);
+        }
+        t = boundary + 3600.0;   // the following tithi
     }
 }
