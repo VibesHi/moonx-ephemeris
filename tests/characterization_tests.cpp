@@ -178,6 +178,10 @@ TEST_CASE("characterization_astro_points_match_snapshot", "[char][astro]") {
         // for v and a can amplify rounding differences between builds.
         CHECK(CharClose(got.trueNode, want.trueNode, 1e-9));
         CHECK(CharClose(got.trueNodeRate, want.trueNodeRate, 1e-7));
+        CHECK(CharClose(got.meanApogee, want.meanApogee));
+        CHECK(CharClose(got.meanApogeeRate, want.meanApogeeRate, 1e-10));
+        CHECK(CharClose(got.osculatingApogee, want.osculatingApogee, 1e-8));
+        CHECK(CharClose(got.osculatingApogeeRate, want.osculatingApogeeRate, 1e-6));
     }
 }
 

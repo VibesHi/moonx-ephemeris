@@ -111,6 +111,8 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   before and an hour after and compares both answers in TT. [annual_offsets.cpp](src/annual_offsets.cpp)
   checks the Krishnamurti and Raman annual offsets against [the transcribed rows](../../tests/goldens/annual_ayanamsa.h)
   and substitutes both sidereal searches back into the longitude functions.
+  [apogee.cpp](src/apogee.cpp) compares the mean and osculating lunar apogee with
+  SOFA arguments, DE441 state vectors and [Horizons elements](../../tests/goldens/apogee.h).
 - **houses.** [houses.py](houses.py) compares Placidus cusps with Dalton's printed table.
 - **eclipses.** [eclipse_census](src/eclipse_census.cpp) finds every syzygy in DE441 and samples
   the shadow geometry; [eclipses.py](eclipses.py) classifies it with the NASA canon conventions,

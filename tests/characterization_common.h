@@ -65,10 +65,10 @@ struct CharAstro {
     int placidusUsed;
 };
 
-// Ayanamsa and lunar nodes at each scenario's time, in kCharScenarios order.
-// Node rates are in radians per day.
+// Ayanamsa, lunar nodes and apogees at each scenario's time. Rates are in radians per day.
 struct CharAstroPoints {
     double ayanamsa, meanNode, meanNodeRate, trueNode, trueNodeRate;
+    double meanApogee, meanApogeeRate, osculatingApogee, osculatingApogeeRate;
 };
 
 // The golden stores 16 crossing times from 2026-01-01. The first 12 are for the tropical Sun
@@ -187,6 +187,8 @@ inline void ComputeAstroPoints(const CharScenario& s, CharAstroPoints& p) {
     (void)mdcAyanamsa(s.t, 0, &p.ayanamsa);
     (void)mdcMoonNode(s.t, 0, &p.meanNode, &p.meanNodeRate);
     (void)mdcMoonNode(s.t, 1, &p.trueNode, &p.trueNodeRate);
+    (void)mdcMoonApogee(s.t, 0, &p.meanApogee, &p.meanApogeeRate);
+    (void)mdcMoonApogee(s.t, 1, &p.osculatingApogee, &p.osculatingApogeeRate);
 }
 
 inline void ComputeScenario(CharScenario& s) {

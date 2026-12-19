@@ -99,6 +99,13 @@ also describes the SOFA use and acknowledgement for horizon rotation.
 
 ## Charts, constellations and counting conventions
 
+- J. L. Simon et al., [*Numerical expressions for precession formulae and mean elements for the Moon
+  and the planets*](https://articles.adsabs.harvard.edu/pdf/1994A%26A...282..663S#page=8),
+  A&A 282 (1994), p. 670, §3.4(b.2), gives the mean perigee on the moving axes.
+  For osculating elements see [NASA/TM-2004-213230, Appendix, p. 71, A1–A3](https://ntrs.nasa.gov/api/citations/20040084254/downloads/20040084254.pdf#page=86),
+  [JPL's longitude of periapsis](https://ssd.jpl.nasa.gov/glossary/pi.html) and the
+  [Horizons elements table](https://ssd.jpl.nasa.gov/horizons/manual.html).
+
 - K. S. Krishnamurti, [*Krishnamurti Padhdhati*, vol. I, pp. 139–141](https://archive.org/details/in.ernet.dli.2015.128044/page/n164/mode/2up),
   gives the yearly offsets, a worked example and the rate after 2001.
 - B. V. Raman, [*Hindu Predictive Astrology*, Table IV, p. 287](https://archive.org/details/hindu-predictive-astrology-b.-v.-raman/page/n302/mode/1up),

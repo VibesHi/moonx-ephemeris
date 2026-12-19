@@ -139,6 +139,8 @@ int main()
     }
     Time("mdcMoonNode (mean)", [&](double t) { mdcMoonNode(t, 0, &a, &b); Sink(a); });
     Time("mdcMoonNode (true)", [&](double t) { mdcMoonNode(t, 1, &a, &b); Sink(a); });
+    Time("mdcMoonApogee (mean)", [&](double t) { mdcMoonApogee(t, 0, &a, &b); Sink(a); });
+    Time("mdcMoonApogee (osculating)", [&](double t) { mdcMoonApogee(t, 1, &a, &b); Sink(a); });
     Time("mdcNextSunLongitude (search)", [&](double t) { mdcNextSunLongitude(t, 2.1, &a); Sink(a); });
     Time("mdcNextSunLongitudeSidereal (search)",
          [&](double t) { mdcNextSunLongitudeSidereal(t, 0, 2.1, &a); Sink(a); });

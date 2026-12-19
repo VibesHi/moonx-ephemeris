@@ -112,6 +112,7 @@ missing ephemeris data or a failed search.
 | `mdcHouseCusps` | Twelve cusps beginning with house 1, plus system actually used |
 | `mdcAyanamsa` | Signed true offset including position Δψ. Model 0 Lahiri, 2 Krishnamurti, 3 Raman. Other values return 5 |
 | `mdcMoonNode` | Ascending node longitude and rate in radians per day. Kind 0 uses the mean-node polynomial plus position Δψ. Kind 1 uses the osculating plane from the apparent Moon vector sampled at the input and ±1 h |
+| `mdcMoonApogee` | Lunar apogee (Lilith) longitude in [0, 2π) and signed rate in radians per TT day. Kind 0 mean, 1 osculating, other values return 5. Both use the element sum on the true equinox of date |
 | `mdcNextSunLongitude` | Next apparent solar longitude crossing, including the seasonal targets at multiples of 90° |
 | `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal` | Next crossing of apparent longitude minus the moving ayanamsa. Same model codes as `mdcAyanamsa` |
 | `mdcNextSolarEclipse`, `mdcNextLunarEclipse` | Greatest eclipse time and kind |

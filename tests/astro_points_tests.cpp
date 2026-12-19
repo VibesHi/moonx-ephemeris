@@ -11,6 +11,7 @@
 #include "goldens/de441_moon_node.h"
 #include "goldens/iae_ayanamsa.h"
 #include "goldens/annual_ayanamsa.h"
+#include "goldens/apogee.h"
 #include "goldens/sofa_astro.h"
 #include <cmath>
 #include <iterator>
@@ -39,6 +40,29 @@ double EngineOfJdTt(double jdTt) {
 // The band may only tighten.
 constexpr double kNodeBandArcsec = 22.0;
 } // namespace
+
+TEST_CASE("lunar_apogee_matches_sofa_and_horizons_elements", "[astro][apogee]") {
+    for (int kind : {0, 1}) {
+        double lon2 = 0, rate2 = 0;
+        int n = 0;
+        for (const auto& r : apogee::rows) {
+            CAPTURE(r.jd, kind);
+            double lon, rate;
+            REQUIRE(mdcMoonApogee(EngineOfJdTt(r.jd), kind, &lon, &rate) == 0);
+            CHECK((lon >= 0 && lon < kTwoPiT));
+            const double a = WrapPi(lon - (kind ? r.osculating : r.mean))*kAs;
+            const double b = (rate - (kind ? r.osculatingRate : r.meanRate))*kAs;
+            CHECK(std::abs(a) <= (kind ? 30.5 : .0021));
+            CHECK(std::abs(b) <= (kind ? 39.0 : .0011));
+            lon2 += a*a;
+            rate2 += b*b;
+            ++n;
+        }
+        REQUIRE(n == 1001);
+        CHECK(std::sqrt(lon2/n) <= (kind ? 7.23 : .00057));
+        CHECK(std::sqrt(rate2/n) <= (kind ? 7.99 : .00025));
+    }
+}
 
 TEST_CASE("annual_ayanamsa_printed_years_and_interpolation", "[astro][annual]") {
     auto mean = [](int model, double tt) {

@@ -56,6 +56,8 @@ void Hammer(int seed)
                 (void)mdcNextSunLongitudeSidereal(t, model, 1.0, &a);
                 (void)mdcNextMoonLongitudeSidereal(t, model, 1.0, &b);
             }
+            (void)mdcMoonApogee(t, 0, &a, &b);
+            (void)mdcMoonApogee(t, 1, &a, &b);
             // Sample these calls less often to limit the cost of event searches.
             { double w; int k; MdcRetrogradeCycle c; (void)mdcNextPlanetStation(t, 1, &w, &k); (void)mdcNextRetrogradeCycle(t, 4, &c); }
             { double w; int g, r; (void)mdcNextPlanetZodiacIngress(t, (i / 200) % 2 ? 9 : 2002060, &w, &g, &r); }

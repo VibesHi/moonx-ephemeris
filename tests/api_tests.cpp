@@ -3,6 +3,7 @@
 #include "testing.h"
 #include "../src/mdc.h"
 #include "../src/mdc_planets.h"
+#include "../src/mdc_astro.h"
 #include "goldens/usno_phases.h"
 #include "goldens/usno_riseset.h"
 #include <array>
@@ -11,6 +12,23 @@
 
 using Catch::Matchers::IsNaN;
 using Catch::Matchers::WithinAbs;
+
+TEST_CASE("lunar_apogee_inputs_and_endpoints", "[astro][apogee]") {
+    double lon, rate;
+    for (int kind : {0, 1}) {
+        CHECK(mdcMoonApogee(std::nan(""), kind, &lon, &rate) == 5);
+        CHECK(mdcMoonApogee(1e14, kind, &lon, &rate) == 5);
+        CHECK(mdcMoonApogee(0, kind, nullptr, &rate) == 5);
+        CHECK(mdcMoonApogee(0, kind, &lon, nullptr) == 5);
+        for (double t : {-40.*36525*86400, 10.*36525*86400}) {
+            REQUIRE(mdcMoonApogee(t, kind, &lon, &rate) == 0);
+            CHECK((lon >= 0 && lon < 2*kPi));
+            CHECK(std::isfinite(rate));
+        }
+    }
+    CHECK(mdcMoonApogee(0, -1, &lon, &rate) == 5);
+    CHECK(mdcMoonApogee(0, 2, &lon, &rate) == 5);
+}
 
 TEST_CASE("moon_aspect_arguments_and_coverage", "[planets][moon-aspects]") {
     const int bodies[] = {10, 4};

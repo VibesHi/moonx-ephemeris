@@ -170,7 +170,8 @@ int main() {
         ComputeAstroPoints(s, p);
         std::printf("    {");
         P(p.ayanamsa);
-        for (double v : {p.meanNode, p.meanNodeRate, p.trueNode, p.trueNodeRate}) {
+        for (double v : {p.meanNode, p.meanNodeRate, p.trueNode, p.trueNodeRate,
+                         p.meanApogee, p.meanApogeeRate, p.osculatingApogee, p.osculatingApogeeRate}) {
             std::printf(", ");
             P(v);
         }

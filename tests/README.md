@@ -42,7 +42,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts and boundaries, polar gaps and zodiac ingress order |
 | `[api]` | [api_tests.cpp](api_tests.cpp) | C API status codes, output pointers, time and location ranges, window semantics, earthshine, bright limb, octants and semidiameters |
 | `[astro]` | [astro_tests.cpp](astro_tests.cpp) | Nutation and sidereal time against SOFA, Greenwich apparent sidereal time against USNO |
-| `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri against the Indian Astronomical Ephemeris, Krishnamurti and Raman against annual tables, mean node against SOFA and true node against DE441 |
+| `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri against the Indian Astronomical Ephemeris, Krishnamurti and Raman against annual tables, nodes and apogees against SOFA, DE441 and Horizons |
 | `[astro]` | [astro_chart_tests.cpp](astro_chart_tests.cpp), [astro_aspects_tests.cpp](astro_aspects_tests.cpp) | Chart angles and house cusps from their geometry, polar fallback and aspect orbs |
 | `[astro]` | [astro_crossings_tests.cpp](astro_crossings_tests.cpp), [astro_eclipses_tests.cpp](astro_eclipses_tests.cpp) | USNO seasons, first longitude crossing after a start, NASA eclipse lists and selected DE441 peaks and grazing cases |
 | `[astro]` | [astro_constellations_tests.cpp](astro_constellations_tests.cpp) | [CDS VI/42](../tools/constellations/README.md#inputs) worked examples, J2000 zodiac starts against CDS VI/49 and next changes against a scan |
@@ -466,6 +466,24 @@ after changing any of them: the tests can still pass with stale tables.
 - `gen_ingresses.cpp` writes [de441_ingress.h](goldens/de441_ingress.h) for
   `planets_zodiac_ingress_matches_exact_de441`. It uses the same windows plus two
   80-day windows near tangencies of Pluto and Saturn to sign boundaries.
+
+### Lunar apogee
+
+[gen_apogee.py](gen_apogee.py) needs Python 3.10 or later, curl and clang. It verifies
+the SOFA 2023-10-11 ZIP digest, compiles [the conversion](gen_apogee.c) with those
+sources and records the SHA-256 of three Horizons element tables in [apogee.h](goldens/apogee.h).
+Use a fresh cache to download new responses.
+
+```bash
+python3 -I tests/gen_apogee.py build/apogee
+```
+
+The tables give geocentric osculating elements for the Moon in the J2000 ecliptic,
+at 1,001 equally spaced TDB dates from 1600 to 2500 and at ±0.01 day for rates.
+SOFA rotates the orbital pole and perigee into the ecliptic of date. The angle
+from the new node to perigee in the orbital plane gives the argument of perigee.
+The mean check combines three SOFA arguments with the precession adjustment in
+[the accuracy guide](../docs/accuracy.md#lunar-apogee).
 
 ### Krishnamurti and Raman
 

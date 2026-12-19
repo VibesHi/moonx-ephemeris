@@ -392,6 +392,11 @@ def reference(raw, page):
             ("Position Δε vs 06A, ″", frame["position", "eps"], (6, 5))]])
 
     nodes = read_report(raw / "nodes.txt")
+    apogee = read_report(raw / "apogee.txt")
+    page.table("Lunar apogee", ["Elements and reference", "N", "Longitude ″", "Rate ″/day"], [
+        [label, count(apogee[key, "lon"].n), pair(apogee[key, "lon"], digits), pair(apogee[key, "rate"], digits)]
+        for key, label, digits in [("mean", "Mean, SOFA full interval", 6), ("osc", "Osculating, DE441 full interval", 3),
+                                    ("meanSample", "Mean, SOFA 1600–2500", 6), ("elements", "Osculating, Horizons 1600–2500", 3)]])
     page.table("Chart angles", ["Full interval", "N", "RMS / worst ″"], [
         [name, count(s.n), pair(s, *d)] for name, s, d in [
             ("Meridian right ascension vs 06A, five-day grid at Greenwich", frame["RAMC", "06A"], (6, 5)),

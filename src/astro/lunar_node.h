@@ -14,6 +14,9 @@ double MeanNodeLongitude(double tt);
 // d(Omega)/dt, radians per TT day (negative: the node regresses), from the same polynomial.
 double MeanNodeRate(double tt);
 
+// Mean (kind 0) or osculating (kind 1) apogee element, radians before wrapping.
+double ApogeeLongitude(double tt, int kind);
+
 // The osculating ascending node of an orbit: where the plane through the origin spanned by the
 // position r and velocity v crosses the reference plane z = 0, as a longitude in [0, 2pi), and the
 // rate at which that longitude moves given the acceleration a (radians per unit of the time in which

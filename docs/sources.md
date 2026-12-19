@@ -361,6 +361,14 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   Both use the same position nutation as Lahiri.
 - **The Moon's node** uses the IERS Conventions 2010 formula plus position nutation for the
   mean node and the Moon's instantaneous orbital plane for the true node.
+- **The Moon's apogee** uses [Simon et al. §3.4(b.2)](references.md#charts-constellations-and-counting-conventions)
+  for mean perigee. For the osculating element the library estimates the geometric direction
+  by advancing the apparent Moon by one lunar light time, keeping the reception range.
+  At first order annual aberration cancels the effect of Earth moving during light travel.
+  A fourth-order velocity difference at ±0.1 and ±0.2 day uses fixed axes. The position
+  and velocity on the mean ecliptic of date give the node and argument of latitude.
+  Subtracting true anomaly gives the argument of perigee. The calculation uses the
+  Earth–Moon gravitational parameter in the Horizons element tables.
 - **Lunar days**: day 1 begins at the new moon and each later day at local moonrise, until the next
   new moon. This count comes from Russian astrology: P. P. and T. M. Globa, *О чем молчит Луна*
   (1991), p. 7, and P. P. Globa, *Лунная астрология*, 2nd ed. (Мир Урании, 2006,
@@ -402,6 +410,9 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   One print names a tithi that the library ends 3,604.8 s earlier.
 - On the five-day grid (365 250 samples), the mean node differs from SOFA's mean node plus
   nutation by 0.000608 / 0.00330″ and the true node from DE441's orbital plane by 1.356 / 8.653″.
+- [Apogee longitude](accuracy.md#lunar-apogee) on the same full grid gives 0.000608 / 0.003297″
+  for the mean against SOFA and 7.989 / 51.309″ for the osculating element against DE441.
+  Against 1,001 Horizons element rows in 1600–2500 the latter gives 7.223 / 30.424″.
 - Against [DE441 crossings at equal TT](accuracy.md#phase-and-longitude-events), tropical sign
   changes give 0.27 / 1.305 s for the Sun (60 001) and 0.26 / 1.632 s for the Moon (802 112).
   Sidereal changes give 0.266 / 1.299 s for the Sun (59 999) and 0.262 / 1.701 s for the Moon
@@ -431,7 +442,7 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 
 **Not claimed.** No other house systems or ayanamsas.
 
-Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcAyanamsa`, `mdcMoonNode`, `mdcNextZodiacIngress`,
+Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcAyanamsa`, `mdcMoonNode`, `mdcMoonApogee`, `mdcNextZodiacIngress`,
 `mdcNextMoonLongitude`, `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal`, `mdcAspects`,
 `mdcLunarDayNumber`, `mdcNextLunarDayStart`, `mdcPhaseOctant`, `mdcNextOctantAfter`, `mdcTithi`.
 

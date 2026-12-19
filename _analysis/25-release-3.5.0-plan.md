@@ -606,3 +606,26 @@ The fastest of seven warmed batches of 20,000 calls (`-O2` / `-Os`, 0.027321582-
 steps) gave 177.921 / 159.990 ns for Krishnamurti and 176.060 / 158.825 ns for
 Raman on the grid beginning 36,525 days before 2025-12-31. On the unshifted
 grid Lahiri took 181.771 / 167.015 ns before and 179.037 / 158.200 ns after.
+
+### Commit 7. Mean and osculating lunar apogee
+
+The mean uses the polynomial on p. 670, §3.4(b.2) of Simon et al. directly. The
+independent SOFA check uses F + Ω − l plus 0.2766″ per century to match that
+subsection's precession constant. The osculating result uses Ω + ω + π. To estimate
+the simultaneous geometric state the library advances the apparent direction by a
+lunar light time, keeps the geometric range and differentiates on fixed axes.
+With a fourth-order velocity at ±0.1 and ±0.2 day, the comparison with 1,001 equally
+spaced Horizons element epochs in 1600–2500 gave 7.223 / 30.424″ RMS / worst after
+the SOFA transformation. This passes the 1′ decision threshold. Centred differences
+at ±0.01 day gave 7.986 / 38.987″ per day for the rate against Horizons.
+
+The wider test uses the DE441 state and SOFA at 365,250 five-day epochs over the
+full interval. The osculating element gave 7.989 / 51.309″ and 8.377 / 48.053″
+per day. The mean element gave 0.000608 / 0.003297″ and 0.000326 / 0.002196″
+per day. The 15 snapshot scenarios in 1970–2126 gained four columns, leaving all
+earlier fields unchanged. The Moon and planet regenerations matched byte for byte.
+By the linked-size method in `docs/performance.md`, core plus astro grew from
+95,796 to 96,932 native bytes and from 97,430 to 98,925 WebAssembly bytes.
+From 2025-12-31, fastest of seven warmed batches of 20,000 calls at 0.027321582-day
+steps, mean apogee took 514.421 / 598.794 ns and osculating 16.482 / 33.531 µs
+(`-O2` / `-Os`). Parts of the benchmark overlapped the accuracy sweeps.

@@ -18,7 +18,7 @@ Where else to look:
   exactly 64.184 s. The engine-time to UT bridge is therefore exactly **64 s**. For Unix time,
   `t = unixSeconds − 946727936`.
 - **Other time units.** `mdcMoonAge` gives elapsed days. `mdcGmst`, `mdcLmst`, `mdcGast` and
-  `mdcLast` give sidereal seconds in [0, 86400). `mdcMoonNode` and `mdcPlanetLongitudeRate`
+  `mdcLast` give sidereal seconds in [0, 86400). `mdcMoonNode`, `mdcMoonApogee` and `mdcPlanetLongitudeRate`
   give longitude rates in radians per day.
 - **The input clock is read as UT1.** Positions are evaluated at Terrestrial Time, reached
   internally with the **Espenak–Meeus ΔT model**. Never apply ΔT before calling. Passing UTC leaves
@@ -185,6 +185,14 @@ it returns the right endpoint when no representable time remains between the end
   (osculating) node is where the Moon's instantaneous orbit crosses the ecliptic northward.
   To find this node and its rate, the library estimates velocity and acceleration by central
   differences of the Moon's apparent geocentric position at `t` and `t ± 3600` engine seconds.
+- **Lunar apogee** (`mdcMoonApogee`, also called Lilith) is the longitude of perigee plus π
+  on the true equinox of date, in [0, 2π). Kind 0 uses the mean element of Simon et al.
+  (1994), §3.4(b.2). Kind 1 uses Ω + ω from the instantaneous geometric geocentric orbit.
+  This element sum differs from the longitude of the direction to the apogee point on an
+  inclined orbit. Both include position nutation. TT stands in for TDB. The signed rate
+  in radians per TT day uses a centred difference at ±0.01 day, unwrapped across zero.
+  The full input range in §1 applies, including the endpoints where the rate samples
+  extend beyond it. Invalid times, other kinds and null outputs return 5.
 - **A sidereal crossing** occurs when the Sun's or Moon's apparent longitude minus the moving
   ayanamsa reaches the target. The search subtracts the mean values because the common nutation
   in longitude cancels.

@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 39,004 | 26,976 | 0 | 65,980 | 67,151 |
-| Core + astro | 58,156 | 36,936 | 704 | 95,796 | 97,430 |
-| Core + astro + planets | 69,856 | 2,143,304 | 1,344 | 2,214,504 | 2,216,218 |
+| Core + astro | 59,228 | 37,000 | 704 | 96,932 | 98,925 |
+| Core + astro + planets | 70,928 | 2,143,368 | 1,344 | 2,215,640 | 2,217,695 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -81,6 +81,8 @@ particularly when the distance to the next event varies.
 | `mdcAyanamsa` (Raman) | 176.060 ns | 158.825 ns |
 | `mdcMoonNode` (mean) | 522.667 ns | 461.087 ns |
 | `mdcMoonNode` (true) | 2.199 µs | 2.963 µs |
+| `mdcMoonApogee` (mean) | 514.421 ns | 598.794 ns |
+| `mdcMoonApogee` (osculating) | 16.482 µs | 33.531 µs |
 | `mdcNextSunLongitude` | 3.367 µs | 3.042 µs |
 | `mdcNextSunLongitudeSidereal` (Lahiri) | 2.337 µs | 2.091 µs |
 | `mdcNextSunLongitudeSidereal` (Krishnamurti) | 2.412 µs | 2.198 µs |

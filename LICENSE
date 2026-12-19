@@ -65,9 +65,10 @@ SOFTWARE.
   (Astrodienst AG, AGPL or Swiss Ephemeris Professional License). AGPLv3 §2 permits running
   the unmodified programs.
 
-- `tests/goldens/sofa_astro.h`, `tests/goldens/de441_moon_node.h` — test values generated with
-  **IAU SOFA** 2023-10-11 by `tests/gen_sofa_goldens.sh` and `tests/gen_de441_node.sh` (the latter
-  from JPL DE441 state vectors). The [SOFA terms](https://www.iausofa.org/terms-and-conditions)
+- `tests/goldens/sofa_astro.h`, `tests/goldens/de441_moon_node.h` and `tests/goldens/apogee.h`
+  contain test values generated with **IAU SOFA** 2023-10-11 by `tests/gen_sofa_goldens.sh`,
+  `tests/gen_de441_node.sh` (JPL DE441 state vectors) and `tests/gen_apogee.py` (JPL Horizons
+  Moon elements). The [SOFA terms](https://www.iausofa.org/terms-and-conditions)
   govern use of the routines in these generators, in `tools/sunmoon/` and in `tools/accuracy/`,
   which download SOFA and compile it unchanged. The distributed test
   values and fitted coefficients contain no SOFA source code. `tests/astro_tests.cpp` also uses

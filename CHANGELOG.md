@@ -35,6 +35,11 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
   rows (1840–2001) and 121 Raman rows (1880–2000) within 0.000001″ after resolving
   a 1932 misprint. The core plus astro build grows by 1,308 native bytes and
   1,242 WebAssembly bytes. Model 0 remains Lahiri.
+- `mdcMoonApogee` in astro returns the mean or osculating lunar apogee longitude
+  (Lilith) and its rate. On 365,250 samples every five days over the full interval,
+  longitude gives 0.000608″ RMS and 0.003297″ worst against SOFA for the mean,
+  7.989″ RMS and 51.309″ worst against DE441 for the osculating orbit. Core plus
+  astro grows by 1,136 native bytes and 1,495 WebAssembly bytes.
 
 ## 3.4.0
 

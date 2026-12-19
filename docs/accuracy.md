@@ -291,6 +291,25 @@ of 30°. At the returned instant, subtract the true offset and the target from
 the apparent longitude and wrap to the shorter arc. This measures the search
 residual. The author tables supply no independent positions outside their years.
 
+### Lunar apogee
+
+The full-interval grid samples every five days. For the mean element, the reference
+combines SOFA's F + Ω − l with 0.2766″ per Julian century to use the precession
+constant of Simon et al. §3.4(b.2). For the osculating element the reference uses
+the eccentricity vector and orbit normal from DE441's geometric lunar state. Both
+use SOFA IAU 2006/2000A nutation. A separate [Horizons sample](../tests/goldens/apogee.h)
+uses 1,001 equally spaced TDB epochs across 1600–2500, treating TDB as TT. It rotates
+the orbital pole and periapsis from JPL's elements into the mean ecliptic of date
+with SOFA, then forms Ω + ω + π plus nutation. Both checks use centred differences
+at ±0.01 day for rates. Columns show RMS / worst.
+
+| Elements and reference | N | Longitude ″ | Rate ″/day |
+|---|---:|---:|---:|
+| Mean, SOFA full interval | 365,250 | 0.000608 / 0.003297 | 0.000326 / 0.002196 |
+| Osculating, DE441 full interval | 365,250 | 7.989 / 51.309 | 8.377 / 48.053 |
+| Mean, SOFA 1600–2500 | 1,001 | 0.000569 / 0.002046 | 0.000247 / 0.001029 |
+| Osculating, Horizons 1600–2500 | 1,001 | 7.223 / 30.424 | 7.986 / 38.987 |
+
 ## Clocks, chart angles and astrology
 
 SOFA comparisons span the full interval. The daily grid includes both

@@ -86,6 +86,13 @@ extern "C"
      * Returns 5 for any other kind. */
     MDC_API int mdcMoonNode(double t, int kind, double* lonRad, double* rateRadPerDay);
 
+    /* Lunar apogee longitude (Lilith) from the true equinox of date, [0, 2pi), and
+     * signed rate in radians per TT day (centred at +/-0.01 day). Kind 0 uses the
+     * Simon et al. (1994) mean longitude of perigee plus pi. Kind 1 estimates the
+     * osculating geocentric element sum Omega + omega + pi. Both add position nutation.
+     * The full time range applies. Invalid time, kind or null pointer returns 5. */
+    MDC_API int mdcMoonApogee(double t, int kind, double* lonRad, double* rateRadPerDay);
+
     /* Next instant strictly after `from` when the Sun's apparent longitude (mdcSunEcliptic)
      * reaches targetLonRad modulo 2pi. Multiples of 30 deg mark sign changes and multiples
      * of 90 deg mark equinoxes and solstices. If the forward gap to the target is in
