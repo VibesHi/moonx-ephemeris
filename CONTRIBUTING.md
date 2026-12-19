@@ -19,14 +19,12 @@ about the library. Skip only the steps that do not apply.
    - Another program's output is never evidence ([Accuracy claims](#accuracy-claims), rule 4).
 2. **Contract.** Before coding, write down the definition, units, frame, time scale, supported date
    range, edge cases and failure codes. They go in [docs/conventions.md](docs/conventions.md) and in
-   the function's header comment. Changing a statement already in conventions.md is a breaking change.
-   - Version (`MDC_VERSION_*` in [src/mdc.h](src/mdc.h)), compared with the latest `v*` tag: a
-     breaking change, including a removed or changed function, raises the major version; a new
-     function, or a new option an existing function accepts (a house system, an ayanamsa), raises
-     the minor version; any other change to what the library computes raises the patch. Raise it
-     once per release, in the first change that needs it, and reset the lower parts to 0.
-     `tests/check_exports.sh` fails when functions were added or removed since the tag and the
-     version was not raised to match; it cannot see a new option. See [Releases](#releases).
+   the function's header comment.
+   - Version (`MDC_VERSION_*` in [src/mdc.h](src/mdc.h)), compared with the latest `v*` tag, by
+     the rule in [Versions](#versions). Raise it once per release, in the first change that needs
+     it, and reset the lower parts to 0.
+   - Add each change a user of the library can notice to [CHANGELOG.md](CHANGELOG.md), under the
+     current version, with its measured size.
 3. **Code and data.**
    - Every public function has a header comment (`src/mdc.h`, `src/mdc_astro.h`,
      `src/mdc_planets.h`) that says what it returns and when it fails.
@@ -102,7 +100,8 @@ about the library. Skip only the steps that do not apply.
    to the quantity it is quoted for: read the pages your change affects.
 7. **Wording.** Treat every file outside the working record as public. Write for outside readers.
    - Say what the library does and how close it comes to its reference, with the purpose first.
-   - Omit project history, internal notes and task or audit IDs.
+   - Omit project history, internal notes and task or audit IDs. CHANGELOG.md says what changed in
+     each release and by how much, not how the work went.
    - Do not link to the working record from public files. Only `CONTRIBUTING.md` and `AGENTS.md`
      may name its directory, to tell contributors where to put records, and
      `tests/check_public_links.sh`, which fails the test run when another public file does.
@@ -121,29 +120,61 @@ only by the author and the reviewer.
 
 | Change | Files to update |
 |---|---|
-| New public function | Header comment in `src/mdc*.h`. [docs/api.md](docs/api.md) (checked). Contract in [docs/conventions.md](docs/conventions.md). [docs/sources.md](docs/sources.md): whose method and data compute it, what it was checked against and the headline agreement, linked to accuracy.md (presence checked). The measurement in [docs/accuracy.md](docs/accuracy.md) from [tools/accuracy](tools/accuracy/README.md) or a new sweep there. Goldens and tests. Snapshot and thread-safety check (checked). Benchmark case and [docs/performance.md](docs/performance.md) row (checked), sizes from `tests/measure_sizes.sh`. [README.md](README.md) module table when it adds a kind of result. Minor version (checked). |
-| Change to what an existing function computes | Snapshot, regenerated and reviewed (checked: the test run fails until then). Goldens computed from library sources and the fitted includes (step 4; checked). Affected tools/accuracy groups, then every figure that moved in accuracy.md (checked) and its repeats in sources.md and README.md (repeats checked). Sizes (checked) and timings in performance.md. The topic page if the method changed. conventions.md if a definition changed, which makes it a breaking change (major version); otherwise the patch version. |
+| New public function | Header comment in `src/mdc*.h`. CHANGELOG.md under Added. [docs/api.md](docs/api.md) (checked). Contract in [docs/conventions.md](docs/conventions.md). [docs/sources.md](docs/sources.md): whose method and data compute it, what it was checked against and the headline agreement, linked to accuracy.md (presence checked). The measurement in [docs/accuracy.md](docs/accuracy.md) from [tools/accuracy](tools/accuracy/README.md) or a new sweep there. Goldens and tests. Snapshot and thread-safety check (checked). Benchmark case and [docs/performance.md](docs/performance.md) row (checked), sizes from `tests/measure_sizes.sh`. [README.md](README.md) module table when it adds a kind of result. Minor version (checked). |
+| Change to what an existing function computes | Snapshot, regenerated and reviewed (checked: the test run fails until then). Goldens computed from library sources and the fitted includes (step 4; checked). Affected tools/accuracy groups, then every figure that moved in accuracy.md (checked) and its repeats in sources.md and README.md (repeats checked). Sizes (checked) and timings in performance.md. The topic page if the method changed. conventions.md if a definition changed. CHANGELOG.md under Changed, with the measured size (checked: an entry is required once the snapshot differs from the latest tag's). Minor version, or major if a unit, frame, time scale, range or return code changed ([Versions](#versions)). |
 | New data source, generator or golden | Generator under `tools/` or `tests/gen_*` with pinned inputs, any fetch script (`fetch_*`), and its README. Their entry in [tests/fingerprints.py](tests/fingerprints.py) (checked). [tests/README.md](tests/README.md) for a golden (checked). [LICENSE](LICENSE): credit and the source's reuse terms. [docs/references.md](docs/references.md): citation. sources.md: where the result's data comes from. |
-| New option on an existing function | Its header comment and [docs/api.md](docs/api.md). [docs/conventions.md](docs/conventions.md). sources.md and accuracy.md for the option's method and measurement. A snapshot scenario and tests that use it. A benchmark case and performance.md row when its cost differs. README.md "Not included" if it was listed there. Minor version. |
-| Removed or renamed function | Header, api.md, sources.md, performance.md and every page naming it (an unknown name is checked), the benchmark, the snapshot and thread-safety check (they stop compiling), tests, accuracy.md rows and the sweep that printed them, README.md's example (checked: it is compiled), LICENSE if it names the file. Major version (checked). |
+| New option on an existing function | Its header comment and [docs/api.md](docs/api.md). [docs/conventions.md](docs/conventions.md). sources.md and accuracy.md for the option's method and measurement. A snapshot scenario and tests that use it. A benchmark case and performance.md row when its cost differs. README.md "Not included" if it was listed there. CHANGELOG.md under Added. Minor version. |
+| Removed or renamed function | Header, api.md, sources.md, performance.md and every page naming it (an unknown name is checked), the benchmark, the snapshot and thread-safety check (they stop compiling), tests, accuracy.md rows and the sweep that printed them, README.md's example (checked: it is compiled), LICENSE if it names the file. A deprecation in a minor release first, then the change in a major one (checked), under Removed in CHANGELOG.md. |
 | New source file, split or rename | [tests/sources.sh](tests/sources.sh) (checked against the folders and the test files), [CMakeLists.txt](CMakeLists.txt) (CI builds it), the files named by `tools/sunmoon/generate.py` and the tools/planets recipe, LICENSE where it names the file (checked), README.md for build steps. |
 | New module (`src/<name>/` and `src/mdc_<name>.h`) | Everything in the row above, the header lists in `tests/check_docs.py`, `tests/check_exports.sh`, `tests/check_wasm_split.sh` and `tests/measure_sizes.sh` (checked: a new public header fails until then), the source list in `tests/fingerprints.py`, CMakeLists.txt, [docs/architecture.md](docs/architecture.md), README.md's module table and performance.md's size table. |
 | Third-party code in `tests/third_party/` | Its README there: the SHA-256 of every vendored source file (checked), version, source link and any local patch. [LICENSE](LICENSE). |
 | A new gate or CI job | [.github/workflows/tests.yml](.github/workflows/tests.yml), the gate list in step 4, the commands in [tests/README.md](tests/README.md), and the gate lists in README.md and docs/architecture.md. |
 | Documentation only | The statement's home (below), its repeats (figures checked), [docs/README.md](docs/README.md) for a new page (checked). |
 
+## Versions
+
+The version tells a program that uses the library whether it can upgrade without changes. Better
+computed values are expected in any release: [CHANGELOG.md](CHANGELOG.md) lists each change with
+its size, and a major version is kept for changes that can break a program.
+
+- **Major**: a change that can break a program written against the previous release.
+  - A public function removed or renamed, or its signature changed.
+  - A different unit, frame or time scale for an argument or result (ecliptic of date to J2000,
+    TT to UTC), or a different angle range ([0, 2π) to (−π, π]).
+  - A return code with a new meaning.
+  - An input in the supported range that worked and now fails, or a narrower supported range.
+
+  Deprecate first: mark the function or behaviour in its header comment and in the changelog in a
+  minor release, and change it in the next major one. Batch breaking changes into one major release.
+- **Minor**: a new function or option (a house system, an ayanamsa). A change to computed values
+  within the same definition: a new model, a refit, a correction such as light time, nutation or
+  the true obliquity. An edge case that now returns a result where it failed before.
+- **Patch**: a fix that makes the library do what its documentation says, a documentation
+  correction, or an internal change that moves no value.
+
+`tests/check_exports.sh` compares with the latest `v*` tag. It fails when a function was removed or
+its signature changed without a new major version, when one was added without a new minor version,
+when library code changed (comments aside) with the version unchanged, and when the
+characterization snapshot differs from the tag's while the changelog lists nothing for the current
+version. `tests/check_docs.py` fails when CHANGELOG.md has no section for the current version.
+Whether any other change is major, minor or patch is for the author and the reviewer to decide by
+the list above.
+
 ## Releases
 
-1. Raise `MDC_VERSION_*` in `src/mdc.h` (step 2) in the first change after a release that needs it.
-   `tests/check_exports.sh` compares the exported functions with the latest `v*` tag.
+1. Raise `MDC_VERSION_*` in `src/mdc.h` ([Versions](#versions)) in the first change after a release
+   that needs it, with a new section for that version at the top of CHANGELOG.md. Each later change
+   adds its entry there.
 2. The version lines count as code for `tests/fingerprints.py`, and they move the linked sizes, so
    rerun what it names, starting with `tests/measure_sizes.sh`.
-3. With every gate passing, tag the release commit `vMAJOR.MINOR.PATCH`, matching the macros.
+3. With every gate passing, tag the release commit `vMAJOR.MINOR.PATCH`, matching the macros. The
+   version's changelog section is the release notes.
 
 ## Where each kind of statement goes
 
 | Statement | Home |
 |---|---|
+| What changed in each release, and by how much | [CHANGELOG.md](CHANGELOG.md) |
 | What a function does, its arguments and return codes | [docs/api.md](docs/api.md); the header comment summarises it. Keep both in step (not checked) |
 | Definition, units, frames, time scale, supported range, edge cases | [docs/conventions.md](docs/conventions.md) |
 | A measured figure, with era, N, RMS / worst and method | [docs/accuracy.md](docs/accuracy.md) |
