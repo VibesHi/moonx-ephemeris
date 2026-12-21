@@ -449,3 +449,38 @@ Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) f
 **Snapshot rule approved by the owner.** The maximum native versus WebAssembly difference for the five fitted fields on that 50,001-date grid was 8.78e-11 rad, in the Greenwich angle. The four map coordinates and the ordinary-site angle use the same `fitTol` as `CMP` for the fitted Sun and Moon. The sixth field still requires NaN at the sublunar point. The 4e-12 rad zenith check, ranges and argument checks remain unchanged. The snapshot before and after the assertion change was byte-identical (SHA-256 `4d61547528e433e413319db0ac41b7b064455066a19ad37c408a5dfe4702e3c0`).
 
 **Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 237, 237 and 237 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 42, 66, 49 and 73 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 238 rows, 144 quoted figures and 25 test pins. No tag.
+
+### 5 · Physical lunar phase angle, parent `b30c364`
+
+**Reference.** [Horizons observer quantities 10, 24 and 43](https://ssd.jpl.nasa.gov/horizons/manual.html#specific-quantities) supply the lit percentage and two angles in degrees. The observer is Earth's centre and the target the Moon. The [four requests](../tools/accuracy/inputs/phase.tsv) are in TT. SHA-256 covers the data rows with a newline after each one.
+
+- `phase-wide.txt` — `c19d504637b99cdfdea80e4b3d67fa2729af5d4c07c1e6ed8571af5f04828c94`
+- `phase-daily.txt` — `51b1a84311f7dbba6ba3489af3ae70504835a8f3588271d3821cdec3aed39da4`
+- `phase-solar.txt` — `48e6145bff1b6ff0c88ca07a74237463ccf268c23c1b58e6e16e7f7fd840a614`
+- `phase-lunar.txt` — `f38d5dc52854e460604f5b682edc13adf5c40e1b546fde13657e20abf0244803`
+
+**Fixture.** The [generator](../tests/gen_phase_angle.py) selected 236 rows across TT JD 990546.5–2816794.5, the daily 2024–2030 grid and two eclipse days. In the native build the differences from φ were 0.1940709994 / 0.6673140936″ RMS / worst, and in WebAssembly 0.1940709652 / 0.6673142736″. Rounding both bounds up to the next thousandth gives 0.195 and 0.668″. The native RMS against S–T–O on those same rows was 14.57959388″.
+
+**Compatibility.** On the [50,000-date grid](27-probes/phase-angle.py) from −40 centuries in steps of 0.001 century, ending one step before +10, all 300,000 previous fields matched the parent bit for bit. These were cycle fraction, lit fraction, Earthshine, octant, next quarter time and kind. At the first new and full events after engine zero, φ was 178.370111° and 0.300277° respectively. The four new snapshot values are 1.0588938494 rad on 1700-01-01, 2.1409400910 rad at engine zero, 3.1348800137 rad near the 2024-04-08 solar eclipse and 0.0055110754 rad near the 2025-03-14 lunar eclipse. Removing those fields recovers every byte of the parent. Lunar and planetary regeneration reproduced the previous reference files.
+
+**Reference and choice.** The [independent calculation](../tools/accuracy/src/phase_angle.cpp) iterates backward along both light paths with DE441 states, applies SOFA aberration at reflection and retains an astrometric observer leg. On 5,136 Horizons rows it differed from quantity 43 by −0.00122″ mean and 0.10458 / 0.18000″ RMS / worst, consistent with printing to 0.36″. Against those same rows the fitted first-order calculation gave −0.00399″ and 0.18357 / 0.68647″. Inverting the old lit fraction gave 13.93435 / 20.18021″. Including solar latitude in the old triangle gave 13.93373 / 20.18188″. The two Horizons columns differed by 14.44356 / 20.88000″. The old triangle and labels retain their definitions.
+
+**Full interval.** On 1,826,251 daily engine dates including the limits, the physical angle differed from the independent solution by +0.00334″ mean and 0.15501 / 1.17083″ RMS / worst. The [breakdown](../docs/accuracy.md#physical-lunar-phase-angle) includes 2,008 near alignments and 20,914 near quadratures plus the two range tails. At 50,001 evenly spaced TT epochs, halving the 0.01-day velocity step changed φ by 7.63×10⁻⁶ / 1.28×10⁻³″ RMS / worst. The largest change was at the lower time limit, where the difference is one-sided. No extra ephemeris data ship with the library. No scope changes.
+
+**Measured cost.** The affected [benchmark cases](../tests/bench/bench.cpp) used the [documented grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the best of seven batches of 20,000 calls.
+
+| Workload | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcPhaseInfo` | 927.352 ns | 1.158 µs | 930.094 ns | 1.149 µs |
+| `mdcMoonPhaseAngle` | — | — | 2.607 µs | 3.325 µs |
+| `mdcEarthshine` | 930.340 ns | 1.182 µs | 922.765 ns | 1.157 µs |
+
+Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) for each baseline.
+
+| Against | Core | Core + astro | All | Wasm core | Wasm core + astro | Wasm all |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent | 812 | 812 | 812 | 813 | 756 | 756 |
+| Pre-expansion | 4100 | 4084 | 4772 | 3233 | 3159 | 3985 |
+| 3.5.0 | 4308 | 1488 | 2808 | 3302 | 3905 | 5172 |
+
+**Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 240, 240 and 240 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 67, 50 and 74 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 258 rows, 147 quoted figures and 25 test pins. No tag.

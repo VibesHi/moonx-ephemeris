@@ -1,5 +1,6 @@
 #include "core.h"
 #include "math/deltat.h"
+#include "math/frames.h"
 #include "math/nutation.h"
 #include "moon/lunar_series.h"
 #include "sun/solar_series.h"
@@ -262,6 +263,45 @@ void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction
     Pair(tSec, moonLam, moonBeta, moonRatio, sunLam, sunAu);
     phaseFraction = norm(moonLam - sunLam + 360 * Deg(), 360 * Deg()) / (360 * Deg());
     illuminatedFraction = (1 + cos(PhaseAngleFrom(moonLam, moonBeta, moonRatio, sunLam, sunAu))) / 2;
+}
+
+double MoonPhaseAngleAt(double tSec)
+{
+    // Both fitted places are apparent, in the mean ecliptic of date.
+    // Differentiate in TT, limiting the stencil at either domain end.
+    const double d = TerrestrialTimeDays((tSec - kEngineEpochToUtSeconds) / 86400.);
+    constexpr double step = 0.01;
+    const double a = std::fmax(d-step, TerrestrialTimeDays((kMinSupportedTimeSeconds-kEngineEpochToUtSeconds)/86400.));
+    const double b = std::fmin(d+step, TerrestrialTimeDays((kMaxSupportedTimeSeconds-kEngineEpochToUtSeconds)/86400.));
+    const auto position = [](double lon, double lat, double km) {
+        const double r = km * cos(lat);
+        return Vector3{r * cos(lon), r * sin(lon), km * sin(lat)};
+    };
+    const auto moonAt = [position](double tt) {
+        const auto m = MoonBeforeNutation(tt);
+        return position(m.lonRad, m.latRad, m.distAu * kKmPerAu);
+    };
+    const auto sunAt = [position](double tt) {
+        const auto s = SunBeforeNutation(tt);
+        return position(s.lonRad, s.latRad, s.radiusAu * kAstronomicalUnitKm);
+    };
+    const auto difference = [](Vector3 x, Vector3 y) { return Vector3{x.x-y.x, x.y-y.y, x.z-y.z}; };
+    const auto length = [](Vector3 v) { return sqrt(v.x*v.x + v.y*v.y + v.z*v.z); };
+    constexpr double lightKmPerDay = 299792.458 * 86400;
+    const auto shift = [&](Vector3 v, Vector3 delta) {
+        const double s = length(v) / ((b-a) * lightKmPerDay);
+        return Vector3{v.x+s*delta.x, v.y+s*delta.y, v.z+s*delta.z};
+    };
+    // First-order aberration. The lunar velocity relative to Earth moves
+    // the apparent solar ray to the Moon. The geocentric solar velocity
+    // approximates minus Earth's velocity for undoing lunar aberration.
+    const auto moon = moonAt(d);
+    const auto x = shift(difference(sunAt(d), moon), difference(moonAt(b), moonAt(a)));
+    const auto y = shift(moon, difference(sunAt(b), sunAt(a)));
+    // The observer leg points back along -y. Use the cross product to
+    // retain small angles close to either alignment.
+    const Vector3 cross{x.y*y.z-x.z*y.y, x.z*y.x-x.x*y.z, x.x*y.y-x.y*y.x};
+    return atan2(length(cross), -(x.x*y.x+x.y*y.y+x.z*y.z));
 }
 
 int PhaseOctantAt(double tSec)

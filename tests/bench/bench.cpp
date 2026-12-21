@@ -110,6 +110,7 @@ int main()
         Sink((double)n + s + e);
     });
     Time("mdcPhaseInfo", [&](double t) { mdcPhaseInfo(t, &a, &b); Sink(a); });
+    Time("mdcMoonPhaseAngle", [&](double t) { mdcMoonPhaseAngle(t, &a); Sink(a); });
     Time("mdcEarthshine", [&](double t) { mdcEarthshine(t, &a); Sink(a); });
     Time("mdcMoonHorizontal", [&](double t) { mdcMoonHorizontal(t, kLon, kLat, &a, &b); Sink(a); });
     Time("mdcSunHorizontal", [&](double t) { mdcSunHorizontal(t, kLon, kLat, &a, &b); Sink(a); });

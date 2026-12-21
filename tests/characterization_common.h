@@ -103,6 +103,14 @@ inline bool ComputeMoonTransits(std::array<double, 11>& out) {
     return true;
 }
 
+// Physical phase near the 2024 solar and 2025 lunar eclipses and away from alignment.
+inline bool ComputeMoonPhaseAngles(std::array<double, 4>& out) {
+    std::size_t i = 0;
+    for (double t : {Eng(1700,1,1), 0., Eng(2024,4,8,18), Eng(2025,3,14,7)})
+        if (mdcMoonPhaseAngle(t,&out[i++])) return false;
+    return true;
+}
+
 // Subsolar and sublunar coordinates, local angle and singular value at the sublunar point.
 inline bool ComputeMoonOrientation(std::array<double, 18>& out) {
     std::size_t i = 0;

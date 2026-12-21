@@ -31,6 +31,7 @@ void Hammer(int seed)
         (void)mdcElongation(t, &a);
         (void)mdcElongationPrecise(t, &a);
         (void)mdcPhaseInfo(t, &a, &b);
+        (void)mdcMoonPhaseAngle(t, &a);
         (void)mdcMoonAge(t, &c);
         (void)mdcEarthshine(t, &a);
         (void)mdcGmst(t, &a);

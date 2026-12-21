@@ -43,6 +43,7 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcElongation` | Apparent Moon longitude minus apparent Sun longitude, wrapped |
 | `mdcElongationPrecise` | Angular separation with solar latitude approximated as zero, reflected about π on the waning side |
 | `mdcPhaseInfo` | Cycle fraction in [0, 1) and lit fraction in [0, 1] |
+| `mdcMoonPhaseAngle(t, &angle)` | Physical Sun–Moon–observer angle for Earth centre, Horizons quantity 43. Radians in [0, π], zero at full illumination. The [lit fraction](phases-and-new-moon.md) uses a separate approximation |
 | `mdcEarthshine` | Complement of lit fraction, an approximation to Earth's phase |
 | `mdcPhaseOctant` | Sector 0–7 in 45° steps beginning at new moon |
 | `mdcPhaseUsno` | USNO's day name 0–7 and the rounded lit percent it rests on, at the instant the caller gives |

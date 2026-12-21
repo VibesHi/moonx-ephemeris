@@ -102,7 +102,8 @@ SOFTWARE.
   The [NASA/JPL Solar System Dynamics FAQ](https://ssd.jpl.nasa.gov/faq.html#a05) states that the
   data provided on its site are considered public domain and that no permission is needed to
   publish them. The DE441 files and Horizons output used here, including the rows in
-  `tests/position_tests.cpp`, come from that site (ssd.jpl.nasa.gov). JPL recommends citing the
+  `tests/position_tests.cpp` and the selected Q10, Q24 and Q43 columns in
+  `tests/goldens/phase_angle.h`, come from that site (ssd.jpl.nasa.gov). JPL recommends citing the
   source and identifying changes. Use implies no endorsement by NASA, Caltech or JPL.
 
 - `tools/sunmoon/generate.py` writes four files for the core. Each header gives a SHA-256

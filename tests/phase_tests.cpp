@@ -6,6 +6,8 @@
 #include "testing.h"
 #include "../src/mdc.h"
 #include "../src/math/utils.h"
+#include "../src/math/deltat.h"
+#include "goldens/phase_angle.h"
 #include "goldens/iae_tithi.h"
 #include "goldens/usno_daynames.h"
 #include "goldens/usno_phases.h"
@@ -13,6 +15,45 @@
 #include <vector>
 
 using Catch::Matchers::WithinAbs;
+
+TEST_CASE("physical_phase_uses_horizons_43_at_earth_centre", "[phase]") {
+    // TT is printed in the observer table. Recover the library input clock.
+    // Both limits round the measured native and WebAssembly differences
+    // on this direct sample up to the next thousandth of an arcsecond.
+    double sum = 0;
+    int n = 0;
+    bool full = false, dark = false, quarter = false;
+    for (const auto& row : phase_angle::kRows) {
+        CAPTURE(row.jdTT, row.phiDeg, row.stoDeg);
+        const double tt = row.jdTT - 2451545.;
+        double ut = tt;
+        for (int j=0; j<5; ++j) ut = tt - mdc::DeltaTSeconds(ut)/86400;
+        REQUIRE(std::abs(mdc::TerrestrialTimeDays(ut) - tt)*86400 < .001);
+        double angle;
+        REQUIRE(mdcMoonPhaseAngle(ut*86400 + mdc::kEngineEpochToUtSeconds,&angle) == 0);
+        REQUIRE((angle >= 0 && angle <= kPi));
+        const double error = (angle/kDeg - row.phiDeg)*3600;
+        CHECK(std::abs(error) < .668);
+        sum += error * error;
+        ++n;
+        full |= angle < kDeg;
+        dark |= angle > 179*kDeg;
+        quarter |= std::abs(angle-kPi/2) < kDeg;
+    }
+    CHECK((full && dark && quarter));
+    CHECK(std::sqrt(sum/n) < .195);
+}
+
+TEST_CASE("physical_phase_covers_both_ends_and_checks_arguments", "[phase]") {
+    double angle;
+    for (double t : {mdc::kMinSupportedTimeSeconds, 0., mdc::kMaxSupportedTimeSeconds}) {
+        REQUIRE(mdcMoonPhaseAngle(t,&angle) == 0);
+        CHECK((angle >= 0 && angle <= kPi));
+    }
+    CHECK(mdcMoonPhaseAngle(0,nullptr) == 5);
+    for (double t : {std::nan(""), mdc::kMinSupportedTimeSeconds-1, mdc::kMaxSupportedTimeSeconds+1})
+        CHECK(mdcMoonPhaseAngle(t,&angle) == 5);
+}
 
 struct Event {
     double when;

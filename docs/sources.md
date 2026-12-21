@@ -142,6 +142,15 @@ rotates the fitted direction using the true obliquity. At 58,053 epochs
 over the supported era the raw Horizons differences are 2.6424 / 3.8297″
 in right ascension and 0.8659 / 2.4773″ in declination, including the frame difference.
 
+`mdcMoonPhaseAngle` follows the physical phase angle φ of Horizons
+quantity 43. It uses both fitted apparent directions, ranges and
+first-order velocity terms. The [direct comparison](accuracy.md#physical-lunar-phase-angle)
+on 5,136 rows spanning the supported era and two eclipse days gives
+0.18357 / 0.68647″ RMS / worst against φ. Against quantity 24, which
+includes aberration on the observer leg, the result is 14.45264 / 20.98157″.
+The daily check against independent DE441 light-time solutions gives
+0.15501 / 1.17083″ on 1,826,251 dates over the full interval.
+
 For `mdcMoonParallacticAngle`, the airless topocentric Moon fixes the
 tangent plane. The direction of the zenith follows the SOFA `iauHd2pa`
 sign convention. On the full daily grid of 1,826,251 site-times, the

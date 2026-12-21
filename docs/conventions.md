@@ -122,6 +122,15 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
 - **Lit fraction** (`mdcPhaseInfo`): the lit fraction of the disc, from the phase angle of the
   Sun–Moon–Earth triangle on the apparent directions and the distances above. The Sun's latitude is
   neglected in this triangle. The phase fraction is the longitude difference in turns.
+- **Physical lunar phase angle** (`mdcMoonPhaseAngle`) follows JPL
+  Horizons quantity 43, φ, for the Moon seen from the centre of Earth.
+  At lunar reflection, take the unsigned angle between the apparent
+  direction to the Sun and the astrometric direction back to the
+  observer at reception. Zero is the fully lit limit, π the dark limit.
+  A longitude-defined phase event can fall short of either alignment.
+  The result is in [0, π] radians. Input is engine seconds at reception
+  over the full supported range. Invalid time or a null output returns 5.
+  The lit fraction above retains its original triangle.
 - **Earthshine** (`mdcEarthshine`): the lit fraction of the Earth seen from the Moon, taken as the
   complement of the Moon's.
 - **Direction of the lit edge** (`mdcMoonBrightLimbAngle`): from the geocentric directions, before

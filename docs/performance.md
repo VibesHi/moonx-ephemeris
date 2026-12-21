@@ -14,9 +14,9 @@ the complete `.wasm` file, excluding JavaScript.
 
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
-| Core | 44,192 | 27,008 | 0 | 71,200 | 70,801 |
-| Core + astro | 71,060 | 37,048 | 704 | 108,812 | 108,923 |
-| Core + astro + planets | 84,296 | 2,409,336 | 1,600 | 2,495,232 | 2,495,121 |
+| Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
+| Core + astro | 71,856 | 37,064 | 704 | 109,624 | 109,679 |
+| Core + astro + planets | 85,092 | 2,409,352 | 1,600 | 2,496,044 | 2,495,877 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -69,8 +69,9 @@ particularly when the distance to the next event varies.
 | `mdcPhaseOctant` | 866.519 ns | 1.090 µs |
 | `mdcPhaseUsno` | 938.933 ns | 1.160 µs |
 | `mdcTithi` | 8.056 µs | 10.172 µs |
-| `mdcPhaseInfo` | 927.935 ns | 1.151 µs |
-| `mdcEarthshine` | 930.996 ns | 1.155 µs |
+| `mdcPhaseInfo` | 930.094 ns | 1.149 µs |
+| `mdcEarthshine` | 922.765 ns | 1.157 µs |
+| `mdcMoonPhaseAngle` | 2.607 µs | 3.325 µs |
 | `mdcMoonHorizontal` | 778.625 ns | 1.060 µs |
 | `mdcSunHorizontal` | 592.794 ns | 538.319 ns |
 | `mdcMoonBrightLimbAngle` | 1.202 µs | 1.434 µs |

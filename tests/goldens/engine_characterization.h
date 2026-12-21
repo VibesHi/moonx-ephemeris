@@ -145,6 +145,13 @@ inline const double kCharMoonTransits[] = {
     NAN,
 };
 
+inline const double kCharMoonPhaseAngles[] = {
+    1.0588938494128195,
+    2.1409400910170038,
+    3.1348800136557236,
+    0.0055110754117706096,
+};
+
 inline const double kCharMoonOrientation[] = {
     3.1290355602554527,
     0.38457639652825087,

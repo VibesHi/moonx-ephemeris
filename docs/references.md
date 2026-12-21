@@ -35,6 +35,11 @@ and reference tables. [Accuracy](accuracy.md) reports the comparisons.
   vector. [Chiron](../src/planets/chiron_data.cpp) uses daily barycentric
   ICRF vectors for JPL small-body solution 171 from
   [Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html).
+- [JPL Horizons manual](https://ssd.jpl.nasa.gov/horizons/manual.html),
+  observer quantities 10 (illuminated percentage), 24 (Sun–target–observer
+  angle) and 43 (phase angle φ). The [geocentric Moon requests](../tools/accuracy/inputs/phase.tsv)
+  use TT and preserve all three columns. Quantity 24 includes stellar
+  aberration on the observer leg. Quantity 43 uses an astrometric observer leg.
 - [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) barycentric ICRF vectors
   and apparent geocentric observer tables for 1 Ceres (solution 48), 2 Pallas (74),
   3 Juno (144) and 4 Vesta (36). The comparison with

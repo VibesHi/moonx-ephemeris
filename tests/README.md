@@ -40,7 +40,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[utils]` | [utils_tests.cpp](utils_tests.cpp) | Angle units, signs and a sweep just below multiples of 2π to check that wrapped angles stay in `[0, 2π)` |
 | `[transform]` | [transform_tests.cpp](transform_tests.cpp) | GMST at J2000, local sidereal time, coordinate rotation, declination at both poles, parallactic angle from an equatorial station vector and its singularity at the nadir |
 | `[position]` | [position_tests.cpp](position_tests.cpp) | Solar longitude at the four USNO season starts in 2026, lunar elongation at USNO new moons in 2020, 2023, 2026 and 2030, airless altitude and azimuth against JPL Horizons quantity 4 at matched TT, geographic subpoints and the lunar zenith singularity |
-| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names, printed tithi ends, exact boundary reuse, adjacent doubles and domain limits |
+| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Physical lunar phase angle against Horizons, phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names, printed tithi ends, exact boundary reuse, adjacent doubles and domain limits |
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals, twilight, daily and next transits, clock changes, transit windows and buffer limits |
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts, exact joins, complete intervals across polar gaps, short appearances and zodiac ingress order |
@@ -598,6 +598,19 @@ Each lunar row also gives gamma, penumbral and umbral magnitude and three durati
 in minutes. A missing duration is stored as −1. The test compares TT intervals
 and checks each visibility bit against the next moonrise or moonset.
 
+### Physical lunar phase angle
+
+[The generator](gen_phase_angle.py) samples [four observer tables](../tools/accuracy/inputs/phase.tsv)
+for Moon 301 from Earth centre in TT. [The fixture](goldens/phase_angle.h)
+includes each table's ends and extrema of φ, with columns for the lit
+percentage, Sun–target–observer angle and physical phase angle. Each
+checksum covers the Horizons data rows. Set `DATA` to an accuracy input directory.
+
+```bash
+python3 -I tools/accuracy/fetch.py "$DATA" reference
+python3 -I tests/gen_phase_angle.py "$DATA/helpers"
+```
+
 ### Sun equatorial and Moon longitude
 
 [The generator](gen_observer.py) selects geocentric apparent places from
@@ -664,6 +677,8 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
   Barcelona in 2026 and a local miss. Calendar calls cover both 2026
   clock changes in New York, including previous Moon crossings.
 - The lunar longitude and zodiac searches start on 2026-02-01 and 2026-03-01 respectively.
+- Physical phase angles include two eclipse dates in 2024 and 2025,
+  engine zero and a date in 1700.
 - Geographic subpoints and the Moon's parallactic angle at Greenwich and
   at the sublunar point use dates in 1700, 2000 and 2026.
 - Moonrise and lunar day starts use 12:00 UTC on 2026-01-20 at Greenwich and 2026-01-01 at Tromsø.

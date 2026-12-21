@@ -180,6 +180,68 @@ near the nadir gave 594.600 / 4,655.834″ and the remaining 151,674 gave
 Both comparisons measure the angle of a direction in the tangent plane,
 which becomes sensitive to small pointing differences near either vertical.
 
+### Physical lunar phase angle
+
+`mdcMoonPhaseAngle` approximates [Horizons quantity 43](references.md)
+for Earth centre at reception. The [four TT tables](../tools/accuracy/inputs/phase.tsv)
+cover 2,001 equally spaced epochs from JD 990546.5 to 2816794.5, daily
+samples from 2024-01-01 to 2030-12-31, and five-minute samples from
+midnight to midnight on 2024-04-08 and 2025-03-14. The pooled result
+counts all rows, including repeated midnights. The printed resolution
+of both angles is 0.0001° (0.36″).
+
+The [reference calculation](../tools/accuracy/src/phase_angle.cpp) converts
+TT to TDB, holds the Earth at reception, solves for lunar reflection
+and then solar emission using barycentric DE441 positions. It applies
+SOFA `iauAb` with the Moon's barycentric velocity at reflection to the
+solar ray. The Earth leg is astrometric. The uncorrected comparison
+omits that aberration. Quantity 24 includes stellar aberration on the
+observer leg. Inverting the lit fraction and retaining solar latitude
+in the apparent triangle are two further controls.
+
+After checking that reference against the printed φ, the daily comparison
+samples every 86,400 engine seconds across the entire supported interval,
+including both limits. Alignment and quadrature subsets use the DE441
+angle. Distance subsets use the simultaneous geometric lunar range.
+Mean is the first value minus its reference.
+
+| Comparison | N | Mean ″ | RMS / worst ″ |
+|---|---:|---:|---:|
+| DE441 calculation vs Q43 | 5,136 | −0.00122 | 0.10458 / 0.18000 |
+| Two uncorrected rays vs Q43 | 5,136 | −1.13558 | 19.90921 / 21.62384 |
+| Physical angle vs Q43 | 5,136 | −0.00399 | 0.18357 / 0.68647 |
+| Broad grid vs Q43 | 2,001 | +0.00636 | 0.18186 / 0.68647 |
+| 2024–2030 daily vs Q43 | 2,557 | +0.00060 | 0.16810 / 0.65880 |
+| 2024 solar eclipse vs Q43 | 289 | −0.16432 | 0.31851 / 0.49721 |
+| 2025 lunar eclipse vs Q43 | 289 | +0.04405 | 0.13580 / 0.27410 |
+| Physical angle vs Q24 | 5,136 | +0.07416 | 14.45264 / 20.98157 |
+| Q24 minus Q43 | 5,136 | −0.07815 | 14.44356 / 20.88000 |
+| Inverted lit fraction vs Q43 | 5,136 | −0.13138 | 13.93435 / 20.18021 |
+| Apparent triangle with both latitudes vs Q43 | 5,136 | −0.07667 | 13.93373 / 20.18188 |
+| Physical angle vs DE441 daily | 1,826,251 | +0.00334 | 0.15501 / 1.17083 |
+| Within 1° of 0 or π | 2,008 | −0.00223 | 0.14311 / 0.65186 |
+| Within 1° of π/2 | 20,914 | +0.01112 | 0.13788 / 0.57609 |
+| Range under 360,000 km | 73,557 | −0.00642 | 0.22735 / 1.17083 |
+| Range over 405,000 km | 121,679 | −0.00336 | 0.13568 / 0.61167 |
+| Both supported limits | 2 | −0.22827 | 0.26064 / 0.35408 |
+
+On the same 5,136 rows the existing lit fraction differed from Horizons
+quantity 10 by 0.001591 / 0.002507 percentage points RMS / worst.
+
+#### Velocity sampling
+
+The [approximation](phases-and-new-moon.md#6-display-quantities) uses
+a velocity on each leg. Varying the TT half-step at 50,001 evenly
+spaced TT epochs over the full interval gives the changes below. The
+stencil is clipped at both limits. These are differences from the
+0.01-day choice.
+
+| TT half-step | N | RMS / worst ″ vs 0.01 d |
+|---|---:|---:|
+| 0.001 d | 50,001 | 1.38×10⁻⁵ / 2.30×10⁻³ |
+| 0.005 d | 50,001 | 7.63×10⁻⁶ / 1.28×10⁻³ |
+| 0.02 d | 50,001 | 1.53×10⁻⁵ / 2.56×10⁻³ |
+
 ## Phase and longitude events
 
 All crossings in the full interval, compared at TT with independent DE

@@ -22,7 +22,8 @@ almanacs are compared at their printed precision.
 
 [fetch.py](fetch.py) downloads what a group needs, checks every file against its SHA-256 and
 never downloads a file that is already present. The digests of the reference group are in
-`fetch.py`, [asteroids.tsv](inputs/asteroids.tsv) and [observer.tsv](inputs/observer.tsv).
+`fetch.py`, [asteroids.tsv](inputs/asteroids.tsv), [observer.tsv](inputs/observer.tsv)
+and [phase.tsv](inputs/phase.tsv).
 Those of the eclipse and almanac groups, with each file's size and URL, are in
 [inputs/](inputs/). JPL Horizons prints the time of the request in its header, so a Horizons
 file is pinned by the digest of its data rows (the lines between `$$SOE` and `$$EOE`). The DE441
@@ -34,7 +35,7 @@ duplicate observations for the same date, site and height.
 
 | Group | Inputs | Requests |
 |---|---|---|
-| reference | DE441 slice (470 MB), SOFA `sofa_c-20231011.zip`, CDS VI/42 `data.dat` and VI/49 `bound_18.dat`, `bound_20.dat.gz`, JPL Horizons Chiron, 16 sky tables, 80 asteroid observer tables and 22 Sun and Moon tables | 124 |
+| reference | DE441 slice (470 MB), SOFA `sofa_c-20231011.zip`, CDS VI/42 `data.dat` and VI/49 `bound_18.dat`, `bound_20.dat.gz`, JPL Horizons Chiron, 16 sky tables, 80 asteroid observer tables, 22 Sun and Moon tables and 4 lunar phase tables | 128 |
 | houses | Dalton's 1900 table of houses, transcribed in [dalton.csv](dalton.csv) | none |
 | eclipses | DE441 slice, NASA's eclipse canons and Besselian elements, NAOJ's eclipse list, USNO local circumstances | 339 |
 | almanacs | DE441 slice; USNO phases, seasons, rise/set, day-name and sidereal-time responses; NAOJ annual tables and solar terms; IMCCE OPALE phases; NASA Goddard phase tables; IERS EOP 20u24 C04; Indian Astronomical Ephemeris 2024–2027 | 12,863 |
@@ -105,6 +106,10 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   declination with SOFA and measures the residual separately within 2° of the zenith and
   nadir. For the subpoints it minimizes Cartesian distance to WGS84 using the DE441
   centres. A second check points each horizontal call back at its own subpoint.
+  [Physical phase angles](src/phase_angle.cpp) iterate the DE441 light time
+  on each leg, with SOFA aberration at reflection. The
+  sweep checks the reference against Horizons quantity 43 before the
+  daily comparison. It also checks the alternative quantities and velocity steps.
   [crossings](src/crossings.cpp) solves every phase and every Sun and Moon
   sign crossing, tropical and by constellation, independently in TT and compares the library's
   searches;

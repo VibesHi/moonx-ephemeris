@@ -73,10 +73,16 @@ extern "C"
      * Returns 5 for an invalid t or a null elongRad. */
     MDC_API int mdcElongationPrecise(double t, double* elongRad);
     /* One evaluation gives phaseFraction (mdcElongation in turns) in [0, 1) and
-     * illuminatedFraction (the lit fraction of the disc from the phase angle) in [0, 1].
+     * illuminatedFraction (the lit fraction from the apparent triangle) in [0, 1].
      * New, first quarter, full and last quarter occur at 0, 0.25, 0.5 and 0.75 turns.
      * The common time and output checks apply to t and both pointers. */
     MDC_API int mdcPhaseInfo(double t, double* phaseFraction, double* illuminatedFraction);
+    /* Physical lunar phase angle at Earth centre, Horizons quantity 43.
+     * Radians in [0, pi], zero at the fully lit limit. At lunar reflection
+     * use the apparent solar direction and the astrometric observer leg.
+     * Engine seconds at reception over the full supported range.
+     * Returns 5 for invalid time or null output. */
+    MDC_API int mdcMoonPhaseAngle(double t, double* angleRad);
     /* The 8-phase octant, a convention fixed by this library (docs/conventions.md):
      * eight half-open 45-degree sectors of elongation starting at the quarter events — 0 new,
      * 1 waxing crescent, 2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous,

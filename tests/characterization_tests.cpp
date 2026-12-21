@@ -208,6 +208,18 @@ TEST_CASE("characterization_moon_transits", "[char]") {
     }
 }
 
+TEST_CASE("characterization_moon_phase_angles", "[char]") {
+    std::array<double, 4> got{};
+    REQUIRE(ComputeMoonPhaseAngles(got));
+    static_assert(std::size(kCharMoonPhaseAngles) == got.size());
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        CAPTURE(k);
+        // The physical angle uses the fitted Sun and Moon, as in CMP.
+        REQUIRE(std::isfinite(got[k]));
+        CHECK(CharClose(got[k], kCharMoonPhaseAngles[k], fitTol(kCharMoonPhaseAngles[k])));
+    }
+}
+
 TEST_CASE("characterization_moon_orientation", "[char]") {
     std::array<double, 18> got{};
     REQUIRE(ComputeMoonOrientation(got));

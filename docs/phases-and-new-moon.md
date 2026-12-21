@@ -108,6 +108,25 @@ i   = atan2(R sin ψ, D − R cos ψ)
 lit = (1 + cos i) / 2
 ```
 
+`mdcMoonPhaseAngle` gives the physical phase angle φ in radians for a
+geocentric observer. It follows [Horizons quantity 43](references.md).
+At the Moon, one ray points to the apparent Sun at reflection. The other
+points back to Earth at reception along the astrometric line of sight.
+This second ray is why recovering i from the lit fraction gives a
+different angle. A full moon on the calendar can have φ greater than
+zero because the Moon can pass north or south of the shadow.
+
+The calculation starts with the fitted apparent positions on the mean
+ecliptic of date. It estimates velocities by differencing the Cartesian
+positions over ±0.01 TT day, clipping the stencil at the supported limits.
+For the solar ray it adds the Moon's geocentric velocity divided by the
+speed of light to the unit Moon-to-Sun direction. To undo aberration on
+the observer leg, it uses the Sun's geocentric velocity as an estimate
+of the negative of Earth's barycentric velocity. It reverses the resulting
+lunar ray and takes the angle using the cross and dot products. The
+[accuracy comparison](accuracy.md#physical-lunar-phase-angle) checks this
+first-order approximation against both light-time legs solved separately.
+
 `mdcElongation` returns E. `mdcElongationPrecise` returns ψ on the waxing
 side and 2π − ψ when E > π. Near conjunction or opposition, the Moon's
 latitude can keep ψ away from 0 or π. Use E for timing phase events.

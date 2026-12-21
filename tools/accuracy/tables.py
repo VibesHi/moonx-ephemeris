@@ -297,6 +297,30 @@ def reference(raw, page):
     page.text(f"Undefined parallactic angles: {round(r['R.q.singular'].square)} of {count(r['R.q.singular'].n)} "
               f"DE441 and {round(h['H.q.singular'].square)} of {count(h['H.q.singular'].n)} Horizons samples")
 
+    ph = read_report(raw / "phase_angle.txt")
+    page.table("Physical lunar phase angle", ["Comparison", "N", "Mean ″", "RMS / worst ″"], [
+        [label, count(s.n), signed(s.mean, 5), pair(s, 5)] for label, s in [
+            ("DE441 calculation vs Q43", ph["ref", "all"]),
+            ("Two uncorrected rays vs Q43", ph["raw", "all"]),
+            ("Physical angle vs Q43", ph["angle", "all"]),
+            ("Broad grid vs Q43", ph["angle", "wide"]),
+            ("2024–2030 daily vs Q43", ph["angle", "daily"]),
+            ("2024 solar eclipse vs Q43", ph["angle", "solar"]),
+            ("2025 lunar eclipse vs Q43", ph["angle", "lunar"]),
+            ("Physical angle vs Q24", ph["sto", "all"]),
+            ("Q24 minus Q43", ph["columns", "all"]),
+            ("Inverted lit fraction vs Q43", ph["lit", "all"]),
+            ("Apparent triangle with both latitudes vs Q43", ph["triangle", "all"]),
+            ("Physical angle vs DE441 daily", ph["grid", "all"]),
+            ("Within 1° of 0 or π", ph["alignment", "all"]),
+            ("Within 1° of π/2", ph["right", "all"]),
+            ("Range under 360,000 km", ph["near", "all"]),
+            ("Range over 405,000 km", ph["far", "all"]),
+            ("Both supported limits", ph["ends", "all"])]])
+    page.text(f"Lit fraction vs Q10 at {count(ph['q10', 'all'].n)} instants: {pair(ph['q10', 'all'], 6)} pp")
+    page.table("Velocity sampling", ["TT half-step", "N", "RMS / worst ″ vs 0.01 d"], [
+        [f"{h:g} d", count(s.n), pair(s, 'e')]
+        for h in (.001, .005, .02) for s in [ph["step", f"{h:.6f}"]]])
     walks = read_walks(raw)
     octants = read_report(raw / "definitions.txt")
     n, _ = read_book(raw / "n.stats")

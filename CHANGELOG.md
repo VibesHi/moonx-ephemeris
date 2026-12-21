@@ -8,12 +8,16 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) grows by 3,496, 676
-and 1,996 bytes for core, core plus astro and all modules, respectively.
-WebAssembly grows by 2,489, 3,149 and 4,416 bytes in the same order.
+[linked native size](docs/performance.md#linked-size) grows by 4,308, 1,488 and
+2,808 bytes for core, core plus astro and all modules, respectively. WebAssembly
+grows by 3,302, 3,905 and 5,172 bytes in the same order.
 
 ### Added
 
+- `mdcMoonPhaseAngle` gives the physical phase angle in radians as seen from
+  Earth centre, following Horizons quantity 43. The cycle, lit fraction and event
+  times retain their definitions. The new call adds 812 native bytes per build,
+  813 WebAssembly bytes to the core and 756 to each larger selection.
 - `mdcMoonParallacticAngle` gives the direction of the zenith at the topocentric
   Moon. `mdcSunMoonSubpoints` locates both centres on a WGS84 map. Together they
   add 1,064 native bytes and 770 WebAssembly bytes to the core, and 1,048 native

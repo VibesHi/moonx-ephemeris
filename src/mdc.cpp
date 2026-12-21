@@ -105,6 +105,13 @@ extern "C"
         return Ok();
     }
 
+    int mdcMoonPhaseAngle(double t, double* angleRad)
+    {
+        if (!ValidTime(t) || !angleRad) return Bad();
+        *angleRad = mdc::core::MoonPhaseAngleAt(t);
+        return Ok();
+    }
+
     int mdcPhaseOctant(double t, int* octant)
     {
         if (!ValidTime(t) || !octant) return Bad();
