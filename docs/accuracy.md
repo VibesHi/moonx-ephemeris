@@ -138,6 +138,48 @@ at finite solar distance does not give exactly complementary phases. Bright
 limb uses **pre-parallax** directions. The topocentric comparison shows
 the size of that choice, especially near alignment.
 
+### Parallactic angle and geographic subpoints
+
+The daily DE441 grid and the Horizons site-times above cover the full
+interval. For each airless topocentric Moon direction, SOFA `iauAe2hd`
+recovers hour angle and declination and `iauHd2pa` gives the angle from
+celestial north to the zenith. Differences are wrapped across ±π.
+The two caps use reference altitude. Both stay in the overall result.
+
+For each DE441 centre, the reference minimizes Cartesian distance to
+the WGS84 ellipsoid by solving for a Lagrange multiplier. The surface
+normal gives geodetic coordinates. Normal separation measures the angle
+between those normals. The last two rows check internal consistency by
+calling the horizontal functions at the returned sites.
+
+| Comparison | N | RMS / worst ″ |
+|---|---:|---:|
+| Parallactic angle, DE441 | 1,826,251 | 0.4809 / 434.4011 |
+| Within 2° of zenith | 787 | 10.3809 / 127.9259 |
+| Within 2° of nadir | 836 | 17.0845 / 434.4011 |
+| Outside both caps | 1,824,628 | 0.2265 / 11.8695 |
+| Parallactic angle, Horizons Q4 | 151,887 | 25.212 / 4,655.834 |
+| Sublunar longitude | 1,826,251 | 0.1472 / 1.1371 |
+| Sublunar latitude | 1,826,251 | 0.0781 / 0.6549 |
+| Sublunar normal separation | 1,826,251 | 0.1606 / 1.1094 |
+| Subsolar longitude | 1,826,251 | 0.0111 / 0.0586 |
+| Subsolar latitude | 1,826,251 | 0.0049 / 0.0334 |
+| Subsolar normal separation | 1,826,251 | 0.0117 / 0.0562 |
+| Moon at returned point vs zenith | 1,826,251 | 1.26×10⁻⁷ / 3.82×10⁻⁷ |
+| Sun at returned point vs zenith | 1,826,251 | 1.24×10⁻⁷ / 3.75×10⁻⁷ |
+
+No angle was undefined among the 1,826,251 DE441 or 151,887 Horizons
+site-times. The separate check at every returned lunar subpoint gave
+NaN for all 1,826,251 angles, as required at zenith.
+
+The worst DE441 angle occurred at −89.9544° altitude. The worst Horizons
+angle occurred at −89.5784°. On the Horizons grid, the 111 directions
+within 2° of the zenith gave 362.506 / 1,709.617″ RMS / worst, the 102
+near the nadir gave 594.600 / 4,655.834″ and the remaining 151,674 gave
+17.396 / 927.529″. The 6,106 site-times in 1900–2100 gave 0.852 / 37.375″.
+Both comparisons measure the angle of a direction in the tangent plane,
+which becomes sensitive to small pointing differences near either vertical.
+
 ## Phase and longitude events
 
 All crossings in the full interval, compared at TT with independent DE

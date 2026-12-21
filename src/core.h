@@ -38,6 +38,8 @@ void TithiAt(double tSec, int& tithi, double& start, double& end);   // 1..30 an
 
 // Airless pointing from WGS84 at zero height, geodetic latitude north-positive.
 void MoonHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, double& azRad);
+[[nodiscard]] double MoonParallacticAngleAt(double tSec, double lonRad, double latRad);
+void SunMoonSubpoints(double tSec, double& sunLon, double& sunLat, double& moonLon, double& moonLat);
 // Same upper-limb criterion as the rise/set search.
 bool MoonAboveHorizon(double tSec, double lonRad, double latRad);
 bool SunAboveHorizon(double tSec, double lonRad, double latRad);

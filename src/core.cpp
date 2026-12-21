@@ -19,6 +19,9 @@ constexpr double kSecondsPerCentury = 86400.0 * 36525.0;
 constexpr double kSynodicMonthSec = 29.53058812 * 86400.0;   // mean period in engine seconds
 constexpr double kFirstNewMoonSec = 454416.0;                // near the 2000-01-06 new moon, engine seconds
 constexpr double kPi = 3.14159265358979323846;
+constexpr double kWgs84RadiusKm = 6378.137;
+constexpr double kWgs84Flattening = 1 / 298.257223563;
+constexpr double kWgs84E2 = kWgs84Flattening * (2 - kWgs84Flattening);
 
 double Centuries(double tSec)
 {
@@ -59,10 +62,9 @@ void Horizontal(const SkyFrame& frame, double lam, double beta, double lat, doub
     {
         // Subtract the sea-level WGS84 station in the meridian plane, in units
         // of the body's range. Geodetic latitude sets the local vertical.
-        constexpr double f = 1 / 298.257223563, e2 = f * (2 - f);
-        const double n = 6378.137 / (distanceKm * sqrt(1 - e2 * s * s));
+        const double n = kWgs84RadiusKm / (distanceKm * sqrt(1 - kWgs84E2 * s * s));
         meridian -= n * c;
-        pole -= n * (1 - e2) * s;
+        pole -= n * (1 - kWgs84E2) * s;
     }
     const double up = meridian * c + pole * s;
     if (az)
@@ -351,6 +353,45 @@ void SunHorizontalAt(double tSec, double lonRad, double latRad, double& altRad, 
     const auto f = HorizonFrame(tSec, lonRad);
     const auto s = SunBeforeNutation(f.tt);
     Horizontal(f, s.lonRad, s.latRad, latRad, altRad, &azRad, s.radiusAu * kAstronomicalUnitKm);
+}
+
+double MoonParallacticAngleAt(double tSec, double lonRad, double latRad)
+{
+    if (std::abs(latRad) == kPi / 2) return latRad > 0 ? 0 : kPi;
+    double alt, az;
+    MoonHorizontalAt(tSec, lonRad, latRad, alt, az);
+    // Project the celestial pole and zenith onto the Moon's tangent
+    // plane. The common cos(alt) factor vanishes at zenith and nadir.
+    const double ca = cos(alt), c = cos(latRad);
+    if (std::abs(ca) <= 4e-12) return std::nan("");
+    const double q = atan2(-c * sin(az), sin(latRad) * ca - c * cos(az) * sin(alt));
+    return q == -kPi ? kPi : q;
+}
+
+void SunMoonSubpoints(double tSec, double& sunLon, double& sunLat, double& moonLon, double& moonLat)
+{
+    const auto f = HorizonFrame(tSec, 0);
+    const double gast = atan2(sin(f.local), cos(f.local));
+    const auto point = [&](double lam, double beta, double km, double& lon, double& lat) {
+        double ra, dec;
+        e2q(lam + f.tilt.dpsi * kArcsecToRad, beta, f.tilt.tobl * kDegToRad, ra, dec);
+        lon = std::remainder(ra - gast, 2*kPi);
+        if (lon == kPi) lon = -kPi;
+        // Zero north component after subtracting the station requires
+        // km sin(lat-dec) = N e² sin(lat) cos(lat). Even at perigee the
+        // iteration contracts by less than 0.00013 per step.
+        lat = dec;
+        for (int i = 0; i < 4; ++i)
+        {
+            const double s = sin(lat);
+            const double n = kWgs84RadiusKm / sqrt(1 - kWgs84E2 * s * s);
+            lat = dec + asin(n * kWgs84E2 * s * cos(lat) / km);
+        }
+    };
+    const auto sun = SunBeforeNutation(f.tt);
+    const auto moon = MoonBeforeNutation(f.tt);
+    point(sun.lonRad, sun.latRad, sun.radiusAu * kAstronomicalUnitKm, sunLon, sunLat);
+    point(moon.lonRad, moon.latRad, moon.distAu * kKmPerAu, moonLon, moonLat);
 }
 
 double MoonBrightLimbAngleAt(double tSec, double lonRad, double latRad)

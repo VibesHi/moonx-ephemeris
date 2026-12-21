@@ -55,6 +55,25 @@ double pa(Ray m,Ray s) {
     return atan2(iauPdp(w.data(),tangent.data()),iauPdp(w.data(),up.data()));
 }
 double sid(double t){return mdc::core::HorizonFrame(t,0).local;}
+// Nearest point on the terrestrial ellipsoid to the apparent centre.
+// Solve for the Lagrange multiplier of the ellipsoid constraint in
+// Cartesian coordinates, then take the direction of the surface normal.
+Ray closest(Ray eq,double km,double gast) {
+    double a,f;
+    ok(iauEform(WGS84,&a,&f));
+    a/=1000;
+    const double b=a*(1-f);
+    auto v=unit({eq.a-gast,eq.b});
+    for (double& x:v) x*=km;
+    const double p=std::hypot(v[0],v[1]);
+    double lo=0,hi=a*km;
+    for (int i=0;i<56;++i) {
+        const double m=(lo+hi)/2, u=a*p/(a*a+m), w=b*v[2]/(b*b+m);
+        if (u*u+w*w>1) lo=m;
+        else hi=m;
+    }
+    return {std::atan2(v[1],v[0]),std::atan2(v[2]/(b*b+hi),p/(a*a+hi))};
+}
 struct Reading {
     Ray m,s;
     double angle;
@@ -85,6 +104,30 @@ struct Public {
     }
 };
 struct Sky : Book {
+    void orientation(const string& key,double t,double lon,double lat,Ray topocentric) {
+        double ha,dec,value;
+        iauAe2hd(topocentric.a,topocentric.b,lat,&ha,&dec);
+        const double expected=iauHd2pa(ha,dec,lat);
+        ok(mdcMoonParallacticAngle(t,lon,lat,&value));
+        put(key+".singular",std::isnan(value));
+        if(std::isnan(value)) return;
+        const double error=diff(value,expected), h=topocentric.b*DR2D;
+        put(key,error,h);
+        put(key+(h>=88?".Z":h<=-88?".D":".other"),error,h);
+    }
+    void subpoints(double t,double gast,Ray m,Ray s,double mk,double sk) {
+        Ray moon,sun;
+        ok(mdcSunMoonSubpoints(t,&sun.a,&sun.b,&moon.a,&moon.b));
+        errors("R.subM",moon,closest(m,mk,gast));
+        errors("R.subS",sun,closest(s,sk,gast));
+        double alt,az,q;
+        ok(mdcMoonHorizontal(t,moon.a,moon.b,&alt,&az));
+        put("R.subM.zenith",(DPI/2-alt)*DR2AS);
+        ok(mdcMoonParallacticAngle(t,moon.a,moon.b,&q));
+        require(std::isnan(q),"parallactic angle at the lunar subpoint");
+        ok(mdcSunHorizontal(t,sun.a,sun.b,&alt,&az));
+        put("R.subS.zenith",(DPI/2-alt)*DR2AS);
+    }
     void errors(string name,Ray actual,Ray ref,bool eq=false) {
         double angle=diff(actual.a,ref.a), aux=ref.b*DR2D;
         put(name+".x",angle,aux);
@@ -172,6 +215,8 @@ struct Sky : Book {
         Ray mt=shift(mh,g.distKm,r),st=shift(sh,s.distKm,r);
         Reading val(t,lon,lat);
         compare("R",val,mt,st);
+        orientation("R.q",t,lon,lat,mt);
+        subpoints(t,lst-lon,eq,seq,g.distKm,s.distKm);
         limb("R.geo",val.angle,mh,sh);
         limb("R.geom",val.angle,local({g.ra,g.dec},lst,lat),sh);
         limb("R.shift",pa(mh,sh),mt,st);
@@ -250,6 +295,7 @@ void horizons(const Chain& de,Sky& r,string dir,int k) {
             double lst=sid(native)+lon;
             Reading match(t,iauAnpm(lst-sid(t)),lat), original(native,lon,lat);
             r.compare("H",match,m,s);
+            r.orientation("H.q",t,iauAnpm(lst-sid(t)),lat,m);
             r.compare("U",original,m,s);
             r.corrections("H",p,site,m,s,match,lst);
             Vec pos=station(lat);

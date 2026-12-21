@@ -32,6 +32,18 @@ frequencies shared by longitude, latitude and range. The VSOP87B rows supply
 frequencies for fitting. The shipped apparent coordinates come from the fitted
 coefficients in [solar_fit.inc](../src/sun/solar_fit.inc).
 
+## Geographic subpoints
+
+`mdcSunMoonSubpoints` uses each apparent right ascension minus apparent
+Greenwich sidereal time for east longitude. A sea-level WGS84 vertical
+generally misses the centre of the Earth. Geodetic latitude φ therefore
+differs from declination δ. With geocentric distance r, prime vertical
+radius N and squared eccentricity e², zero north component of the local
+direction requires `r sin(φ − δ) = N e² sin φ cos φ`. Four iterations
+from δ solve this for each body. The calculation shares the airless
+pointing frame and ignores polar motion. The [independent check](accuracy.md#parallactic-angle-and-geographic-subpoints)
+finds the nearest point on the ellipsoid in Cartesian coordinates.
+
 ## Which radius and which event
 
 `mdcSunSemidiameter` uses `asin(695700 / distanceKm)`. Sunrise and sunset

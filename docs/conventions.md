@@ -69,6 +69,22 @@ the effective ΔT it uses. See the [comparison by era](accuracy.md#δt-and-calen
   the WGS84 ellipsoid; latitude is geodetic. The exact parallax vector is applied to both bodies.
   Azimuth runs eastward from north and is undefined at the zenith and nadir. No refraction, polar
   motion, observer height or terrain.
+- **Moon parallactic angle** (`mdcMoonParallacticAngle`) measures the
+  position angle of the zenith at the airless topocentric Moon from
+  celestial north toward east, in (−π, π]. At the geographic North
+  Pole it is zero and at the South Pole it is π. At zenith or nadir
+  there is no unique direction toward the zenith. The library treats
+  an absolute cosine of altitude at most 4 × 10⁻¹² as singular and
+  returns NaN on success. This includes rounding in local rotation
+  at the ends of the time range.
+- **Geographic subpoints** (`mdcSunMoonSubpoints`) give the WGS84
+  geodetic latitude and east longitude where each apparent centre is
+  at the zenith. Longitude is in [−π, π), latitude in [−π/2, π/2].
+  Use the ellipsoid normal at sea level, the ranges of the equatorial
+  calls and the rotation used for the local sky. The library applies
+  this nearest-point definition to both bodies at the observation time.
+  Both functions take engine seconds over the full supported interval.
+  Invalid inputs and missing outputs return 5.
 
 Details: [time-and-coordinates.md](time-and-coordinates.md).
 

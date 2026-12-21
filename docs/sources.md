@@ -142,6 +142,19 @@ rotates the fitted direction using the true obliquity. At 58,053 epochs
 over the supported era the raw Horizons differences are 2.6424 / 3.8297″
 in right ascension and 0.8659 / 2.4773″ in declination, including the frame difference.
 
+For `mdcMoonParallacticAngle`, the airless topocentric Moon fixes the
+tangent plane. The direction of the zenith follows the SOFA `iauHd2pa`
+sign convention. On the full daily grid of 1,826,251 site-times, the
+[angle comparison](accuracy.md#parallactic-angle-and-geographic-subpoints)
+against independent DE441 and SOFA directions gives 0.4809 / 434.4011″
+RMS / worst. The largest errors occur near the vertical.
+
+`mdcSunMoonSubpoints` uses each fitted centre, its range and the local
+apparent rotation. The [nearest-point convention](references.md) sets
+the WGS84 normal parallel to the topocentric direction. On the same
+grid the angular separations from the independently solved DE441
+normals are 0.1606 / 1.1094″ for the Moon and 0.0117 / 0.0562″ for the Sun.
+
 Functions: `mdcMoonEcliptic`, `mdcSunEcliptic`, `mdcMoonEquatorial`, `mdcSunEquatorial`, `mdcMoonSemidiameter`,
 `mdcSunSemidiameter`, `mdcElongation`, `mdcElongationPrecise`, `mdcPhaseInfo`, `mdcEarthshine`,
 `mdcMoonBrightLimbAngle`, `mdcMoonHorizontal`, `mdcSunHorizontal`.

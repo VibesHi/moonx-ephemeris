@@ -154,6 +154,20 @@ extern "C"
         return Ok();
     }
 
+    int mdcMoonParallacticAngle(double t, double lonRad, double latRad, double* angleRad)
+    {
+        if (!ValidTime(t) || !ValidLocation(lonRad, latRad) || !angleRad) return Bad();
+        *angleRad = mdc::core::MoonParallacticAngleAt(t, lonRad, latRad);
+        return Ok();
+    }
+
+    int mdcSunMoonSubpoints(double t, double* sunLonRad, double* sunLatRad, double* moonLonRad, double* moonLatRad)
+    {
+        if (!ValidTime(t) || !sunLonRad || !sunLatRad || !moonLonRad || !moonLatRad) return Bad();
+        mdc::core::SunMoonSubpoints(t, *sunLonRad, *sunLatRad, *moonLonRad, *moonLatRad);
+        return Ok();
+    }
+
     int mdcMoonBrightLimbAngle(double t, double lonRad, double latRad, double* angleRad)
     {
         if (!ValidTime(t) || !ValidLocation(lonRad, latRad) || !angleRad) return Bad();

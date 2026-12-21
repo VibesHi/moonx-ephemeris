@@ -21,6 +21,49 @@ static double Cy(double engSeconds) {
     return engSeconds / (86400.0 * 36525.0);
 }
 
+TEST_CASE("position_subpoints_put_the_centres_overhead", "[position]") {
+    bool north[2] = {}, south[2] = {}, wrap[2] = {};
+    for (int i=0; i<=1000; ++i) {
+        const double offset = i == 1000 ? 0 : (i*137%359)*86400. + (i*17%23)*3600.;
+        const double t = kMinSupportedTimeSeconds + i * (kMaxSupportedTimeSeconds-kMinSupportedTimeSeconds)/1000 + offset;
+        double lon[2], lat[2];
+        REQUIRE(mdcSunMoonSubpoints(t,&lon[0],&lat[0],&lon[1],&lat[1]) == 0);
+        for (int k : {0,1}) {
+            CAPTURE(i,k,t);
+            REQUIRE((-kPi <= lon[k] && lon[k] < kPi));
+            REQUIRE(std::abs(lat[k]) <= kPi/2);
+            north[k] |= lat[k] > 0;
+            south[k] |= lat[k] < 0;
+            wrap[k] |= std::abs(lon[k]) > 178*kDeg;
+            double alt, az;
+            const auto horizontal = k ? mdcMoonHorizontal : mdcSunHorizontal;
+            REQUIRE(horizontal(t,lon[k],lat[k],&alt,&az) == 0);
+            CHECK(std::abs(alt-kPi/2) < 4e-12);
+        }
+        double q;
+        REQUIRE(mdcMoonParallacticAngle(t,lon[1],lat[1],&q) == 0);
+        CHECK(std::isnan(q));
+        REQUIRE(mdcMoonParallacticAngle(t,lon[1],lat[1]+1e-7,&q) == 0);
+        CHECK(std::isfinite(q));
+    }
+    for (int k : {0,1}) CHECK((north[k] && south[k] && wrap[k]));
+}
+
+TEST_CASE("position_map_and_orientation_validate_all_outputs", "[position]") {
+    double a,b,c,d;
+    CHECK(mdcSunMoonSubpoints(0,nullptr,&b,&c,&d) == 5);
+    CHECK(mdcSunMoonSubpoints(0,&a,nullptr,&c,&d) == 5);
+    CHECK(mdcSunMoonSubpoints(0,&a,&b,nullptr,&d) == 5);
+    CHECK(mdcSunMoonSubpoints(0,&a,&b,&c,nullptr) == 5);
+    CHECK(mdcMoonParallacticAngle(0,0,0,nullptr) == 5);
+    for (double bad : {std::nan(""), kMaxSupportedTimeSeconds+1}) {
+        CHECK(mdcSunMoonSubpoints(bad,&a,&b,&c,&d) == 5);
+        CHECK(mdcMoonParallacticAngle(bad,0,0,&a) == 5);
+        CHECK(mdcMoonParallacticAngle(0,bad,0,&a) == 5);
+        CHECK(mdcMoonParallacticAngle(0,0,bad,&a) == 5);
+    }
+}
+
 TEST_CASE("position_sun_longitude_at_usno_cardinal_instants", "[position]") {
     // At the four 2026 equinoxes and solstices the Sun's apparent longitude reaches
     // successive multiples of 90°. USNO prints UT to the minute, so the sampled longitude

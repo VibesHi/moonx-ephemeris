@@ -36,6 +36,15 @@ for the sampling grids, frequency selection, packing and input checksums.
 - `mdcMoonHorizontal` subtracts the sea-level WGS84 station vector. It
   returns airless altitude and azimuth of the centre. [Rise and set](rise-set.md)
   use a separate upper-limb convention.
+- `mdcMoonParallacticAngle` gives the direction of the zenith measured
+  from celestial north at the topocentric Moon. With north-through-east
+  azimuth A, altitude h and geodetic latitude φ, the tangent-plane
+  components give `atan2(−cos φ sin A, sin φ cos h − cos φ sin h cos A)`.
+  Near overhead and directly underfoot, a small change of position can
+  rotate the vertical substantially. See the [singular cases](conventions.md).
+- `mdcSunMoonSubpoints` locates both centres on a world map. At the
+  [returned site](sun-position.md#geographic-subpoints), the local vertical
+  points at the body. The parallactic angle there is undefined.
 - `mdcMoonBrightLimbAngle` uses the pre-parallax Sun and Moon in the local
   horizon frame. It measures the tangent direction toward the Sun from the
   direction toward the zenith, positive toward increasing azimuth. Its

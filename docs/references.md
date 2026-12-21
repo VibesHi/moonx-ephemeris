@@ -95,6 +95,13 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   [NASA's Moon Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html).
   The core uses the WGS84 ellipsoid for observer positions, as in SOFA
   `iauGd2gc`. [Rise and set](rise-set.md) explains the distinct calendar geometry.
+- IAU SOFA (2023-10-11), `iauAe2hd` and `iauHd2pa`, give hour angle and
+  declination from the local direction and the position angle of the
+  zenith. The geographic check uses WGS84 axes from `iauEform`.
+  [JPL NAIF, subsolar point methods](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subslr_c.html)
+  distinguishes the nearest point on an ellipsoid from the intercept
+  of a ray through its centre. The library uses the nearest point with
+  its own apparent directions and ranges at observation time.
 - F. Espenak and J. Meeus, [*Five Millennium Canon of Solar Eclipses*](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html)
   (NASA/TP-2006-214141) and [*Five Millennium Canon of Lunar Eclipses*](https://eclipse.gsfc.nasa.gov/SEpubs/5MCLE.html)
   (NASA/TP-2009-214172). See the [solar catalogue](https://eclipse.gsfc.nasa.gov/5MCSE/5MCSEcatalog.txt),

@@ -279,6 +279,23 @@ def reference(raw, page):
                ["---", "---", "---:", "---:"])
     page.text(f"Control, DE station calculation vs Horizons Q4: Moon {pair(h['H.checkM.sep'], 2)}″, "
               f"Sun {pair(h['H.checkS.sep'], 2)}″ (N = {count(h['H.checkM.sep'].n)})")
+    page.table("Parallactic angle and geographic subpoints", ["Comparison", "N", "RMS / worst ″"], [
+        [label, count(s.n), pair(s, digits)] for label, s, digits in [
+            ("Parallactic angle, DE441", r["R.q"], 4),
+            ("Within 2° of zenith", r["R.q.Z"], 4),
+            ("Within 2° of nadir", r["R.q.D"], 4),
+            ("Outside both caps", r["R.q.other"], 4),
+            ("Parallactic angle, Horizons Q4", h["H.q"], 3),
+            ("Sublunar longitude", r["R.subM.x"], 4),
+            ("Sublunar latitude", r["R.subM.y"], 4),
+            ("Sublunar normal separation", r["R.subM.sep"], 4),
+            ("Subsolar longitude", r["R.subS.x"], 4),
+            ("Subsolar latitude", r["R.subS.y"], 4),
+            ("Subsolar normal separation", r["R.subS.sep"], 4),
+            ("Moon at returned point vs zenith", r["R.subM.zenith"], "e"),
+            ("Sun at returned point vs zenith", r["R.subS.zenith"], "e")]])
+    page.text(f"Undefined parallactic angles: {round(r['R.q.singular'].square)} of {count(r['R.q.singular'].n)} "
+              f"DE441 and {round(h['H.q.singular'].square)} of {count(h['H.q.singular'].n)} Horizons samples")
 
     walks = read_walks(raw)
     octants = read_report(raw / "definitions.txt")

@@ -9,6 +9,10 @@
 #include <iterator>
 #include <utility>
 
+static double fitTol(double want) {
+    return 1e-10 * std::fmax(1.0, std::fabs(want));
+}
+
 TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
     for (const CharScenario& want : kCharScenarios) {
         CharScenario got = {};
@@ -23,7 +27,6 @@ TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
         // moon times, the 1e-4 s floor in CMP_INSTANT sets the tolerance when both times are
         // within 1e8 s of the engine epoch. These tolerances admit last-bit differences between
         // builds (native and WebAssembly), while any real change still fails.
-        const auto fitTol = [](double want) { return 1e-10 * std::fmax(1.0, std::fabs(want)); };
         constexpr double kInstantTol = 1e-4;
 #define CMP(field)                                                                                           \
     do {                                                                                                     \
@@ -202,6 +205,27 @@ TEST_CASE("characterization_moon_transits", "[char]") {
     for (std::size_t k = 0; k < got.size(); ++k) {
         CAPTURE(k);
         CHECK(CharClose(got[k], kCharMoonTransits[k]));
+    }
+}
+
+TEST_CASE("characterization_moon_orientation", "[char]") {
+    std::array<double, 18> got{};
+    REQUIRE(ComputeMoonOrientation(got));
+    static_assert(std::size(kCharMoonOrientation) == got.size());
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        CAPTURE(k);
+        // The four subpoint coordinates and ordinary-site angle use the
+        // same fitTol as CMP for fitted Sun and Moon positions. The sixth
+        // field is the angle at the sublunar point, which must be NaN.
+        const double want = kCharMoonOrientation[k];
+        if (k % 6 == 5) {
+            CHECK(std::isnan(want));
+            CHECK(std::isnan(got[k]));
+        } else {
+            REQUIRE(std::isfinite(want));
+            REQUIRE(std::isfinite(got[k]));
+            CHECK(CharClose(got[k], want, fitTol(want)));
+        }
     }
 }
 

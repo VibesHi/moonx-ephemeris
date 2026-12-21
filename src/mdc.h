@@ -109,6 +109,20 @@ extern "C"
      * sea-level observer on WGS84. latRad is geodetic latitude. */
     MDC_API int mdcMoonHorizontal(double t, double lonRad, double latRad, double* altRad, double* azRad);
     MDC_API int mdcSunHorizontal(double t, double lonRad, double latRad, double* altRad, double* azRad);
+    /* Position angle of the zenith at the airless topocentric Moon,
+     * from celestial north toward east, radians in (-pi, pi]. Same
+     * sea-level WGS84 site as mdcMoonHorizontal. At the geographic
+     * north and south poles return 0 and pi, respectively. If the
+     * absolute cosine of altitude is at most 4e-12 return success and
+     * NaN because the direction of the vertical is undefined.
+     * Return 5 for invalid time, location or null output. */
+    MDC_API int mdcMoonParallacticAngle(double t, double lonRad, double latRad, double* angleRad);
+    /* WGS84 sea-level points where the apparent centres are overhead at
+     * engine time t. East longitude in [-pi, pi), geodetic latitude in
+     * [-pi/2, pi/2], radians. No polar motion or refraction. Return 5
+     * for an invalid time or any null output. */
+    MDC_API int mdcSunMoonSubpoints(double t, double* sunLonRad, double* sunLatRad,
+                                    double* moonLonRad, double* moonLatRad);
     /* Position angle of the bright limb in (-pi, pi], using both bodies' directions before
      * parallax. At the Moon, measure the direction to the Sun from the zenith, positive
      * toward increasing azimuth. */

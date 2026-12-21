@@ -100,8 +100,12 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
 - **reference.** [positions](src/positions.cpp) compares apparent Sun, Moon and planet places
   every 6 hours over the supported interval, [chiron](src/chiron.cpp) Chiron against Horizons,
   and [ranges](src/ranges.cpp) the hourly output extremes. [local_sky](src/local_sky.cpp)
-  compares topocentric pointing, illumination and parallax daily against DE441 and against the
-  Horizons sky tables. [crossings](src/crossings.cpp) solves every phase and every Sun and Moon
+  compares topocentric pointing, parallactic angle, illumination and parallax daily against
+  DE441 and against the Horizons sky tables. For the angle it recovers hour angle and
+  declination with SOFA and measures the residual separately within 2° of the zenith and
+  nadir. For the subpoints it minimizes Cartesian distance to WGS84 using the DE441
+  centres. A second check points each horizontal call back at its own subpoint.
+  [crossings](src/crossings.cpp) solves every phase and every Sun and Moon
   sign crossing, tropical and by constellation, independently in TT and compares the library's
   searches;
   [octant_roots](src/octant_roots.cpp), [new_moons](src/new_moons.cpp) and

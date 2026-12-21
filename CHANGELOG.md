@@ -8,13 +8,16 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) increases by 2,432 bytes
-for the core, decreases by 372 bytes for core plus astro and increases by
-948 bytes for all three modules. WebAssembly grows by 1,719, 2,404 and 3,671
-bytes respectively.
+[linked native size](docs/performance.md#linked-size) grows by 3,496, 676
+and 1,996 bytes for core, core plus astro and all modules, respectively.
+WebAssembly grows by 2,489, 3,149 and 4,416 bytes in the same order.
 
 ### Added
 
+- `mdcMoonParallacticAngle` gives the direction of the zenith at the topocentric
+  Moon. `mdcSunMoonSubpoints` locates both centres on a WGS84 map. Together they
+  add 1,064 native bytes and 770 WebAssembly bytes to the core, and 1,048 native
+  bytes and 745 WebAssembly bytes to each larger selection.
 - `mdcLunarDayInterval` returns the complete local lunar day, continuing
   through polar gaps to the next rise or new moon. In 25,107 intervals
   at 17 latitudes in 1900, 2000, 2024, 2026 and 2100 it supplied all

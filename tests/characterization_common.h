@@ -103,6 +103,18 @@ inline bool ComputeMoonTransits(std::array<double, 11>& out) {
     return true;
 }
 
+// Subsolar and sublunar coordinates, local angle and singular value at the sublunar point.
+inline bool ComputeMoonOrientation(std::array<double, 18>& out) {
+    std::size_t i = 0;
+    for (double t : {Eng(1700,6,1), Eng(2000,1,1), Eng(2026,1,1)}) {
+        if (mdcSunMoonSubpoints(t,&out[i],&out[i+1],&out[i+2],&out[i+3]) ||
+            mdcMoonParallacticAngle(t,0,51.48*kDeg,&out[i+4]) ||
+            mdcMoonParallacticAngle(t,out[i+2],out[i+3],&out[i+5])) return false;
+        i += 6;
+    }
+    return true;
+}
+
 // Number, start and complete end at a short appearance and at both poles.
 inline bool ComputeLunarIntervals(std::array<double, 9>& out) {
     std::size_t i = 0;

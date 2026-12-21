@@ -36,6 +36,8 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcSunEquatorial(t, &ra, &dec, &distKm)` | Apparent geocentric right ascension and declination of date in radians, same retarded distance |
 | `mdcMoonSemidiameter`, `mdcSunSemidiameter` | Geocentric angular radius from the corresponding distance |
 | `mdcMoonHorizontal`, `mdcSunHorizontal` | Airless topocentric altitude and azimuth of the centre for a sea-level WGS84 observer, north through east |
+| `mdcMoonParallacticAngle(t, lon, lat, &angle)` | Position angle from celestial north to the zenith at the topocentric Moon, positive toward east, (−π, π]. NaN on success at the zenith and nadir within the [singularity threshold](conventions.md) |
+| `mdcSunMoonSubpoints(t, &sunLon, &sunLat, &moonLon, &moonLat)` | Sea-level WGS84 points where each centre is overhead. East longitudes [−π, π), geodetic latitudes [−π/2, π/2] |
 | `mdcMoonBrightLimbAngle` | Pre-parallax position angle toward the Sun, measured at the Moon from the zenith toward increasing azimuth, (−π, π] |
 | `mdcGmst`, `mdcLmst` | Greenwich and local mean sidereal seconds in [0, 86400) |
 | `mdcElongation` | Apparent Moon longitude minus apparent Sun longitude, wrapped |

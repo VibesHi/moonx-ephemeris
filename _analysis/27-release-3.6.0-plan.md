@@ -405,3 +405,47 @@ Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) f
 **Build review.** The first lint run flagged a transitive include for the supported time limit. After including its defining header directly, the repeat of all five comparisons printed identical reports. Both linked sizes and the snapshot were unchanged by the include. A C11 caller read the four passages in the 48 hours from engine zero and matched each one to the strict search. The native event record was 16 bytes with time and kind at offsets 0 and 8.
 
 **Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 232, 232 and 232 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 40, 64, 47 and 71 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 225 rows, 142 quoted figures and 25 test pins. No tag.
+
+### 4 · Local orientation and geographic points, parent `d1c52ce`
+
+**Definitions.** The angle is the position angle of the zenith, as in [SOFA 2023-10-11](https://www.iausofa.org/2023-10-11c) `iauHd2pa`. Use the airless topocentric Moon and keep the original bright limb unchanged. The two map points are nearest points on a sea-level WGS84 ellipsoid at observation time. [NAIF's description](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subslr_c.html) distinguishes the two surface constructions. Our apparent directions, ranges and local frame remain those of the horizontal calls. The reference uses the pinned DE441 slice and SOFA release of step 2. Direct samples use the existing two grids of Horizons quantity 4 in [the reference manifest](../tools/accuracy/fetch.py).
+
+**Geometry and reuse.** The [orientation probe](27-probes/orientation.py) samples 50,001 times at 0.001 Julian century spacing from −40 through +10 centuries with rotating sites. It found no change to 250,005 binary64 fields of the two horizontal calls and the bright limb. Using declination for latitude instead of the ellipsoid normal would move the sublunar point by 2.987684073×10⁻⁵ / 5.036530995×10⁻⁵ rad RMS / worst and the subsolar point by 7.589502515×10⁻⁸ / 1.067250642×10⁻⁷ rad. Rotating the same local ray back to hour angle and declination independently gave 1.95662881×10⁻¹⁶ / 1.776356839×10⁻¹⁴ rad in the angle at 49,999 non-polar sites. At the two geographic poles the result follows directly from the pole and zenith directions.
+
+**Numerical limits.** In a preflight on that time grid, direct latitude iteration and the independent Cartesian solution agreed within 2.23×10⁻¹⁶ rad. Pointing back at the lunar centre missed the zenith by at most 1.851×10⁻¹² rad. The 4×10⁻¹² cosine threshold covers rounding in the local rotation, including the extremes of the era. Tests exercise vertical and displaced sight lines at both zenith and nadir. The snapshot adds 18 fields for 1700-06-01, 2000-01-01 and 2026-01-01. In each group the four coordinates and the Greenwich angle are finite. The angle at the returned sublunar point is NaN. Removing just these groups recovers the parent snapshot byte for byte. The lunar and planetary generators also reproduced their existing outputs.
+
+**Independent results.** Over the [daily full-interval grid](../docs/accuracy.md#parallactic-angle-and-geographic-subpoints), SOFA recovered each hour angle and declination independently from the reference topocentric direction. Parallactic angles gave 0.4809 / 434.4011″ RMS / worst on 1,826,251 DE441 site-times and 25.212 / 4,655.834″ on 151,887 Horizons site-times. The worst altitudes were −89.9544° and −89.5784°, respectively. The DE441 sublunar and subsolar normals gave 0.1606 / 1.1094″ and 0.0117 / 0.0562″ respectively, against separate Cartesian minimization. Back-projection missed the zenith by at most 3.82×10⁻⁷″ for the Moon and 3.75×10⁻⁷″ for the Sun. All 1,826,251 sublunar angles were undefined. No singular direction occurred on the observer grids. No change of scope or reference inputs.
+
+**Latitude iteration.** The hourly [range sweep](../tools/accuracy/src/ranges.cpp) measured a minimum of 356,353.172 km over 43,830,001 samples. For distance r at least that large, set u = a e² / (r √(1 − e²)) with WGS84 equatorial radius a. Differentiating the latitude update and bounding |sin φ cos φ| by 1/2 gives an absolute slope at most u (1 + e² / (4 (1 − e²))) / √(1 − u² / 4), below 0.000121.
+
+**Measured cost.** The affected [benchmark cases](../tests/bench/bench.cpp) used the [documented grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the best of seven batches of 20,000 calls. Local workloads use Greenwich, 51.48° N, 0° E.
+
+| Workload | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcMoonHorizontal` | 804.048 ns | 1.035 µs | 778.625 ns | 1.060 µs |
+| `mdcSunHorizontal` | 593.294 ns | 542.694 ns | 592.794 ns | 538.319 ns |
+| `mdcMoonParallacticAngle` | — | — | 787.252 ns | 1.075 µs |
+| `mdcSunMoonSubpoints` | — | — | 1.253 µs | 1.499 µs |
+| `mdcMoonBrightLimbAngle` | 1.204 µs | 1.435 µs | 1.202 µs | 1.434 µs |
+
+Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) for each baseline.
+
+| Against | Core | Core + astro | All | Wasm core | Wasm core + astro | Wasm all |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent | 1064 | 1048 | 1048 | 770 | 745 | 745 |
+| Pre-expansion | 3288 | 3272 | 3960 | 2420 | 2403 | 3229 |
+| 3.5.0 | 3496 | 676 | 1996 | 2489 | 3149 | 4416 |
+
+**Cross-build investigation.** The first WebAssembly snapshot run failed on the 1700-06-01 sublunar longitude and Greenwich parallactic angle. With the same `-O2` builds, native minus WebAssembly was +2.41051623107×10⁻¹² and −1.63041802281×10⁻¹² rad, respectively. The lunar series longitude already differed by 2.85815815460×10⁻¹² rad before applying the residual fit. A diagnostic native build with fused multiply-add contraction disabled reproduced the two WebAssembly values exactly. Comparing wrapped differences for 50,001 times, every 0.001 Julian century from −40 through +10, with the Moon observed from Greenwich at 51.48° N, gave the following results in radians. These measure arithmetic differences between builds.
+
+| Field | RMS | Worst |
+|---|---:|---:|
+| Subsolar longitude | 3.07710×10⁻¹² | 1.88516×10⁻¹¹ |
+| Subsolar latitude | 8.01979×10⁻¹³ | 4.73768×10⁻¹² |
+| Sublunar longitude | 1.33175×10⁻¹¹ | 6.09344×10⁻¹¹ |
+| Sublunar latitude | 3.77178×10⁻¹² | 2.18128×10⁻¹¹ |
+| Parallactic angle | 7.34441×10⁻¹² | 8.77650×10⁻¹¹ |
+
+**Snapshot rule approved by the owner.** The maximum native versus WebAssembly difference for the five fitted fields on that 50,001-date grid was 8.78e-11 rad, in the Greenwich angle. The four map coordinates and the ordinary-site angle use the same `fitTol` as `CMP` for the fitted Sun and Moon. The sixth field still requires NaN at the sublunar point. The 4e-12 rad zenith check, ranges and argument checks remain unchanged. The snapshot before and after the assertion change was byte-identical (SHA-256 `4d61547528e433e413319db0ac41b7b064455066a19ad37c408a5dfe4702e3c0`).
+
+**Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 237, 237 and 237 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 42, 66, 49 and 73 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 238 rows, 144 quoted figures and 25 test pins. No tag.

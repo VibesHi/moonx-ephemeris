@@ -113,6 +113,12 @@ int main()
     Time("mdcEarthshine", [&](double t) { mdcEarthshine(t, &a); Sink(a); });
     Time("mdcMoonHorizontal", [&](double t) { mdcMoonHorizontal(t, kLon, kLat, &a, &b); Sink(a); });
     Time("mdcSunHorizontal", [&](double t) { mdcSunHorizontal(t, kLon, kLat, &a, &b); Sink(a); });
+    Time("mdcMoonParallacticAngle", [&](double t) { mdcMoonParallacticAngle(t, kLon, kLat, &a); Sink(a); });
+    Time("mdcSunMoonSubpoints", [&](double t) {
+        double lat;
+        mdcSunMoonSubpoints(t, &a, &b, &c, &lat);
+        Sink(a+b+c+lat);
+    });
     Time("mdcMoonBrightLimbAngle",
          [&](double t) { mdcMoonBrightLimbAngle(t, kLon, kLat, &a); Sink(a); });
 

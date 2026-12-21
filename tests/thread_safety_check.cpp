@@ -61,6 +61,8 @@ void Hammer(int seed)
         (void)mdcMoonHorizontal(t, -1.2916, 0.7106, &a, &b);
         (void)mdcSunHorizontal(t, -1.2916, 0.7106, &a, &b);
         (void)mdcMoonBrightLimbAngle(t, -1.2916, 0.7106, &a);
+        (void)mdcMoonParallacticAngle(t, -1.2916, 0.7106, &a);
+        { double lat; (void)mdcSunMoonSubpoints(t, &a, &b, &c, &lat); }
         if ((i % 200) == 0)
         {
             int number, entered;
