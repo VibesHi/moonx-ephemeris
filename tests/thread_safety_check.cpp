@@ -104,6 +104,8 @@ void Hammer(int seed)
                 int body, angle;
                 (void)mdcMostRecentMoonAspect(t, bodies, 3, angles, 2, &a, &body, &angle);
                 (void)mdcNextMoonAspect(t, bodies, 3, angles, 2, &b, &body, &angle);
+                int has;
+                (void)mdcMoonVoidOfCourseInSign(t,t+2*86400.,bodies,3,angles,2,&a,&b,&has,&body,&angle);
             }
             (void)mdcMoonRiseSet(t, -1.2916, 0.7106, &a, &b);
             (void)mdcSunRiseSet(t, -1.2916, 0.7106, &a, &b);

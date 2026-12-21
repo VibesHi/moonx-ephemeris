@@ -214,6 +214,71 @@ double AspectRoot(double start, int direction, int body, double target, double g
     return AspectInSecond(std::fmin(a, b), std::fmax(a, b), body, target);
 }
 
+// The endpoints straddle one signed target. Subdivide only on whole
+// seconds so both directions and this bounded search use the same
+// last bracket, including at a clipped ephemeris edge.
+double BoundedAspectRoot(double lo, double hi, int body, double target)
+{
+    for (;;)
+    {
+        double m = std::floor((lo+hi)/2);
+        if (m <= lo) m = std::floor(lo)+1;
+        if (m >= hi) return AspectInSecond(lo, hi, body, target);
+        double phase;
+        if (!MoonMinusBody(m, body, phase)) return std::nan("");
+        if (std::remainder(phase-target, kTurn) < 0) lo = m;
+        else hi = m;
+    }
+}
+
+// Inspect the whole seconds touching the requested interval, clipping
+// to available data. Only roots in [entry, exit) qualify. Eight days
+// at the upper relative speed bound advances less than half a turn.
+bool LastInWindow(double entry, double exit, int body, const double* angles, int count,
+                  double& best, int& index)
+{
+    const double last = std::nextafter(exit, entry);
+    double startPhase, endPhase;
+    if (!MoonMinusBody(entry, body, startPhase) || !MoonMinusBody(last, body, endPhase)) return false;
+    double first = std::fmax(mdc::kMinSupportedTimeSeconds, std::ceil(entry)-1);
+    double hi = std::ceil(last);
+    double left, right;
+    if (!MoonMinusBody(first, body, left)) first = CoveredEdge(entry, first, body);
+    if (!MoonMinusBody(hi, body, right))
+    {
+        hi = CoveredEdge(last, hi, body);
+        if (!MoonMinusBody(hi, body, right)) return false;
+    }
+    index = -1;
+    for (;;)
+    {
+        const double lo = std::fmax(first, std::floor(hi)-8*86400.);
+        if (!MoonMinusBody(lo, body, left)) return false;
+        for (int j = 0; j < count; ++j)
+        {
+            for (const double target : {angles[j], -angles[j]})
+            {
+                const double a = std::remainder(left-target, kTurn);
+                const double b = std::remainder(right-target, kTurn);
+                if ((a < 0 && b >= 0) || (lo == entry && a == 0))
+                {
+                    const double root = a == 0 ? lo : BoundedAspectRoot(lo, hi, body, target);
+                    if (!ValidTime(root)) return false;
+                    if (entry <= root && root < exit && (index < 0 || root > best))
+                    {
+                        best = root;
+                        index = j;
+                    }
+                }
+                if (target == 0 || target == mdc::api::kPi) break;
+            }
+        }
+        if (index >= 0 || lo == first) return true;
+        hi = lo;
+        right = left;
+    }
+}
+
 int MoonAspect(double from, int direction, const int* bodies, int bodyCount, const double* angles,
                int angleCount, double* when, int* bodyIndex, int* angleIndex)
 {
@@ -366,6 +431,37 @@ extern "C"
         *when = t > from ? t : from + 1.0; // rounding across the Delta-T inversion never makes it "not after"
         *signEntered = g.sign;
         *retrograde = g.retrograde ? 1 : 0;
+        return Ok();
+    }
+
+    int mdcMoonVoidOfCourseInSign(double entry, double exit, const int* bodies, int bodyCount,
+                                   const double* anglesRad, int angleCount, double* start, double* end,
+                                   int* hasAspect, int* bodyIndex, int* angleIndex)
+    {
+        if (!ValidTime(entry) || !ValidTime(exit) || !(entry < exit) || !bodies || !anglesRad ||
+            bodyCount <= 0 || angleCount <= 0 || !start || !end || !hasAspect || !bodyIndex || !angleIndex)
+            return Bad();
+        for (int j = 0; j < angleCount; ++j)
+            if (!(anglesRad[j] >= 0 && anglesRad[j] <= mdc::api::kPi)) return Bad();
+        double result = entry;
+        int bi = -1, ai = -1;
+        for (int i = 0; i < bodyCount; ++i)
+        {
+            double root = entry;
+            int j;
+            if (!LastInWindow(entry, exit, bodies[i], anglesRad, angleCount, root, j)) return Bad();
+            if (j >= 0 && (bi < 0 || root > result))
+            {
+                result = root;
+                bi = i;
+                ai = j;
+            }
+        }
+        *start = result;
+        *end = exit;
+        *hasAspect = bi >= 0 ? 1 : 0;
+        *bodyIndex = bi;
+        *angleIndex = ai;
         return Ok();
     }
 

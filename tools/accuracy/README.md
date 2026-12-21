@@ -128,7 +128,12 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   constellation membership; [clocks](src/clocks.cpp) sidereal time, obliquity and chart angles
   against SOFA, and the sizes of the ΔT correction. [moon_aspects.cpp](src/moon_aspects.cpp)
   approaches each [Horizons aspect](../../tests/goldens/horizons_aspects.h) from an hour
-  before and an hour after and compares both answers in TT. [annual_offsets.cpp](src/annual_offsets.cpp)
+  before and an hour after and checks the bounded contact on the same interval.
+  Its second run independently enumerates signed contacts and complete stays
+  from six-hour DE441 samples with [the reference zodiac](src/zodiac_reference.h).
+  It reports all void start, exit and duration residuals and separates changes
+  of winning contact from errors on matching contacts.
+  [annual_offsets.cpp](src/annual_offsets.cpp)
   checks the Krishnamurti and Raman annual offsets against [the transcribed rows](../../tests/goldens/annual_ayanamsa.h)
   and substitutes both sidereal searches back into the longitude functions.
   For previous solar crossings, [crossings](src/crossings.cpp) checks

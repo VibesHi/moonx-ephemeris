@@ -93,6 +93,42 @@ four-day Sun cells anchored on engine zero, then refine a crossing
 to adjacent representable times in a fixed order. They compare the
 query time with these refined instants to settle membership.
 
+## Void of course within a sign
+
+Start with the uncut Moon stay, even when it begins on a previous date.
+The astro module supplies the sign in the chosen zodiac. The planets
+module takes the two engine times and the selected bodies and angles.
+It can also accept a complete stay supplied by the caller. Each optional
+module still links independently with core.
+
+The [library convention](conventions.md#5-planets-module-mdc_planetsh)
+starts the void period at the last selected exact contact during the stay.
+If there is no such contact, the result covers the entire stay and
+`hasAspect` is zero. This permits a calendar to show or omit that case.
+Only after computing the full result should a calendar intersect it
+with a civil day.
+
+```c
+/* t is a supported engine time. The example uses tropical signs. */
+int sign, hasAspect, bodyIndex, angleIndex;
+double entry, exitTime, start, end;
+const int bodies[] = {10, 1, 2, 4, 5, 6, 7, 8, 9};
+const double pi = 3.14159265358979323846;
+const double angles[] = {0, pi/3, pi/2, 2*pi/3, pi};
+int status = mdcMoonSignBounds(t, MDC_ZODIAC_TROPICAL, 0,
+                               &sign, &entry, &exitTime);
+if (status == 0 && isfinite(entry) && isfinite(exitTime)) {
+    status = mdcMoonVoidOfCourseInSign(entry, exitTime, bodies, 9,
+        angles, 5, &start, &end, &hasAspect, &bodyIndex, &angleIndex);
+    /* On success [start, end) is the interval. Use the indices
+       only when hasAspect is one. */
+}
+```
+
+Include both optional headers and `<math.h>`. A missing bound near
+the time limits leaves the stay incomplete. A body with insufficient
+ephemeris coverage gives status 5.
+
 ## Search and continuation
 
 For the next tropical Moon sign the core brackets the next boundary

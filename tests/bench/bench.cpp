@@ -243,6 +243,11 @@ int main()
     });
     const int bodies[] = {10, 1, 2, 4, 5, 6, 7, 8, 9};
     const double angles[] = {0, kPi/3, kPi/2, 2*kPi/3, kPi};
+    Time("mdcMoonVoidOfCourseInSign (9 x 5)", [&](double t) {
+        int has,body,angle;
+        mdcMoonVoidOfCourseInSign(t,t+2*86400.,bodies,9,angles,5,&a,&b,&has,&body,&angle);
+        Sink(a+b+has+body+angle);
+    });
     Time("mdcMostRecentMoonAspect (9 x 5)", [&](double t) {
         int body = 0, angle = 0;
         mdcMostRecentMoonAspect(t, bodies, 9, angles, 5, &a, &body, &angle);

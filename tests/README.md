@@ -52,7 +52,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[astro]` | [astro_constellations_tests.cpp](astro_constellations_tests.cpp) | [CDS VI/42](../tools/constellations/README.md#inputs) worked examples, J2000 zodiac starts against CDS VI/49, adjacent longitude ownership and previous and next changes against a scan |
 | `[moon][jpl]` | [moon_jpl_tests.cpp](moon_jpl_tests.cpp) | Lunar longitude and latitude against DE441 |
 | `[planets][jpl]` | [sun_jpl_tests.cpp](sun_jpl_tests.cpp) | Direction and distance of the Sun used for light deflection against DE441 |
-| `[planets]` | [planets_tests.cpp](planets_tests.cpp) | Packed data, places, stations, cycles, sign changes and exact Moon aspects against DE441 and Horizons, bidirectional aspect continuation, Mercury's right ascension stations against NAOJ's UT minutes, and Chiron's domain edges |
+| `[planets]` | [planets_tests.cpp](planets_tests.cpp) | Packed data, places, stations, cycles, sign changes and exact Moon aspects against DE441 and Horizons, bidirectional aspect continuation, bounded void-of-course intervals, Mercury's right ascension stations against NAOJ's UT minutes, and Chiron's domain edges |
 | `[oracle]` | [oracle_tests.cpp](oracle_tests.cpp) | Compatibility with Astronomy Engine at matched TT and nutation |
 | `[char]` | [characterization_tests.cpp](characterization_tests.cpp) | [Regression snapshot](#characterization) across all three modules |
 
@@ -698,6 +698,9 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
 - Planet positions, rates and sign changes use 1700-06-01 and 2026-01-01. Stations and
   retrograde cycles start on 2026-01-01. Exact Moon aspects use both search directions
   from 1900-01-01 and 2026-01-01, including the winning indices.
+- Void-of-course intervals include tropical and astronomical stays
+  without a selected contact in 2002 and 2001 and stays with contacts
+  in 2026 and 2032.
 
 For finite values, [`CharClose`](characterization_common.h) accepts an absolute
 difference up to `max(absTol, 1e-12 * max(1, abs(got), abs(want)))`. NaNs match only

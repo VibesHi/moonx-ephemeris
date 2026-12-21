@@ -334,6 +334,7 @@ segment lookups.
 | `mdcNextRetrogradeCycle` | First cycle with retrograde station after the input. Returns pre-shadow start, both stations, post-shadow end and station longitudes |
 | `mdcNextPlanetZodiacIngress` | Next 30° crossing, tropical sign entered (0 Aries through 11 Pisces) and retrograde flag (1 for decreasing longitude). Resume at `when + 60` |
 | `mdcMostRecentMoonAspect`, `mdcNextMoonAspect` | Latest exact Moon aspect strictly before the input or earliest strictly after it, with zero-based body and angle indices. Resume at `when` |
+| `mdcMoonVoidOfCourseInSign(entry, exit, bodies, bodyCount, angles, angleCount, &start, &end, &hasAspect, &bodyIndex, &angleIndex)` | Last selected aspect in [entry, exit) through exit. With no match, the whole stay, `hasAspect = 0` and indices −1 |
 
 For Moon aspects pass two nonempty arrays with their counts. `bodies` accepts the codes
 above and 10 for the Sun. Each `anglesRad` entry in [0, π] requests both signs of the
@@ -344,8 +345,13 @@ Ties take the first body and then the first angle.
 In either direction resume at the exact `when`. Adding or subtracting
 even one second can skip a different aspect.
 Invalid entries, empty lists or missing coverage for any body through the event return 5.
-To find a void-of-course interval, choose the aspects and ask for the last one before a
-sign change. Check the preceding sign boundary too, since an entire sign can lack an aspect.
+For a void-of-course interval, first use `mdcMoonSignBounds` in astro
+for the chosen zodiac. Pass its two finite, uncut bounds to
+`mdcMoonVoidOfCourseInSign` in planets with the selected bodies and
+angles. A match sets `hasAspect = 1` and returns the two list indices.
+An aspect exactly at entry and a sign with no aspect have the same
+start but different flags. An incomplete interval or a gap in
+planetary coverage returns 5. Clip only the final result for display.
 
 A pre-shadow starts when the planet first reaches its later direct-station
 longitude. The post-shadow ends when it passes its retrograde-station

@@ -397,6 +397,13 @@ planet sign changes and exact aspects to the Moon.
   interval, the library [counts each crossing once](conventions.md#5-planets-module-mdc_planetsh),
   at its earlier engine time. The caller chooses the bodies and angles since
   the library assumes no single definition of a void-of-course Moon.
+- `mdcMoonVoidOfCourseInSign` uses that same geometry in a supplied
+  half-open sign interval. Treating the whole stay as void when there
+  is no selected contact is a library convention. Across 44,087 complete
+  stays in the [DE441 comparison windows](accuracy.md#void-of-course-intervals),
+  the last body and angle and all 210 empty stays agreed with
+  independent sign and contact scans. Different lists can give
+  different intervals.
 
 **Not claimed.** Positions from the Earth's centre only; no other asteroids. For Mars–Pluto the
 position is DE441's system barycentre (the planet with its moons). Small-body emission and search

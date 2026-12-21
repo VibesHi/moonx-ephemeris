@@ -103,6 +103,26 @@ inline bool ComputeMoonTransits(std::array<double, 11>& out) {
     return true;
 }
 
+// Start, exit, presence flag, body index and rule index, using complete
+// stays for the two empty examples and two stays containing contacts.
+inline bool ComputeVoidIntervals(std::array<double, 20>& out) {
+    const int bodies[]={10,1,2,4,5,6,7,8,9};
+    const double angles[]={0,kPi/3,kPi/2,2*kPi/3,kPi};
+    std::size_t i=0;
+    for (double t : {Eng(2002,8,5,16),Eng(2001,7,2,12),Eng(2026,4,26,12),Eng(2032,6,27)}) {
+        int sign,has,body,rule;
+        double entry,exit;
+        if (mdcMoonSignBounds(t,(i/5)%2 ? 2 : 0,0,&sign,&entry,&exit)) return false;
+        if (mdcMoonVoidOfCourseInSign(entry,exit,bodies,9,angles,5,&out[i],&out[i+1],
+                                       &has,&body,&rule)) return false;
+        out[i+2]=has;
+        out[i+3]=body;
+        out[i+4]=rule;
+        i+=5;
+    }
+    return true;
+}
+
 // Each nine-field group holds a point lookup and two complete stays.
 // The final four triples exercise the two missing sides at the time limits.
 inline bool ComputeSignIntervals(std::array<double, 57>& out) {

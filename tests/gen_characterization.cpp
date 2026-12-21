@@ -202,6 +202,17 @@ int main() {
         std::printf("};\n");
     }
     {
+        std::array<double, 20> intervals{};
+        if (!ComputeVoidIntervals(intervals)) return 1;
+        std::printf("\ninline const double kCharVoidIntervals[] = {\n");
+        for (double v : intervals) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
+    {
         std::array<double, 57> signs{};
         if (!ComputeSignIntervals(signs)) return 1;
         std::printf("\ninline const double kCharSignIntervals[] = {\n");

@@ -423,6 +423,20 @@ it returns the right endpoint when no representable time remains between the end
   All bodies must cover the search. Empty lists, invalid arguments,
   null pointers and searches outside available times return 5. Which bodies, angles
   and sign boundaries define a void-of-course period is the caller's choice.
+- **Void of course.** `mdcMoonVoidOfCourseInSign` uses a library convention
+  for one complete Moon sign interval. Select the zodiac when obtaining
+  the bounds. Pass the original finite, increasing entry and exit in
+  supported engine seconds. The planets module accepts the supplied
+  interval without determining its zodiac. It uses the same relative
+  longitude, radians, clock, body codes and index tie rules as the exact
+  aspect searches. The last selected aspect at or after entry and strictly
+  before exit starts the void interval. Exit is always its excluded end.
+  An aspect exactly at entry gives `hasAspect = 1`. If there is none,
+  return the whole stay, `hasAspect = 0` and both indices −1. A contact
+  at exit belongs to the next stay. The arrays must be nonempty and every
+  requested body must cover the interval, including light travel where
+  applicable. Invalid inputs, null outputs, insufficient data and failed
+  solves return 5.
 - **A station** is where the apparent **ecliptic longitude** stops and reverses. Almanacs such as
   NAOJ's use right ascension, which gives a different instant.
 - **A retrograde cycle's pre-shadow** begins when the planet, still direct, first reaches the

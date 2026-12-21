@@ -475,6 +475,16 @@ def reference(raw, page):
         [key, count(aspects[key, "next"].n), pair(aspects[key, "next"], 3), pair(aspects[key, "previous"], 3)]
         for key in ("2026–2027", "January samples", "All")])
 
+    void = read_report(raw / "void.txt")
+    page.table("Void-of-course intervals", ["System", "N", "Empty", "Reference empty", "Presence differences",
+               "Last contact differences", "Start s", "End s", "Duration s", "Matched start s"], [
+        [label, count(void[key, "start"].n)] +
+        [count(round(void[key, item].total)) for item in ("emptyLib", "empty", "presence", "different")] +
+        [pair(void[key, item], 3) for item in ("start", "end", "duration", "matched")]
+        for key,label in systems])
+    direct = void["contacts","time"]
+    page.text(f"Bounded signed roots: {count(direct.n)}, {pair(direct, 3)} s RMS / worst")
+
     offsets = defaultdict(Stat)
     for line in (raw / "annual_offsets.txt").read_text().splitlines():
         model, year, kind, value = line.split()

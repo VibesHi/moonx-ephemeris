@@ -593,3 +593,31 @@ Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) f
 | 3.5.0 | 4308 | 7604 | 8924 | 3302 | 9898 | 11152 |
 
 **Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 255, 255 and 255 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 74, 50 and 81 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 279 rows, 162 quoted figures and 25 test pins. No tag.
+
+### 9 · Bounded void-of-course intervals, parent `09ab373`
+
+**Rule and coverage.** The owner chose the whole sign, flagged with no contact and both indices −1, when the selected lists have no exact contact inside the stay. The caller supplies the original complete bounds. Entry qualifies and exit is excluded. The bounded search shares the existing relative longitude and whole-second refinement. It inspects at most eight days per bracket, less than half a turn at the measured upper relative rate, from the end back toward entry. The first and last touching seconds can be clipped to the actual small-body ephemeris. No event outside the window qualifies and no earlier ephemeris coverage is required. Planets stays independent of astro. A C11 build ran the two-call [example](../docs/moon-days-and-zodiac.md#void-of-course-within-a-sign) on the empty tropical stay.
+
+**Compatibility.** The [partition probe](27-probes/void-windows.cpp) compares 5,000 calls per direction using the nine bodies and five angles of the example, 150 days into each Julian year over the supported interval. The 10,000 strict answers and indices were identical. Splitting windows of 0.01 s, 1 h, 2 days and 10 days in half and composing the results recovered all 20,000 answers exactly. There were 9,517 empty windows.
+
+**Inputs and examples.** The 2,516 [Horizons roots](../tests/goldens/horizons_aspects.h) carry their request and response digests and cover January 1900, 1950, 2000, 2050, 2100 and all of 2026–2027 TT. The ±1 h bounded results were identical to the existing strict searches. The 20 new snapshot fields cover the tropical empty stay starting 2002-08-05, the astronomical empty stay starting 2001-07-02, the 2026-04-26 tropical entry and the astronomical stay ending 2032-06-27. The two empty results have flags 0 and indices −1. The other results have flags 1 and index pairs (4, 1) and (6, 3). The 2026 square comes 3.20530 s after entry, with a later contact in the complete stay. The final 2032 interval is 0.360404 s long. All previous snapshot bytes were retained. Planet regeneration was byte-identical. No fitted or core inputs changed.
+
+**Independent comparison.** The [DE441 and SOFA scan](../tools/accuracy/src/moon_aspects.cpp) enumerated 50,745 signed contacts on a six-hour grid from 2000 to 2050 TT and on 32-day samples 70 years into each of the 50 Julian centuries. Bisection reduced the brackets below 0.001 s. Single-body, single-angle searches on ±600 s windows gave 0.247 / 2.728 s RMS / worst in TT. On 44,087 complete stays using all five zodiac choices, every contact identity and absence flag agreed with the independent reference, including 210 empty stays. All starts, ends and durations are in the [comparison table](../docs/accuracy.md#void-of-course-intervals). The largest start residual was 2.502 s and the largest duration residual was 2.341 s. The independent classification went into a shared accuracy header. There is no change in prior results or in the selected convention.
+
+**Measured cost.** The affected [benchmark cases](../tests/bench/bench.cpp) used the [documented grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the best of seven batches of 20,000 calls. The bounded workload used two days per call with the Sun, eight planets and five major aspect angles.
+
+| Workload | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcMoonVoidOfCourseInSign (9 x 5)` | — | — | 424.642 µs | 595.517 µs |
+| `mdcMostRecentMoonAspect (9 x 5)` | 88.574 µs | 123.059 µs | 89.723 µs | 125.807 µs |
+| `mdcNextMoonAspect (9 x 5)` | 88.758 µs | 125.593 µs | 90.623 µs | 126.879 µs |
+
+Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) for each baseline.
+
+| Against | Core | Core + astro | All | Wasm core | Wasm core + astro | Wasm all |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent | 0 | 0 | 1280 | 0 | 0 | 933 |
+| Pre-expansion | 4100 | 10200 | 12168 | 3233 | 9152 | 10898 |
+| 3.5.0 | 4308 | 7604 | 10204 | 3302 | 9898 | 12085 |
+
+**Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 259, 259 and 259 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 74, 51 and 82 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 284 rows, 165 quoted figures and 25 test pins. No tag.

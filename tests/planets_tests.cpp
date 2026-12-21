@@ -24,6 +24,7 @@
 #include "../src/math/nutation.h"
 #include "../src/math/utils.h"
 #include "../src/mdc_planets.h"
+#include "../src/mdc_astro.h"
 #include "../src/planets/apparent.h"
 #include "../src/planets/ephemeris.h"
 #include "../src/planets/planet_data.h"
@@ -277,6 +278,13 @@ TEST_CASE("moon_aspect_uses_the_covered_part_of_a_second", "[planets][moon-aspec
             REQUIRE(mdcMostRecentMoonAspect(step > 0 ? in+1 : in, &body, 1, &angle, 1, &b, &i, &j) == 0);
             CHECK(a == b);
             CHECK(std::floor(a) == std::floor(target));
+            const double x=step>0 ? in : in-1, y=step>0 ? in+1 : in;
+            int has;
+            double start,exit;
+            REQUIRE(mdcMoonVoidOfCourseInSign(x,y,&body,1,&angle,1,&start,&exit,&has,&i,&j)==0);
+            CHECK((has==1 && start==a && exit==y && i==0 && j==0));
+            const int both[]={10,body};
+            CHECK(mdcMoonVoidOfCourseInSign(x-1,y+1,both,2,&angle,1,&start,&exit,&has,&i,&j)==5);
         }
     }
 }
@@ -308,7 +316,94 @@ TEST_CASE("moon_aspect_counts_repeated_tt_once_at_the_earlier_time", "[planets][
         CHECK(find(mdcNextMoonAspect, t+.0001) == next);
         CHECK(find(mdcMostRecentMoonAspect, next) == first);
         CHECK(find(mdcMostRecentMoonAspect, first) < t-86400);
+        int has,i,j;
+        double x,y;
+        REQUIRE(mdcMoonVoidOfCourseInSign(t-1,t+1,&sun,1,&angle,1,&x,&y,&has,&i,&j)==0);
+        CHECK((x==first && has==1));
+        REQUIRE(mdcMoonVoidOfCourseInSign(t,t+1,&sun,1,&angle,1,&x,&y,&has,&i,&j)==0);
+        CHECK((x==t && has==0));
     }
+}
+
+TEST_CASE("void_intervals_use_only_contacts_inside_the_selected_stay", "[planets][void]") {
+    const int bodies[]={10,1,2,4,5,6,7,8,9};
+    const double angles[]={0,kPi/3,kPi/2,2*kPi/3,kPi};
+    for (double t : {Eng(2002,8,5,16),Eng(2001,7,2,12),Eng(2026,4,26,12),Eng(2032,6,27)}) {
+        int k,has,i,j,bi,ai;
+        double a,b,x,y,w;
+        const bool sky=t==Eng(2001,7,2,12) || t==Eng(2032,6,27);
+        REQUIRE(mdcMoonSignBounds(t,sky?2:0,0,&k,&a,&b)==0);
+        REQUIRE(mdcMoonVoidOfCourseInSign(a,b,bodies,9,angles,5,&x,&y,&has,&i,&j)==0);
+        REQUIRE(mdcMostRecentMoonAspect(b,bodies,9,angles,5,&w,&bi,&ai)==0);
+        CHECK(y==b);
+        if (t<Eng(2003,1,1)) {
+            CHECK(w<a);
+            CHECK((has==0 && x==a && i==-1 && j==-1));
+        } else {
+            CHECK((has==1 && x==w && i==bi && j==ai));
+            if (sky) {
+                CHECK((b-x>0 && b-x<1 && i==6 && j==3));
+            } else {
+                REQUIRE(k==5);
+                REQUIRE(mdcMoonVoidOfCourseInSign(a,a+10,bodies,9,angles,5,&x,&y,&has,&i,&j)==0);
+                CHECK((has==1 && i==6 && j==2 && x>a+3 && x<a+4));
+            }
+        }
+    }
+}
+
+TEST_CASE("void_bounds_include_entry_exclude_exit_and_preserve_ties", "[planets][void]") {
+    const int bodies[]={10,10};
+    for (double target : {0.,.37,kPi}) {
+        const double angles[]={target,target};
+        double root,x,y;
+        int i,j,has;
+        REQUIRE(mdcNextMoonAspect(0,bodies,2,angles,2,&root,&i,&j)==0);
+        const double stop=std::nextafter(root,root+1);
+        REQUIRE(mdcMoonVoidOfCourseInSign(root-1,root,bodies,2,angles,2,&x,&y,&has,&i,&j)==0);
+        CHECK((has==0 && x==root-1 && y==root && i==-1 && j==-1));
+        for (double first : {root,root-1}) {
+            REQUIRE(mdcMoonVoidOfCourseInSign(first,stop,bodies,2,angles,2,&x,&y,&has,&i,&j)==0);
+            CHECK((has==1 && x==root && y==stop && i==0 && j==0));
+        }
+    }
+}
+
+TEST_CASE("void_arguments_and_union_of_adjacent_windows", "[planets][void]") {
+    int bodies[]={1,10};
+    double angles[]={0,1.3};
+    int has,i,j;
+    double x,y;
+    const auto run=[&](double a,double b) {
+        return mdcMoonVoidOfCourseInSign(a,b,bodies,2,angles,2,&x,&y,&has,&i,&j);
+    };
+    for (int n=0;n<200;++n) {
+        const double a=n*86400.,b=a+86400,c=b+86400;
+        REQUIRE(run(a,c)==0);
+        const double x0=x;
+        const int h0=has,i0=i,j0=j;
+        REQUIRE(run(b,c)==0);
+        if (!has) REQUIRE(run(a,b)==0);
+        CHECK((h0==has && i0==i && j0==j && x0==x));
+    }
+    CHECK(run(0,0)==5);
+    CHECK(run(1,0)==5);
+    CHECK(run(std::nan(""),1)==5);
+    CHECK(run(0,std::nan(""))==5);
+    CHECK(run(0,mdc::kMaxSupportedTimeSeconds+1)==5);
+    CHECK(run(mdc::kMinSupportedTimeSeconds-1,0)==5);
+    for (int n=0;n<9;++n) {
+        CHECK(mdcMoonVoidOfCourseInSign(0,1,n==0?nullptr:bodies,n==1?0:2,
+            n==2?nullptr:angles,n==3?0:2,n==4?nullptr:&x,n==5?nullptr:&y,
+            n==6?nullptr:&has,n==7?nullptr:&i,n==8?nullptr:&j)==5);
+    }
+    for (double bad : {-1.,4.,std::nan("")}) {
+        angles[1]=bad;
+        CHECK(run(0,86400)==5);
+    }
+    angles[1]=1.3;
+    bodies[1]=3;
+    CHECK(run(0,86400)==5);
 }
 
 TEST_CASE("a_tropical_sign_can_have_no_major_moon_aspect", "[planets][moon-aspects]") {

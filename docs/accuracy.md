@@ -623,6 +623,44 @@ The largest difference is an opposition to Chiron at JD 2461516.41883 TT.
 For Chiron alone the 258 events give 0.311 / 3.061 s. The remaining
 2,258 events give 0.260 / 0.964 s.
 
+### Void-of-course intervals
+
+For the Horizons rows above, a bounded search with the one body and
+angle from each row, from an hour before to an hour after the reference
+instant, returned the same times as both strict searches in all 2,516
+cases. The [independent DE441 comparison](../tools/accuracy/src/moon_aspects.cpp)
+uses the Sun and Mercury through Pluto except Earth, with 0°, ±60°,
+±90°, ±120° and 180°. It covers 2000-01-01 to 2050-01-01 TT plus
+32 days starting 70 Julian years into each of the 50 Julian centuries
+of the supported era. Scan the signed longitude differences every
+six hours, then bisect each crossing to a bracket narrower than
+0.001 s. In a 20-minute window centred on each of the 50,745 reference
+roots, the single-body, single-angle calculation gave 0.247 / 2.728 s
+RMS / worst in TT.
+
+For the combined lists, independently scan sign membership at six-hour
+spacing using the [same reference frames](#zodiac-position). Keep
+every stay with both ends in a scan window and bisect both boundaries.
+Compare the last reference contact in each stay with the bounded result
+on the library's own complete bounds. Empty means no selected contact.
+Presence differences count disagreements about emptiness. Last contact
+differences include those and any change of winning body or angle.
+Start, end and duration include every row. The last column includes
+only matches. Pairs are RMS / worst in TT seconds.
+
+| System | N | Empty | Reference empty | Presence differences | Last contact differences | Start s | End s | Duration s | Matched start s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Tropical | 8,672 | 1 | 1 | 0 | 0 | 0.247 / 1.305 | 0.237 / 1.231 | 0.065 / 0.498 | 0.247 / 1.305 |
+| Lahiri | 8,673 | 1 | 1 | 0 | 0 | 0.245 / 1.208 | 0.237 / 1.136 | 0.065 / 1.400 | 0.245 / 1.208 |
+| Krishnamurti | 8,673 | 1 | 1 | 0 | 0 | 0.245 / 1.208 | 0.237 / 1.133 | 0.065 / 1.399 | 0.245 / 1.208 |
+| Raman | 8,671 | 0 | 0 | 0 | 0 | 0.246 / 1.208 | 0.237 / 1.095 | 0.065 / 1.382 | 0.246 / 1.208 |
+| Astronomical | 9,398 | 207 | 207 | 0 | 0 | 0.250 / 2.502 | 0.239 / 1.195 | 0.068 / 2.341 | 0.250 / 2.502 |
+
+Timing accuracy can matter even for a very short interval. On
+2032-06-27 the library gives 0.3604 s between the final selected
+contact in Capricornus and the Moon's entry into Aquarius. Filtering
+or rounding the contacts before selection can lose this interval.
+
 ### Annual ayanamsas
 
 The [annual rows](../tests/goldens/annual_ayanamsa.h) define each model. Subtracting

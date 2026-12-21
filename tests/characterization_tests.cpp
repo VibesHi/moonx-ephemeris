@@ -208,6 +208,18 @@ TEST_CASE("characterization_moon_transits", "[char]") {
     }
 }
 
+TEST_CASE("characterization_void_intervals", "[char]") {
+    std::array<double, 20> got{};
+    REQUIRE(ComputeVoidIntervals(got));
+    static_assert(std::size(kCharVoidIntervals) == got.size());
+    for (std::size_t i=0; i<got.size(); ++i) {
+        CAPTURE(i);
+        const double want=kCharVoidIntervals[i];
+        if (i%5<2) CHECK(CharClose(got[i],want,1e-4));
+        else CHECK(got[i]==want);
+    }
+}
+
 TEST_CASE("characterization_sign_intervals", "[char]") {
     std::array<double, 57> got{};
     REQUIRE(ComputeSignIntervals(got));

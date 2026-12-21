@@ -9,11 +9,15 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
 [linked native size](docs/performance.md#linked-size) grows by 4,308, 7,604 and
-8,924 bytes for core, core plus astro and all modules, respectively. WebAssembly
-grows by 3,302, 9,898 and 11,152 bytes in the same order.
+10,204 bytes for core, core plus astro and all modules, respectively. WebAssembly
+grows by 3,302, 9,898 and 12,085 bytes in the same order.
 
 ### Added
 
+- `mdcMoonVoidOfCourseInSign` returns the last selected exact Moon aspect through
+  the end of a supplied sign. With no contact it reports the whole stay and
+  clears `hasAspect`. The full build grows by 1,280 native bytes and 933
+  WebAssembly bytes. Builds without planets are unchanged.
 - `mdcZodiacPosition` returns sign, offset and width for a supplied longitude.
   `mdcMoonSignBounds` and `mdcSunSignBounds` give complete tropical, sidereal or
   astronomical stays. Reuse an exit exactly to find the next stay, even on a day
