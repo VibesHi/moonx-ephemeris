@@ -34,7 +34,9 @@ can be built with exceptions disabled. Use a C++ linker even for C callers.
 4. Searches repeatedly evaluate the relevant continuous quantity. For example,
    phases use a longitude difference and local events use a limb height. The core
    shares its crossing scanner between fixed and variable windows, next rise
-   and lunar days. Local eclipse visibility uses the same limb criteria.
+   and lunar days. These Moon searches share a time grid so the
+   same rise supplies the count, bounds and next event. Local eclipse
+   visibility uses the same limb criteria.
    The [API guide](api.md) describes the endpoint rules.
 
 ## Data and checks

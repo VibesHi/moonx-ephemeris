@@ -84,6 +84,19 @@ inline void ComputeAstroCrossings(double from, std::array<double, 16>& out) {
     (void)mdcNextMoonLongitudeSidereal(from, 0, 120.0 * kDegRad, &out[15]);
 }
 
+// Number, start and complete end at a short appearance and at both poles.
+inline bool ComputeLunarIntervals(std::array<double, 9>& out) {
+    std::size_t i = 0;
+    for (double lat : {68., 90., -90.}) {
+        int number;
+        const double t = i == 0 ? Eng(2000,11,2) : Eng(2026,1,1);
+        if (mdcLunarDayInterval(t, 0, lat*kDeg, &number, &out[i+1], &out[i+2])) return false;
+        out[i] = number;
+        i += 3;
+    }
+    return true;
+}
+
 // Solar coordinates, the two local clock changes in New York and previous
 // Moon crossings. Store the sign entered in forward time.
 inline void ComputeCalendar(std::array<double, 32>& out) {

@@ -202,7 +202,7 @@ direction. All four daily presence decisions agreed (N = 2,660,000,
 | 0°, ±35°, ±55° | 174,933 · 0.00083 / 0.0052 | 174,928 · 0.00083 / 0.0052 | 169,083 · 0.0122 / 0.092 | 169,062 · 0.0122 / 0.099 |
 | ±60°, ±64° | 139,868 · 0.00116 / 0.0066 | 139,870 · 0.00116 / 0.0068 | 129,784 · 0.0228 / 1.618 | 129,808 · 0.0228 / 1.619 |
 | ±66°, ±68° | 121,866 · 0.00551 / 1.598 | 121,865 · 0.00551 / 1.596 | 110,763 · 0.0453 / 9.003 | 110,764 · 0.0453 / 9.009 |
-| ±70°, ±78°, ±85° | 81,873 · 0.00487 / 0.303 | 81,864 · 0.00487 / 0.303 | 80,128 · 0.0764 / 5.641 | 80,130 · 0.0770 / 5.612 |
+| ±70°, ±78°, ±85° | 81,873 · 0.00487 / 0.303 | 81,864 · 0.00487 / 0.303 | 80,128 · 0.0764 / 5.641 | 80,130 · 0.0770 / 5.611 |
 
 Near tangency a small altitude error can change the time substantially
 or remove a crossing. Real refraction and terrain are outside this test.
@@ -220,6 +220,19 @@ by 0.254 s. The library put it 0.029 s before the reset. This reverses
 whether the rise counts. Day 1 always starts at new moon, including
 during a stretch with no moonrise.
 
+For complete lunar days, add both poles to those 19 latitudes. At the
+midpoint of each of the 5,000 weeks, merge the independent DE441
+moonrises and new moons on either side of the query. Compare the
+number and both endpoints with `mdcLunarDayInterval`. One start
+preceded the lower time limit and was absent in both calculations.
+The single count discrepancy is the rise and reset reversal above.
+
+| Complete day vs DE441 | N | RMS / worst |
+|---|---:|---:|
+| Number, days | 105,000 | 0.00309 / 1.00000 |
+| Start, s | 104,999 | 0.13487 / 3.16733 |
+| End, s | 105,000 | 0.13704 / 4.05782 |
+
 A separate stress test uses 136 year and longitude combinations over
 −2000…2999, 17 latitudes and queries around rises, resets and the end
 of the 30 h window. Against DE with the same spherical convention, 40 of
@@ -231,6 +244,11 @@ every next-start query found the reset (0/1 RMS and worst 0).
 A separate continuous DE sweep at 45° N, 0° longitude covers all supported
 events for which the query lead also fits. Queries start two hours before
 each event or, for close successive day starts, halfway between them.
+For the complete-day row, start at the first new moon shared by the
+reference lists and follow each returned end to the upper limit.
+Match the ordered boundaries within 60 seconds and restart the
+reference count at each new moon. All 1,826,212 matched, with no
+extra or missed events. The day numbers agreed at every match.
 
 | Full interval at 45° N | N | RMS s | Worst s |
 |---|---:|---:|---:|
@@ -239,6 +257,7 @@ each event or, for close successive day starts, halfway between them.
 | Moonrise | 1,764,379 | 0.01195 | 0.1111 |
 | Moonset | 1,764,380 | 0.01194 | 0.1055 |
 | Lunar-day start, rise or reset | 1,826,221 | 0.05675 | 1.847 |
+| Complete day boundary | 1,826,212 | 0.05675 | 1.847 |
 
 ### Civil windows and lunar days
 
@@ -253,15 +272,18 @@ At longitude zero and 17 latitudes from 78° S to 78° N, walk lunar
 day starts in 1900, 2000, 2024, 2026 and 2100. Continue at the end of
 each empty 30-hour window. At the midpoint of each day in those years,
 compare the number with the separate number call and both bounds with
-the walk. All numbers agree. The 30-hour limit leaves 1,110 ends unavailable.
-These checks measure internal agreement.
+the walk. All numbers agree. The 30-hour limit leaves 1,110 ends unavailable
+in `mdcLunarDayBounds`. The complete interval query supplies all of them.
+At each end the next interval starts at exactly that time. These checks
+measure internal agreement.
 
 | Check | N | RMS / worst s |
 |---|---:|---:|
 | 24 h vs USNO | 142 | 17.59 / 33.25 |
 | 23 and 25 h vs daily calls | 740 | 0 / 0 |
 | Day start vs walk | 25,107 | 0 / 0 |
-| Day end vs walk | 23,997 | 0.000000000072 / 0.000000011176 |
+| Day end vs walk | 23,997 | 0 / 0 |
+| Complete day end vs walk | 25,107 | 0 / 0 |
 
 ## Planets, stations and cycles
 

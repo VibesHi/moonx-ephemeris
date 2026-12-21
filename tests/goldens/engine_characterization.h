@@ -131,6 +131,18 @@ inline const double kCharAstroCrossingsFrom2026[] = {
     820954131.26595163,
 };
 
+inline const double kCharLunarIntervals[] = {
+    5,
+    26275336.482776776,
+    26455987.251534358,
+    2,
+    820076085.56414831,
+    822037976.96499968,
+    1,
+    819467058.50814891,
+    821168006.36047935,
+};
+
 inline const double kCharCalendar[] = {
     6.0845817494830978,
     -0.085331930738628492,

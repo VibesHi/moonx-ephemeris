@@ -116,7 +116,8 @@ extern "C"
 
     /* First rise and first set in [dayStart, dayStart + 86400), limited to supported times.
      * Each absent event is NaN. Uses standard upper-limb thresholds (34' refraction,
-     * fixed 16' solar or distance-dependent lunar semidiameter, spherical lunar parallax). */
+     * fixed 16' solar or distance-dependent lunar semidiameter, spherical lunar parallax).
+     * All local Moon calls select the same refined rise or set time regardless of window origin. */
     MDC_API int mdcMoonRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
     MDC_API int mdcSunRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
     /* Same first events and upper limbs in [from,to), engine seconds. Both times
@@ -196,13 +197,21 @@ extern "C"
     MDC_API int mdcMostRecentMoonLongitude(double before, double targetLonRad, double* when);
 
     /* Traditional lunar day, one plus the number of moonrises after the most recent
-     * new moon through t, including a rise at t. */
+     * new moon through t, including a rise at t. Compare the refined rise
+     * time with t. A rise exactly at the new moon adds nothing. */
     MDC_API int mdcLunarDayNumber(double t, double lonRad, double latRad, int* day);
     /* The same number and its bounds in engine seconds. Start at the latest new moon
      * or moonrise through t, end at mdcNextLunarDayStart (30 h limit). NaN for a
      * start before the supported interval or no end in the search window.
      * Return 5 on an invalid time, location or null output. */
     MDC_API int mdcLunarDayBounds(double t, double lonRad, double latRad, int* number, double* start, double* end);
+    /* Local lunar day containing t. Same observer, number and start as
+     * mdcLunarDayBounds. End at the first moonrise or new moon strictly
+     * after t, even more than 30 hours away. Times are engine seconds.
+     * Each bound outside the supported range is NaN. Reuse a finite end
+     * to enter the next day. Return 5 on invalid time, location, null
+     * output or failure to locate a boundary within a lunation. */
+    MDC_API int mdcLunarDayInterval(double t, double lonRad, double latRad, int* number, double* start, double* end);
     /* Earlier of a new moon and a moonrise strictly after `from`, within the same 30 h and
      * supported-time limits as mdcMoonNextRise. A new moon starts day 1 even without a rise.
      * NaN when neither event is in the window. Resume at the returned time. */

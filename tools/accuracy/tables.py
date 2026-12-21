@@ -226,7 +226,8 @@ def reference(raw, page):
     page.table("Civil windows and lunar days", ["Check", "N", "RMS / worst s"], [
         [label, count(calendar[tag].n), pair(calendar[tag], digits)]
         for tag, label, digits in [("usno", "24 h vs USNO", 2), ("dst", "23 and 25 h vs daily calls", 6),
-                                   ("start", "Day start vs walk", 6), ("end", "Day end vs walk", 12)]])
+                                   ("start", "Day start vs walk", 6), ("end", "Day end vs walk", 12),
+                                   ("complete", "Complete day end vs walk", 12)]])
     page.text(f"Both sources report {calendar['absent']} absent events")
     page.text(f"The 30-hour limit leaves {count(calendar['missing'])} ends unavailable")
 
@@ -325,6 +326,10 @@ def reference(raw, page):
         day.merge(local[f"{band} day"])
     page.text(f"Day numbers: {round(day.square):,} of {count(day.n)} differ "
               f"(RMS {number(day.rms, 5)} day, worst {number(day.worst, 0)} day)")
+    page.table("Complete local days", ["Complete day vs DE441", "N", "RMS / worst"], [
+        [label, count(local[key].n), pair(local[key], digits)]
+        for key, label, digits in [("interval day", "Number, days", 5),
+                                   ("interval start", "Start, s", 5), ("interval end", "End, s", 5)]])
 
     stress = read_counter(raw / "stress.txt")
     numbers = {k[1]: v for k, v in stress.items() if k[0] == "number"}
@@ -345,7 +350,12 @@ def reference(raw, page):
         [name, count(s.n), number(s.rms, a), number(s.worst, b)] for name, s, a, b in [
             ("Sunrise", s45["sun", "rise"], 6, 5), ("Sunset", s45["sun", "set"], 6, 5),
             ("Moonrise", s45["moon", "rise"], 5, 4), ("Moonset", s45["moon", "set"], 5, 4),
-            ("Lunar-day start, rise or reset", s45["start", "all"], 5, 3)]])
+            ("Lunar-day start, rise or reset", s45["start", "all"], 5, 3),
+            ("Complete day boundary", s45["interval", "boundary"], 5, 3)]])
+    misses, extras, labels = (s45["interval", k] for k in ("missed", "extra", "number"))
+    page.text(f"Complete day walk: {round(misses.square)} missed of {count(misses.n)}, "
+              f"{round(extras.square)} extra of {count(extras.n)}, day number RMS / worst "
+              f"{pair(labels, 5)} over {count(labels.n)} matches")
 
     rates = read_report(raw / "rates.txt")
     stations = read_report(raw / "stations.txt")

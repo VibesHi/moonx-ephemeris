@@ -89,7 +89,7 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
 | Step | Wall time | docs/accuracy.md sections |
 |---|---:|---|
 | `build.sh`, first build | 22 s | |
-| reference | 4 min 35 s – 4 min 45 s | Positions; output ranges; local pointing; phase and longitude events; local events and search; 45° N; planets, stations and cycles; clocks; chart angles; definition checks; ΔT sizes |
+| reference | 8 min 41 s with concurrent checks | Positions, output ranges, local pointing, phase and longitude events, local events and search, complete days at 45° N, planets, stations and cycles, clocks, chart angles, definition checks, ΔT sizes |
 | houses | 1 s | Dalton's table |
 | eclipses | 45 s | Eclipses |
 | almanacs | 85 s | USNO; sidereal time; NAOJ, IMCCE and NASA phases; Indian Astronomical Ephemeris; model minus observed ΔT |
@@ -108,10 +108,12 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   [definitions](src/definitions.cpp) check octant labels, new-moon lookups and the library's
   definitions; [sidereal_signs](src/sidereal_signs.cpp) does the same for Lahiri signs.
   [local_events](src/local_events.cpp) checks rises, sets and lunar days at 19 latitudes from an
-  independent DE441 grid ([local_grid.h](src/local_grid.h)); [lunar_day_stress.py](lunar_day_stress.py)
+  independent DE441 grid ([local_grid.h](src/local_grid.h)). For complete intervals it adds both
+  poles and merges rises with geocentric new moons. [lunar_day_stress.py](lunar_day_stress.py)
   replays annual lunar-day counts; [daily_grid](src/daily_grid.cpp),
   [continuous_events](src/continuous_events.cpp) and [site_45n](src/site_45n.cpp) check
-  continuous lunar-day starts at 45° N. [rates](src/rates.cpp), [stations](src/stations.cpp) and
+  continuous lunar-day starts at 45° N. The interval walk counts unmatched boundaries and checks
+  adjacency and numbering from the first shared reset. [rates](src/rates.cpp), [stations](src/stations.cpp) and
   [ingresses](src/ingresses.cpp) check planet speeds, stations, retrograde cycles and sign
   changes; [nodes](src/nodes.cpp) the lunar nodes; [frame](src/frame.cpp) nutation, aspects and
   constellation membership; [clocks](src/clocks.cpp) sidereal time, obliquity and chart angles

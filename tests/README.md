@@ -43,7 +43,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names, printed tithi ends, exact boundary reuse, adjacent doubles and domain limits |
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals, twilight and Moon transits |
-| `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts and boundaries, polar gaps and zodiac ingress order |
+| `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts, exact joins, complete intervals across polar gaps, short appearances and zodiac ingress order |
 | `[api]` | [api_tests.cpp](api_tests.cpp) | C API status codes, output pointers, time and location ranges, variable windows, solar equatorial coordinates, lunar day bounds, previous crossings, earthshine, bright limb, octants and semidiameters |
 | `[astro]` | [astro_tests.cpp](astro_tests.cpp) | Nutation and sidereal time against SOFA, Greenwich apparent sidereal time against USNO |
 | `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri against the Indian Astronomical Ephemeris, Krishnamurti and Raman against annual tables, nodes and apogees against SOFA, DE441 and Horizons |
@@ -665,6 +665,7 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
   clock changes in New York, including previous Moon crossings.
 - The lunar longitude and zodiac searches start on 2026-02-01 and 2026-03-01 respectively.
 - Moonrise and lunar day starts use 12:00 UTC on 2026-01-20 at Greenwich and 2026-01-01 at Tromsø.
+- Complete lunar days use 2000-11-02 at 68° N and 2026-01-01 at both poles, at midnight and zero longitude.
 - Planet positions, rates and sign changes use 1700-06-01 and 2026-01-01. Stations and
   retrograde cycles start on 2026-01-01. Exact Moon aspects use both search directions
   from 1900-01-01 and 2026-01-01, including the winning indices.

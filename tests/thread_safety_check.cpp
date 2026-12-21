@@ -67,6 +67,7 @@ void Hammer(int seed)
             (void)mdcMoonRiseSetWindow(t, t+82800, 0, .9, &a, &b);
             (void)mdcSunRiseSetWindow(t, t+90000, 0, .9, &a, &b);
             (void)mdcLunarDayBounds(t, 0, .9, &number, &a, &b);
+            (void)mdcLunarDayInterval(t, 0, 1.4, &number, &a, &b);
             (void)mdcMostRecentMoonLongitude(t, 2.1, &a);
             (void)mdcMostRecentMoonLongitudeSidereal(t, 0, 2.1, &a);
             (void)mdcMostRecentMoonZodiacConstellation(t, &a, &entered);

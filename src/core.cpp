@@ -385,12 +385,12 @@ double SinRatePerHour(double latRad)
 
 // Use bracketed secant steps with midpoint fallback, then bisect after 12 iterations.
 // Return the right endpoint when no representable time remains inside the bracket
-// or after 48 iterations. Absolute engine seconds keep it on the new side of the crossing.
+// or after 48 iterations for calls that do not require adjacent doubles.
 template <typename AltitudeAt>
-double RefineCrossing(double a, double fa, double b, double fb, const AltitudeAt& altitudeAt)
+double RefineCrossing(double a, double fa, double b, double fb, const AltitudeAt& altitudeAt, bool adjacent = false)
 {
     double prev = a, fp = fa, last = b, fl = fb;
-    for (int it = 0; it < 48; ++it)
+    for (int it = 0; adjacent || it < 48; ++it)
     {
         double m = fl != fp ? last - fl * (last - prev) / (fl - fp) : (a + b) / 2;
         if (it >= 12 || m < a || m > b) m = (a + b) / 2;
@@ -408,8 +408,8 @@ double RefineCrossing(double a, double fa, double b, double fb, const AltitudeAt
     return b;
 }
 
-// Walk the crossings of a continuous function in time order. Counting
-// needs the direction of each crossing, but not a refined timestamp.
+// Walk the crossings in time order. A lunar scan can extend past either
+// query endpoint so the refinement bracket is independent of the query.
 template <typename Height>
 struct Crossings
 {
@@ -417,6 +417,8 @@ struct Crossings
     double sqrtHalfCurvature;
     double* rise;
     double* set;
+    double from, through;
+    bool lunar = false;
     int count = 0;
     double lastA = 0, lastB = 0; // keep the final rising bracket when counting
 
@@ -424,6 +426,7 @@ struct Crossings
 
     bool interval(double a, double fa, double b, double fb)
     {
+        if (b <= from || a >= through) return false;
         // A hidden pair requires an extremum between the endpoints. With
         // |h''| <= K, Taylor's bound from that extremum gives
         // sqrt(|fa|) + sqrt(|fb|) <= sqrt(K/2) * (b-a).
@@ -440,6 +443,13 @@ struct Crossings
         {
             if (fa < 0)
             {
+                // An interior bracket proves membership without a solve.
+                // At either cut use the exact same instant as a rise search.
+                if (a < from || b > through)
+                {
+                    const double t = RefineCrossing(a, fa, b, fb, *this, lunar);
+                    if (t <= from || t > through) return false;
+                }
                 ++count;
                 lastA = a;
                 lastB = b;
@@ -448,7 +458,10 @@ struct Crossings
         }
         double* target = fa < 0 ? rise : set;
         if (target && std::isnan(*target))
-            *target = RefineCrossing(a, fa, b, fb, *this);
+        {
+            const double t = RefineCrossing(a, fa, b, fb, *this, lunar);
+            if (t > from && t <= through) *target = t;
+        }
         return !std::isnan(*rise) && (!set || !std::isnan(*set));
     }
 };
@@ -471,13 +484,19 @@ int RiseSetScan(double start, double end, double lon, double lat, bool moon, dou
     const double curvature = .12 * std::fabs(cos(lat)) + .003;
     auto limb = moon ? MoonLimbHeightAt : SunLimbHeightAt;
     auto height = [=](double t) { return limb(t, lon, lat); };
-    Crossings<decltype(height)> scan{height, sqrt(curvature / 2) / 3600, rise, set};
-    double a = start;
+    Crossings<decltype(height)> scan{height, sqrt(curvature / 2) / 3600, rise, set, start, end, moon};
+    // Keep both ends of each lunar grid cell intact, including the first
+    // and last partial cells. The subdivision tree then depends only on
+    // site and time. A rate-based skip always advances by whole cells.
+    double a = moon ? std::floor(start / step) * step : start;
+    if (a > start) a -= step;  // division can round up at a grid boundary
     double fa = scan(a);
     while (a < end)
     {
         const int skip = int(std::fabs(std::sin(fa)) / rate);
-        const double b = std::fmin(end, a + step * (skip > 1 ? skip : 1));
+        const double limit = a + step * (skip > 1 ? skip : 1);
+        if (skip > 1 && limit >= end) break;
+        const double b = moon ? limit : std::fmin(end, limit);
         const double fb = scan(b);
         if (skip <= 1 && scan.interval(a, fa, b, fb)) break;
         a = b;
@@ -485,7 +504,7 @@ int RiseSetScan(double start, double end, double lon, double lat, bool moon, dou
     }
     // A lunar day needs only the last timestamp out of all the rises counted.
     if (lastRise && scan.count)
-        *lastRise = RefineCrossing(scan.lastA, scan(scan.lastA), scan.lastB, scan(scan.lastB), scan);
+        *lastRise = RefineCrossing(scan.lastA, scan(scan.lastA), scan.lastB, scan(scan.lastB), scan, moon);
     return scan.count;
 }
 
@@ -498,9 +517,9 @@ template <typename Height>
 void DailyZeros(double start, double step, double curvature, Height height, double& up, double& down)
 {
     up = down = std::nan("");
-    Crossings<Height> scan{height, sqrt(curvature / 2) / 3600, &up, &down};
     double a = std::nextafter(start, kMinSupportedTimeSeconds);
     const double end = std::fmin(std::nextafter(start + 86400, start), kMaxSupportedTimeSeconds);
+    Crossings<Height> scan{height, sqrt(curvature / 2) / 3600, &up, &down, a, end};
     double fa = height(a);
     while (a < end)
     {
@@ -837,6 +856,24 @@ void LunarDayBounds(double t, double lon, double lat, int& number, double& start
     number = 1 + RiseSetScan(reset, t, lon, lat, true, nullptr, nullptr, &start);
     if (!TimeSupported(start)) start = std::nan("");
     end = NextLunarDayStart(t, lon, lat);
+}
+
+bool LunarDayInterval(double t, double lon, double lat, int& number, double& start, double& end)
+{
+    LunarDayBounds(t, lon, lat, number, start, end);
+    // The drift guard at each end bounds a whole lunation. Every empty
+    // scan excludes its right endpoint from the next search.
+    constexpr int windows = 1 + static_cast<int>((kSynodicMonthSec + 2*kPhaseDriftGuardSec) /
+                                                  kNextRiseHorizonSeconds);
+    for (int i = 1; std::isnan(end) && i < windows; ++i)
+    {
+        const double next = NextRiseLimit(t);
+        if (next == kMaxSupportedTimeSeconds) return true;
+        if (!(next > t)) return false;
+        t = next;
+        end = NextLunarDayStart(t, lon, lat);
+    }
+    return end > t || (std::isnan(end) && NextRiseLimit(t) == kMaxSupportedTimeSeconds);
 }
 
 int LunarDayNumber(double tSec, double lonRad, double latRad)

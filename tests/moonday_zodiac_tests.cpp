@@ -1,5 +1,6 @@
 // Lunar-day features (rise count, next day start) and zodiac ingresses.
 #include "testing.h"
+#include "../src/math/utils.h"
 #include "../src/mdc.h"
 #include <cmath>
 
@@ -10,6 +11,133 @@ static int RiseCountAt(double t, double lonDeg = 0.0, double latDeg = 51.48) {
     int c = -1;
     CHECK(mdcLunarDayNumber(t, lonDeg * kDeg, latDeg * kDeg, &c) == 0);
     return c;
+}
+
+TEST_CASE("a_short_appearance_has_one_rise_time_for_every_lunar_day_call", "[moonday][continuation]") {
+    // At 68 N a scan from the new moon and a scan from mid-day once
+    // selected different upward crossings eleven nanoseconds apart.
+    const double day = Eng(2000,11,2), lat = 68*kDeg;
+    double rise, set, other, start, end;
+    int n, count;
+    REQUIRE(mdcMoonRiseSet(day, 0, lat, &rise, &set) == 0);
+    REQUIRE((rise > day && set > rise && set < rise+300));
+    REQUIRE(mdcLunarDayBounds(26365661.867155574, 0, lat, &n, &start, &end) == 0);
+    CHECK(n == 5);
+    CHECK(end == rise);
+    // Include both former solutions even on a build that rounds the
+    // shared crossing to a different tick.
+    double probe = 26455987.251534354;
+    for (int i = 0; i < 6; ++i) {
+        CAPTURE(probe);
+        REQUIRE(mdcLunarDayNumber(probe, 0, lat, &count) == 0);
+        CHECK(count == (probe < rise ? 5 : 6));
+        REQUIRE(mdcLunarDayInterval(probe, 0, lat, &n, &start, &end) == 0);
+        CHECK(n == count);
+        CHECK((probe < rise ? end : start) == rise);
+        probe = std::nextafter(probe, set);
+    }
+    for (double from : {day, day+217, rise-1, std::nextafter(rise, day)}) {
+        CAPTURE(from, rise);
+        REQUIRE(mdcMoonNextRise(from, 0, lat, &other) == 0);
+        CHECK(other == rise);
+        REQUIRE(mdcNextLunarDayStart(from, 0, lat, &other) == 0);
+        CHECK(other == rise);
+    }
+    const double last = std::nextafter(rise, day);
+    REQUIRE(mdcLunarDayBounds(last, 0, lat, &n, &start, &end) == 0);
+    CHECK(n == 5);
+    CHECK(end == rise);
+    REQUIRE(mdcLunarDayNumber(last, 0, lat, &count) == 0);
+    CHECK(count == 5);
+    double t = rise;
+    for (int i = 0; i < 6; ++i) {
+        CAPTURE(t);
+        REQUIRE(mdcLunarDayNumber(t, 0, lat, &count) == 0);
+        CHECK(count == 6);
+        REQUIRE(mdcLunarDayBounds(t, 0, lat, &n, &start, &end) == 0);
+        CHECK(n == count);
+        CHECK(start == rise);
+        REQUIRE(mdcNextLunarDayStart(t, 0, lat, &other) == 0);
+        CHECK(other == end);
+        REQUIRE(mdcMoonNextRise(t, 0, lat, &other) == 0);
+        CHECK(other == end);
+        CHECK(other > set);
+        t = std::nextafter(t, set);
+    }
+    REQUIRE(mdcMoonRiseSetWindow(last, rise, 0, lat, &other, &end) == 0);
+    CHECK(std::isnan(other));
+    REQUIRE(mdcMoonRiseSetWindow(rise, t, 0, lat, &other, &end) == 0);
+    CHECK(other == rise);
+}
+
+TEST_CASE("complete_lunar_days_join_across_polar_gaps", "[moonday][continuation]") {
+    const double day = 86400;
+    for (double lat : {0., 53.9*kDeg, 68*kDeg, -68*kDeg, 85*kDeg, -85*kDeg, kPi/2, -kPi/2}) {
+        int gaps = 0, resets = 0;
+        double t = Eng(2026,1,1);
+        while (t < Eng(2026,4,1)) {
+            CAPTURE(lat,t);
+            int n, m;
+            double a, b, x, y;
+            REQUIRE(mdcLunarDayInterval(t,0,lat,&n,&a,&b) == 0);
+            REQUIRE((a <= t && t < b && b-a < 33*day));
+            REQUIRE(mdcLunarDayBounds(t,0,lat,&m,&x,&y) == 0);
+            CHECK(n == m);
+            CHECK(a == x);
+            if (std::isfinite(y)) CHECK(b == y);
+            else { CHECK(b > t+108000); ++gaps; }
+            REQUIRE(mdcLunarDayInterval(a,0,lat,&m,&x,&y) == 0);
+            CHECK(m == n);
+            CHECK(x == a);
+            CHECK(y == b);
+            REQUIRE(mdcLunarDayInterval(std::nextafter(b,a),0,lat,&m,&x,&y) == 0);
+            CHECK(m == n);
+            CHECK(x == a);
+            CHECK(y == b);
+            REQUIRE(mdcLunarDayInterval(b,0,lat,&m,&x,&y) == 0);
+            REQUIRE(x == b);
+            CHECK(y > b);
+            if (m == 1) {
+                ++resets;
+                REQUIRE(mdcMostRecentNewMoon(b,&x) == 0);
+                CHECK(x == b);
+                if (b-a >= 108000) {
+                    REQUIRE(mdcNextLunarDayStart(b-108000,0,lat,&x) == 0);
+                    CHECK(x == b);
+                }
+            } else CHECK(m == n+1);
+            t = b;
+        }
+        CHECK(resets >= 2);
+        if (std::abs(lat) > 80*kDeg) CHECK(gaps > 0);
+    }
+}
+
+TEST_CASE("complete_lunar_day_ends_even_just_after_a_reset", "[moonday]") {
+    const double lon = 27.56*kDeg, lat = 53.90*kDeg;
+    double t, start, end;
+    int n;
+    REQUIRE(mdcMostRecentNewMoon(Eng(2011,11,25,12),&t) == 0);
+    REQUIRE(mdcLunarDayInterval(t,lon,lat,&n,&start,&end) == 0);
+    CHECK(n == 1);
+    CHECK(start == t);
+    REQUIRE((t < end && end < t+1));
+    t = end;
+    REQUIRE(mdcLunarDayInterval(t,lon,lat,&n,&start,&end) == 0);
+    CHECK(n == 2);
+    CHECK(start == t);
+    CHECK(end > t);
+}
+
+TEST_CASE("complete_lunar_day_clips_only_the_unavailable_side", "[moonday]") {
+    int n;
+    double start,end;
+    REQUIRE(mdcLunarDayInterval(mdc::kMinSupportedTimeSeconds,0,0,&n,&start,&end) == 0);
+    CHECK(std::isnan(start));
+    CHECK(end > mdc::kMinSupportedTimeSeconds);
+    REQUIRE(mdcLunarDayInterval(mdc::kMaxSupportedTimeSeconds,0,0,&n,&start,&end) == 0);
+    CHECK(start < mdc::kMaxSupportedTimeSeconds);
+    CHECK(std::isnan(end));
 }
 
 TEST_CASE("moonday_risecount_known_value_greenwich", "[moonday]") {

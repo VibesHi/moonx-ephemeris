@@ -141,6 +141,17 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   `mdcLunarDayBounds` gives the same number. Its start is the later of that new
   moon and the last rise at or before `t`. Its end is the next lunar day start below,
   including the 30-hour limit. A start before the input range or a missing end is NaN.
+  All Moon rise and set searches refine each crossing from brackets on a
+  common time grid. A rise counts exactly when its refined instant is in
+  `(newMoon, t]`, including at a short polar appearance. A new moon
+  coincident with a rise starts day 1.
+- **Complete lunar day** (`mdcLunarDayInterval`) uses the same local count
+  and start. Its end is the earlier of the next rise and the next new moon,
+  even across a polar gap. Bounds are engine seconds and the day owns
+  `[start, end)`. Either bound outside the supported range is NaN on success.
+  The number still counts from the preceding new moon at the lower limit.
+  Return 5 for invalid time, location, null storage or failure to locate
+  the next boundary within a lunation when the time range permits it.
 - **Next lunar day start** (`mdcNextLunarDayStart`): the earlier of the next new moon and the next
   moonrise, both strictly after `from`, within the same 30 hours. A new moon starts day 1 even when
   no moonrise precedes it, as in polar winter. NaN when neither falls in the window. Resume at the

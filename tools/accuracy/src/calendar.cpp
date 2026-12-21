@@ -167,7 +167,7 @@ void windows() {
 }
 
 void bounds() {
-    Errors start,end;
+    Errors start,end,complete;
     int missing=0;
     for(int y:{1900,2000,2024,2026,2100}) for(int deg:{-78,-70,-68,-66,-64,-60,-55,-35,0,35,55,60,64,66,68,70,78}) {
         const double lat=deg*kDeg;
@@ -190,11 +190,18 @@ void bounds() {
                 start.add(u-a);
                 if(b-mid<=108000) end.add(v-b);
                 else { assert(std::isnan(v)); ++missing; }
+                double left,right;
+                assert(!mdcLunarDayInterval(mid,0,lat,&m,&left,&right));
+                assert(n==m && left==u && left==a && right==b);
+                assert(std::isnan(v) || v==right);
+                complete.add(right-b);
+                assert(!mdcLunarDayInterval(b,0,lat,&m,&left,&right));
+                assert(left==b && right>b && (m==1 || m==n+1));
             }
             a=b;
         }
     }
-    start.show("start"); end.show("end");
+    start.show("start"); end.show("end"); complete.show("complete");
     std::printf("missing %d\n",missing);
 }
 }

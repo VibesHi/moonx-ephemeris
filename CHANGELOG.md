@@ -7,13 +7,50 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 
 ## 3.6.0
 
-All public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) increases by 208 bytes
-for the core and decreases by 2,596 bytes for core plus astro and 1,276
-bytes for all three modules. WebAssembly grows by 69, 746 and 2,013 bytes
-respectively.
+All previous public signatures are unchanged. Compared with 3.5.0, the
+[linked native size](docs/performance.md#linked-size) increases by 1,360 bytes
+for the core and decreases by 1,444 bytes for core plus astro and 124
+bytes for all three modules. WebAssembly grows by 812, 1,497 and 2,764
+bytes respectively.
+
+### Added
+
+- `mdcLunarDayInterval` returns the complete local lunar day, continuing
+  through polar gaps to the next rise or new moon. In 25,107 intervals
+  at 17 latitudes in 1900, 2000, 2024, 2026 and 2100 it supplied all
+  1,110 ends beyond the existing 30-hour limit. The addition and shared
+  rise change together add 1,152 native bytes to each build and 743,
+  751 and 751 WebAssembly bytes to the three selections in order.
 
 ### Changed
+
+- Lunar-day membership and Moon rise and set searches use the same
+  refined crossing time. This removes a brief reversal from day 6 to
+  day 5 at 68° N, 0° longitude on 2000-11-02. The rise definition,
+  short-appearance detection and 30-hour searches stay the same.
+
+  The table compares each call with 3.5.0's lunar-day and moonrise
+  calculations. The grid uses two times per sampled week at 21
+  latitudes over 5,000 Julian years across the supported range.
+  The separate boundary sample uses the previous rise times, adjacent
+  doubles and window edges every 25th year, plus the 2000 case.
+  Each cell gives changed calls and the largest difference between
+  finite results. A change in the selected day can move a bound to a
+  different event.
+
+  | Call | Grid, 210,000 queries | Boundary sample, 17,648 queries |
+  |---|---:|---:|
+  | `mdcLunarDayNumber` | 0 | 2, one day |
+  | `mdcLunarDayBounds` | 31, 198.365 µs | 8, 180,650.769 s at start and 83,945.586 s at end |
+  | `mdcNextLunarDayStart` | 1, 76.294 µs | 6, 83,945.586 s |
+  | `mdcMoonNextRise` | 1, 76.294 µs | 6, 83,945.586 s |
+  | `mdcMoonRiseSet` | 1, 61.036 µs | 5, 83,945.586 s |
+  | `mdcMoonRiseSetWindow` (23 h) | 1, 61.036 µs | 4, 0.012 µs |
+
+  In the boundary sample two queries selected a different lunar day
+  and the following rise. For the same event, times shifted by at most
+  0.012 µs. One daily window gained a rise. One 23-hour window gained
+  a rise and two lost one. No grid window changed event presence.
 
 - At a grazing solar eclipse, `mdcSolarEclipseLocal` keeps maximum inside the
   innermost contact pair. If closest approach lies outside, the maximum

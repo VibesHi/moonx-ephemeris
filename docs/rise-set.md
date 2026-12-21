@@ -69,16 +69,25 @@ Use the altitude at the event to decide whether to display a transit below the h
 are 3 hours, 1 hour and 15 minutes. It switches to the shorter steps above
 absolute latitudes 58° and 62° for the Moon, 63° and 66° for the Sun.
 A bound on the change of sine of altitude permits larger skips far from
-the horizon. The last interval ends at the actual search limit.
+the horizon. For the Moon, base steps begin at integer multiples of
+the step in engine seconds. The scanner keeps the first and last cells
+whole and filters the refined times against the requested window.
+This keeps the brackets the same when the caller moves a window edge.
 
 Equal signs at both ends can hide a short excursion. A curvature bound
 identifies intervals that could contain a turn through zero. The scanner
 subdivides those while their width exceeds 0.0001 s. For a bracketed
 crossing it uses secant steps with midpoint fallback, switching to
-bisection after 12 iterations. It returns the right endpoint when no
-representable interior time remains or after 48 iterations. Counting
-rises for a [lunar day](moon-days-and-zodiac.md) only needs crossing
-directions.
+bisection after 12 iterations. The Moon's rise and set times use the
+right endpoint when no representable interior time remains. The other
+searches also stop after 48 iterations.
+
+For a [lunar day](moon-days-and-zodiac.md) a rising bracket wholly
+inside the counting period proves that its rise counts. If the new moon
+or query cuts the bracket, the scanner compares the refined rise with
+both limits. The last counted rise supplies the day start. This handles
+even a shallow crossing where rounding can put consecutive evaluations
+of the height on alternating sides of zero.
 
 [Accuracy by latitude](accuracy.md) compares this convention with an
 independent search and with published minutes.

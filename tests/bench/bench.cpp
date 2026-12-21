@@ -340,6 +340,11 @@ int main()
         mdcSunRiseSetWindow(t, t+90000, kLon, kLat, &a, &b); Sink(a);
     });
     Time("mdcLunarDayBounds", [&](double t) { mdcLunarDayBounds(t, kLon, kLat, &n, &a, &b); Sink(a); });
+    Time("mdcLunarDayInterval", [&](double t) { mdcLunarDayInterval(t, kLon, kLat, &n, &a, &b); Sink(b); });
+    Time("mdcLunarDayInterval (pole)", [&](double t) {
+        mdcLunarDayInterval(t, kLon, kPi/2, &n, &a, &b);
+        Sink(b);
+    });
     Time("mdcSunAltitudeCrossings (civil)", [&](double t) {
         mdcSunAltitudeCrossings(t, kLon, kLat, -kPi / 30, &a, &b); Sink(a);
     });

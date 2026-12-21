@@ -160,6 +160,12 @@ TEST_CASE("calendar_lunar_day_bounds_include_reset_rise_and_polar_gaps", "[api][
     CHECK(mdcLunarDayBounds(t,0,0,&n,&a,nullptr) == 5);
     CHECK(mdcLunarDayBounds(t,0,2,&n,&a,&b) == 5);
     CHECK(mdcLunarDayBounds(std::nan(""),0,0,&n,&a,&b) == 5);
+    CHECK(mdcLunarDayInterval(t,0,0,nullptr,&a,&b) == 5);
+    CHECK(mdcLunarDayInterval(t,0,0,&n,nullptr,&b) == 5);
+    CHECK(mdcLunarDayInterval(t,0,0,&n,&a,nullptr) == 5);
+    CHECK(mdcLunarDayInterval(t,0,2,&n,&a,&b) == 5);
+    CHECK(mdcLunarDayInterval(t,7,0,&n,&a,&b) == 5);
+    CHECK(mdcLunarDayInterval(std::nan(""),0,0,&n,&a,&b) == 5);
 }
 
 TEST_CASE("lunar_apogee_inputs_and_endpoints", "[astro][apogee]") {

@@ -331,3 +331,44 @@ The parent gave 196 instead of 197 next-opposition repeats after conversion in t
 **Regeneration.** The characterization header was byte-identical (SHA-256 `91b88421ec99f40a99d47b9c8c1ae5936e5727a65a66cb37976efba068a6d953`). The [planet recipe](../tools/planets/README.md#regenerate) reproduced the packed series, positions, stations and ingresses exactly. The five rebuilt accuracy groups matched 216 rows, 136 quoted figures and 25 pinned test values. The code change is confined to planets. Core and fitted inputs did not change.
 
 **Verification.** All ten checks passed. Native and WebAssembly runs passed 222 cases each. Export and module-split checks, static analysis, thread and memory sanitizers, the release build and demo, two Android cross-builds and the Android test link passed. No device run. A C11 caller linked each module selection. Header and emitted lists agreed at 37, 61, 44 and 68 symbols for core, core plus astro, core plus planets and all three. Documentation, public links and all 33 generated sets passed.
+
+### 2 · Complete local lunar days, parent `d733e4e`
+
+**Owner decision.** Count a rise by its one refined instant. Preserve the spherical [upper-limb definition](../docs/rise-set.md#the-crossing-condition), the short-appearance subdivision and the old 30-hour limit. The earlier scanner measured two different rises at engine seconds 26455987.251534358 and 26455987.251534369 at 68° N, 0° longitude on 2000-11-02. They are two numerical solutions for the same crossing. The day jumped from 5 to 6, back to 5 and then to 6. The native regression failed four checks on the parent. This justified extending the planned addition to a correction of the shared scanner.
+
+**Rule and evidence.** Anchor lunar grid cells at whole multiples of the site's step in engine seconds. Finish subdivision before applying the time cuts. A wholly contained rising bracket proves membership. Refine cut brackets and the last rise counted, using the same ordered bracket for every call. The complete search continues at each empty window's right endpoint. Its iteration guard uses the synodic period plus the phase drift guard at each end. In the 17-latitude comparison in 1900, 2000, 2024, 2026 and 2100, the parent had one disagreement in 23,997 available ends. The new walk matches every available end exactly, supplies all 1,110 missing ends, and joins exactly at all 25,107 boundaries. No new input limit applies to the older functions.
+
+**Change from the parent and 3.5.0.** Compile [the comparison driver](27-probes/lunar_results.cpp) with C++17 and `-O2 -I.` against each revision. On the parent save the default run and the `offset` run. Feed each TSV to the other two builds with `replay`. The tag and parent produced byte-identical results on every input. Concatenate the two files per revision in the same order and pass the parent and new files to [the comparison](27-probes/compare_lunar.py).
+
+The regular grid samples the midpoint of a moving week in each of 5,000 Julian years from the lower input limit, and a second instant shifted by 0.125 to 3,599.125 seconds, at 21 latitudes including both poles. The boundary grid takes each available next rise in the first sample every 25th year, the two adjacent doubles and three window starts 30, 24 and 23 hours earlier. Add two queries and their corresponding six-point sets at the 2000 short appearance. Count each call once if any field changed. The [changelog](../CHANGELOG.md) gives the counts and maxima. For matched finite results, the following are RMS / worst absolute differences in seconds, including changes in selected event.
+
+| Output | Regular N | Regular RMS / worst | Boundary N | Boundary RMS / worst |
+|---|---:|---:|---:|---:|
+| Day start | 209,998 | 0.000000682 / 0.000198365 | 17,648 | 1,923.123 / 180,650.769 |
+| Day end or next day start | 149,574 | 0.000000197 / 0.000076294 | 17,364 | 900.924 / 83,945.586 |
+| Next rise | 147,368 | 0.000000199 / 0.000076294 | 17,354 | 901.183 / 83,945.586 |
+| Daily rise | 140,619 | 0 / 0 | 12,461 | 1,063.497 / 83,945.586 |
+| Daily set | 140,666 | 0.000000163 / 0.000061036 | 16,934 | 0 / 0 |
+| 23 h rise | 135,150 | 0 / 0 | 9,187 | 0.000000000117 / 0.000000011176 |
+| 23 h set | 135,149 | 0.000000166 / 0.000061036 | 16,799 | 0 / 0 |
+
+The 210,000 regular day numbers all matched. Two of 17,648 boundary numbers moved by one day (RMS 0.010646 day). Both are in the 11 ns neighborhood at 68° N. Only queries in that neighborhood changed which day or rise was selected. No published comparison limit changed.
+
+**Inputs and regeneration.** The [independent chain](../tools/accuracy/src/reference.h) used the DE441 slice with SHA-256 `e2db998d8ae82ecc6e635011e77380a5e012aa2f1a8d35e4a5a0d7b671316f5b` and SOFA 2023-10-11 with SHA-256 `375729d8c0a254fd27c55484de5c8b83cccef351e1ef19d9cf7f26f5485e5538`. The lunar and planetary recipes reproduced all their files byte for byte. The intended snapshot change adds just nine fields, the number, start and complete end for 68° N on 2000-11-02 and both poles on 2026-01-01. The numbers are 5, 2 and 1. Removing that block recovered the parent snapshot byte for byte. New snapshot SHA-256 `7c0a2c0a458e052fcd5dbe4ed54c3820e30e2d09a2fd28cf9691899e21ecc687`.
+
+**Independent comparison.** At the midpoint of 5,000 weeks at each of 21 latitudes across the supported era, independently merge geocentric new moons and local rises. There was one count disagreement in 105,000, the previously documented reversal of a rise and a reset. Starts gave 0.13487 / 3.16733 s RMS / worst on 104,999 pairs and ends 0.13704 / 4.05782 s on 105,000. One start was outside the range in both calculations. The continuous walk at 45° N and zero longitude matched 1,826,212 boundaries from the first shared reset to the end of coverage (0.05675 / 1.847 s in TT). There were no missing or extra events, nonjoining intervals or differing day numbers. The 80,130 high-latitude moonsets changed from 0.0770363671 / 5.61150172 s to 0.0770363635 / 5.61149409 s, changing the last printed decimal. The [accuracy page](../docs/accuracy.md#local-events-and-lunar-days) retains the separate short-window and stress results.
+
+**Cost and checks.** Measured all affected [benchmark](../tests/bench/bench.cpp) cases from 2025-12-31 with the [native timing grid](../docs/performance.md#native-calls) and the fastest of seven batches of 20,000 after 2,000 warm-up calls. Times in µs per call at Greenwich unless specified.
+
+| Function | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcMoonRiseSet` | 15.146 | 20.413 | 16.079 | 21.925 |
+| `mdcMoonRiseSetWindow` (23 h) | 14.631 | 20.119 | 16.014 | 21.719 |
+| `mdcLunarDayBounds` | 120.510 | 164.582 | 121.469 | 164.148 |
+| `mdcLunarDayInterval` | — | — | 121.591 | 164.419 |
+| `mdcLunarDayInterval` at the North Pole | — | — | 80.644 | 107.351 |
+| `mdcMoonNextRise` | 9.169 | 12.475 | 9.719 | 13.305 |
+| `mdcNextLunarDayStart` | 12.992 | 17.754 | 13.548 | 18.169 |
+| `mdcLunarDayNumber` | 101.361 | 139.299 | 101.519 | 138.381 |
+
+The linked native totals for core, core plus astro and all modules rose by 1,152 bytes each relative to the parent. WebAssembly increased by 743, 751 and 751 bytes. Relative to the pre-expansion build the increases were 1,152, 1,152 and 1,840 native bytes and 743, 751 and 1,577 WebAssembly bytes. The five rebuilt accuracy groups matched 221 rows, 139 quoted figures and 25 pinned test values. All ten gates passed, including 227 cases each natively, with sanitizers and in WebAssembly. Both Android library targets and the test link were cross-builds. The four C linkage checks found 38, 62, 45 and 69 symbols for core, core plus astro, core plus planets and all three. No release tag.

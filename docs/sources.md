@@ -494,11 +494,16 @@ The [previous crossings](accuracy.md#most-recent-moon-crossings)
 reverse the same angular searches. From 1900 through 2100, the
 largest difference from the Horizons Moon at the tropical and
 sidereal sign boundaries is 0.8128″. [Lunar-day bounds](accuracy.md#civil-windows-and-lunar-days)
-use the last rise counted since new moon. All 25,107 starts in the
+use the last rise counted since new moon or the new moon itself.
+`mdcLunarDayInterval` continues through empty 30-hour windows to
+the next rise or new moon. All 25,107 starts and complete ends in the
 five-year sample agree with a walk of successive day starts.
+In the [continuous DE441 comparison](accuracy.md#local-events-and-lunar-days)
+at 45° N, 0° longitude, the complete walk matches 1,826,212 boundaries
+at 0.05675 / 1.847 s RMS / worst in TT.
 
 Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcAyanamsa`, `mdcMoonNode`, `mdcMoonApogee`, `mdcNextZodiacIngress`,
-`mdcMostRecentMoonLongitude`, `mdcMostRecentMoonLongitudeSidereal`, `mdcLunarDayBounds`,
+`mdcMostRecentMoonLongitude`, `mdcMostRecentMoonLongitudeSidereal`, `mdcLunarDayBounds`, `mdcLunarDayInterval`,
 `mdcNextMoonLongitude`, `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal`, `mdcAspects`,
 `mdcLunarDayNumber`, `mdcNextLunarDayStart`, `mdcPhaseOctant`, `mdcNextOctantAfter`, `mdcTithi`.
 

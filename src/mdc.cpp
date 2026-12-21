@@ -290,6 +290,12 @@ extern "C"
         return Ok();
     }
 
+    int mdcLunarDayInterval(double t, double lonRad, double latRad, int* number, double* start, double* end)
+    {
+        if (!ValidTime(t) || !ValidLocation(lonRad, latRad) || !number || !start || !end) return Bad();
+        return mdc::core::LunarDayInterval(t, lonRad, latRad, *number, *start, *end) ? Ok() : Bad();
+    }
+
     int mdcLunarDayNumber(double t, double lonRad, double latRad, int* day)
     {
         if (!ValidTime(t) || !ValidLocation(lonRad, latRad) || !day) return Bad();

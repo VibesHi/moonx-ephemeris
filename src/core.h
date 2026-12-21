@@ -61,6 +61,7 @@ void NextOctantAfter(double fromSec, double& when, int& octant);
 [[nodiscard]] double NextMoonLongitudeAfter(double fromSec, double targetLonRad);
 [[nodiscard]] double PreviousMoonLongitude(double before, double targetLonRad);
 void LunarDayBounds(double t, double lon, double lat, int& number, double& start, double& end);
+[[nodiscard]] bool LunarDayInterval(double t, double lon, double lat, int& number, double& start, double& end);
 [[nodiscard]] int LunarDayNumber(double tSec, double lonRad, double latRad);
 [[nodiscard]] double NextLunarDayStart(double fromSec, double lonRad, double latRad);
 

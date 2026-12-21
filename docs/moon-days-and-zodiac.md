@@ -19,17 +19,27 @@ independent of the observer and the choice of sidereal offset. Keep
 the exact engine seconds for each boundary. Rounding a start to the
 nearest minute can put it in the preceding day.
 
-`mdcNextLunarDayStart` returns the earlier of the next rise and the next
+**For a complete calendar**, `mdcLunarDayInterval` returns the number and
+the two instants that enclose the query. A day lasts from its start up to
+but excluding its end. Pass the exact end back to get the next day. At
+the limits of the supported time range either bound can be NaN. The
+number remains available. A day can end at new moon several days after
+the last moonrise. It can also last less than a second when a rise falls
+just after new moon.
+
+**For a limited search**, `mdcNextLunarDayStart` returns the earlier of the next rise and the next
 new moon in `(from, from + 30 h]`, limited to supported times. When only
 a new moon lies inside the window, it returns that new moon. A successful
 NaN means neither event is in the window. Resume at the returned time
 or, for an empty window, at the end of the window.
 
-`mdcLunarDayBounds` gives the number, start and end at once. The count
-already spans every rise since the reset, so the scanner keeps the last
-rising bracket and refines just that one. If there is none, the reset
-is the start. The end has the same 30-hour limit as the next-start call.
+`mdcLunarDayBounds` gives the same number and start as the complete
+interval. Its end has the same 30-hour limit as the next-start call.
 An absent end therefore leaves a usable number and start.
+
+The complete search continues at the upper limit of each empty
+window. Each window excludes its start and includes its end. The
+next new moon bounds the search even at a pole.
 
 The count and next-start search use the [rise/set scanner](rise-set.md)
 and the same [new-moon solver](phases-and-new-moon.md). If a rise and

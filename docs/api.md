@@ -57,6 +57,7 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcMoonNextRise` | First rise strictly after the input, through 30 h later |
 | `mdcLunarDayNumber` | One plus the number of rises after the latest new moon through the input |
 | `mdcLunarDayBounds(t, lon, lat, &number, &start, &end)` | Same number, most recent start at or before t, and the result of `mdcNextLunarDayStart`. A start outside the range or an end beyond the search window is NaN |
+| `mdcLunarDayInterval(t, lon, lat, &number, &start, &end)` | Same local number and start, with the next rise or new moon even across a gap longer than 30 h. Each bound outside the time range is NaN |
 | `mdcNextLunarDayStart` | Earlier of the next rise and new moon within 30 h. A new moon starts day 1 even without a rise |
 | `mdcNextZodiacIngress` | Next tropical Moon sign change and boundary longitude in radians |
 | `mdcNextMoonLongitude` | Next time apparent lunar longitude reaches the requested target |
@@ -71,6 +72,12 @@ and [lunar days and crossings](moon-days-and-zodiac.md) for formulas.
 return NaN with success. Resume next-rise and next-day-start searches at the
 returned time. To advance through an empty window, use its upper limit and stop
 at the domain endpoint.
+
+For a complete local calendar, call `mdcLunarDayInterval` at the
+first instant of interest and then at each finite `end`. Stop at
+the desired cutoff or a missing end. A new moon starts day 1 even
+if it falls between two rises on the same civil date. A search failure
+within a supported lunation returns 5.
 
 **Keeping a search position.** Convert an external timestamp to engine
 seconds once. Keep the returned `double` alongside the date you display.

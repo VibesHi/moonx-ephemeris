@@ -14,9 +14,9 @@ the complete `.wasm` file, excluding JavaScript.
 
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
-| Core | 40,936 | 26,976 | 0 | 67,912 | 68,381 |
-| Core + astro | 67,804 | 37,032 | 704 | 105,540 | 106,520 |
-| Core + astro + planets | 81,040 | 2,409,320 | 1,600 | 2,491,960 | 2,492,718 |
+| Core | 42,088 | 26,976 | 0 | 69,064 | 69,124 |
+| Core + astro | 68,956 | 37,032 | 704 | 106,692 | 107,271 |
+| Core + astro + planets | 82,192 | 2,409,320 | 1,600 | 2,493,112 | 2,493,469 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -131,16 +131,18 @@ particularly when the distance to the next event varies.
 | `mdcMostRecentMoonLongitudeSidereal` (Lahiri) | 3.578 µs | 5.439 µs |
 | `mdcMostRecentMoonLongitude` | 4.883 µs | 6.637 µs |
 | `mdcPhasesInRange` (one month) | 32.690 µs | 41.973 µs |
-| `mdcMoonRiseSet` | 15.029 µs | 20.332 µs |
+| `mdcMoonRiseSet` | 16.079 µs | 21.925 µs |
 | `mdcSunRiseSet` | 11.343 µs | 10.303 µs |
 | `mdcSunRiseSetWindow` (25 h) | 11.345 µs | 10.325 µs |
-| `mdcMoonRiseSetWindow` (23 h) | 14.608 µs | 19.709 µs |
+| `mdcMoonRiseSetWindow` (23 h) | 16.014 µs | 21.719 µs |
 | `mdcSunAltitudeCrossings` (civil) | 11.871 µs | 10.849 µs |
 | `mdcMoonTransit` | 12.626 µs | 16.939 µs |
-| `mdcMoonNextRise` | 9.120 µs | 12.583 µs |
-| `mdcNextLunarDayStart` | 13.053 µs | 17.246 µs |
-| `mdcLunarDayNumber` | 101.487 µs | 136.607 µs |
-| `mdcLunarDayBounds` | 120.731 µs | 162.177 µs |
+| `mdcMoonNextRise` | 9.719 µs | 13.305 µs |
+| `mdcNextLunarDayStart` | 13.548 µs | 18.169 µs |
+| `mdcLunarDayNumber` | 101.519 µs | 138.381 µs |
+| `mdcLunarDayBounds` | 121.469 µs | 164.148 µs |
+| `mdcLunarDayInterval` | 121.591 µs | 164.419 µs |
+| `mdcLunarDayInterval` (North Pole) | 80.644 µs | 107.351 µs |
 
 The Krishnamurti and Raman cases shift the timing grid back 36,525 days to exercise
 interpolation inside both tables. The Moon aspect cases use the Sun and Mercury through Pluto excluding Earth, with

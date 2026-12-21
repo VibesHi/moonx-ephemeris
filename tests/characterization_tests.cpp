@@ -195,6 +195,16 @@ TEST_CASE("characterization_astro_crossings_match_snapshot", "[char][astro]") {
     }
 }
 
+TEST_CASE("characterization_complete_lunar_days", "[char]") {
+    std::array<double, 9> got{};
+    REQUIRE(ComputeLunarIntervals(got));
+    static_assert(std::size(kCharLunarIntervals) == got.size());
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        CAPTURE(k);
+        CHECK(CharClose(got[k], kCharLunarIntervals[k], k%3 == 0 ? 0.0 : 1e-11));
+    }
+}
+
 TEST_CASE("characterization_calendar", "[char]") {
     std::array<double, 32> got{};
     ComputeCalendar(got);
