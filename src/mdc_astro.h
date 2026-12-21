@@ -238,12 +238,40 @@ extern "C"
      * lonRad, latitude ignored by definition. *sign: 0 Aries, 1 Taurus, 2 Gemini, 3 Cancer, 4 Leo,
      * 5 Virgo, 6 Libra, 7 Scorpius, 8 Ophiuchus, 9 Sagittarius, 10 Capricornus, 11 Aquarius, 12 Pisces
      * within the supported domain. *offsetRad: how far past the sign's start, radians, [0, 2pi).
-     * Signs have unequal widths. */
+     * Signs have unequal widths. A longitude returned by
+     * mdcZodiacConstellationStarts begins its sign at offset zero. */
     MDC_API int mdcZodiacConstellation(double t, double lonRad, int* sign, double* offsetRad);
     /* The 13 signs' starts at t: starts[k] is the true ecliptic longitude of date, radians in [0, 2pi),
      * where the ecliptic enters sign k (numbered as mdcZodiacConstellation). In zodiac order, so
      * ascending except for one wrap through 0. */
     MDC_API int mdcZodiacConstellationStarts(double t, double* starts);
+
+    /* Selectors for zodiac lookups and intervals. For tropical or
+     * astronomical signs set model to zero. */
+    enum MdcZodiacSystem {
+        MDC_ZODIAC_TROPICAL = 0, MDC_ZODIAC_SIDEREAL = 1, MDC_ZODIAC_ASTRONOMICAL = 2
+    };
+    enum MdcAyanamsaModel {
+        MDC_AYANAMSA_LAHIRI = 0, MDC_AYANAMSA_KRISHNAMURTI = 2, MDC_AYANAMSA_RAMAN = 3
+    };
+
+    /* Sign at an apparent geocentric longitude of date in [-pi, 2pi].
+     * Tropical and sidereal signs are 0 Aries through 11 Pisces.
+     * Astronomical signs use mdcZodiacConstellation numbering. Ignore
+     * latitude. The start belongs to the new sign. Radians throughout,
+     * 0 <= offsetRad < widthRad. Full supported engine time range.
+     * Invalid time, longitude, selector combination or null output returns 5. */
+    MDC_API int mdcZodiacPosition(double t, double lonRad, int system, int model,
+                                   int* sign, double* offsetRad, double* widthRad);
+    /* Complete sign stay containing engine time t for the geocentric
+     * Moon or Sun. Same selectors and numbering as mdcZodiacPosition.
+     * Entry inclusive, exit exclusive, both in engine seconds. Resume
+     * exactly at a finite exit. At the supported time limits each missing
+     * side is NaN on success. Use the returned sign at a boundary.
+     * Both calls return 5 for invalid time, selectors, null outputs
+     * or failure to resolve an in-range boundary. */
+    MDC_API int mdcMoonSignBounds(double t, int system, int model, int* sign, double* entry, double* exit);
+    MDC_API int mdcSunSignBounds(double t, int system, int model, int* sign, double* entry, double* exit);
     /* Next instant strictly after `from` when the Sun or Moon enters a new sign of the 13-sign
      * zodiac by constellation. *signEntered uses the numbering of mdcZodiacConstellation.
      * The search finds when the body's apparent ecliptic longitude reaches the moving sign boundary.

@@ -68,6 +68,31 @@ position nutation, rotates to the B1875 grid and uses the IAU boundary
 table. `mdcZodiacConstellationStarts` returns the starts for the requested
 instant. Each crossing solves against the moving start.
 
+## Covering a civil day
+
+Use `mdcMoonSignBounds` or `mdcSunSignBounds` when you need the entire
+stay. The inputs are an engine instant, a [zodiac system and an
+ayanamsa selector](api.md#astro-module). An astronomical sign uses the
+body's longitude projected onto the ecliptic. A planet's position can
+also be classified with `mdcZodiacPosition`. Its offset and width are
+radians. Multiply each by 180/π for display in degrees. The astronomical
+offset can exceed 30° in wide signs.
+
+1. Convert two consecutive local midnights to engine seconds `a` and `b`.
+   Begin at `t = a`. A skipped civil date with equal midnights has no stays.
+2. While `t < b`, obtain the sign, entry and exit at `t`. On error stop
+   and handle the status. Keep the original bounds for event calculations.
+   For display, clip to the day, treating an unavailable side as open.
+3. If the exit is missing or at or beyond `b`, stop. Otherwise require
+   `exit > t` and repeat at the exact exit. The new stay owns that instant.
+
+On 2000-01-30 UTC the Moon passes from Libra through Scorpius and into
+Ophiuchus in the astronomical zodiac. A single check at each midnight
+would lose Scorpius. The interval routines use six-hour Moon cells and
+four-day Sun cells anchored on engine zero, then refine a crossing
+to adjacent representable times in a fixed order. They compare the
+query time with these refined instants to settle membership.
+
 ## Search and continuation
 
 For the next tropical Moon sign the core brackets the next boundary

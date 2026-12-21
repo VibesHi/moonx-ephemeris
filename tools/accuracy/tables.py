@@ -324,6 +324,20 @@ def reference(raw, page):
     page.table("Velocity sampling", ["TT half-step", "N", "RMS / worst ″ vs 0.01 d"], [
         [f"{h:g} d", count(s.n), pair(s, 'e')]
         for h in (.001, .005, .02) for s in [ph["step", f"{h:.6f}"]]])
+    sign_stats = read_report(raw / "sign-intervals.txt")
+    systems = [("tropical","Tropical"), ("lahiri","Lahiri"), ("kp","Krishnamurti"),
+               ("raman","Raman"), ("sky","Astronomical")]
+    page.table("Zodiac position", ["System", "N", "Different signs", "Offset ″", "Width ″"], [
+        [label, count(sign_stats[key, "wrong"].n), count(round(sign_stats[key, "wrong"].total)),
+         pair(sign_stats[key, "offset"], 6), pair(sign_stats[key, "width"], "e")]
+        for key,label in systems])
+    page.table("Complete sign intervals", ["System", "Moon exits", "Moon s", "Sun exits", "Sun s"], [
+        [label, count(m.n), pair(m, 4), count(s.n), pair(s, 4)]
+        for key,label in systems for m,s in [(sign_stats["moon-"+key,"time"], sign_stats["sun-"+key,"time"])]])
+    for key,label in [("moon-sky","Moon"),("sun-sky","Sun")]:
+        misses = sign_stats[key,"estimate"]
+        page.text(f"{label} constellation estimates on the prior side: {count(round(misses.total))} "
+                  f"of {count(misses.n)}, time difference {pair(sign_stats[key, 'delta'], 7)} s")
     walks = read_walks(raw)
     octants = read_report(raw / "definitions.txt")
     n, _ = read_book(raw / "n.stats")

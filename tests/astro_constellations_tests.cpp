@@ -157,6 +157,42 @@ TEST_CASE("astro_zodiac_constellation_starts_are_where_romans_search_changes", "
     CHECK(widest < 45.0 * kDeg);
 }
 
+TEST_CASE("published_starts_own_exactly_their_first_longitude", "[astro][edge]") {
+    // Include the first counterexample at the supported lower limit,
+    // and both sides of the wrap where an entry passes longitude zero.
+    bool wraps=false;
+    for (int i=0;i<=500;++i) {
+        const double t=(i-400)*315576000.;
+        double starts[13];
+        REQUIRE(mdcZodiacConstellationStarts(t,starts)==0);
+        for (int k=0;k<13;++k) {
+            const int prior=(k+12)%13;
+            const double a=starts[k], b=starts[prior];
+            wraps |= b>a;
+            double u;
+            int s;
+            CAPTURE(i,k,a);
+            REQUIRE(mdcZodiacConstellation(t,a,&s,&u)==0);
+            REQUIRE(s==k);
+            CHECK(u==0);
+            double width;
+            REQUIRE(mdcZodiacPosition(t,a,MDC_ZODIAC_ASTRONOMICAL,0,&s,&u,&width)==0);
+            CHECK((s==k && u==0 && width==Wrap(starts[(k+1)%13]-a)));
+            const double before=std::nextafter(a,-1.);
+            REQUIRE(mdcZodiacConstellation(t,before,&s,&u)==0);
+            REQUIRE(s==prior);
+            CHECK((u>=0 && u<Wrap(a-b)));
+            double v;
+            REQUIRE(mdcZodiacPosition(t,before,MDC_ZODIAC_ASTRONOMICAL,0,&s,&v,&width)==0);
+            CHECK((s==prior && v==u && v<width));
+            REQUIRE(mdcZodiacConstellation(t,std::nextafter(a,7.),&s,&u)==0);
+            REQUIRE(s==k);
+            CHECK(u>0);
+        }
+    }
+    CHECK(wraps);
+}
+
 TEST_CASE("astro_zodiac_constellation_public_functions_agree", "[astro]") {
     // The sign is the constellation at zero ecliptic latitude. The offset is the longitude past
     // that sign's start. Nutation in longitude carries the mean starts to the true equinox.

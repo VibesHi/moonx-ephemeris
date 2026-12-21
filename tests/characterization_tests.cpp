@@ -208,6 +208,19 @@ TEST_CASE("characterization_moon_transits", "[char]") {
     }
 }
 
+TEST_CASE("characterization_sign_intervals", "[char]") {
+    std::array<double, 57> got{};
+    REQUIRE(ComputeSignIntervals(got));
+    static_assert(std::size(kCharSignIntervals) == got.size());
+    for (std::size_t i=0; i<got.size(); ++i) {
+        CAPTURE(i);
+        const double want=kCharSignIntervals[i];
+        if (i%3==0) CHECK(got[i]==want);
+        else if (i<45 && i%9<3) CHECK(CharClose(got[i],want));
+        else CHECK(CharClose(got[i],want,1e-4)); // CMP_INSTANT
+    }
+}
+
 TEST_CASE("characterization_previous_sun_crossings", "[char]") {
     std::array<double, 18> got{};
     REQUIRE(ComputePreviousSunCrossings(got));

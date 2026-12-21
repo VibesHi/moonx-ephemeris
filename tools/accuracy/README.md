@@ -136,6 +136,11 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   [sidereal sweep](src/sidereal_signs.cpp) uses SOFA general precession
   for Lahiri and [independent calendar interpolation](src/offset_reference.h)
   of the printed annual offsets for Krishnamurti and Raman.
+  [Sign intervals](src/sign_intervals.cpp) compares supplied longitudes
+  with an independent classification and scans the Moon and Sun against
+  DE441, SOFA and the VI/42 Roman bands. The reference samples every six
+  hours for the Moon and four days for the Sun. Every matched exit is
+  reused exactly and checked on its two adjacent engine times.
   [apogee.cpp](src/apogee.cpp) compares the mean and osculating lunar apogee with
   SOFA arguments, DE441 state vectors and [Horizons elements](../../tests/goldens/apogee.h).
   It checks the element sum and sky direction separately, including projected

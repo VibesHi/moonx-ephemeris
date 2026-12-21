@@ -85,6 +85,7 @@ reference)
     done
     later octants
     later sweep sidereal "$B/sidereal_signs" "$DE" > "$R/sidereal.txt"
+    later sweep sign-intervals "$B/sign_intervals" "$DE" "$OUT/cds" > "$R/sign-intervals.txt"
     later sweep local-events env TMPDIR="$R" "$B/local_events" "$DE" > "$R/local.txt"
     later sweep stress python3 -I -B "$HERE/lunar_day_stress.py" "$DE" "$OUT" > "$R/stress.txt"
     later site45

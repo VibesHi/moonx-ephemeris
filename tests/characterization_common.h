@@ -103,6 +103,31 @@ inline bool ComputeMoonTransits(std::array<double, 11>& out) {
     return true;
 }
 
+// Each nine-field group holds a point lookup and two complete stays.
+// The final four triples exercise the two missing sides at the time limits.
+inline bool ComputeSignIntervals(std::array<double, 57>& out) {
+    std::size_t i = 0;
+    const auto stays = [&](double t, int system, int model) {
+        for (auto call : {mdcMoonSignBounds,mdcSunSignBounds}) {
+            int sign;
+            if (call(t,system,model,&sign,&out[i+1],&out[i+2])) return false;
+            out[i] = sign;
+            i += 3;
+        }
+        return true;
+    };
+    for (int system : {0,1,2}) for (int model : {0,2,3}) {
+        if (system!=1 && model!=0) continue;
+        int sign;
+        const double t=Eng(2000,1,30,12);
+        if (mdcZodiacPosition(t,-2.,system,model,&sign,&out[i+1],&out[i+2])) return false;
+        out[i] = sign;
+        i += 3;
+        if (!stays(t,system,model)) return false;
+    }
+    return stays(-40.*36525*86400,0,0) && stays(10.*36525*86400,2,0) && i==out.size();
+}
+
 // Previous solar roots at engine zero, at a modern date and at the lower cutoff.
 inline bool ComputePreviousSunCrossings(std::array<double, 18>& out) {
     std::size_t i = 0;

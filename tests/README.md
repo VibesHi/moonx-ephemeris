@@ -43,13 +43,13 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Physical lunar phase angle against Horizons, phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names, printed tithi ends, exact boundary reuse, adjacent doubles and domain limits |
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals, twilight, daily and next transits, clock changes, transit windows and buffer limits |
-| `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts, exact joins, complete intervals across polar gaps, short appearances and zodiac ingress order |
+| `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts, exact joins, complete intervals across polar gaps, short appearances, sign interval ownership, zodiac ingress order and multiple entries in a civil day |
 | `[api]` | [api_tests.cpp](api_tests.cpp) | C API status codes, output pointers, time and location ranges, variable windows, solar equatorial coordinates, lunar day bounds, previous crossings, earthshine, bright limb, octants and semidiameters |
 | `[astro]` | [astro_tests.cpp](astro_tests.cpp) | Nutation and sidereal time against SOFA, Greenwich apparent sidereal time against USNO |
 | `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri against the Indian Astronomical Ephemeris, Krishnamurti and Raman against annual tables, nodes and apogees against SOFA, DE441 and Horizons |
 | `[astro]` | [astro_chart_tests.cpp](astro_chart_tests.cpp), [astro_aspects_tests.cpp](astro_aspects_tests.cpp) | Chart angles and house cusps from their geometry, polar fallback and aspect orbs |
 | `[astro]` | [astro_crossings_tests.cpp](astro_crossings_tests.cpp), [astro_eclipses_tests.cpp](astro_eclipses_tests.cpp) | USNO seasons, forward and backward longitude crossings, NASA eclipse lists, DE441 grazing cases, lunar durations, USNO and Besselian solar contacts and visibility |
-| `[astro]` | [astro_constellations_tests.cpp](astro_constellations_tests.cpp) | [CDS VI/42](../tools/constellations/README.md#inputs) worked examples, J2000 zodiac starts against CDS VI/49 and next changes against a scan |
+| `[astro]` | [astro_constellations_tests.cpp](astro_constellations_tests.cpp) | [CDS VI/42](../tools/constellations/README.md#inputs) worked examples, J2000 zodiac starts against CDS VI/49, adjacent longitude ownership and previous and next changes against a scan |
 | `[moon][jpl]` | [moon_jpl_tests.cpp](moon_jpl_tests.cpp) | Lunar longitude and latitude against DE441 |
 | `[planets][jpl]` | [sun_jpl_tests.cpp](sun_jpl_tests.cpp) | Direction and distance of the Sun used for light deflection against DE441 |
 | `[planets]` | [planets_tests.cpp](planets_tests.cpp) | Packed data, places, stations, cycles, sign changes and exact Moon aspects against DE441 and Horizons, bidirectional aspect continuation, Mercury's right ascension stations against NAOJ's UT minutes, and Chiron's domain edges |
@@ -682,6 +682,8 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
   Barcelona in 2026 and a local miss. Calendar calls cover both 2026
   clock changes in New York, including previous Moon crossings.
 - The lunar longitude and zodiac searches start on 2026-02-01 and 2026-03-01 respectively.
+- Zodiac lookups and complete stays cover every system on 2000-01-30,
+  with separate cases for unknown bounds at both time limits.
 - Previous Sun crossings use engine zero, 2026-01-01 and the lower
   time limit, including each supported sidereal origin.
 - Projected apogee directions and rates cover both kinds in 1700,

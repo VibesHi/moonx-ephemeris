@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
-| Core + astro | 74,980 | 37,096 | 704 | 112,780 | 112,683 |
-| Core + astro + planets | 88,216 | 2,409,384 | 1,600 | 2,499,200 | 2,498,868 |
+| Core + astro | 77,908 | 37,128 | 704 | 115,740 | 115,672 |
+| Core + astro + planets | 91,144 | 2,409,416 | 1,600 | 2,502,160 | 2,501,857 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -100,8 +100,23 @@ particularly when the distance to the next event varies.
 | `mdcNextMoonLongitudeSidereal` (Krishnamurti) | 3.663 µs | 5.489 µs |
 | `mdcNextMoonLongitudeSidereal` (Raman) | 3.660 µs | 5.536 µs |
 | `mdcConstellation` | 359.300 ns | 404.702 ns |
-| `mdcZodiacConstellation` | 510.171 ns | 508.956 ns |
-| `mdcZodiacConstellationStarts` | 509.010 ns | 498.558 ns |
+| `mdcZodiacConstellation` | 527.933 ns | 516.013 ns |
+| `mdcZodiacConstellationStarts` | 513.842 ns | 511.277 ns |
+| `mdcZodiacPosition` (tropical) | 25.363 ns | 30.154 ns |
+| `mdcZodiacPosition` (Lahiri) | 195.523 ns | 190.229 ns |
+| `mdcZodiacPosition` (KP) | 209.996 ns | 200.506 ns |
+| `mdcZodiacPosition` (Raman) | 200.069 ns | 202.235 ns |
+| `mdcZodiacPosition` (astronomical) | 521.656 ns | 520.623 ns |
+| `mdcMoonSignBounds` (tropical) | 33.333 µs | 45.653 µs |
+| `mdcMoonSignBounds` (Lahiri) | 40.664 µs | 50.735 µs |
+| `mdcMoonSignBounds` (KP) | 40.745 µs | 51.785 µs |
+| `mdcMoonSignBounds` (Raman) | 43.183 µs | 54.802 µs |
+| `mdcMoonSignBounds` (astronomical) | 48.301 µs | 59.590 µs |
+| `mdcSunSignBounds` (tropical) | 30.675 µs | 28.064 µs |
+| `mdcSunSignBounds` (Lahiri) | 27.492 µs | 26.358 µs |
+| `mdcSunSignBounds` (KP) | 27.948 µs | 26.996 µs |
+| `mdcSunSignBounds` (Raman) | 41.402 µs | 39.190 µs |
+| `mdcSunSignBounds` (astronomical) | 37.421 µs | 36.961 µs |
 | `mdcNextSunZodiacConstellation` | 3.326 µs | 3.177 µs |
 | `mdcNextMoonZodiacConstellation` | 4.412 µs | 6.366 µs |
 | `mdcNextLunarEclipse` | 37.219 µs | 48.088 µs |

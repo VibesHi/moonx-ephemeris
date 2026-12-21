@@ -215,6 +215,195 @@ double PreviousZodiacConstellation(double before, Longitude lonAt, double rateMi
     return t;
 }
 
+bool ValidZodiac(int system, int model)
+{
+    if (system == MDC_ZODIAC_SIDEREAL) return ValidAyanamsa(model);
+    return (system == MDC_ZODIAC_TROPICAL || system == MDC_ZODIAC_ASTRONOMICAL) && model == 0;
+}
+
+constexpr int SignCount(int system)
+{
+    return system == MDC_ZODIAC_ASTRONOMICAL ? mdc::astro::kZodiacSignCount : 12;
+}
+
+double SignStart(double t, int system, int model, int k)
+{
+    if (system == MDC_ZODIAC_ASTRONOMICAL)
+    {
+        const auto z = ZodiacFrameAt(t);
+        return WrapRad(mdc::astro::ZodiacStartMean(z.frame, k) + z.dpsiRad);
+    }
+    double origin = 0;
+    if (system == MDC_ZODIAC_SIDEREAL) mdcAyanamsa(t, model, &origin);
+    return WrapRad(origin + k*kPi/6);
+}
+
+struct ZodiacPlace
+{
+    int sign;
+    double offset;
+    double width;
+};
+
+ZodiacPlace LocateSign(double t, double lon, int system, int model)
+{
+    const int count = SignCount(system);
+    std::array<double, mdc::astro::kZodiacSignCount> starts{};
+    std::array<double, mdc::astro::kZodiacSignCount> mean{};
+    double psi = 0;
+    if (system == MDC_ZODIAC_ASTRONOMICAL)
+    {
+        const auto z = ZodiacFrameAt(t);
+        mdc::astro::ZodiacStartsMean(z.frame, mean);
+        psi = z.dpsiRad;
+        for (int k = 0; k < count; ++k) starts[k] = WrapRad(mean[k] + psi);
+    }
+    else
+    {
+        double origin = 0;
+        if (system == MDC_ZODIAC_SIDEREAL) mdcAyanamsa(t, model, &origin);
+        for (int k = 0; k < count; ++k) starts[k] = WrapRad(origin + k*kPi/6);
+    }
+    // Compare on the input turn. Adding a full turn to a negative
+    // longitude just below zero can round it up to zero.
+    const double x = lon == 2*kPi ? 0 : lon;
+    const auto edge = [&](int k) { return x < 0 ? starts[k] - 2*kPi : starts[k]; };
+    int sign = 0;
+    for (int k = 0; k < count; ++k)
+    {
+        const double a = edge(k), b = edge((k+1)%count);
+        if (a < b ? (x >= a && x < b) : (x >= a || x < b))
+        {
+            sign = k;
+            break;
+        }
+    }
+    const double width = system == MDC_ZODIAC_ASTRONOMICAL ?
+        WrapRad(starts[(sign+1)%count] - starts[sign]) : kPi/6;
+    if (x == edge(sign)) return {sign, 0, width};
+
+    // Keep the original constellation offset arithmetic away from
+    // boundaries. A subtraction rounded to either endpoint must still
+    // leave the result strictly inside its selected interval.
+    double offset = system == MDC_ZODIAC_ASTRONOMICAL ?
+        WrapRad((lon-psi) - mean[sign]) : WrapRad(x-edge(sign));
+    if (offset == 0) offset = WrapRad(x-edge(sign));
+    if (offset >= width) offset = std::nextafter(width, 0.);
+    return {sign, offset, width};
+}
+
+double BodyLongitude(double t, bool moon)
+{
+    if (!moon) return SunLongitude(t);
+    double lon, lat, distance;
+    mdc::core::MoonEclipticAt(t, lon, lat, distance);
+    return lon;
+}
+
+// The search clock holds the pre-step location until TT catches up.
+// Positions and the public time model retain their original definitions.
+double SignClock(double t)
+{
+    const double pre = mdc::DeltaTSeconds(UtDays(t-1)), post = mdc::DeltaTSeconds(UtDays(t));
+    if (pre-post < .0005) return t;
+    double a=t-1, b=t;
+    while (std::nextafter(a,b) != b)
+    {
+        const double mid = a + (b-a)/2;
+        (mdc::DeltaTSeconds(UtDays(mid)) > (pre+post)/2 ? a : b) = mid;
+    }
+    return mdc::TerrestrialTimeDays(UtDays(t)) <= mdc::TerrestrialTimeDays(UtDays(a)) ? a : t;
+}
+
+enum class EdgeStatus { Found, Before, After, Failed };
+
+struct SignEdge
+{
+    EdgeStatus status;
+    double time;
+};
+
+// The input is in or immediately adjacent to the wanted stay. All
+// supported widths are under 45 degrees. A six-hour Moon cell or a
+// four-day Sun cell is narrower than the shortest stay. Always refine
+// the whole grid cell, regardless of which side supplied the query.
+SignEdge FindSignEdge(double t, bool moon, int system, int model, int k)
+{
+    const double step = moon ? 21600. : 345600.;
+    const auto residual = [=](double u) {
+        const double time = SignClock(u);
+        return std::remainder(BodyLongitude(time, moon) - SignStart(time, system, model, k), 2*kPi);
+    };
+    double a = std::floor(t/step)*step;
+    if (a > t) a -= step;
+    a = std::fmax(a, mdc::kMinSupportedTimeSeconds);
+    double fa = residual(a), b = a, fb = fa;
+    for (int i = 0; i < 20 && !(fa < 0 && fb >= 0); ++i)
+    {
+        if (fa >= 0)
+        {
+            if (a == mdc::kMinSupportedTimeSeconds)
+                return {EdgeStatus::Before, std::nan("")};
+            b = a;
+            fb = fa;
+            a = std::fmax(a-step, mdc::kMinSupportedTimeSeconds);
+            fa = residual(a);
+        }
+        else
+        {
+            if (b == mdc::kMaxSupportedTimeSeconds)
+                return {EdgeStatus::After, std::nan("")};
+            a = b;
+            fa = fb;
+            b = std::fmin(b+step, mdc::kMaxSupportedTimeSeconds);
+            fb = residual(b);
+        }
+    }
+    if (!(fa < 0 && fb >= 0)) return {EdgeStatus::Failed, std::nan("")};
+    for (int i = 0; i < 160; ++i)
+    {
+        if (std::nextafter(a,b) == b) return {EdgeStatus::Found, b};
+        double x = a - fa*(b-a)/(fb-fa);
+        if (i%2 || !(x > a && x < b)) x = a + (b-a)/2;
+        const double fx = residual(x);
+        if (fx < 0) { a = x; fa = fx; }
+        else { b = x; fb = fx; }
+    }
+    return {EdgeStatus::Failed, std::nan("")};
+}
+
+int SignBounds(double t, bool moon, int system, int model, int* sign, double* entry, double* exit)
+{
+    if (!ValidTime(t) || !ValidZodiac(system, model) || !sign || !entry || !exit) return Bad();
+    const int count = SignCount(system);
+    const double u = SignClock(t);
+    int current = LocateSign(u, BodyLongitude(u, moon), system, model).sign;
+    const auto find = [&](int k) { return FindSignEdge(t, moon, system, model, k); };
+    auto start = find(current);
+    auto end = find((current+1)%count);
+    if (start.status == EdgeStatus::Failed || end.status == EdgeStatus::Failed) return Bad();
+    // Near a crossing, adjacent ticks can lie on alternating sides
+    // because of rounding. Membership follows the refined instants.
+    if (start.status == EdgeStatus::After || start.time > t)
+    {
+        current = (current+count-1)%count;
+        end = start;
+        start = find(current);
+    }
+    else if (end.status == EdgeStatus::Before || end.time <= t)
+    {
+        current = (current+1)%count;
+        start = end;
+        end = find((current+1)%count);
+    }
+    if (!(start.status == EdgeStatus::Before || start.time <= t) ||
+        !(end.status == EdgeStatus::After || end.time > t)) return Bad();
+    *sign = current;
+    *entry = start.time;
+    *exit = end.time;
+    return Ok();
+}
+
 double RadToSeconds(double rad)
 {
     double s = std::fmod(rad / (2 * kPi) * 86400.0, 86400.0);
@@ -496,11 +685,32 @@ extern "C"
     int mdcZodiacConstellation(double t, double lonRad, int* sign, double* offsetRad)
     {
         if (!ValidTime(t) || !ValidLongitude(lonRad) || !sign || !offsetRad) return Bad();
-        const ZodiacFrame z = ZodiacFrameAt(t);
-        std::array<double, mdc::astro::kZodiacSignCount> starts;
-        mdc::astro::ZodiacStartsMean(z.frame, starts);
-        *sign = mdc::astro::ZodiacSignOf(starts, lonRad - z.dpsiRad, offsetRad);
+        const auto place = LocateSign(t, lonRad, MDC_ZODIAC_ASTRONOMICAL, 0);
+        *sign = place.sign;
+        *offsetRad = place.offset;
         return Ok();
+    }
+
+    int mdcZodiacPosition(double t, double lonRad, int system, int model,
+                          int* sign, double* offsetRad, double* widthRad)
+    {
+        if (!ValidTime(t) || !ValidLongitude(lonRad) || !ValidZodiac(system, model) ||
+            !sign || !offsetRad || !widthRad) return Bad();
+        const auto place = LocateSign(t, lonRad, system, model);
+        *sign = place.sign;
+        *offsetRad = place.offset;
+        *widthRad = place.width;
+        return Ok();
+    }
+
+    int mdcMoonSignBounds(double t, int system, int model, int* sign, double* entry, double* exit)
+    {
+        return SignBounds(t, true, system, model, sign, entry, exit);
+    }
+
+    int mdcSunSignBounds(double t, int system, int model, int* sign, double* entry, double* exit)
+    {
+        return SignBounds(t, false, system, model, sign, entry, exit);
     }
 
     int mdcZodiacConstellationStarts(double t, double* starts)

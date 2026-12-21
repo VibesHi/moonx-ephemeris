@@ -131,18 +131,22 @@ If `mdcNextMoonLongitude` or an astro longitude or sign search cannot
 bracket the crossing, it returns 0 with NaN for `when`.
 See [equal targets and rounding](moon-days-and-zodiac.md#search-and-continuation).
 
-For the three previous Moon crossing calls, `before` is excluded. The same
+For previous Moon and Sun crossing calls, `before` is excluded. The same
 longitude checks and equality rules apply in reverse. A crossing outside
 the input range or a failed bracket gives NaN and, where applicable, sign −1.
 
 Resume forward phase, octant, longitude, sign, station and eclipse searches
-60 seconds after the event. For previous Moon crossings resume 60 seconds
+60 seconds after the event. For previous Moon and Sun crossings resume 60 seconds
 before the event. For a retrograde cycle use its retrograde
 station plus 60 seconds. Check that the new start is in range. Core phase,
 octant and forward longitude searches and forward astro searches may return an
 instant beyond the input domain. A backward new moon can precede its lower
 limit. Planet searches instead return 5 for an out-of-range result,
 missing ephemeris data or a failed search.
+
+For `mdcMoonSignBounds` and `mdcSunSignBounds`, pass the exact finite exit
+to obtain the next stay. The entry belongs to that stay. Stop at a missing
+exit. The 60-second step applies to the event searches above.
 
 ## Astro module
 
@@ -171,9 +175,19 @@ missing ephemeris data or a failed search.
 | `mdcConstellation` | Constellation index (0–87) for a true-of-date ecliptic longitude and latitude |
 | `mdcZodiacConstellation` | Sign index (0–12) at zero latitude and angular offset from its start |
 | `mdcZodiacConstellationStarts` | Thirteen start longitudes by sign index at the requested instant |
+| `mdcZodiacPosition(t, lon, system, model, &sign, &offset, &width)` | Sign containing an apparent geocentric longitude of date. Radians, 0 ≤ offset < width |
+| `mdcMoonSignBounds(t, system, model, &sign, &entry, &exit)`, `mdcSunSignBounds(t, system, model, &sign, &entry, &exit)` | Complete stay containing t, including entry and excluding exit. Each out-of-domain bound is NaN on success |
 | `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation` | Time of the next moving boundary crossing and index of the sign entered |
 | `mdcMostRecentMoonZodiacConstellation(before, &when, &signEntered)` | Previous Moon crossing and the sign entered then in forward time |
 | `mdcMostRecentSunZodiacConstellation(before, &when, &signEntered)` | Previous Sun crossing and the sign entered then in forward time. NaN and −1 on success if out of range or unbracketed |
+
+**Zodiac selectors.** Choose `MDC_ZODIAC_TROPICAL` (0) or
+`MDC_ZODIAC_ASTRONOMICAL` (2) with model 0. With
+`MDC_ZODIAC_SIDEREAL` (1) choose `MDC_AYANAMSA_LAHIRI` (0),
+`MDC_AYANAMSA_KRISHNAMURTI` (2) or `MDC_AYANAMSA_RAMAN` (3).
+Invalid combinations return 5. Aries is zero. Only astronomical
+signs include Ophiuchus, index 8. Use the sign returned with the
+interval. See [covering a civil day](moon-days-and-zodiac.md#covering-a-civil-day).
 
 **Houses.** System 0 is Placidus, which trisects semi-diurnal and semi-nocturnal
 arcs. When |latitude| ≥ π/2 − true obliquity it uses system 1, Porphyry,

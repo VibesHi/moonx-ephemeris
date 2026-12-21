@@ -351,6 +351,31 @@ it returns the right endpoint when no representable time remains between the end
   ecliptic passes through exactly 13 constellations. The signs are fixed to the stars: their starts
   move about 1.4° a century, and they are unequal, 6° to 44° wide
   (`mdcZodiacConstellationStarts`).
+  Classify directly against these returned true longitudes. Each exact
+  start has offset zero in its new sign. The immediately preceding
+  representable longitude belongs to the previous sign, including at the
+  wrap. The starts themselves use the existing B1875 rotations.
+- **Zodiac position.** `mdcZodiacPosition` takes any apparent geocentric
+  ecliptic longitude of date in [−π, 2π]. System 0 is tropical, with
+  twelve equal signs starting at kπ/6 from the true equinox. System 1
+  advances those starts by the true ayanamsa at the input time. Both
+  number Aries 0 through Pisces 11. System 2 uses the unequal ecliptic
+  intervals and numbering of `mdcZodiacConstellation`. Body latitude
+  plays no part. Use model 0 for systems 0 and 2, and a supported
+  ayanamsa for system 1. Offset and width are radians. The offset is
+  measured eastward and is always in [0, width).
+- **Complete sign intervals.** `mdcMoonSignBounds` and `mdcSunSignBounds`
+  use the same systems for the apparent geocentric body. The time
+  interval includes entry and excludes exit. Reuse an exact exit as
+  the next query. A fixed time grid brackets each entry and refinement
+  stops at adjacent representable instants. The new side owns the
+  boundary. If the time model repeats a stretch of TT, count a passage
+  only once at its earlier instant. Use the interval's sign for that
+  stay. Independent rounding of a longitude or a time can move the input
+  of a separate lookup across a boundary. A genuine missing side at a
+  domain limit gives NaN on success. All three calls use engine seconds
+  over the full interval. Invalid times, longitudes, selector combinations,
+  missing outputs and failed in-range solves return 5.
 - **A change of sign in that zodiac** (`mdcNextSunZodiacConstellation`,
   `mdcNextMoonZodiacConstellation`) occurs when the body's longitude reaches the moving start of
   the next sign. The search treats a boundary at most 10⁻¹² rad ahead at `from` as already reached.

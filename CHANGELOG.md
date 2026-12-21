@@ -8,12 +8,18 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) grows by 4,308, 4,644 and
-5,964 bytes for core, core plus astro and all modules, respectively. WebAssembly
-grows by 3,302, 6,909 and 8,163 bytes in the same order.
+[linked native size](docs/performance.md#linked-size) grows by 4,308, 7,604 and
+8,924 bytes for core, core plus astro and all modules, respectively. WebAssembly
+grows by 3,302, 9,898 and 11,152 bytes in the same order.
 
 ### Added
 
+- `mdcZodiacPosition` returns sign, offset and width for a supplied longitude.
+  `mdcMoonSignBounds` and `mdcSunSignBounds` give complete tropical, sidereal or
+  astronomical stays. Reuse an exit exactly to find the next stay, even on a day
+  with two entries. Together with the boundary correction these add 2,960 native
+  bytes and 2,989 WebAssembly bytes to each build with astro. The core is
+  unchanged.
 - `mdcMostRecentSunLongitude`, `mdcMostRecentSunLongitudeSidereal` and
   `mdcMostRecentSunZodiacConstellation` search backward for solar crossings in
   all three zodiacs. Each build with astro grows by 2,024 native bytes and 1,999
@@ -45,6 +51,15 @@ grows by 3,302, 6,909 and 8,163 bytes in the same order.
 
 ### Changed
 
+- `mdcZodiacConstellation` compares directly with the published starts,
+  which are unchanged. Each exact start has offset zero. In a targeted
+  grid of 14,861,862 queries across the supported era, 1,441,346 signs
+  and 2,100,722 offsets changed. All changes were within 8.89×10⁻¹⁶ rad
+  of a start. Switching signs can move the offset by almost the width of
+  a sign, up to 0.769812 rad here. Without a sign change the maximum
+  offset difference was under 8.89×10⁻¹⁶ rad. None of the 650,013
+  [ordinary controls](docs/accuracy.md#constellation-boundary-ownership)
+  moved.
 - Lunar-day membership and Moon rise and set searches use the same
   refined crossing time. This removes a brief reversal from day 6 to
   day 5 at 68° N, 0° longitude on 2000-11-02. The rise definition,

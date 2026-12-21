@@ -34,6 +34,57 @@ double Ayanamsa(double t) {
 }
 } // namespace
 
+TEST_CASE("equal_signs_are_half_open_in_both_frames", "[astro][zodiac]") {
+    for (double t : {Eng(1700,1,1),0.,Eng(2026,1,1)}) {
+        for (int model : {-1,0,2,3}) {
+            double origin=0;
+            const int system=model<0 ? MDC_ZODIAC_TROPICAL : MDC_ZODIAC_SIDEREAL;
+            if (model>=0) REQUIRE(mdcAyanamsa(t,model,&origin)==0);
+            for (int k=0;k<12;++k) {
+                double start=std::fmod(origin+k*kPi/6,2*kPi);
+                if (start<0) start+=2*kPi;
+                CAPTURE(t,model,k,start);
+                for (double lon : {std::nextafter(start,-1.),start,std::nextafter(start,7.)}) {
+                    int sign;
+                    double offset,width;
+                    REQUIRE(mdcZodiacPosition(t,lon,system,model<0?0:model,&sign,&offset,&width)==0);
+                    CHECK(sign==(lon<start ? (k+11)%12 : k));
+                    CHECK(width==kPi/6);
+                    CHECK((offset>=0 && offset<width));
+                    if (lon==start) CHECK(offset==0);
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("zodiac_position_and_bounds_validate_every_input", "[astro][zodiac]") {
+    int s;
+    double x,y;
+    for (auto call : {mdcMoonSignBounds,mdcSunSignBounds}) {
+        CHECK(call(0,0,0,nullptr,&x,&y)==5);
+        CHECK(call(0,0,0,&s,nullptr,&y)==5);
+        CHECK(call(0,0,0,&s,&x,nullptr)==5);
+    }
+    for (int system : {-1,0,1,2,3}) for (int model : {-1,0,1,2,3,4}) {
+        const int expected=(((system==0 || system==2) && model==0) ||
+                            (system==1 && (model==0 || model==2 || model==3))) ? 0 : 5;
+        CAPTURE(system,model);
+        CHECK(mdcZodiacPosition(0,1,system,model,&s,&x,&y)==expected);
+        CHECK(mdcMoonSignBounds(0,system,model,&s,&x,&y)==expected);
+        CHECK(mdcSunSignBounds(0,system,model,&s,&x,&y)==expected);
+    }
+    for (double bad : {-1e20,1e20,std::nan("")}) {
+        CHECK(mdcZodiacPosition(bad,0,0,0,&s,&x,&y)==5);
+        CHECK(mdcZodiacPosition(0,bad,0,0,&s,&x,&y)==5);
+        CHECK(mdcMoonSignBounds(bad,0,0,&s,&x,&y)==5);
+        CHECK(mdcSunSignBounds(bad,0,0,&s,&x,&y)==5);
+    }
+    CHECK(mdcZodiacPosition(0,0,0,0,nullptr,&x,&y)==5);
+    CHECK(mdcZodiacPosition(0,0,0,0,&s,nullptr,&y)==5);
+    CHECK(mdcZodiacPosition(0,0,0,0,&s,&x,nullptr)==5);
+}
+
 TEST_CASE("astro_sun_crossings_match_usno_seasons", "[astro]") {
     // Start each search 10 days before the printed UT minute. The raw difference is the returned
     // time minus that minute (RAW). Count exact matches after rounding the result to the nearest UT

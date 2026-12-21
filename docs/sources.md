@@ -592,6 +592,19 @@ events. Each of the three sidereal models gives 59,999 events. The
 64,999 constellation crossings give 0.2682 / 1.3096 s against independent
 B1875 roots.
 
+For `mdcZodiacPosition`, the twelve-sign systems use the equinox or
+the selected ayanamsa. The astronomical system uses the same published
+boundaries as `mdcZodiacConstellation`. At 5,001 annual epochs over the
+full range, all five [position checks](accuracy.md#zodiac-position) agreed
+with independent classifications of DE441 longitudes.
+
+`mdcMoonSignBounds` and `mdcSunSignBounds` refine crossings of the same
+moving boundaries and assign each entry to the new stay. In the
+[sampled windows](accuracy.md#complete-sign-intervals) across the full
+era, astronomical exits differed from independent DE441 and Roman
+membership changes by 0.2479 / 1.1952 s for 17,381 Moon exits and
+0.2695 / 0.9949 s for 1,300 Sun exits, RMS / worst.
+
 Functions: `mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellationStarts`,
 `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation`,
 `mdcMostRecentMoonZodiacConstellation`, `mdcMostRecentSunZodiacConstellation`.

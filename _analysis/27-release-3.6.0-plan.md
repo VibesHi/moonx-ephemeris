@@ -549,3 +549,47 @@ Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) f
 | 3.5.0 | 4308 | 4644 | 5964 | 3302 | 6909 | 8163 |
 
 **Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 248, 248 and 248 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 71, 50 and 78 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 269 rows, 154 quoted figures and 25 test pins. No tag.
+
+### 8 · Zodiac position and complete stays, parent `7d70c5f`
+
+**Definitions and evidence.** The equinox-based origin follows [Ptolemy, Book I, chapter 22](../docs/references.md#charts-constellations-and-counting-conventions), the moving offsets use the previous step's independent SOFA and annual origins, and the 13 unequal signs use the VI/42 Roman bands and B1875 rotations from the [constellation study](22-constellations.md). A scan at 50,001 times from −40 through +10 centuries in 0.001-century steps gave 650,013 widths, 6.01657479° through 44.10696171°. With the measured rates in the [range sweep](../tools/accuracy/src/ranges.cpp), six-hour Moon and four-day Sun cells are both narrower than the shortest stay. The closest of the current boundaries to either luminary at the eight backward clock joins was 0.05249519° away. The interval solver holds the pre-step location until TT catches up and always refines an entire cell in time order. Reuse the resulting exit exactly.
+
+**Owner-approved correction.** On the parent, the regression at the lower time limit gave sign 2 at the previous representable longitude below 0.60633529906107564 rad, where sign 1 was required. The old wrap could turn a small negative difference into zero. Compare directly against the same true starts, retain the previous offset arithmetic inside the sign and protect its half-open range at the edges. This is the only intended change to a previous function. The [paired-library probe](27-probes/zodiac-edges.cpp) accepts parent and candidate shared objects in that order. On the width grid all 650,013 published starts were bit-identical. All exact starts now give offset zero. On 14,861,862 queries the [detailed count](../docs/accuracy.md#constellation-boundary-ownership) was 1,441,346 sign and 2,100,722 offset changes. At one step below the start 403,311 signs changed. At the exact start only 23 offsets changed. All changed inputs lay within 8.8817842×10⁻¹⁶ rad of the boundary. Near zero that could span 524,288 steps. The largest offset change was 0.769811705 rad and the largest with sign retained was 8.8817842×10⁻¹⁶ rad. No change on the 650,013 half-degree controls.
+
+**Civil days.** The [partition check](27-probes/sign-days.py) used consecutive local midnights in UTC, Oslo, Longyearbyen, Lord Howe Island, Kiritimati, Pago Pago and Apia for 2000–2049. There was one skipped date. The 127,840 nonempty days, including 161 short and 161 long days, contained one, two or three astronomical Moon stays on 69,348, 56,149 and 2,343 days respectively. Splitting each window at its midpoint and merging a shared stay recovered all original sequences exactly. On 2000-01-30 UTC the signs were 6, 7 and 8. The middle stay lasted 47,967.430486 s.
+
+**Snapshot.** The 57 added fields include the supplied-longitude lookup at −2 rad and stays for both bodies at noon on 2000-01-30 for all five combinations. The Moon signs were 8, 7, 7, 7, 7 and Sun signs 10, 9, 9, 9, 10. Only the unknown side was NaN at the two limits. Every previous snapshot field stayed byte-identical. No fitted, core or planetary generator input changed.
+
+**Independent scan.** The [comparison tool](../tools/accuracy/src/sign_intervals.cpp) matched all 5,001 supplied DE441 longitudes per system at one-Julian-year spacing over the full interval. In a separate year in each century and continuously over 2000–2049, independent membership scans recovered 81,555 Moon exits and 6,100 Sun exits across the five systems. The [RMS and worst figures](../docs/accuracy.md#complete-sign-intervals) include all matches. The worst errors were 1.2308 s for the Moon and 1.0963 s for the Sun. Every exact exit was the next entry and the adjacent doubles belonged to opposite stays. Starting 60 s before each astronomical exit, the older crossing searches returned times still classified in the preceding sign for 8,654 of 17,381 Moon and 636 of 1,300 Sun estimates. Keep the existing warning in the conventions. No change to a previous search.
+
+**Measured cost.** The affected [benchmark cases](../tests/bench/bench.cpp) used the [documented grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the best of seven batches of 20,000 calls. The longitude lookup used 4 radians. Every sign workload used the same date grid.
+
+| Workload | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcZodiacPosition (tropical)` | — | — | 25.363 ns | 30.154 ns |
+| `mdcMoonSignBounds (tropical)` | — | — | 33.333 µs | 45.653 µs |
+| `mdcSunSignBounds (tropical)` | — | — | 30.675 µs | 28.064 µs |
+| `mdcZodiacPosition (Lahiri)` | — | — | 195.523 ns | 190.229 ns |
+| `mdcMoonSignBounds (Lahiri)` | — | — | 40.664 µs | 50.735 µs |
+| `mdcSunSignBounds (Lahiri)` | — | — | 27.492 µs | 26.358 µs |
+| `mdcZodiacPosition (KP)` | — | — | 209.996 ns | 200.506 ns |
+| `mdcMoonSignBounds (KP)` | — | — | 40.745 µs | 51.785 µs |
+| `mdcSunSignBounds (KP)` | — | — | 27.948 µs | 26.996 µs |
+| `mdcZodiacPosition (Raman)` | — | — | 200.069 ns | 202.235 ns |
+| `mdcMoonSignBounds (Raman)` | — | — | 43.183 µs | 54.802 µs |
+| `mdcSunSignBounds (Raman)` | — | — | 41.402 µs | 39.190 µs |
+| `mdcZodiacPosition (astronomical)` | — | — | 521.656 ns | 520.623 ns |
+| `mdcMoonSignBounds (astronomical)` | — | — | 48.301 µs | 59.590 µs |
+| `mdcSunSignBounds (astronomical)` | — | — | 37.421 µs | 36.961 µs |
+| `mdcZodiacConstellation` | 517.096 ns | 512.021 ns | 527.933 ns | 516.013 ns |
+| `mdcZodiacConstellationStarts` | 509.885 ns | 502.192 ns | 513.842 ns | 511.277 ns |
+
+Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) for each baseline.
+
+| Against | Core | Core + astro | All | Wasm core | Wasm core + astro | Wasm all |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent | 0 | 2960 | 2960 | 0 | 2989 | 2989 |
+| Pre-expansion | 4100 | 10200 | 10888 | 3233 | 9152 | 9965 |
+| 3.5.0 | 4308 | 7604 | 8924 | 3302 | 9898 | 11152 |
+
+**Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 255, 255 and 255 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 74, 50 and 81 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 279 rows, 162 quoted figures and 25 test pins. No tag.

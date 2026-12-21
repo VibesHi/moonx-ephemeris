@@ -202,6 +202,17 @@ int main() {
         std::printf("};\n");
     }
     {
+        std::array<double, 57> signs{};
+        if (!ComputeSignIntervals(signs)) return 1;
+        std::printf("\ninline const double kCharSignIntervals[] = {\n");
+        for (double v : signs) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
+    {
         std::array<double, 18> previous{};
         if (!ComputePreviousSunCrossings(previous)) return 1;
         std::printf("\ninline const double kCharPreviousSunCrossings[] = {\n");

@@ -76,6 +76,14 @@ void Hammer(int seed)
             (void)mdcMostRecentMoonZodiacConstellation(t, &a, &entered);
             (void)mdcMostRecentSunLongitude(t, 2.1, &a);
             (void)mdcMostRecentSunZodiacConstellation(t, &a, &entered);
+            for (int system : {0,1,2}) {
+                for (int model : {0,2,3}) {
+                    if (system!=1 && model!=0) continue;
+                    (void)mdcZodiacPosition(t,2.1,system,model,&entered,&a,&b);
+                    (void)mdcMoonSignBounds(t,system,model,&entered,&a,&b);
+                    (void)mdcSunSignBounds(t,system,model,&entered,&a,&b);
+                }
+            }
             for (int model : {0, 2, 3})
                 (void)mdcMostRecentSunLongitudeSidereal(t, model, 2.1, &a);
             for (int model : {2, 3}) {

@@ -177,6 +177,21 @@ int main()
         mdcConstellation(t, 4.0, 0.05, &i);
         Sink(i);
     });
+    struct ZodiacCase { const char* name; int system, model; };
+    const ZodiacCase zodiacs[] = {{"tropical",0,0},{"Lahiri",1,0},{"KP",1,2},{"Raman",1,3},{"astronomical",2,0}};
+    for (const auto& z : zodiacs) {
+        const auto label = [&](const char* name) { return std::string(name)+" ("+z.name+")"; };
+        int sign;
+        Time(label("mdcZodiacPosition").c_str(), [&](double t) {
+            mdcZodiacPosition(t,4.0,z.system,z.model,&sign,&a,&b); Sink(sign+a+b);
+        });
+        Time(label("mdcMoonSignBounds").c_str(), [&](double t) {
+            mdcMoonSignBounds(t,z.system,z.model,&sign,&a,&b); Sink(sign+a+b);
+        });
+        Time(label("mdcSunSignBounds").c_str(), [&](double t) {
+            mdcSunSignBounds(t,z.system,z.model,&sign,&a,&b); Sink(sign+a+b);
+        });
+    }
     Time("mdcZodiacConstellation", [&](double t) {
         int s = 0;
         mdcZodiacConstellation(t, 4.0, &s, &a);

@@ -271,6 +271,83 @@ moons the inclusive backward lookup returned the same time (RMS and worst
 0 s). Age is discontinuous at the reset. A query between two estimates
 of new moon can differ by a whole lunation.
 
+### Constellation boundary ownership
+
+On 50,001 dates spaced 0.001 Julian century apart across the supported
+era, compare `mdcZodiacConstellation` with the previous implementation.
+All 650,013 returned starts stayed identical. The inputs below include
+each exact start, adjacent longitudes on both sides, the negative-turn
+representation where supported, and broader controls. Each start now
+selects its own sign at offset zero. The next lower longitude selects
+the previous sign. These counts describe a targeted floating-point test.
+
+| Queries | N | Sign changed | Offset changed |
+|---|---:|---:|---:|
+| Exact published starts | 650,013 | 0 | 23 |
+| One step below | 650,013 | 403,311 | 403,311 |
+| One step above | 650,013 | 0 | 62 |
+| Two, four and eight steps on both sides | 3,900,078 | 332,011 | 332,974 |
+| Negative-turn equivalents through eight steps | 3,236,184 | 616,969 | 1,235,671 |
+| Larger powers of two on both turns | 5,125,548 | 89,055 | 128,681 |
+| Half-degree grid controls | 650,013 | 0 | 0 |
+| All | 14,861,862 | 1,441,346 | 2,100,722 |
+
+The wider tests doubled the step count from 16 through the first
+distance over 10⁻¹⁴ rad or 2²⁴ steps, within the accepted input range.
+The farthest affected input was 8.8817842×10⁻¹⁶ rad from a start.
+Spacing shrinks near zero, so the largest affected step count was
+524,288. Offset changes reached 0.769811705 rad where the sign changed
+and at most 8.8817842×10⁻¹⁶ rad where it did not. The old subtraction
+of nutation followed by angular wrapping could round a point immediately
+below a start into the sign beginning there. Comparisons now use the
+same true longitudes as `mdcZodiacConstellationStarts`.
+
+### Zodiac position
+
+At 5,001 annual samples spaced 365.25 days apart from the lower to
+the upper limit, supply independent DE441 longitudes in rotation for
+the Sun, Moon and Mercury through Pluto excluding Earth. At this
+same input longitude, use SOFA for the time-dependent origins and
+Roman's VI/42 bands in B1875 for astronomical membership. Bisect
+membership on either side to measure offset and width independently.
+Pairs are RMS / worst on matching signs. A displayed zero can result
+from rounding.
+
+| System | N | Different signs | Offset ″ | Width ″ |
+|---|---:|---:|---:|---:|
+| Tropical | 5,001 | 0 | 0.000000 / 0.000000 | 5.13×10⁻¹⁰ / 3.11×10⁻⁹ |
+| Lahiri | 5,001 | 0 | 0.000585 / 0.002217 | 5.22×10⁻¹⁰ / 3.12×10⁻⁹ |
+| Krishnamurti | 5,001 | 0 | 0.000585 / 0.002217 | 5.21×10⁻¹⁰ / 3.14×10⁻⁹ |
+| Raman | 5,001 | 0 | 0.000585 / 0.002217 | 5.13×10⁻¹⁰ / 3.11×10⁻⁹ |
+| Astronomical | 5,001 | 0 | 0.000585 / 0.002217 | 1.26×10⁻⁹ / 3.41×10⁻⁹ |
+
+### Complete sign intervals
+
+| System | Moon exits | Moon s | Sun exits | Sun s |
+|---|---:|---:|---:|---:|
+| Tropical | 16,043 | 0.2456 / 1.2308 | 1,200 | 0.2610 / 0.9362 |
+| Lahiri | 16,044 | 0.2456 / 1.1359 | 1,200 | 0.2667 / 1.0585 |
+| Krishnamurti | 16,044 | 0.2456 / 1.1331 | 1,200 | 0.2669 / 1.0619 |
+| Raman | 16,043 | 0.2455 / 1.0949 | 1,200 | 0.2676 / 1.0963 |
+| Astronomical | 17,381 | 0.2479 / 1.1952 | 1,300 | 0.2695 / 0.9949 |
+
+For each system the [independent scan](../tools/accuracy/src/sign_intervals.cpp)
+covers one Julian year beginning 70 years into each of the 50 Julian
+centuries and a continuous span from 2000-01-01 to 2050-01-01 TT. It
+samples DE441 positions every six hours for the Moon and four days for
+the Sun. Each membership change is bisected to a bracket narrower than
+0.001 s. Times above are library minus reference in TT, RMS / worst.
+No missing or extra entry was found. Every exit agreed with the next
+entry exactly, and the two neighboring engine times belonged to
+different signs.
+
+For astronomical signs, the older forward searches were also started
+60 seconds before each refined exit. Lookup at the estimated crossing
+still gave the prior sign in 8,654 of 17,381 Moon cases and 636 of
+1,300 Sun cases. The time differences were 0.0000081 / 0.0000610 s
+and 0.0000078 / 0.0000458 s respectively. Use the sign returned by the
+search for a finite event. Reuse an exact interval exit for the new stay.
+
 ### Previous Sun crossings
 
 For every forward Sun sign crossing across the supported era, search

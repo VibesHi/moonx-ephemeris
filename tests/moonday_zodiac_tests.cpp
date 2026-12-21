@@ -2,10 +2,91 @@
 #include "testing.h"
 #include "../src/math/utils.h"
 #include "../src/mdc.h"
+#include "../src/mdc_astro.h"
 #include <cmath>
 
 using Catch::Matchers::IsNaN;
 using Catch::Matchers::WithinAbs;
+
+TEST_CASE("sign_stays_own_boundaries_and_support_exact_continuation", "[zodiac]") {
+    constexpr double lo=mdc::kMinSupportedTimeSeconds, hi=mdc::kMaxSupportedTimeSeconds;
+    for (auto bounds : {mdcMoonSignBounds,mdcSunSignBounds}) {
+        for (int system : {0,1,2}) for (int model : {0,2,3}) {
+            if (model && system!=1) continue;
+            const int count=system==2 ? 13 : 12;
+            for (double t : {lo,hi,0.,Eng(-1999,2,1),Eng(1840,1,1),Eng(1932,1,1),
+                             Eng(2000,1,30),Eng(2001,1,1),Eng(2998,1,1)}) {
+                CAPTURE(t,system,model);
+                int k,j;
+                double a,b,u,v;
+                REQUIRE(bounds(t,system,model,&k,&a,&b)==0);
+                CHECK((k>=0 && k<count));
+                if (t==lo) CHECK(std::isnan(a));
+                else {
+                    REQUIRE(a<=t);
+                    REQUIRE(bounds(a,system,model,&j,&u,&v)==0);
+                    CHECK((u==a && j==k));
+                    CHECK((v==b || (std::isnan(b) && std::isnan(v))));
+                    REQUIRE(bounds(std::nextafter(a,lo),system,model,&j,&u,&v)==0);
+                    CHECK((v==a && (j+1)%count==k));
+                }
+                if (t==hi) CHECK(std::isnan(b));
+                else {
+                    REQUIRE(b>t);
+                    REQUIRE(bounds(b,system,model,&j,&u,&v)==0);
+                    CHECK((u==b && j==(k+1)%count));
+                    REQUIRE(bounds(std::nextafter(b,hi),system,model,&j,&u,&v)==0);
+                    CHECK((u==b && j==(k+1)%count));
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("sign_intervals_are_stable_across_delta_t_joins", "[zodiac]") {
+    for (int year : {-500,500,1600,1700,1800,1860,1900,1920,1941,1961,1986,2005,2050,2150}) {
+        const double t=((year-2000)*365.24217+14)*86400+64;
+        for (auto call : {mdcMoonSignBounds,mdcSunSignBounds}) {
+            for (int system : {0,1,2}) for (int model : {0,2,3}) {
+                if (system!=1 && model!=0) continue;
+                CAPTURE(year,system,model);
+                int k,j;
+                double a,b,u,v;
+                REQUIRE(call(t-1,system,model,&k,&a,&b)==0);
+                for (double instant : {t,t+1}) {
+                    REQUIRE(call(instant,system,model,&j,&u,&v)==0);
+                    CHECK((u==a && v==b && j==k));
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("complete_lunar_signs_in_civil_windows", "[zodiac]") {
+    // Consecutive midnight instants in UTC, UTC+14, UTC-11 and a
+    // northern 25-hour day. Sign stays themselves are geocentric.
+    const double day=Eng(2000,1,30);
+    for (double start : {day,day-14*3600,day+11*3600,Eng(2012,10,27,22)}) {
+        const double stop=start+(start==Eng(2012,10,27,22) ? 90000 : 86400);
+        double t=start;
+        int n=0,last=-1;
+        while (t<stop) {
+            int sign;
+            double a,b;
+            REQUIRE(mdcMoonSignBounds(t,MDC_ZODIAC_ASTRONOMICAL,0,&sign,&a,&b)==0);
+            CAPTURE(t,sign,a,b);
+            REQUIRE((a<=t && t<b));
+            if (n) {
+                CHECK(a==t);
+                CHECK(sign==(last+1)%13);
+            }
+            last=sign;
+            t=b;
+            REQUIRE(++n<=4);
+        }
+        if (start==day) CHECK(n==3);
+    }
+}
 
 static int RiseCountAt(double t, double lonDeg = 0.0, double latDeg = 51.48) {
     int c = -1;
