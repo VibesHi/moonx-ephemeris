@@ -13,6 +13,12 @@ number depends on the observer, can stay unchanged through a polar gap
 and has no fixed daily duration. It follows the moonrise convention
 described by Globa in the [references](references.md).
 
+For the thirty divisions of the Moon–Sun elongation use
+[`mdcTithi`](phases-and-new-moon.md) instead. These divisions are
+independent of the observer and the choice of sidereal offset. Keep
+the exact engine seconds for each boundary. Rounding a start to the
+nearest minute can put it in the preceding day.
+
 `mdcNextLunarDayStart` returns the earlier of the next rise and the next
 new moon in `(from, from + 30 h]`, limited to supported times. When only
 a new moon lies inside the window, it returns that new moon. A successful

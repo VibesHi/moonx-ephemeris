@@ -354,6 +354,9 @@ and 180°. Interpolation of the signed longitude difference between adjacent one
 samples gives the reference instant. The searches start an hour on either side. Each
 column gives RMS / worst in TT seconds. The comparison includes any difference between
 the Horizons IAU 1976/1980 ecliptic of date and the library's frame.
+The two directions also return identical engine times for each
+of these crossings. This checks consistency separately from the
+comparison with Horizons.
 
 | Horizons TT | N | Next, s | Previous, s |
 |---|---:|---:|---:|

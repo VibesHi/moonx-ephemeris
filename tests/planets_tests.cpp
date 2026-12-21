@@ -76,6 +76,11 @@ TEST_CASE("exact_moon_aspects_match_horizons_in_both_directions", "[planets][moo
             REQUIRE(search(start, &r.body, 1, &angle, 1, &when, &b, &a) == 0);
             CHECK(b == 0);
             CHECK(a == 0);
+            if (search == mdcNextMoonAspect) {
+                double back;
+                REQUIRE(mdcMostRecentMoonAspect(EngineOfTt(tt)+3600, &r.body, 1, &angle, 1, &back, &b, &a) == 0);
+                CHECK(back == when);
+            }
             const double delta = (TtOf(when)-tt)*86400;
             const int chiron = r.body == 2002060;
             CHECK(std::abs(delta) <= (chiron ? 3.07 : 0.97));
@@ -109,7 +114,7 @@ TEST_CASE("exact_moon_aspects_compete_and_resume_strictly", "[planets][moon-aspe
             REQUIRE(search(when, bodies, 5, angles, 4, &first, &i, &j) == 0);
             CHECK((search == mdcNextMoonAspect ? t < when && when < first : t > when && when > first));
             REQUIRE(reverse(first, bodies, 5, angles, 4, &back, &i, &j) == 0);
-            CHECK(std::abs(back-when) < 0.0001);
+            CHECK(back == when);
             CHECK(i == b);
             CHECK(j == a);
         }
@@ -123,11 +128,66 @@ TEST_CASE("exact_moon_aspects_compete_and_resume_strictly", "[planets][moon-aspe
     REQUIRE(mdcNextMoonAspect(t, pair, 2, angles+2, 1, &next, &b, &a) == 0);
     CHECK(b == 1);
     CHECK((t < next && next < t+1));
+    double previous;
+    REQUIRE(mdcMostRecentMoonAspect(next, pair, 2, angles+2, 1, &previous, &b, &a) == 0);
+    CHECK(b == 0);
+    CHECK(previous == t);
     const int repeated[] = {10, 10};
     const double duplicate[] = {kPi, kPi};
     REQUIRE(mdcMostRecentMoonAspect(0, repeated, 2, duplicate, 2, &t, &b, &a) == 0);
     CHECK(b == 0);
     CHECK(a == 0);
+}
+
+TEST_CASE("moon_sun_conjunction_and_opposition_are_strict_in_both_directions",
+          "[planets][moon-aspects][continuation]") {
+    const int sun = 10;
+    const double angles[] = {0, kPi};
+    double from = Eng(2024, 1, 1);
+    for (int step = 0; step < 48; ++step) {
+        CAPTURE(step, from);
+        int b, a, i, j;
+        double when, back;
+        REQUIRE(mdcNextMoonAspect(from, &sun, 1, angles, 2, &when, &b, &a) == 0);
+        REQUIRE(when > from);
+        REQUIRE(mdcNextMoonAspect(std::nextafter(when, from), &sun, 1, angles, 2, &back, &i, &j) == 0);
+        CHECK(back == when);
+        CHECK(j == a);
+        REQUIRE(mdcMostRecentMoonAspect(std::nextafter(when, when+1), &sun, 1, angles, 2, &back, &i, &j) == 0);
+        CHECK(back == when);
+        CHECK(j == a);
+        REQUIRE(mdcMostRecentMoonAspect(when, &sun, 1, angles, 2, &back, &i, &j) == 0);
+        CHECK(j == 1-a);
+        if (step) CHECK(back == from);
+        from = when;
+    }
+}
+
+TEST_CASE("two_targets_in_one_second_can_both_be_reached", "[planets][moon-aspects][continuation]") {
+    const int sun = 10;
+    for (double base : {Eng(1700, 1, 1), 0., Eng(2026, 1, 1)}) {
+        double angles[2];
+        for (int j = 0; j < 2; ++j) {
+            double moon, other, lat, distance;
+            const double t = base + (j ? .25 : .75);
+            REQUIRE(mdcMoonEcliptic(t, &moon, &lat, &distance) == 0);
+            REQUIRE(mdcSunEcliptic(t, &other, &distance) == 0);
+            angles[j] = std::abs(std::remainder(moon-other, 2*kPi));
+        }
+        double first, second, back;
+        int i, j;
+        REQUIRE(mdcNextMoonAspect(base, &sun, 1, angles, 2, &first, &i, &j) == 0);
+        CHECK(j == 1);
+        REQUIRE(mdcNextMoonAspect(first, &sun, 1, angles, 2, &second, &i, &j) == 0);
+        CHECK(j == 0);
+        REQUIRE((base < first && first < second && second < base+1));
+        REQUIRE(mdcMostRecentMoonAspect(base+1, &sun, 1, angles, 2, &back, &i, &j) == 0);
+        REQUIRE(back == second);
+        CHECK(j == 0);
+        REQUIRE(mdcMostRecentMoonAspect(second, &sun, 1, angles, 2, &back, &i, &j) == 0);
+        CHECK(back == first);
+        CHECK(j == 1);
+    }
 }
 
 TEST_CASE("resuming_at_an_opposition_skips_both_signs_of_pi", "[planets][moon-aspects][continuation]") {
@@ -188,6 +248,35 @@ TEST_CASE("moon_aspect_search_includes_both_domain_endpoints", "[planets][moon-a
                 CHECK(t == end);
                 CHECK(search(t, &body, 1, &angle, 1, &t, &i, &j) == 5);
             }
+        }
+    }
+}
+
+TEST_CASE("moon_aspect_uses_the_covered_part_of_a_second", "[planets][moon-aspects]") {
+    for (int body : {2000001, 2000002, 2000003, 2000004, 2002060}) {
+        for (int year : {1600, 2500}) {
+            CAPTURE(body, year);
+            const double step = year == 1600 ? 86400 : -86400;
+            double in = Eng(year,1,1) + step, out = Eng(year,1,1) - step;
+            double other, moon, lat, dist;
+            // Locate the usable edge, including the body's light time.
+            REQUIRE(mdcPlanetEcliptic(in, body, &other, &lat, &dist) == 0);
+            REQUIRE(mdcPlanetEcliptic(out, body, &other, &lat, &dist) == 5);
+            while (std::nextafter(in, out) != out) {
+                const double t = (in+out)/2;
+                if (mdcPlanetEcliptic(t, body, &other, &lat, &dist) == 0) in = t;
+                else out = t;
+            }
+            const double target = (in + (step > 0 ? std::ceil(in) : std::floor(in)))/2;
+            REQUIRE(mdcPlanetEcliptic(target, body, &other, &lat, &dist) == 0);
+            REQUIRE(mdcMoonEcliptic(target, &moon, &lat, &dist) == 0);
+            const double angle = std::abs(std::remainder(moon-other, 2*kPi));
+            int i, j;
+            double a, b;
+            REQUIRE(mdcNextMoonAspect(step > 0 ? in : in-1, &body, 1, &angle, 1, &a, &i, &j) == 0);
+            REQUIRE(mdcMostRecentMoonAspect(step > 0 ? in+1 : in, &body, 1, &angle, 1, &b, &i, &j) == 0);
+            CHECK(a == b);
+            CHECK(std::floor(a) == std::floor(target));
         }
     }
 }

@@ -1,0 +1,333 @@
+# MoonDataCalculator 3.6.0 · Integration plan
+
+**Approved implementation plan.** Target the complete client integration at 3.6.0. The implementation notes below distinguish the changes verified so far from those still proposed.
+
+The first work protects the exact time at which one interval ends and the next begins. The calendar can then show every interval that touches a chosen day, including short ones around midnight. The sky and chart calls add the coordinates, angles and classifications that clients currently have to derive. The last review compares what users see with both the prior release and the independent reference data.
+
+**Fagan–Bradley remains in scope.** Two readings of the supplied Table III agree on all 216 entries. The authors specify 201 annual mean positions for 1800–2000. The remaining 15 entries need separate treatment. Step 12 records the evidence, the proposed tests and the publication checks still required. Model 1 remains unavailable in the starting build.
+
+## 1. Baseline and release decisions
+
+- Continue on master from `670c6e5`. The two existing local commits `b90f76c` and `670c6e5` form the first part of this release. Keep their [measurements and decisions](26-release-3.6.0.md). Compare each increment with its parent and the finished release with the immutable `v3.5.0` baseline, `1d07f04`.
+- Keep `MDC_VERSION_MAJOR/MINOR/PATCH` at 3/6/0. The first commit already raised the minor version. New functions and enabling previously unsupported model 1 fit the [version rule](../CONTRIBUTING.md#versions). Preserve every existing signature, public structure layout, unit, frame, time range and meaning of every status code.
+- A candidate is identified by its **commit hash** and header set. Multiple intermediate builds report 3.6.0. An integration build must prove the headers and linked binary contain the intended symbols.
+- Keep the existing ΔT polynomials, earlier-time rule at repeated TT aspect crossings, 12° tithi definition, the element-sum apogee, local solar maximum rule and earlier [table decisions](25-release-3.5.0-plan.md#1-decisions). Preserve all existing tests and limits.
+- Keep client code read-only during library work. A client report identifies a use case or a possible failure. The evidence for a computation comes from its defining publication, the authority's data or an explicitly identified test of a library convention.
+- Every numbered change must stand on its own and pass §6 before a local commit. **No tag follows automatically.** Only a separate, explicit owner approval for the final candidate authorizes a local annotated tag. No remote operations.
+
+### What a person using the calendar would see
+
+| Situation | Proposed behavior | Why it matters |
+|---|---|---|
+| A day starts in one Moon sign, passes through a second and ends in a third | Show every stay, with its own start and end. The same calls answer “when does the Sun leave this sign?” | Looking only at the two midnights loses the middle sign. |
+| A chart asks where Mercury is now | Classify its longitude in any of the three zodiacs. Retain the existing tropical planet ingress call. | A historical calendar of every planet's entry, reversal and re-entry is a separate feature. No such dependency was identified for the requested Moon calendar. |
+| The Moon makes no selected exact aspect during its stay in one sign | Offer the whole stay, flagged as having no in-sign aspect. A client can hide it. | Borrowing an earlier aspect would start the interval before the Moon entered that sign. |
+| A person selected Fagan–Bradley | Keep the selection. Report the setting as unavailable until the verified table is implemented and tested. | Silently substituting a different offset can show the wrong sign. |
+| A person opens a sky view or a chart | Use the projected apogee on the sky and retain the established element longitude in the chart. | These are distinct directions on an inclined orbit. |
+
+The owner approved the expanded scope, including the Moon and Sun interval searches, the flagged whole-sign convention when no aspect occurs, the day/night reversal for Pars Fortunae and the B1800–B2000 mean table. Track any remaining product decisions separately from reference verification.
+
+### Requirements and change order
+
+| Change | Request covered | Module | Depends on |
+|---|---|---|---|
+| 1 | Tithi reuse, exact phases, opposition continuation and precision at the client boundary | Core and planets tests, documentation | Current fixes |
+| 2 | Complete local lunar-day bounds through gaps in moonrise | Core | 1 |
+| 3 | Next lunar transit and all passages in a civil window | Core | 1 |
+| 4 | Local parallactic angle and geographic points of the Sun and Moon | Core | Existing horizon geometry |
+| 5 | Physical lunar phase angle | Core | Independent quantity-43 evidence |
+| 6 | Mean and osculating apogee directions and projected rates | Astro | Mean-plane definition, geometric-state checks |
+| 7 | Backward Sun longitude searches and common boundary refinement | Astro | 1 |
+| 8 | Sign lookup, offsets, complete intervals and multiple ingresses | Astro | 7 |
+| 9 | Configurable void-of-course intervals | Planets, composed with astro | 1 and 8 |
+| 10 | Longitude-to-house assignment | Astro | Existing cusps |
+| 11 | Pars Fortunae with explicit day and night determination | Astro | Existing chart and horizon frames |
+| 12 | Fagan–Bradley and all model-dependent paths | Astro | Publication checks, verified rows and 7–9 |
+| 13 | Cumulative compatibility, independent review, measurements and client handoff | All | Scope and evidence complete |
+
+Start source acquisition and reference feasibility immediately, especially for 5 and 6. Keep the publication checks for 12 independent of the other implementations. A missing input blocks the dependent work. Do not silently drop it, invent a value, or mark the corresponding capability complete.
+
+## 2. Definition and evidence policy
+
+For every step, first read the named primary source or its actual output. Record edition, locator, frame, epoch, units, coverage and reuse terms. Then put the exact contract in the public header and [conventions](../docs/conventions.md) **before implementing the calculation**. Put the user-facing call description in [the API guide](../docs/api.md). When definitions differ, compare like with like at common inputs and record the choice and its consequences in [sources](../docs/sources.md). Clearly distinguish these three kinds of evidence.
+
+| Kind | What establishes it | What to publish |
+|---|---|---|
+| Astronomical observable | Independent DE441 states and SOFA transformations, direct Horizons or USNO output at matched clocks and frames | Source, era, sample design, N, RMS and worst, signed bias where informative, reference precision, missed and extra events |
+| Adopted convention | Defining text when one exists, otherwise explicitly the library's choice. Independently construct examples from verified inputs | Formula, equality and wrap rules, examples, disagreements and why alternatives differ |
+| Software behavior | Exact interval membership, ordering, composition, ABI and cross-platform checks | Counts and worst counterexample, or exact invariants. Keep client display changes separate from scientific accuracy |
+
+Use the widest supported overlap for each comparison. Extend each preliminary sample across the reference's available era and document exclusions. Test proposed causes across the authority's full coverage. Distinguish a full event census from a sampled grid. State USNO RAW differences against printed minutes separately from minute-rounded agreement. Unwrap angular residuals, compare direction vectors near coordinate singularities and report absent cases separately. Compare the order and identity of events before measuring their time differences. Never discard an inconvenient outlier from the primary result.
+
+Do not turn feasibility measurements into tolerances. Derive initial bounds from the completed independent sweep and platform runs, rounded up at stated precision. Preserve old limits. If no external catalogue defines an answer, use independent input references plus exact rule tests. Characterization captures compatibility and cannot validate the science.
+
+## 3. Common contract for the proposed additions
+
+- Keep the [three existing targets](../docs/architecture.md#linking-and-ownership). Core links alone. Astro and planets each depend only on core. No required client framework, shared mutable cache, process-global settings or new runtime data files.
+- Keep a C-valid, stateless interface with required caller-owned outputs. The sketches below omit pointer syntax. Use engine seconds, east-positive geographic longitude, WGS84 geodetic latitude, radians and signed radians per TT day. Use the existing input limits of −40 through +10 Julian centuries from the engine epoch, inclusive. Respect the smaller TDB integration and emission-time coverage of each small body.
+- Validate times, finite angles, geographic ranges, selectors, every list entry, counts and pointers before returning success. Keep status 5 for invalid arguments and unavailable required planetary coverage. Keep the existing status 3 exception confined to its present function. Define every absent result and empty range explicitly. A missing event, undefined direction, unbracketed numerical solve and absent data are different cases.
+- A new interval owns its left endpoint. An event at B belongs to the next interval in `[A,B)`. New strict searches exclude the query instant. Reusing an exact finite end must advance. Store the original engine double as the continuation token. Round only for display. Preserve each older function's documented continuation policy, including the 60-second step where specified.
+- For a complete interval at the supported limits, return the known side and an explicit missing bound where a true endpoint cannot be supplied in range. Do not invent a boundary at the limit. No routine may silently turn a failed solve into an empty sign or a successful no-event claim. Specify the failure channel in the header before coding, respecting the existing module's status semantics.
+- Classify a boundary once from a common bracket and a deterministic rule for the first representable instant on the new side. Keep the exact side on forward and backward searches. Check both neighbors with `nextafter`, ties, engine zero, longitude wrap and the model clock joins. A time-independent longitude lookup has no way to recover a rounded event time. The interval's returned sign is authoritative for that interval.
+- Civil dates, time zones, display units, minute rounding, localization and application preferences stay with the caller. Supply actual consecutive midnight instants. Never assume a fixed length for a civil day.
+
+## 4. Commit specifications
+
+The names below are proposed public symbols. Outputs follow the arrow. All changes inherit §§2–3 and the per-commit checklist in §6. The test file lists below identify the focused work in addition to that checklist.
+
+### 1 · Protect exact continuation across the client boundary
+
+**Outcome.** An event can be displayed as a date and reused without changing the event. No new public symbol is needed. Retain the fixes in [the boundary record](26-release-3.6.0.md). A sidereal lunar day uses the tithi. Its meaning is independent of place and ayanamsa.
+
+**Work.** Explain continuation in `docs/api.md`, `docs/phases-and-new-moon.md` and `docs/moon-days-and-zodiac.md`. Cover these operations separately.
+
+- Convert an external instant once. Unix time minus 946727936 gives engine seconds on the ordinary UTC bridge. Preserve the underlying UT1 distinction in `docs/time-and-coordinates.md`.
+- Retain the exact binary64 engine value for a cursor, a lossless serialized equivalent for persistence, and a separate value for presentation. Reuse an in-range tithi end or exact aspect result directly. Converting to a different epoch and back can move the input by one representable step.
+- For existing phase, octant and legacy longitude searches follow their individual header instructions. A new/full time returned by the phase API can be used directly for tithi membership. That is different from asking the phase search for a subsequent event.
+
+**Evidence.** Extend `tests/phase_tests.cpp` and `tests/planets_tests.cpp` only where coverage is missing. Test the previous double, exact time and next double at new/full moons, all tithi transitions, conjunction and opposition, custom angles near zero time, close distinct aspects, both domain edges and the eight backward clock joins. Compare forward and backward walks. Reproduce the client conversion separately, including the 2000–2049 and 2024–2030 walks. Do not prescribe a floating-point tolerance to force two legitimately different queries to agree. If a failure survives exact reuse, reduce it to a failing native regression before any algorithm change.
+
+### 2 · Complete local lunar days
+
+**Proposed** `mdcLunarDayInterval(t, lon, lat) → number, start, end`. Preserve the existing `mdcLunarDayBounds` and `mdcNextLunarDayStart` with their 30-hour horizon. The new result uses the same reset and rise definition, with the actual next boundary even when there is no moonrise for days. Keep this separate from tithis.
+
+**Method.** Reuse the current number and start. Search strictly after t through the next new moon or domain end, stopping at an earlier qualifying rise. Continue from the exact end of an empty scan window. Reconcile a simultaneous rise and reset as one start of day 1. Return NaN only for a genuine unavailable side at the supported boundary. Guard progress and iteration bounds even on a grazing rise. Do not change the spherical rise definition to the airless horizontal-position model.
+
+**Evidence.** Extend `tests/moonday_zodiac_tests.cpp` and the continuous and selected-site checks in `tools/accuracy/src/calendar.cpp`, `local_events.cpp` and `site_45n.cpp`. Independently merge DE441 rise roots and geocentric new moons using the stated rise threshold. Compare counts, exact adjacency, start and end times, with false positive and missed event totals. Cover both poles, transitions into and out of polar gaps, windows ending at a reset and the short-day examples near 2011-11-25 at 53.90° N, 27.56° E. Check that the old and new calls agree whenever both old bounds exist.
+
+### 3 · Lunar meridian passages
+
+**Proposed** `mdcNextMoonTransit(from, lon, lat, kind) → when` and `mdcMoonTransitsWindow(from, to, lon, lat, out, capacity) → count`. An event holds engine seconds and kind, proposed 0 upper and 1 lower. Use a distinct structure. Preserve the old day-start call and its left-inclusive window.
+
+**Definition.** Solve apparent lunar hour angle 0 or π, including below-horizon passages. Longitude defines the meridian at a pole. Latitude is validated for consistency with local functions. Upper transit can differ from maximum altitude. [USNO defines meridian transit](https://aa.usno.navy.mil/faq/RST_defs). The lower-passage convention and the enumeration contract belong to the library.
+
+**Search and output.** A next search excludes its input and may cross midnight. It returns NaN on success when the supported end cuts off the next event. Prove a search bound from the whole-domain rate sweep. The window uses the existing civil-window span rule, 0 < to − from ≤ 172800 seconds, and enumerates both kinds in chronological order. Require valid output storage even at zero capacity. A proposed count contract reports the total required and writes the earliest events that fit, permitting retry without guessing. Document this explicitly because the older phase buffer reports the number written. Zero events is a successful count of zero. Reversed, empty or oversized windows and negative capacity return 5.
+
+**Evidence.** Extend `tests/riseset_tests.cpp`, the existing USNO transit fixtures and `tools/accuracy/src/calendar.cpp`. Independently solve the meridian equation from DE441 and SOFA with a separate root finder. Use actual USNO upper transits at printed precision. Test exact endpoints, adjacency, no transit, both kinds, multiple passages, buffer guards and agreement with the old call on matched days. Include the Paris civil date 2012-10-28 with two upper passages, and a short day where a fixed window would include tomorrow's event. In native tests use explicit UTC instants and coordinates, with no operating-system time-zone dependency.
+
+### 4 · Local Moon orientation and world-map points
+
+**Proposed** `mdcMoonParallacticAngle(t, lon, lat) → q` and `mdcSunMoonSubpoints(t) → sunLon, sunLat, moonLon, moonLat`. Use the core's position and horizon frame in `src/core.cpp` and the public wrappers in `src/mdc.cpp`. A paired geographic call shares the frame and avoids forcing map users to link astro.
+
+**Parallactic angle.** Use the airless topocentric direction at a sea-level WGS84 site. Measure the signed angle from celestial north toward the zenith in the sense of [IAU SOFA](https://www.iausofa.org/2023-10-11c) `iauHd2pa`. Propose (−π, π] with a documented undefined result, status 0 and NaN, when the tangent reference direction vanishes. Define the precise test and the pole convention before coding. Measure conditioning near zenith and nadir separately. Do not mix apparent RA with mean sidereal time or alter the existing pre-parallax bright-limb angle.
+
+**Subpoints.** Return east longitude in [−π, π) and geodetic latitude in [−π/2, π/2]. Find the sea-level WGS84 site where the airless topocentric centre is at zenith. Longitude comes from apparent RA and the matching Earth rotation. Solve latitude using the range and the ellipsoid normal. [NASA NAIF distinguishes the nearest point from a radial intercept](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/subslr_c.html). Document the choice of apparent inputs, clock and omitted polar motion. Keep shading, projection and cache policy outside the library.
+
+**Evidence.** Extend `tests/position_tests.cpp`, `tests/transform_tests.cpp` and `tools/accuracy/src/local_sky.cpp`. Use independent DE441/SOFA vectors with `iauGd2gc`, `iauAe2hd` and `iauHd2pa`. Check additional Horizons airless observer directions. For subpoints solve the nearest point independently in Cartesian coordinates. Also back-project through each horizontal call and report the angular distance from zenith as a consistency check. Test longitude wrap, equatorial crossings, high latitude, both hemispheres, below-horizon cases and degeneracies. Record wrapped errors, vector separation and singular counts.
+
+### 5 · Physical Moon phase angle
+
+**Proposed** `mdcMoonPhaseAngle(t) → angle`, unsigned [0, π], geocentric at reception. Use [JPL Horizons quantity 43, φ](https://ssd.jpl.nasa.gov/horizons/manual.html), with the Sun direction at reflection and the astrometric observer leg. Zero is full illumination and π is the dark limit. An event defined by a longitude difference need not have either limiting value. Preserve `mdcPhaseInfo`, `mdcEarthshine`, cycle fraction, phase names and event times.
+
+**Feasibility before the public symbol.** Request Moon 301 relative to Earth centre 500@399 in TT, quantities 10, 24 and 43 together. Verify the header, units, labels, frame, rows and precision. Compare the existing illumination inversion, a full apparent triangle, the independent light-time solution and a candidate using the shipped series. Compare each against the correct column. Quantity 24 includes a different aberration treatment. A result equivalent to the old lit fraction is insufficient evidence for quantity 43.
+
+**Evidence.** Use a dedicated pinned input manifest and generator under `tests/` for the direct sample. Extend the independent DE441 calculation under `tools/accuracy/src/` and the existing phase suite. Iterate the two light-time legs on barycentric states. Validate against φ before using that calculation as a wider reference. Extend beyond the 2024–2030 pilot across the available eras and include close alignments, eclipses, quadratures, lunar distance extrema and supported-date limits. Quantify proxy errors, derivative step sensitivity and cost. If the fit cannot support the chosen observable, report the discrepancy before changing the definition. Do not silently substitute quantity 24, change the lit fraction, or add a new ephemeris payload.
+
+### 6 · Mean and osculating apogee directions
+
+**Proposed** `mdcMoonApogeeEcliptic(t, kind) → longitude, latitude, longitudeRate` in astro. Retain `mdcMoonApogee` as the element longitude and its own rate for chart calculations. Return a geometric direction on the true ecliptic and equinox of date. Longitude is [0, 2π), latitude [−π/2, π/2], rate signed radians per TT day. Specify invalid kind and undefined plane or apsis handling.
+
+**Mean, kind 0.** Use the existing Simon et al. mean perigee and consistent mean ascending node. Verify the plane convention separately. A fixed mean inclination of 5.145° is a candidate library convention based on [NASA's description of the lunar orbit, §4.4](https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html). Identify it as such. Check the original mean-element treatment before choosing a secular alternative. Rotate the in-plane apogee about the node into the ecliptic. Adding latitude to the element longitude would point in a different direction.
+
+**Osculating, kind 1.** Reuse the simultaneous geometric state estimate in `src/astro/lunar_node.cpp`. Derive the direction opposite the eccentricity vector. Use one frame and apply position nutation once. Evaluate the signed derivative of the **projected** longitude, checking the existing ±0.01 TT day difference against smaller steps across wrap and rate reversals.
+
+**Evidence.** Extend `tests/gen_apogee.py`, `tests/gen_apogee.c`, `tests/goldens/apogee.h`, `tests/astro_points_tests.cpp` and `tools/accuracy/src/apogee.cpp`. Keep old element columns unchanged. Derive independent direction rows from [Horizons geometric elements](https://ssd.jpl.nasa.gov/horizons/manual.html), including inclination, node and argument of periapsis, and rotate with SOFA. Independently compare direct DE441 states across the full span. For the mean result verify the selected model by an independent vector rotation and original element checks. Separate reference agreement from differences between the two definitions. Report longitude, latitude, angular separation, rate, sign changes and rate-sign disagreements near stations.
+
+### 7 · Backward Sun searches and reusable boundary solving
+
+**Proposed** `mdcMostRecentSunLongitude(before, target)`, `mdcMostRecentSunLongitudeSidereal(before, model, target)` and `mdcMostRecentSunZodiacConstellation(before)`. Mirror the existing Moon outputs, including the sign entered in forward time for the last call. Keep these functions in astro alongside the forward Sun searches. Reuse existing core positions.
+
+**Method.** Generalize the Moon-specific backward helper in `src/astro/mdc_astro.cpp` to take the correct body's speed limits and moving target. Do not copy the lunar rate bounds for a Sun search. Respect the existing angular equality convention for the matching legacy family, including the astro 10⁻¹² rad rule. Return NaN and, where applicable, −1 when no previous in-range crossing exists. Keep this strict event query separate from finding the interval containing t. A strict previous query at a boundary can legitimately return the previous cycle.
+
+**Evidence.** Extend `tests/astro_crossings_tests.cpp`, `tests/astro_constellations_tests.cpp`, `tests/api_tests.cpp`, `tools/accuracy/src/crossings.cpp` and `sidereal_signs.cpp`. Independently locate DE441/SOFA solar crossings using a continuous unwrapped difference from the chosen reference. Check both directions around zero, 2π, every sign boundary, annual model joins, just inside and outside the equality threshold, and range cutoffs. For the astronomical system, check the actual B1875 boundary at the event.
+
+### 8 · One sign definition for lookup and complete intervals
+
+**Proposed** `mdcZodiacPosition(t, longitude, system, model) → sign, offset, width`, `mdcMoonSignBounds(t, system, model)` and `mdcSunSignBounds(t, system, model)` returning sign, entry and exit. Accept apparent geocentric longitude of date from any body for lookup. Publish distinct named selectors for zodiac and ayanamsa. Propose systems 0 tropical, 1 sidereal, 2 astronomical. Require model 0 when no sidereal offset applies. For sidereal use the existing ayanamsa codes. Reject unsupported combinations with 5.
+
+| Zodiac | Definition and units | Reference |
+|---|---|---|
+| Tropical | Twelve equal intervals from the true equinox of date, Aries index 0. Begin at kπ/6. | Original definition in [the references](../docs/references.md#charts-constellations-and-counting-conventions), independent arithmetic on DE441 apparent places |
+| Sidereal | Subtract true ayanamsa at the evaluation instant, wrap, then use twelve equal intervals. At each root evaluate the moving offset. Common nutation cancels when comparing on mean axes. | Original tables and examples, Indian Astronomical Ephemeris for Lahiri, IAU 2006 precession and SOFA rotation checks |
+| Astronomical | Use the thirteen unequal intervals of the ecliptic itself. Ignore body latitude in this lookup. Return actual angular distance from entry and actual width. Ophiuchus is index 8. | Delporte boundaries and Roman's independent constellation lookup in B1875, CDS VI/42 and VI/49, [existing boundary work](22-constellations.md) |
+
+Use the same [constellation definition](../src/mdc_astro.h) as `mdcZodiacConstellation`. Keep that separate from the sky constellation of a direction including latitude. Return offset in [0, width) radians. A sign wider than 30° may have a displayed offset greater than 30°. Converting radians to degrees is a display operation.
+
+**Interval algorithm.** Locate the two adjacent moving boundaries by sign and revolution. Refine them using a shared event identity and the time-side rule in §3. Choose the containing interval by comparing t with the refined endpoints, correcting an initial angular guess at an edge. Handle repeated TT intervals at model joins consistently with the owner's earlier-time rule where applicable. Do not infer the immediately preceding entry by simply calling a strict previous search at t. Do not use a fixed sign table, day-cached offset or the legacy +60 step to decide membership.
+
+**Enumeration.** To cover a civil window, request the interval containing its first instant. While entry precedes the requested end, return its intersection for display and retain the full endpoints for event calculations. Continue at the exact exit. Stop at an unavailable side or the requested end. Assert strictly increasing exits. This permits any number of changes without an assumed two-sign limit. Use a typed mapping between astronomical indices and client identifiers.
+
+**Evidence.** Extend `tests/moonday_zodiac_tests.cpp`, `tests/astro_crossings_tests.cpp` and `tests/astro_constellations_tests.cpp`. Use the [independent apparent-place chain](../tools/accuracy/src/reference.h) and an independent membership scan, including the moving sidereal model and the Roman bands rather than a copy of the shipping edge solver. Walk all boundary types in both directions. Check exact adjacency, the doubles on either side, all degree wraps, sign widths, equality at each reported start, polar and date-line civil windows and the two astronomical entries on 2000-01-30. Include continents and centuries beyond the modern example. Keep the existing tropical planet ingress call and station behavior. Complete planetary timelines, if requested, need separate monotone segments around reversals, tangency tests, multiple re-entries and shorter ephemeris coverage.
+
+### 9 · A bounded void-of-course interval
+
+**Proposed** `mdcMoonVoidOfCourseInSign(entry, exit, bodies, bodyCount, angles, angleCount) → start, end, hasAspect, bodyIndex, angleIndex`. Two calls give the full feature. First obtain uncut Moon sign bounds from astro for the requested zodiac. Then pass them to planets. All astronomy and interval selection stays in the library. The caller chooses its zodiac, bodies and angles. This avoids a dependency from planets to astro. Document the two-call sequence and supply a usage test linking both.
+
+**Rule.** The library's proposed convention takes the last exact selected aspect X in [entry, exit). If it exists, the void interval is [X, exit). If none occurred, return the whole sign with `hasAspect = 0` and both indices −1. A contact exactly at entry qualifies and has `hasAspect = 1`. A contact at exit belongs to the next sign. A client can hide empty-sign intervals without looking back into the previous sign. The convention is configurable and carries no claim of a unique historical definition.
+
+**Implementation.** Share the strict aspect solver, signed angular targets and original index tie-breaking with `mdcMostRecentMoonAspect`. Search only inside the supplied window and check every requested body's coverage, including emission time. Require finite, increasing, supported bounds and nonempty lists. Reject missing coverage with 5. Treat a failed solve as a failure. Never infer “no aspect” from an unbounded query returning 5 or require data earlier than entry. A complete sign is needed at domain limits.
+
+**Evidence.** Add a bounded reference enumeration from an independent fine-grid DE441/SOFA search plus the existing [Horizons comparison](../tests/goldens/horizons_aspects.h). Verify all relevant roots, including both signs of each angle, against the independently derived sign boundaries. Separate body/angle identity, aspect absent, ordering, duration and endpoint residuals. Use `tests/planets_tests.cpp` and `tools/accuracy/src/moon_aspects.cpp`. Cover the tropical empty sign beginning 2002-08-05, the astronomical one beginning 2001-07-02, the 2026-04-26 square after Virgo entry, the subsecond case on 2032-06-27, ties, custom sparse lists, small-body cutoffs and signs with two changes in one civil date. Test adjacent windows and the union of their results. Do not inherit a six-day pad or minute-rounded ordering.
+
+### 10 · House membership from supplied cusps
+
+**Proposed** `mdcHouseOfLongitude(longitude, cusps) → house` in astro. Use twelve cusps in the same angular frame as the supplied longitude. Return house 1–12. A cusp belongs to the house beginning there. Normalize once and test cyclic half-open arcs. Require one ordered turn including the last-to-first edge. Reject non-finite, duplicate, reversed or ambiguous arrays with 5. Test exact and near-degenerate polar cusps before promising every successful house calculation yields assignable cusps. A zero-width house needs an explicit rule if encountered.
+
+**Scope.** No planet code or second chart calculation is necessary. For a transit in natal houses, calculate the natal cusps once. Express the body and cusps in the same selected convention at their respective dates. Respect `systemUsed` and the existing Placidus fallback. Whole Sign origin sets the sector starts. Avoid subtracting the offset twice. This is a longitude assignment convention and makes no claim about three-dimensional house placement.
+
+**Evidence.** Use a separately unwrapped and sorted interval check in `tests/astro_chart_tests.cpp` and `tools/accuracy/src/houses.cpp`. Test every cusp, both neighboring representable longitudes, rotations, wrap, malformed inputs, all three systems and fallback. Use the existing Dalton print comparison for the upstream cusps. For the assignment itself publish exact partition and ownership counts. Another program's chart is not a golden for the rule.
+
+### 11 · Pars Fortunae and day versus night
+
+**Proposed** `mdcParsFortunae(t, lon, lat) → longitude, isDay` in astro. Use one chart instant and observer, the existing eastern Ascendant and apparent geocentric Sun and Moon longitudes, in the same frame. Return longitude in [0, 2π) and day flag 0 or 1. Convert to a sidereal sign once downstream if requested.
+
+**Rule proposed for review.** [Paulus Alexandrinus, Introduction, chapter 23](https://zodiac.stream/library/paulus/23-23-on-the-seven-lots-in-the-panaretos/) describes the directional reversal. Use Ascendant + Moon − Sun by day and Ascendant + Sun − Moon by night. State the selected tradition explicitly. Other traditions use a single arc. Compare the alternatives on a common sample and record the angular and sign differences. Matching an application cannot establish a historical definition. This plan proposes one named convention.
+
+For this library, define day by the topocentric airless solar centre at altitude ≥ 0. That exact threshold and its equality rule are the library's choice. Distinguish it from standard upper-limb sunrise, twilight and a half-circle test based on the Ascendant. Preserve the chart's polar convention. An unknown birth time is a client data issue.
+
+**Evidence.** Verify the defining text and any worked examples, then test independently calculated arcs, wrap, conjunction and opposition. Build reference day/night cases from direct DE441/SOFA horizon vectors, independent chart axes and exact synthetic inputs at zero altitude. Cover both sides of crossings, polar day and night, and the change of eastern horizon intersection. Report classification disagreements separately from longitude errors on matching classifications. Use `tests/astro_chart_tests.cpp` and the chart sweep.
+
+### 12 · Fagan–Bradley, model 1
+
+**Source verified against the supplied pages.** Cyril Fagan and R. C. Firebrace, *Primer of Sidereal Astrology*, ISBN 978-0-86690-427-8 on the back cover. The copy has prefaces to the third edition and the first US edition. Identify it by its digest pending confirmation of the printing. The 1950.0 anchor is on printed p. 13 in this copy, followed immediately by p. 15. Use p. 16 for the conversion, pp. 137–138 for the epoch and worked example, pp. 142–143 for Table III and pp. 144–145 for the corrections. Preserve the [owner's table decision](25-release-3.5.0-plan.md#commit-6-krishnamurti-and-raman). Keep page images outside the repository. Confirm the bibliographic locator, reproducible public inputs and reuse terms before committing numerical data.
+
+| Item | SHA-256 |
+|---|---|
+| Supplied 149-page PDF | `c12c84a2fdd2ddcba06be06d8647ad5783948bb707869004f5a29914cd58e543` |
+| Printed p. 142, PDF p. 144, 300 dpi PNG | `86636bd6881ab42c3f213b8360637452399758feace8bf3a53f418e2b3338f77` |
+| Printed p. 143, PDF p. 145, 300 dpi PNG | `87ff5abf230c513bf99a80c5ecd0895904bafbbfcdd66e229002d8eb4942e46f` |
+| Study table sorted by year, all 216 rows with locators and differences | `57c8cec3d0e2fc0491b3708108275b2d94c6911364af2367ff9b2022cb778a31` |
+
+**Two readings.** One reader entered full page images by column, then separately rendered rows in shuffled order. Both entries agreed by page, column, row, year and all angle fields for 216 distinct years, 1800–2015. The text layer supplied no digits. The final row of p. 142 contains 1902, 1940 and 1978. The 2001 row prints `5 15.01.0`, read as 5°15′01.0″. The offset increases strictly. The 1868 row reads 7°06′10.8″ in Pisces. The steps into 1868 and 1869 are 49.3″ and 50.2″, resolving the earlier OCR discrepancy.
+
+**What to implement.** The text on p. 137 and the heading on p. 142 both specify 1800 through 2000 inclusive at the start of the Besselian year. Use the 201 printed mean positions. Subtract the angle within Pisces from 30° for the mean offset. Interpolate linearly in Besselian epoch on TT. The Gregorian year starts for models 2 and 3 remain unchanged. SOFA `iauEpb2jd` followed by `iauEpb` round-tripped all 216 integer epochs exactly in the probe. Test both directions of the angle conversion separately.
+
+**Unusual steps.** Of 200 steps in the stated span, 86 are 50.2″ and 109 are 50.3″. The exceptions, keyed by ending year, are 1859 (49.2″), 1860 (51.3″), 1868 (49.3″), 1870 (51.3″) and 2000 (49.4″). Eight of 199 second differences exceed 0.1″ in absolute value. Keep the printed values. The pattern alone cannot establish replacement digits. Identify suspect entries and confirmed misprints separately in the source notes and generated golden header. Any numerical correction needs evidence and owner approval.
+
+**Why keep 2001–2015 separate.** A further 15 rows on p. 143 fall outside both stated limits. Extrapolating from the B2000 row with SOFA `iauP06e` and comparing at these 15 Besselian starts gave 12.940″ RMS and 18.731″ worst absolute difference. Adding `iauNut06a` longitude nutation once gave 0.820″ RMS and 1.273″ worst. Comparing the 14 annual differences wholly inside the extra span gave 3.871″ and 0.404″ RMS respectively. For the 200 steps inside the heading the same comparison gave 0.165″ and 4.116″ RMS. The extra rows appear to include nutation already. The source does not specify their convention. Retain them as a separate diagnostic.
+
+**Checks on the examples.** The B1950 row gives 24°02′31.4″, 0.04″ above the p. 13 anchor. Using only that anchor with SOFA general precession across the 201 printed means gave 0.644″ RMS and 1.328″ worst at B2000. The p. 16 subtraction for 1963-01-01 at 0 h UT gives 24°13′10.38″ exactly. Separately, interpolation and position nutation using the clock at `670c6e5` gave 24°13′10.497945″. Measure and report this difference separately from agreement at the printed mean epochs.
+
+The p. 138 example for 1874-11-30 gives the correct Table III starting row. Its Table IV result rounds to −45.05″. Table V gives +6.85″ at 24° and +7.12″ at 25°, so the stated 24°21′ interpolates to +6.9445″. The example uses +9.45″, the entry for 34°. Its final vernal point of 7°00′32.7″ in Pisces exceeds the result from the example's own inputs by 2.5055″. Preserve both results and explain the inconsistency. Do not tune a model or a test limit to match that arithmetic.
+
+**Calendar sensitivity, planning only.** At `670c6e5` scan apparent Moon and Sun longitudes over 2001–2015 UT at six-hour and three-hour steps, bisecting every sign change to within 0.00001 s. Both grids agreed in order and time to that resolution. Compare each alternative with extending the printed B2000 mean by IAU 2006 precession. Apply the same position nutation once in all cases. These are differences between conventions.
+
+| Alternative | Moon, 2,407 crossings, RMS / worst | Sun, 180 crossings, RMS / worst |
+|---|---:|---:|
+| Append the extra rows as means and continue from B2015 | 22.981 / 37.843 s | 306.370 / 456.133 s |
+| Advance the p. 13 anchor alone | 2.426 / 2.709 s | 32.347 / 33.422 s |
+
+The [existing generator](../tools/ayanamsa/gen_tables.py) packs whole arcseconds in unsigned shorts. Add a dedicated tenths-of-an-arcsecond representation with an explicit range check, for example signed 32-bit integer tenths of the entire offset. Preserve the existing arrays unchanged. Retain the approved interpolation and extension by the change in IAU 2006 precession from the nearest endpoint unless the primary text establishes a different rule requiring review. Apply position nutation once for the true offset. Use the corresponding means for moving sidereal roots.
+
+**Code and evidence.** Change `tools/ayanamsa/gen_tables.py`, its README, the new numerical TSV with pin, the generated include and golden, the selector and calculation in `src/astro/ayanamsa.*` and `src/astro/mdc_astro.cpp`. The current two-table branch routes any non-2 selector to Raman. Replace it with explicit validated dispatch before admitting model 1. Update all affected comments and accepted-model lists. In `tests/api_tests.cpp` and `tests/astro_points_tests.cpp` replace the model-1 rejection cases with positive tests and retain rejection tests for genuinely unsupported selectors. Check the original models unchanged.
+
+Verify all 201 printed mean epochs to half the printed unit, every midpoint, both extensions, true versus mean conversion, worked examples and the two boundaries of each table. Pin the proposed numerical input separately from the study table. Extend the annual sweep, both directions for both luminaries, sign lookup, sign intervals and void composition to model 1. Check each event against independent positions and independently evaluated offsets. Do not present extrapolated dates as printed evidence.
+
+### 13 · Final review and integration candidate
+
+Rebuild from the exact candidate, without a version bump. Re-run the complete chain in §6. Independently compare every previously published signature, structure layout, legacy status and unchanged characterization field against `v3.5.0` and the pre-expansion `670c6e5`. Classify every intentional change. Recheck the [earlier graze and continuation results](26-release-3.6.0.md), USNO inputs, full eclipse comparison and observed-clock note.
+
+Run a second review by feature rather than by commit. Include mixed-module workflows, a client-language C bridge smoke test, time conversion, day-boundary enumeration, Ophiuchus mapping, empty signs, repeated TT, altitude equality and hidden or unsupported selections. Verify core-only, core with each optional target separately, and all modules. Confirm that including public types from the new APIs does not force the other optional target into either partial build.
+
+Run both existing read-only client parity scripts against this checkout. Give the exact-rise script the directory emitted by the first script. Add independent diagnostics for new functionality outside their coverage. Compare user-visible labels, dates, minute rounding, sign or house membership and retrograde flags on declared grids. Report the client baseline and candidate hashes. Update the external handoff note with every new function, replaced workflow, known limit and measured effect. Do not copy client code, machine paths or product-specific instructions into public documentation.
+
+Prepare a local candidate manifest with the final commit hash, all new symbols, expected version, source digests, build selections, gates and unresolved exclusions. Tell the owner exactly what can be integrated. Keep the candidate untagged. Approval of this plan, a successful integration test and a green gate report are each separate from explicit authorization to tag.
+
+## 5. Evidence and release risks to resolve first
+
+These are test designs. Preliminary results from exploratory probes must be rerun and archived with the production comparisons before supporting any release claim.
+
+| Risk | Independent check | Stop condition |
+|---|---|---|
+| A time survives display but changes which interval owns it | Pass exact, epoch-converted and minute-rounded cursors separately. Compare the selected event and raw bit pattern. | Exact input fails, or a proposed adapter discards the raw cursor. |
+| A location has no rise for many days | Independently enumerate local rises and new moons to the next reset. Split the enumeration across empty windows. | The loop stalls, loses the reset or mislabels an empty horizon as a missing day. |
+| A strict search and interval membership disagree | Test each boundary, adjacent doubles, full adjacent walks, model joins, and the same range split many ways. | Duplicated, skipped or overlapping intervals, or a genuine distinct close event suppressed by padding. |
+| A sign contains no selected aspect | Inspect a separate list of all exact roots in the complete sign, with verified body coverage. | A prior-sign event is borrowed, an exit event is included or a reference gap is mistaken for no event. |
+| An approximation appears to match the wrong observable | Compare both definitions in the same frame and time scale on the same inputs. | The closest match is to a different quantity, or the claimed accuracy rests only on agreement with a client. |
+| One source is missing or ambiguous | Confirm the original, record the alternatives and obtain a decision on unresolved print or definition issues. | The dependent capability stays open until the evidence or an explicit change of scope is recorded. |
+
+### Which sources establish which facts
+
+- **Astronomical positions and motion.** Use the [existing DE441 slice and SOFA release](../tools/sunmoon/README.md#inputs), direct [Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html) observer or element output and the independent [reference chain](../tools/accuracy/src/reference.h). Use consistent TT, TDB and UT1 conversions. Check direct rows before trusting a derived reference.
+- **Calendar and transit.** USNO supplies the meridian and upper-limb definitions and published comparisons. The library owns its counting rules and search horizons. The Indian Astronomical Ephemeris supplies printed tithi ends. IERS C04 supplies the observed-clock diagnostic only. Retain the clock and printed discrepancies already documented.
+- **Zodiac and chart.** Use the [original references](../docs/references.md) for the constellation boundaries, precession, charts and numbered tables. Derive convention tests independently of production code. Label the chosen tradition or library rule whenever no single official answer exists.
+- **Generated evidence.** Every new input must have a public acquisition recipe, exact query and column interpretation. Pin fixed files with SHA-256. For live responses record request identity and response digests in the generated header. Explain any stable-row hash needed for time-varying banners. Keep the original file digest and any row-only digest distinct. Never commit book images or a copied third-party implementation.
+
+## 6. Required work in every implementation commit
+
+This is a routing checklist for [CONTRIBUTING](../CONTRIBUTING.md) and [AGENTS](../AGENTS.md). Read them again when implementation begins. Each increment contains its own code, tests, evidence, documentation and measurements. Do not postpone those items to change 13.
+
+### Before touching production code
+
+1. Confirm master, local history and intended files. Preserve unrelated work. Record the parent hash and baseline measurements. Keep all intermediate products in ignored build directories or outside the checkout.
+2. Check the original publication and actual inputs. Write the contract and edge-case table. List the expected old and new results. For a defect, reproduce it on the parent with a failing test. For an addition, construct the independent reference before trusting the new result.
+3. Record the applicable checklist rows and planned dependencies. Do not introduce a new module or relax a gate to accommodate a feature.
+
+### Files to account for
+
+| Change | Update in the same commit, or state the reason for no change |
+|---|---|
+| Each public addition | Appropriate `src/mdc.h`, `src/mdc_astro.h` or `src/mdc_planets.h` and implementation. `CHANGELOG.md` under 3.6.0 Added. `docs/api.md`, `docs/conventions.md`, `docs/sources.md`, `docs/accuracy.md`, `docs/performance.md`. `README.md` module table and exclusions when affected. Retain the current version macros. |
+| Each new option | As above for the existing header and applicable functions. Update accepted selectors, invalid cases, option-specific test, snapshot and timing scenarios, comparisons and exclusions. In particular update both occurrences of the ayanamsa list in `README.md`. |
+| Existing behavior | Preserve unrelated fields. If a change is necessary, record its definition and measured size in `CHANGELOG.md` under Changed or Fixed as appropriate. Recheck references, snapshots, affected topic pages and every repeated figure. Stop for a breaking change. |
+| Snapshot and concurrency | `tests/characterization_common.h`, `tests/gen_characterization.cpp`, `tests/characterization_tests.cpp`, `tests/regen_characterization.sh`, `tests/goldens/engine_characterization.h` and `tests/thread_safety_check.cpp`. Exercise every new function, mode and output field, including absence, indices, counts and flags. |
+| Source or test file added, split or renamed | `tests/sources.sh`, `CMakeLists.txt`, `tests/README.md`, `tools/sunmoon/generate.py`, `tools/planets/README.md`, `LICENSE` and `README.md`. Verify CMake's folder selection and every named compilation list, including direct client builds. Prefer existing files where coherent. |
+| Source data, golden or generator | Appropriate `tests/gen_*` or `tools/` generator, fetcher, pinned inputs and generated outputs. Update its README recipe, `tests/fingerprints.py`, generator-written `tests/fingerprints.tsv`, `tests/README.md`, `LICENSE`, `docs/references.md` and `docs/sources.md`. Check source-specific reuse terms. |
+| Accuracy measurement | Affected `tools/accuracy/src/` or Python sweep, `tools/accuracy/build.sh`, `tools/accuracy/run.sh`, `tools/accuracy/tables.py`, `tools/accuracy/fetch.py`, input manifests, `tools/accuracy/README.md`, `docs/accuracy.md`, `docs/sources.md` and `README.md`. Confirm actual output rows, not just repeated digits. |
+| Timing and size | `tests/bench/bench.cpp`, `tests/measure_sizes.sh`, `docs/performance.md`, `CHANGELOG.md`. Include all new functions and materially different options. Keep harness output labels uniquely mappable to public rows. |
+| Explanation | Update the relevant `docs/moon-days-and-zodiac.md`, `docs/phases-and-new-moon.md`, `docs/rise-set.md`, `docs/moon-position.md`, `docs/sun-position.md`, `docs/time-and-coordinates.md` or `docs/architecture.md`. Index any new page in `docs/README.md`. No public links into the working record. |
+| New module, vendored code or new gate | None planned. If necessary, stop and apply the additional rows in the contribution table, including public header registries, third-party notices, CI and gate documentation. No removals or renames of public calls are planned. |
+
+### Regeneration and measurement order
+
+1. Run `tests/measure_sizes.sh` on the parent and save the timing baseline. Use the documented toolchains with a fresh writable Emscripten cache. Check the external helper paths and fail-fast behavior before use. A wrapper finishing does not prove its individual commands succeeded.
+2. Build the intended feature and focused tests. Re-run any changed generator or importer. Register its source dependencies, including files consumed indirectly and code blocks in the recipe. A declared partial file must be unambiguous in its fingerprint group.
+3. Check `tests/fingerprints.py` against the actual changed source set. Core edits can invalidate `tests/goldens/de441_moon.h` as well as the planetary event tools. Use `tests/gen_de441_moon.sh` with the pinned Moon tables. For core or planets edits use the [planet regeneration recipe](../tools/planets/README.md#regenerate) including `tests/goldens/de441_stations.h` and `de441_ingress.h`. Changes under math, moon or sun can also invalidate the [four fitted includes](../tools/sunmoon/README.md#regenerate-and-compare) and their published checks. Rebuild and compare the affected products. Record identical results explicitly.
+4. For intended new fields and options, run `tests/regen_characterization.sh`. Compare each scenario and field with the parent. Identify all changed existing values, their era, N, RMS and worst, plus discrete changes. Do not regenerate to quiet a failure or record any output without reproducing it. If inputs are missing, preserve the failed check and report the command and output.
+5. Build fresh accuracy tools against verified inputs. All five groups currently share a source snapshot. When it changes, run **reference, houses, eclipses, tests and almanacs**, respecting the dependencies of tests on eclipses and almanacs on reference. Use the [complete recipe](../tools/accuracy/README.md#run). Compare each group with `tools/accuracy/tables.py GROUP OUT/GROUP --compare docs/accuracy.md`. Update every affected public figure and its repeats from the reviewed output. Never reuse an incomplete build or compare outputs from another source snapshot.
+6. Measure linked sizes again, update the three documented selections and rerun until the size check verifies the rows. Run optimized timing workloads separately, after the sweeps, following [the timing method](../docs/performance.md#native-calls). Record flags, dates, sites, batch sizes, measurement units and size changes from parent and baseline. Keep raw measurements with the corresponding working record. Do not promote preliminary timings from a busy machine.
+7. Run the entire verification chain below on the final content. If any gate fails, retain its output, fix the cause and repeat every affected check. Never loosen a limit. Review only the intended staged files. Commit locally after success. Report the hash, measured results, remaining work and checklist Review.
+
+### Verification chain
+
+- `tests/run_tests.sh` including public links, documentation, generated sets, offline tool regressions, side builds and the native suite. Check the expected symbols and structures from a plain C caller.
+- `tests/check_exports.sh` against the unchanged baseline tag and `tests/check_wasm_split.sh` for the WebAssembly split. Verify both optional modules also build without one another.
+- Android NDK library builds for the two documented targets and the Android test link. State separately whether a device ran any test.
+- `tests/run_tidy.sh`, `tests/run_tsan.sh`, AddressSanitizer plus UndefinedBehaviorSanitizer, the Node/WebAssembly suite, and the CMake release build and demo. Follow [the test recipes](../tests/README.md) and [CI](../.github/workflows/tests.yml). Keep the existing stricter full chain for each implementation commit.
+- Before a feature report, inspect the diff, compare the emitted and expected public symbol lists, rerun `tests/check_docs.py`, `tests/check_public_links.sh` and `tests/fingerprints.py check`, and verify generated files against the actual regenerated output. Documentation checks cannot establish the truth of a definition. Read the affected text.
+
+## 7. Implementation notes
+
+Append one entry for each actual commit. Include the parent hash, resolved decisions, original source locators, input digests, measurement era, method, N, RMS and worst or exact counts, sizes and timing changes, snapshot differences, gate output summary, deviations and their reasons. Give the resulting commit hash in the report after committing. Record remaining work plainly. Keep machine locations and client names out of this record.
+
+End each commit report with **Review**. For every applicable row in the contribution table, list each named file individually and say what changed or why the file needed no change. Record unpushed work and the separate release authorization state.
+
+### 1 · Exact continuation, parent `670c6e5`
+
+**Reason for changing the search.** The planned native regression failed even with exact engine seconds. Starting on 2024-01-01, the first Moon–Sun conjunction occurred at 758246303.8083821535 engine seconds. Searching back from the following opposition gave 758246303.8083823919. At the first time and the next two doubles the Moon minus Sun longitude had signs +, −, +. Depending on the initial bracket, either upward crossing could win. The fix locates a common whole second and refines it in increasing time, also when searching backward. Coverage can clip the bracket. Targets in the query second are tested individually, so a separate aspect a fraction of a second later survives. No clock or position model changed.
+
+**Event identity.** Compile [the walk](27-probes/aspect_walk.cpp) with C++17, `-O2 -I.` and the shipping sources at each revision. Pass the two outputs in revision order to [the comparison](27-probes/compare_walk.py). The 2000–2049 walk used the Sun and Mercury through Pluto excluding Earth, with 0°, 60°, 90°, 120° and 180°. Each direction found the same 46,656 body and angle pairs inside the interval. The extra call beyond each cutoff is excluded. Repeating the new walk at `-Os` reproduced every time and index.
+
+| Comparison | Changed / total | RMS across all pairs, µs | Worst absolute, µs |
+|---|---:|---:|---:|
+| Forward versus backward at parent | 456 / 46,656 | 0.361575 | 7.271767 |
+| Forward versus backward after change | 0 / 46,656 | 0 | 0 |
+| Forward versus parent | 432 / 46,656 | 0.354771 | 7.629395 |
+| Backward versus parent | 409 / 46,656 | 0.332807 | 7.629395 |
+
+Both searches gave identical engine times at all 2,516 [Horizons comparisons](../docs/accuracy.md#exact-moon-aspects) from 2026–2027 and January of 1900, 1950, 2000, 2050 and 2100. The [fixture](../tests/goldens/horizons_aspects.h) SHA-256 is `e9119e84ab5bb88c1add1cd7e407c228516887c29efca5f699b7705fdb69dc8e`. The [clock check](26-probes/clock_steps.cpp) agreed on 714 pairs across eight joins, with 21 preceding events outside the small-body range. The native tests also check two distinct angles within one second and both partially covered seconds for each of five small bodies.
+
+**Conversion.** The [date round trip](27-probes/roundtrip.swift) counts previous-tithi selections at returned ends and at new or full moons, and repeated Moon–Sun oppositions within one minute of the returned time. The minute identifies a duplicate in this diagnostic. The searches resume at the exact or converted instant. Both walks begin on January 1 and stop before the following January 1 after the final year. The original doubles gave zero in all four columns in each walk.
+
+| Years | Through Unix seconds, tithi ends | New and full moons | Next opposition | Previous opposition |
+|---|---:|---:|---:|---:|
+| 2000–2049 | 5,315 / 18,554 | 330 / 1,237 | 197 / 618 | 173 / 618 |
+| 2024–2030 | 682 / 2,598 | 40 / 173 | 19 / 86 | 22 / 86 |
+
+The parent gave 196 instead of 197 next-opposition repeats after conversion in the longer walk. Exact reuse was unaffected. The unchanged tithi calculation gave zero repeats, wrong starts or nonjoining bounds in [1,854,871 steps](26-probes/continuation.cpp) over −1999 through 2999. The original 30-hour lunar-day horizon remains in place.
+
+**Cost.** The two Moon aspect cases from the [benchmark](../tests/bench/bench.cpp), nine bodies and five angles, used the [documented time grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the fastest of seven batches of 20,000. Only these cases were timed. In µs per call, previous and next were 73.528 and 71.598 before, 89.319 and 89.123 after at `-O2`. At `-Os` the same pairs were 99.350 and 100.209 before, 122.230 and 124.857 after. The [size check](../tests/measure_sizes.sh) gave unchanged core and core plus astro subtotals. All three modules went from 2,491,272 to 2,491,960 native bytes and 2,491,892 to 2,492,718 WebAssembly bytes. The parent is also the pre-expansion baseline.
+
+**Regeneration.** The characterization header was byte-identical (SHA-256 `91b88421ec99f40a99d47b9c8c1ae5936e5727a65a66cb37976efba068a6d953`). The [planet recipe](../tools/planets/README.md#regenerate) reproduced the packed series, positions, stations and ingresses exactly. The five rebuilt accuracy groups matched 216 rows, 136 quoted figures and 25 pinned test values. The code change is confined to planets. Core and fitted inputs did not change.
+
+**Verification.** All ten checks passed. Native and WebAssembly runs passed 222 cases each. Export and module-split checks, static analysis, thread and memory sanitizers, the release build and demo, two Android cross-builds and the Android test link passed. No device run. A C11 caller linked each module selection. Header and emitted lists agreed at 37, 61, 44 and 68 symbols for core, core plus astro, core plus planets and all three. Documentation, public links and all 33 generated sets passed.

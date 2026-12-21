@@ -9,8 +9,8 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 
 All public signatures are unchanged. Compared with 3.5.0, the
 [linked native size](docs/performance.md#linked-size) increases by 208 bytes
-for the core and decreases by 2,596 bytes for core plus astro and 1,964
-bytes for all three modules. WebAssembly grows by 69, 746 and 1,187 bytes
+for the core and decreases by 2,596 bytes for core plus astro and 1,276
+bytes for all three modules. WebAssembly grows by 69, 746 and 2,013 bytes
 respectively.
 
 ### Changed
@@ -35,6 +35,14 @@ respectively.
   at 0°, 60°, 90°, 120° and 180° removed six repeated oppositions forward
   and ten backward. Each direction took 46,657 calls including the first
   crossing beyond the cutoff.
+- Forward and backward Moon aspect searches now refine each event
+  from the same whole-second bracket. Of 46,656 events inside the
+  2000–2049 walk above, all timestamps now agree exactly across
+  directions. After the opposition fix alone, 456 pairs differed by
+  up to 7.272 microseconds. The additional refinement moved 432
+  forward and 409 backward results by at most 7.630 microseconds.
+  Keep the original engine seconds for continuation. Converting
+  through Unix seconds can change the last bit.
 - Both searches now count a crossing once at the earlier engine time
   when ΔT steps backward. For one Moon–Sun angle at each of the eight
   steps from −500 through 2050, the two directions now agree exactly.

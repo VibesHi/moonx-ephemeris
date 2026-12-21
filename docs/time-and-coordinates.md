@@ -21,6 +21,12 @@ approximates TT − UT1 with the Espenak–Meeus piecewise polynomials. Its
 decimal year is `2000 + (u − 14) / 365.24217`. It omits the
 optional correction tied to the lunar theory in the eclipse canons.
 
+When a search supplies the next input, keep the engine seconds for
+[continuation](api.md#continuation-and-endpoint-rules). At a larger
+epoch offset, adjacent engine times can map to the same floating-point
+timestamp. Converting that timestamp back cannot recover which one
+the search returned.
+
 **Apply ΔT only once.** For a comparison at a specified TT, solve the two
 equations above for `t`. Start at `u = tt` and repeatedly set
 `u = tt − DeltaTSeconds(u) / 86400`, then use `t = 86400 u + 64`.

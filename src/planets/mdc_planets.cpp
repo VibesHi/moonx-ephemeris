@@ -108,52 +108,75 @@ bool MoonMinusBody(double t, int body, double& separation)
 constexpr double kTurn = 2 * mdc::api::kPi;
 constexpr double kDailyDegree = kTurn / (360 * 86400.);
 
-// In the fraction of a second repeated by a clock step, use the same
-// bracket in both directions. Rounding in ancient longitudes can otherwise
-// put alternate adjacent ticks on opposite sides of the target.
-double EarlierCrossing(double t, int body, double target)
+// A small body's emission time can cut a whole second short. Keep the
+// supported part so an event at its edge is reachable from either side.
+double CoveredEdge(double inside, double outside, int body)
 {
-    double b = LastBeforeStep(t + 1);
-    if (!std::isfinite(b)) return t;
-    double a = b - 1;
-    while (std::nextafter(a, b) != b)
+    while (std::nextafter(inside, outside) != outside)
     {
-        const double mid = (a + b) / 2;
+        const double mid = (inside + outside) / 2;
         double phase;
-        if (!MoonMinusBody(mid, body, phase)) return t;
-        (std::remainder(phase - target, kTurn) < 0 ? a : b) = mid;
+        (MoonMinusBody(mid, body, phase) ? inside : outside) = mid;
     }
-    return b;
+    return inside;
 }
 
-// Work in increasing distance from the input, even for the backward search.
-// The measured relative rate stays between 9 and 17 degrees/day. In 40 days
-// the prediction at 13 degrees/day misses by less than half a turn, so it
-// identifies the intended revolution even across the longitude wrap.
+// Rounding can put successive ticks on alternating sides of a crossing.
+// Refine the same whole second in time order regardless of the query.
+// The interval is (lo, hi], except at the lower end of the time domain.
+double AspectInSecond(double lo, double hi, int body, double target)
+{
+    const double missing = std::nan("");
+    double left, right;
+    if (!MoonMinusBody(lo, body, left))
+    {
+        lo = CoveredEdge(hi, lo, body);
+        if (!MoonMinusBody(lo, body, left)) return missing;
+    }
+    if (!MoonMinusBody(hi, body, right))
+    {
+        hi = CoveredEdge(lo, hi, body);
+        if (!MoonMinusBody(hi, body, right)) return missing;
+    }
+    double fa = std::remainder(left - target, kTurn);
+    double fb = std::remainder(right - target, kTurn);
+    if (lo == mdc::kMinSupportedTimeSeconds && fa == 0) return lo;
+    if (fa >= 0 || fb < 0) return missing;
+    for (int i = 0; std::nextafter(lo, hi) != hi; ++i)
+    {
+        double t = i < 6 ? lo - fa * (hi-lo) / (fb-fa) : (lo+hi) / 2;
+        if (t <= lo) t = std::nextafter(lo, hi);
+        if (t >= hi) t = std::nextafter(hi, lo);
+        double phase;
+        if (!MoonMinusBody(t, body, phase)) return missing;
+        const double f = std::remainder(phase - target, kTurn);
+        if (f < 0) { lo = t; fa = f; }
+        else { hi = t; fb = f; }
+    }
+    return hi;
+}
+
+// In increasing distance from the input, locate the whole second that
+// contains the crossing. The measured relative rate stays between 9 and
+// 17 degrees/day. In 40 days the prediction at 13 degrees/day misses by
+// less than half a turn, so it identifies the intended revolution.
 double AspectRoot(double start, int direction, int body, double target, double gap, double limit)
 {
     const double missing = std::nan("");
     double a = start, b = start + direction * std::fmin(limit, 40 * 86400.);
     double fa = -gap, fb = 0;
     bool bracketed = false;
-    double t = start + direction * std::fmin(limit, gap / (13 * kDailyDegree));
-    if (direction < 0 && start == mdc::kMinSupportedTimeSeconds && gap == 0) return start;
-    // Near engine zero a fixed iteration count can leave many doubles
-    // between the bounds. After the secant trials halve until adjacent.
-    for (int i = 0; ; ++i)
+    double t = start + direction * gap / (13 * kDailyDegree);
+    for (int i = 0; std::abs(b-a) > 1; ++i)
     {
-        if (a == b) return missing;
-        const bool adjacent = std::nextafter(a, b) == b;
-        if (adjacent && bracketed) return EarlierCrossing(direction > 0 ? b : a, body, target);
+        t = std::round(t);
         if (direction * (t-b) > 0) t = b;
-        if (adjacent) t = b;
-        else if (direction * (t-a) <= 0 || (bracketed && t == b) || i >= 12)
-            t = (a+b) / 2;
+        if (i >= 12 || direction * (t-a) <= 0 || (bracketed && t == b))
+            t = std::round((a+b) / 2);
         double phase;
         if (!MoonMinusBody(t, body, phase))
         {
             // A trial can overrun a short ephemeris even when the event is in it.
-            if (adjacent) return missing;
             b = t;
             t = (a+b) / 2;
             continue;
@@ -161,7 +184,6 @@ double AspectRoot(double start, int direction, int body, double target, double g
         const double prediction = direction * (t-start) * 13 * kDailyDegree - gap;
         const double raw = direction * (phase-target);
         const double f = raw + kTurn * std::round((prediction-raw) / kTurn);
-        // In both directions return the first representable instant on the new side.
         const double slope = (f-fa) / (t-a);
         if (direction < 0 && t == mdc::kMinSupportedTimeSeconds && f == 0) return t;
         if (direction > 0 ? f >= 0 : f > 0)
@@ -179,14 +201,17 @@ double AspectRoot(double start, int direction, int body, double target, double g
         if (bracketed)
         {
             t = a - fa * (b-a) / (fb-fa);
-            if (t == a || t == b) t = std::nextafter(t, t == a ? b : a);
+            if (std::round(t) == a) t = a + direction;
+            if (std::round(t) == b && std::abs(b-a) > 1) t = b - direction;
         }
         else
         {
             t = direction * slope > 0 ? a - fa / slope : (a+b) / 2;
-            if (t == a) t = std::nextafter(a, b);
+            if (std::round(t) == a) t = a + direction;
         }
     }
+    if (-fa > 2 * 18 * kDailyDegree) return missing;
+    return AspectInSecond(std::fmin(a, b), std::fmax(a, b), body, target);
 }
 
 int MoonAspect(double from, int direction, const int* bodies, int bodyCount, const double* angles,
@@ -197,16 +222,32 @@ int MoonAspect(double from, int direction, const int* bodies, int bodyCount, con
     for (int j = 0; j < angleCount; ++j)
         if (!(angles[j] >= 0 && angles[j] <= mdc::api::kPi)) return Bad();
 
-    // At a returned crossing, the preceding double still belongs to the old side.
+    // Include the second containing the query. Test each close target
+    // against the exact time before selecting the nearest remaining angle.
     const double edge = direction > 0 ? mdc::kMaxSupportedTimeSeconds : mdc::kMinSupportedTimeSeconds;
     if (from == edge) return Bad();
-    const double start = direction > 0 ? from : std::nextafter(from, edge);
     double best = edge;
     int bi = -1, ai = -1;
     for (int i = 0; i < bodyCount; ++i)
     {
+        double start = direction > 0 ? std::floor(from) : std::ceil(from);
         double phase;
-        if (!MoonMinusBody(start, bodies[i], phase)) return Bad();
+        if (bodies[i] >= 2000000 && !MoonMinusBody(from, bodies[i], phase)) return Bad();
+        if (!MoonMinusBody(start, bodies[i], phase))
+        {
+            if (bodies[i] < 2000000) return Bad();
+            start = CoveredEdge(from, start, bodies[i]);
+            if (!MoonMinusBody(start, bodies[i], phase)) return Bad();
+        }
+        const auto consider = [&](double t, int j) {
+            if (ValidTime(t) && direction * (t-from) > 0 &&
+                (bi < 0 || direction * (t-best) < 0 || (t == best && i == bi && j < ai)))
+            {
+                best = t;
+                bi = i;
+                ai = j;
+            }
+        };
         // Relative longitude increases, so only the nearest signed angle for
         // each body can win. Reject even that one if it cannot beat the leader.
         double gap = 2 * kTurn, target = 0;
@@ -217,6 +258,18 @@ int MoonAspect(double from, int direction, const int* bodies, int bodyCount, con
             {
                 double d = std::remainder(direction * (angle-phase), kTurn);
                 if (d < 0 || (direction > 0 && d == 0)) d += kTurn;
+                if (d < 2 * 18 * kDailyDegree)
+                {
+                    // More than one requested target can fall in this second.
+                    const double other = direction > 0 ? std::floor(start)+1 : std::ceil(start)-1;
+                    const double t = AspectInSecond(std::fmin(start, other), std::fmax(start, other),
+                                                    bodies[i], angle);
+                    if (ValidTime(t))
+                    {
+                        consider(t, j);
+                        d += kTurn;
+                    }
+                }
                 if (d < gap)
                 {
                     gap = d;
@@ -228,16 +281,10 @@ int MoonAspect(double from, int direction, const int* bodies, int bodyCount, con
                 if (angle == mdc::api::kPi || angle == 0) break;
             }
         }
-        const double limit = direction * (best-start);
+        const double limit = direction * ((direction > 0 ? std::ceil(best) : std::floor(best))-start);
         // Allow for rounding at adjacent times and a forward clock step.
         if (gap > (limit + 1) * 18 * kDailyDegree) continue;
-        const double t = AspectRoot(start, direction, bodies[i], target, gap, limit);
-        if (ValidTime(t) && direction * (t-from) > 0 && (bi < 0 || direction * (t-best) < 0))
-        {
-            best = t;
-            bi = i;
-            ai = index;
-        }
+        consider(AspectRoot(start, direction, bodies[i], target, gap, limit), index);
     }
     if (bi < 0) return Bad();
     for (int i = 0; i < bodyCount; ++i)

@@ -5,6 +5,7 @@
 // the tithi ends printed in the Indian Astronomical Ephemeris 2024-2027.
 #include "testing.h"
 #include "../src/mdc.h"
+#include "../src/math/utils.h"
 #include "goldens/iae_tithi.h"
 #include "goldens/usno_daynames.h"
 #include "goldens/usno_phases.h"
@@ -540,6 +541,11 @@ TEST_CASE("tithi_bounds_can_be_reused_exactly", "[phase][continuation]") {
             REQUIRE(m == n % 30 + 1);
             REQUIRE(a == end);
             REQUIRE(b > end);
+            const double nextEnd = b;
+            REQUIRE(mdcTithi(std::nextafter(end, nextEnd), &m, &a, &b) == 0);
+            CHECK(m == n % 30 + 1);
+            CHECK(a == end);
+            CHECK(b == nextEnd);
             t = end;
         }
     }
@@ -553,6 +559,36 @@ TEST_CASE("new_and_full_moons_begin_the_next_tithi", "[phase][continuation]") {
         REQUIRE(mdcTithi(e.when, &n, &start, &end) == 0);
         REQUIRE(n == (e.kind == 0 ? 1 : 16));
         REQUIRE(start == e.when);
+        const double nextEnd = end;
+        REQUIRE(mdcTithi(std::nextafter(e.when, nextEnd), &n, &start, &end) == 0);
+        CHECK(n == (e.kind == 0 ? 1 : 16));
+        CHECK(start == e.when);
+        CHECK(end == nextEnd);
+        REQUIRE(mdcTithi(std::nextafter(e.when, e.when-1), &n, &start, &end) == 0);
+        CHECK(n == (e.kind == 0 ? 30 : 15));
+        CHECK(end == e.when);
+    }
+}
+
+TEST_CASE("tithi_membership_at_the_limits_only_needs_one_in_range_bound", "[phase][continuation]") {
+    for (double t : {mdc::kMinSupportedTimeSeconds, mdc::kMaxSupportedTimeSeconds}) {
+        int n, m;
+        double start, end, a, b;
+        REQUIRE(mdcTithi(t, &n, &start, &end) == 0);
+        REQUIRE(start <= t);
+        REQUIRE(t < end);
+        if (t < 0) {
+            CHECK(mdcTithi(start, &m, &a, &b) == 5);
+            REQUIRE(mdcTithi(end, &m, &a, &b) == 0);
+            CHECK(a == end);
+            CHECK(m == n % 30 + 1);
+        } else {
+            CHECK(mdcTithi(end, &m, &a, &b) == 5);
+            REQUIRE(mdcTithi(start, &m, &a, &b) == 0);
+            CHECK(m == n);
+            CHECK(a == start);
+            CHECK(b == end);
+        }
     }
 }
 

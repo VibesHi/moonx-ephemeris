@@ -89,8 +89,11 @@ It returns the number and both time bounds of the interval containing
 the input. Each boundary uses a fixed seed from the lunation number
 and its step within the lunation. Adjacent intervals therefore share
 the same instant. Passing the end gives the next tithi, provided the
-time is in range. The first interval begins at new moon. A tithi is independent
-of location. For the day that changes at local moonrise or new moon,
+time is in range. The new and full moon times from the phase calls
+begin tithis 1 and 16 respectively. Use the exact time for membership.
+The 60-second step applies when continuing the phase search. Keep
+the original time even if a calendar displays a rounded minute.
+A tithi is independent of location. For the day that changes at local moonrise or new moon,
 use [lunar-day bounds](moon-days-and-zodiac.md#local-lunar-days).
 
 ## 6. Display quantities

@@ -309,6 +309,13 @@ it returns the right endpoint when no representable time remains between the end
   in engine seconds, and zero-based body and angle indices. Ties use the first body, then
   the first angle. Each opposition counts once because +π and −π describe
   the same crossing. Resume at the returned time in either direction.
+  Both directions refine the same crossing within the same pair of
+  whole engine seconds, clipped at the limits of coverage. Refinement
+  proceeds in time order until the two times are adjacent doubles.
+  The later endpoint belongs to the new side of the crossing. This
+  gives a common answer even where rounding in the positions puts
+  successive doubles on alternating sides of the target. The one-second
+  bracket does not limit the separation of two different aspects.
   A crossing at either supported endpoint is eligible from inside the range.
   The Espenak–Meeus pieces step back at eight joins from −500 through 2050.
   The largest step is 0.251 s at 1600. The step at 2005 is 0.050 s.

@@ -91,7 +91,9 @@ extern "C"
      * Moon minus body longitude of date equals +angle or -angle modulo 2*pi. The caller
      * supplies bodies (planet codes above plus 10 for the Sun) and angles in [0, pi] radians.
      * The zero-based indices identify the pair, first body then first angle in a tie.
-     * Resume at the returned time. Both signs of pi denote one opposition.
+     * Resume at the exact returned time. Both searches refine the same
+     * crossing in time order from a common whole-second bracket, clipped
+     * to coverage. Both signs of pi denote one opposition.
      * Both domain endpoints are eligible. If a Delta T step repeats a TT
      * crossing, both searches return only its earlier engine time.
      * There may be no aspect during a whole Moon sign, so check the returned time against

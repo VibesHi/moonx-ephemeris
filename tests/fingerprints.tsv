@@ -52,7 +52,7 @@ accuracy_almanacs	source	src/planets/asteroid_data.cpp	591175581b25276c
 accuracy_almanacs	source	src/planets/chiron_data.cpp	25ef0fd19b4b4316
 accuracy_almanacs	source	src/planets/ephemeris.cpp	7e42bbbf4ba1d04a
 accuracy_almanacs	source	src/planets/ephemeris.h	dfbe5a09ce1eac74
-accuracy_almanacs	source	src/planets/mdc_planets.cpp	02d0ffba9c65a100
+accuracy_almanacs	source	src/planets/mdc_planets.cpp	6c2a9add2b0f67ec
 accuracy_almanacs	source	src/planets/planet_data.cpp	a0abce4d9a3d812b
 accuracy_almanacs	source	src/planets/planet_data.h	eda482f948c77f9e
 accuracy_almanacs	source	src/planets/stations.cpp	0ffba34806abdc23
@@ -293,7 +293,7 @@ accuracy_eclipses	source	src/planets/asteroid_data.cpp	591175581b25276c
 accuracy_eclipses	source	src/planets/chiron_data.cpp	25ef0fd19b4b4316
 accuracy_eclipses	source	src/planets/ephemeris.cpp	7e42bbbf4ba1d04a
 accuracy_eclipses	source	src/planets/ephemeris.h	dfbe5a09ce1eac74
-accuracy_eclipses	source	src/planets/mdc_planets.cpp	02d0ffba9c65a100
+accuracy_eclipses	source	src/planets/mdc_planets.cpp	6c2a9add2b0f67ec
 accuracy_eclipses	source	src/planets/planet_data.cpp	a0abce4d9a3d812b
 accuracy_eclipses	source	src/planets/planet_data.h	eda482f948c77f9e
 accuracy_eclipses	source	src/planets/stations.cpp	0ffba34806abdc23
@@ -482,7 +482,7 @@ accuracy_houses	source	src/planets/asteroid_data.cpp	591175581b25276c
 accuracy_houses	source	src/planets/chiron_data.cpp	25ef0fd19b4b4316
 accuracy_houses	source	src/planets/ephemeris.cpp	7e42bbbf4ba1d04a
 accuracy_houses	source	src/planets/ephemeris.h	dfbe5a09ce1eac74
-accuracy_houses	source	src/planets/mdc_planets.cpp	02d0ffba9c65a100
+accuracy_houses	source	src/planets/mdc_planets.cpp	6c2a9add2b0f67ec
 accuracy_houses	source	src/planets/planet_data.cpp	a0abce4d9a3d812b
 accuracy_houses	source	src/planets/planet_data.h	eda482f948c77f9e
 accuracy_houses	source	src/planets/stations.cpp	0ffba34806abdc23
@@ -622,7 +622,7 @@ accuracy_reference	source	src/planets/asteroid_data.cpp	591175581b25276c
 accuracy_reference	source	src/planets/chiron_data.cpp	25ef0fd19b4b4316
 accuracy_reference	source	src/planets/ephemeris.cpp	7e42bbbf4ba1d04a
 accuracy_reference	source	src/planets/ephemeris.h	dfbe5a09ce1eac74
-accuracy_reference	source	src/planets/mdc_planets.cpp	02d0ffba9c65a100
+accuracy_reference	source	src/planets/mdc_planets.cpp	6c2a9add2b0f67ec
 accuracy_reference	source	src/planets/planet_data.cpp	a0abce4d9a3d812b
 accuracy_reference	source	src/planets/planet_data.h	eda482f948c77f9e
 accuracy_reference	source	src/planets/stations.cpp	0ffba34806abdc23
@@ -948,7 +948,7 @@ accuracy_tests	source	src/planets/asteroid_data.cpp	591175581b25276c
 accuracy_tests	source	src/planets/chiron_data.cpp	25ef0fd19b4b4316
 accuracy_tests	source	src/planets/ephemeris.cpp	7e42bbbf4ba1d04a
 accuracy_tests	source	src/planets/ephemeris.h	dfbe5a09ce1eac74
-accuracy_tests	source	src/planets/mdc_planets.cpp	02d0ffba9c65a100
+accuracy_tests	source	src/planets/mdc_planets.cpp	6c2a9add2b0f67ec
 accuracy_tests	source	src/planets/planet_data.cpp	a0abce4d9a3d812b
 accuracy_tests	source	src/planets/planet_data.h	eda482f948c77f9e
 accuracy_tests	source	src/planets/stations.cpp	0ffba34806abdc23
@@ -1128,7 +1128,7 @@ characterization	source	src/planets/asteroid_data.cpp	591175581b25276c
 characterization	source	src/planets/chiron_data.cpp	25ef0fd19b4b4316
 characterization	source	src/planets/ephemeris.cpp	7e42bbbf4ba1d04a
 characterization	source	src/planets/ephemeris.h	dfbe5a09ce1eac74
-characterization	source	src/planets/mdc_planets.cpp	02d0ffba9c65a100
+characterization	source	src/planets/mdc_planets.cpp	6c2a9add2b0f67ec
 characterization	source	src/planets/planet_data.cpp	a0abce4d9a3d812b
 characterization	source	src/planets/planet_data.h	eda482f948c77f9e
 characterization	source	src/planets/stations.cpp	0ffba34806abdc23
@@ -1272,7 +1272,7 @@ planets_events	source	src/planets/asteroid_data.cpp	591175581b25276c
 planets_events	source	src/planets/chiron_data.cpp	25ef0fd19b4b4316
 planets_events	source	src/planets/ephemeris.cpp	7e42bbbf4ba1d04a
 planets_events	source	src/planets/ephemeris.h	dfbe5a09ce1eac74
-planets_events	source	src/planets/mdc_planets.cpp	02d0ffba9c65a100
+planets_events	source	src/planets/mdc_planets.cpp	6c2a9add2b0f67ec
 planets_events	source	src/planets/planet_data.cpp	a0abce4d9a3d812b
 planets_events	source	src/planets/planet_data.h	eda482f948c77f9e
 planets_events	source	src/planets/stations.cpp	0ffba34806abdc23
@@ -1341,7 +1341,7 @@ sizes	source	src/planets/asteroid_data.cpp	591175581b25276c
 sizes	source	src/planets/chiron_data.cpp	25ef0fd19b4b4316
 sizes	source	src/planets/ephemeris.cpp	7e42bbbf4ba1d04a
 sizes	source	src/planets/ephemeris.h	dfbe5a09ce1eac74
-sizes	source	src/planets/mdc_planets.cpp	02d0ffba9c65a100
+sizes	source	src/planets/mdc_planets.cpp	6c2a9add2b0f67ec
 sizes	source	src/planets/planet_data.cpp	a0abce4d9a3d812b
 sizes	source	src/planets/planet_data.h	eda482f948c77f9e
 sizes	source	src/planets/stations.cpp	0ffba34806abdc23
@@ -1355,7 +1355,7 @@ sizes	source	src/sun/sunpos.h	c9eddd5715da50d8
 sizes	source	tests/measure_sizes.sh	bc997724e5189cc5
 sizes	expect	docs/performance.md	| Core | 40,936 | 26,976 | 0 | 67,912 | 68,381 |
 sizes	expect	docs/performance.md	| Core + astro | 67,804 | 37,032 | 704 | 105,540 | 106,520 |
-sizes	expect	docs/performance.md	| Core + astro + planets | 80,368 | 2,409,304 | 1,600 | 2,491,272 | 2,491,892 |
+sizes	expect	docs/performance.md	| Core + astro + planets | 81,040 | 2,409,320 | 1,600 | 2,491,960 | 2,492,718 |
 sizes	expect	docs/performance.md	Bytes with Apple clang 21.0.0 and Emscripten 6.0.3-git.
 sofa_astro	source	tests/README.md#iau-sofa	63bd4a37ce14b556
 sofa_astro	source	tests/gen_sofa_goldens.c	b1482809b729d41a

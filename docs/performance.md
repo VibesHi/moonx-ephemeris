@@ -16,7 +16,7 @@ the complete `.wasm` file, excluding JavaScript.
 |---|---:|---:|---:|---:|---:|
 | Core | 40,936 | 26,976 | 0 | 67,912 | 68,381 |
 | Core + astro | 67,804 | 37,032 | 704 | 105,540 | 106,520 |
-| Core + astro + planets | 80,368 | 2,409,304 | 1,600 | 2,491,272 | 2,491,892 |
+| Core + astro + planets | 81,040 | 2,409,320 | 1,600 | 2,491,960 | 2,492,718 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -117,8 +117,8 @@ particularly when the distance to the next event varies.
 | `mdcNextPlanetStation` (Chiron) | 42.820 µs | 64.411 µs |
 | `mdcNextPlanetZodiacIngress` (Mercury) | 76.303 µs | 105.221 µs |
 | `mdcNextPlanetZodiacIngress` (Pluto) | 333.461 µs | 500.594 µs |
-| `mdcMostRecentMoonAspect` (9 bodies, 5 angles) | 73.395 µs | 99.000 µs |
-| `mdcNextMoonAspect` (9 bodies, 5 angles) | 72.918 µs | 98.479 µs |
+| `mdcMostRecentMoonAspect` (9 bodies, 5 angles) | 89.319 µs | 122.230 µs |
+| `mdcNextMoonAspect` (9 bodies, 5 angles) | 89.123 µs | 124.857 µs |
 | `mdcAspects` (12 points, default set) | 463.677 ns | 537.135 ns |
 | `mdcHouseCusps` (Porphyry) | 688.698 ns | 719.340 ns |
 | `mdcMoonAge` | 3.710 µs | 4.715 µs |

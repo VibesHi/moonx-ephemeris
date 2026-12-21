@@ -72,8 +72,19 @@ return NaN with success. Resume next-rise and next-day-start searches at the
 returned time. To advance through an empty window, use its upper limit and stop
 at the domain endpoint.
 
-**Tithis.** The interval is `[start, end)`. Reuse `end` to advance one tithi.
-Either bound can lie outside the supported input range. Check it before reuse.
+**Keeping a search position.** Convert an external timestamp to engine
+seconds once. Keep the returned `double` alongside the date you display.
+Persist it in a form that restores the same binary64 value. Adding the
+Unix epoch offset and subtracting it again can change the last bit.
+At a boundary that can select the previous interval or repeat an event.
+See [time scales](time-and-coordinates.md#from-a-timestamp-to-tt) for
+the distinction between UTC timestamps and UT1.
+
+**Tithis.** The interval is `[start, end)`. Reuse `start` for the same
+tithi or `end` to advance one tithi. Check the time before reuse since
+either bound can lie outside the supported input range. At an in-range
+new or full moon from the phase calls, pass `when` directly to
+`mdcTithi` for tithi 1 or 16.
 
 **Phase ranges.** `mdcPhasesInRange` uses `t0 < when < t1`. Capacity must
 be nonnegative. Supply both `out` and `count` even at zero capacity.
@@ -291,6 +302,8 @@ Moon minus body longitude difference. An opposition at π counts once.
 If a ΔT step gives a crossing two engine times, both searches use only
 the earlier one. A crossing at either domain endpoint can be returned.
 Ties take the first body and then the first angle.
+In either direction resume at the exact `when`. Adding or subtracting
+even one second can skip a different aspect.
 Invalid entries, empty lists or missing coverage for any body through the event return 5.
 To find a void-of-course interval, choose the aspects and ask for the last one before a
 sign change. Check the preceding sign boundary too, since an entire sign can lack an aspect.
