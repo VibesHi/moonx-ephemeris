@@ -208,6 +208,18 @@ TEST_CASE("characterization_moon_transits", "[char]") {
     }
 }
 
+TEST_CASE("characterization_lot_of_fortune", "[char]") {
+    std::array<double, 12> got{};
+    REQUIRE(ComputeFortune(got));
+    static_assert(std::size(kCharFortune) == got.size());
+    for (std::size_t i=0; i<got.size(); i+=2) {
+        CAPTURE(i);
+        // Use the same fit tolerance as CMP for the Sun and Moon longitudes.
+        CHECK(CharClose(got[i],kCharFortune[i],fitTol(kCharFortune[i])));
+        CHECK(got[i+1]==kCharFortune[i+1]);
+    }
+}
+
 TEST_CASE("characterization_house_numbers", "[char]") {
     std::array<int, 8> got{};
     REQUIRE(ComputeHouseNumbers(got));

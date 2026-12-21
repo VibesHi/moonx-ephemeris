@@ -40,6 +40,7 @@ void Hammer(int seed)
         (void)mdcLast(t, -1.2916, &a);
         { double n1, n2, n3, n4; (void)mdcNutation(t, &n1, &n2, &n3, &n4); }
         { double r, as, m; (void)mdcChartAngles(t, -1.2916, 0.7106, &r, &as, &m); }
+        { double lot; int flag; (void)mdcParsFortunae(t, -1.2916, 0.7106, &lot, &flag); }
         { double cu[12]; int used, house;
           if (!mdcHouseCusps(t, -1.2916, 0.7106, 0, 0.0, cu, &used))
               (void)mdcHouseOfLongitude(2.1, cu, &house); }

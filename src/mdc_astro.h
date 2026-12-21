@@ -73,6 +73,14 @@ extern "C"
      * turn, including coincident polar cusps. No time input. */
     MDC_API int mdcHouseOfLongitude(double lonRad, const double* cusps, int* house);
 
+    /* Pars Fortunae (Lot of Fortune), tropical longitude in [0, 2pi).
+     * Add Moon minus Sun to the eastern Ascendant by day, Sun minus Moon
+     * by night. Use apparent geocentric longitudes of date, radians.
+     * isDay is 1 when the airless topocentric solar centre is at or above
+     * the sea-level WGS84 horizon, 0 otherwise. Full engine time range.
+     * Return 5 on invalid time, invalid site or missing output. */
+    MDC_API int mdcParsFortunae(double t, double lonRad, double latRad, double* longitudeRad, int* isDay);
+
     /* Ayanamsa, radians (signed, can be negative). model 0 = Lahiri, as the Indian
      * Astronomical Ephemeris defines it: 23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general
      * precession in longitude. Model 2 Krishnamurti (1840-2001) and 3 Raman (1880-2000)

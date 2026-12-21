@@ -503,6 +503,17 @@ extern "C"
         return Ok();
     }
 
+    int mdcParsFortunae(double t, double lonRad, double latRad, double* longitudeRad, int* isDay)
+    {
+        if (!ValidTime(t) || !ValidLocation(lonRad, latRad) || !longitudeRad || !isDay) return Bad();
+        const auto frame = FrameAt(t, lonRad);
+        const double asc = mdc::astro::AscendantLongitude(frame.ramc, frame.eps, latRad);
+        double alt, az;
+        mdc::core::SunHorizontalAt(t, lonRad, latRad, alt, az);
+        *longitudeRad = mdc::astro::LotOfFortune(asc, BodyLongitude(t, true), SunLongitude(t), alt, *isDay);
+        return Ok();
+    }
+
     int mdcAyanamsa(double t, int model, double* rad)
     {
         if (!ValidTime(t) || !ValidAyanamsa(model) || !rad) return Bad();

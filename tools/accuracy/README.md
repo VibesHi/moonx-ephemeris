@@ -124,8 +124,13 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   continuous lunar-day starts at 45° N. The interval walk counts unmatched boundaries and checks
   adjacency and numbering from the first shared reset. [rates](src/rates.cpp), [stations](src/stations.cpp) and
   [ingresses](src/ingresses.cpp) check planet speeds, stations, retrograde cycles and sign
-  changes; [nodes](src/nodes.cpp) the lunar nodes; [frame](src/frame.cpp) nutation, aspects and
-  constellation membership; [clocks](src/clocks.cpp) sidereal time, obliquity and chart angles
+  changes. [Nodes](src/nodes.cpp) checks the lunar nodes. [Frame](src/frame.cpp)
+  checks nutation, aspects, constellation membership and Pars Fortunae.
+  For the latter, compare the topocentric solar horizon flag with a
+  DE441 vector from a SOFA geodetic station. Compare longitudes both
+  before and after filtering for matching flags. Measure the effect of
+  keeping the same arc at night separately.
+  [Clocks](src/clocks.cpp) checks sidereal time, obliquity and chart angles
   against SOFA, and the sizes of the ΔT correction. [moon_aspects.cpp](src/moon_aspects.cpp)
   approaches each [Horizons aspect](../../tests/goldens/horizons_aspects.h) from an hour
   before and an hour after and checks the bounded contact on the same interval.

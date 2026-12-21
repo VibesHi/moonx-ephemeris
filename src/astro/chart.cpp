@@ -76,6 +76,12 @@ template <typename Ratio> double SolveOnArc(double start, double len, double f, 
 
 } // namespace
 
+double LotOfFortune(double asc, double moon, double sun, double altitude, int& isDay)
+{
+    isDay = altitude >= 0 ? 1 : 0;
+    return Wrap(asc + (isDay ? moon-sun : sun-moon));
+}
+
 double MidheavenLongitude(double ramc, double eps)
 {
     return Wrap(std::atan2(std::sin(ramc), std::cos(ramc) * std::cos(eps)));

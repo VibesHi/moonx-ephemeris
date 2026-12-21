@@ -103,6 +103,19 @@ inline bool ComputeMoonTransits(std::array<double, 11>& out) {
     return true;
 }
 
+inline bool ComputeFortune(std::array<double, 12>& out) {
+    std::size_t i=0;
+    for (double t : {Eng(1700,1,1),Eng(2026,6,21),Eng(2026,12,21)}) {
+        for (double phi : {-.8,1.4}) {
+            int flag;
+            if (mdcParsFortunae(t,.71,phi,&out[i],&flag)) return false;
+            out[i+1]=flag;
+            i+=2;
+        }
+    }
+    return true;
+}
+
 inline bool ComputeHouseNumbers(std::array<int, 8>& out) {
     std::size_t i=0;
     for (int system : {0,1,2,0}) {

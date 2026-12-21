@@ -12,6 +12,9 @@
 namespace mdc::astro
 {
 
+// Paulus, chapter 23. Longitudes and topocentric solar altitude in radians.
+double LotOfFortune(double asc, double moon, double sun, double altitude, int& isDay);
+
 // Midheaven: the ecliptic point on the upper meridian (hour angle 0), tan(lambda) = tan(ramc)/cos(eps).
 double MidheavenLongitude(double ramc, double eps);
 

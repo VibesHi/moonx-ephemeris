@@ -240,6 +240,18 @@ it returns the right endpoint when no representable time remains between the end
   with the Porphyry fallback. Such arrays have zero-width houses and
   cannot be used for assignment. Invalid angles, null pointers, duplicate
   cusps and arrays out of cyclic order return 5.
+- **Pars Fortunae** (`mdcParsFortunae`), also called the Lot of Fortune,
+  follows [Paulus Alexandrinus, chapter 23](references.md#charts-constellations-and-counting-conventions).
+  By day take the eastern Ascendant plus the Moon's longitude minus
+  the Sun's. By night reverse the solar and lunar terms. Use apparent
+  geocentric longitudes of date and the same eastern-intersection and
+  polar rules as `mdcChartAngles`. The tropical result is in [0, 2π)
+  radians. The library defines day by the airless topocentric altitude
+  of the solar centre at the sea-level WGS84 site, exactly as in
+  `mdcSunHorizontal`. Altitude ≥ 0 gives `isDay = 1`, otherwise 0.
+  This is separate from the refracted upper-limb sunrise convention.
+  Inputs are engine seconds over the full interval and east longitude
+  and geodetic latitude in radians. Invalid time, site or null outputs return 5.
 - **Ayanamsa** is the signed angle to subtract from an apparent ecliptic longitude for
   sidereal longitude. `mdcAyanamsa` returns the mean offset plus the position nutation
   in longitude, in radians. It and the sidereal searches accept the following models

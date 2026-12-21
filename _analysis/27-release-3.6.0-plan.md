@@ -646,3 +646,26 @@ Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) f
 **Gate repair.** The offline build-replacement test initially failed before reaching its simulated render. Its fixture supplied only a Python substitute, so the new partition command was absent. The marker remained current rather than changing and the two new files prevented cleanup. The revised fixture also supplies that command, checks the output, and cleans both outputs by name. All ten offline tests passed with the original build-change assertions intact.
 
 **Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 264, 264 and 264 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 75, 51 and 83 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 290 rows, 165 quoted figures and 25 test pins. No tag.
+
+### 11 · Pars Fortunae, parent `6fa28c4`
+
+**Definition.** The first lot in [Paulus Alexandrinus, chapter 23](https://zodiac.stream/library/paulus/23-23-on-the-seven-lots-in-the-panaretos/) prescribes the arc from the Sun to the Moon by day and the reverse at night. The chapter gives no numerical example for this lot. Use the existing eastern intersection and topocentric solar centre. Altitude ≥ 0 counts as day by library convention. The [tests](../tests/astro_chart_tests.cpp) exercise both signed zeros, small positive and negative heights, conjunction and opposition, the two polar switches, and the seconds on either side of actual crossings. The six new snapshot pairs on 1700-01-01 and both 2026 solstice dates cover the night and day branches. The prior fields were byte-identical. No deviation.
+
+**Evidence.** The [chart sweep](../tools/accuracy/src/frame.cpp) compared 365,251 sites and times every five days over the full interval, rotating longitude by 137.5° across nine latitudes from pole to pole. Independent DE441 and SOFA vectors gave the same day flag every time. [Longitude RMS / worst](../docs/accuracy.md#lot-of-fortune) was 0.14589 / 1.06893″. Repeating the sweep and printing both signs at each mismatch located two differences at grid indices 118450 and 275026, counting from zero. Both pairs lie within 0.456″ of the boundary. With identical inputs an independent vector rotation agreed to 2.79×10⁻¹⁶ / 1.78×10⁻¹⁵ rad RMS / worst. Using the daytime arc at night instead changed 170,684 signs and moved the point by 73.89961 / 179.99994° RMS / worst. A solar half-circle test changed 73,454 flags and the standard rise threshold changed 4,310. These are differences between conventions on a grid weighted toward polar latitudes.
+
+**Measured cost.** The affected [benchmark cases](../tests/bench/bench.cpp) used the [documented grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the best of seven batches of 20,000 calls. The chart and Lot workloads use Greenwich at 51.48° N, 0° longitude.
+
+| Workload | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcParsFortunae` | — | — | 2.421 µs | 2.683 µs |
+| `mdcChartAngles` | 715.744 ns | 672.710 ns | 626.617 ns | 650.819 ns |
+
+Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) for each baseline.
+
+| Against | Core | Core + astro | All | Wasm core | Wasm core + astro | Wasm all |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent | 0 | 424 | 424 | 0 | 251 | 251 |
+| Pre-expansion | 4100 | 11152 | 13120 | 3233 | 10191 | 11937 |
+| 3.5.0 | 4308 | 8556 | 11156 | 3302 | 10937 | 13124 |
+
+**Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 267, 267 and 267 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 76, 51 and 84 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 302 rows, 165 quoted figures and 25 test pins. No tag.

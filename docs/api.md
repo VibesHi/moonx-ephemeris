@@ -159,6 +159,7 @@ exit. The 60-second step applies to the event searches above.
 | `mdcChartAngles` | Right ascension of the meridian, eastern Ascendant and upper Midheaven. The meridian angle uses position nutation and can differ from `mdcLast` converted to radians |
 | `mdcHouseCusps` | Twelve cusps beginning with house 1, plus system actually used |
 | `mdcHouseOfLongitude(lon, cusps, &house)` | House 1 through 12 containing the longitude. A cusp belongs to the house beginning there. Duplicate or disordered cusps return 5 |
+| `mdcParsFortunae(t, lon, lat, &longitude, &isDay)` | Tropical Lot of Fortune in radians and the day flag. Airless solar centre on or above the local horizon gives 1, below gives 0 |
 | `mdcAyanamsa` | Signed true offset including position Δψ. Model 0 Lahiri, 2 Krishnamurti, 3 Raman. Other values return 5 |
 | `mdcMoonNode` | Ascending node longitude and rate in radians per day. Kind 0 uses the mean-node polynomial plus position Δψ. Kind 1 uses the osculating plane from the apparent Moon vector sampled at the input and ±1 h |
 | `mdcMoonApogee` | Lunar apogee (Lilith) longitude in [0, 2π) and signed rate in radians per TT day. Kind 0 mean, 1 osculating, other values return 5. Both use the element sum on the true equinox of date |

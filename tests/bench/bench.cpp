@@ -131,6 +131,10 @@ int main()
     });
     Time("mdcGast", [&](double t) { mdcGast(t, &a); Sink(a); });
     Time("mdcLast", [&](double t) { mdcLast(t, kLon, &a); Sink(a); });
+    Time("mdcParsFortunae", [&](double t) {
+        int isDay;
+        mdcParsFortunae(t, kLon, kLat, &a, &isDay); Sink(a);
+    });
     Time("mdcChartAngles", [&](double t) {
         mdcChartAngles(t, kLon, kLat, &a, &b, &c);
         Sink(b);

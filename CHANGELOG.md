@@ -8,12 +8,16 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) grows by 4,308, 8,132 and
-10,732 bytes for core, core plus astro and all modules, respectively. WebAssembly
-grows by 3,302, 10,686 and 12,873 bytes in the same order.
+[linked native size](docs/performance.md#linked-size) grows by 4,308, 8,556 and
+11,156 bytes for core, core plus astro and all modules, respectively. WebAssembly
+grows by 3,302, 10,937 and 13,124 bytes in the same order.
 
 ### Added
 
+- `mdcParsFortunae` returns the Lot of Fortune and its day flag. It reverses the
+  Sun-to-Moon arc at night, using the airless topocentric solar centre for the
+  horizon decision. Builds with astro grow by 424 native bytes and 251
+  WebAssembly bytes.
 - `mdcHouseOfLongitude` assigns a longitude to one of twelve supplied houses. A
   cusp belongs to its own house. Coincident or disordered cusps return 5. Each
   build with astro grows by 528 native bytes and 788 WebAssembly bytes.

@@ -145,6 +145,21 @@ inline const double kCharMoonTransits[] = {
     NAN,
 };
 
+inline const double kCharFortune[] = {
+    2.4240959829626192,
+    0,
+    1.3239873384543044,
+    0,
+    5.4263328186962312,
+    0,
+    0.99863330610394652,
+    1,
+    1.8961082480142526,
+    0,
+    0.95961839443319619,
+    0,
+};
+
 inline const int kCharHouseNumbers[] = {
     9,
     12,

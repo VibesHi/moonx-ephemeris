@@ -202,6 +202,17 @@ int main() {
         std::printf("};\n");
     }
     {
+        std::array<double, 12> points{};
+        if (!ComputeFortune(points)) return 1;
+        std::printf("\ninline const double kCharFortune[] = {\n");
+        for (double v : points) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
+    {
         std::array<int, 8> numbers{};
         if (!ComputeHouseNumbers(numbers)) return 1;
         std::printf("\ninline const int kCharHouseNumbers[] = {\n");

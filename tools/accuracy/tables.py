@@ -498,6 +498,22 @@ def reference(raw, page):
 
     sofa = read_sofa(raw / "sofa.dat")
     frame = read_report(raw / "frame.txt")
+    page.table("Lot of Fortune", ["Comparison", "N", "RMS / worst"], [
+        [label,count(s.n),pair(s,digits)] for label,key,digits in [
+            ("Same inputs, independent rotation rad","sameInputs","e"),
+            ("All DE441 and SOFA longitudes ″","allError",5),
+            ("Matching day flags ″","matched",5),
+            ("Both day ″","sunUp",5),("Both night ″","sunDown",5),
+            ("Always using the daytime arc °","oneArc",5)]
+        for s in [frame["lot",key]]])
+    page.table("Lot classifications", ["Comparison", "N", "Count"], [
+        [label,count(s.n),count(round(s.total))] for label,key in [
+            ("Daytime samples","day"),("Day flags different from DE441","wrong"),
+            ("Different tropical signs on matching flags","sign"),
+            ("Sign changes with daytime arc only","oneSign"),
+            ("Day flags different from rise and set convention","rise"),
+            ("Day flags different from solar half-circle test","halfCircle")]
+        for s in [frame["lot",key]]])
     page.table("Clocks", ["Output and reference", "N", "RMS / worst"], [
         [name, count(s.n), pair(s, *d)] for name, s, d in [
             ("GMST vs `iauGmst82`, s", sofa["GM82"], (8, 7)), ("LMST vs same + longitude, s", sofa["LM82"], (8, 7)),

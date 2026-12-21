@@ -6,6 +6,57 @@
 #include "constellations.h"
 #include "math/nutation.h"
 #include "reference.h"
+#include "core.h"
+#include <sofam.h>
+
+// Independent IAU/SOFA reference. Subtract the geodetic station vector
+// from the solar centre in true equatorial axes. Use the up component
+// for the horizon decision and the eastern ecliptic intersection for Asc.
+void fortune(double t,double d,const reference::Epoch& epoch,const reference::Place& sun,
+             const reference::Place& moon,int i) {
+    constexpr double latitudes[]={-90,-80,-66.56,-40,0,45,66.56,80,90};
+    const double phi=latitudes[i%9]*deg;
+    const double lambda=remainder(137.5*i,360.)*deg;
+    const double theta=iauGst06a(J,(t-64)/day,J,d)+lambda;
+    Vec site,up=xyz(theta,phi),east=xyz(theta+M_PI/2,0);
+    ok(iauGd2gc(WGS84,theta,phi,0,site.data()));
+    Vec top=add(scale(xyz(sun.ra,sun.dec),sun.distKm),-.001,site);
+    const bool daylight=iauPdp(up.data(),top.data())>=0;
+    const double eps=epoch.trueObliquity();
+    Vec pole=xyz(-M_PI/2,M_PI/2-eps),r;
+    iauPxp(pole.data(),up.data(),r.data());
+    if(iauPdp(r.data(),east.data())<0) r=scale(r,-1);
+    const double asc=atan2(r[1]*cos(eps)+r[2]*sin(eps),r[0]);
+    const double arc=iauAnp(daylight ? moon.lon-sun.lon : sun.lon-moon.lon);
+    const double expected=iauAnp(asc+arc);
+    double got,ramc,a,mc,l,b,dist,s,alt,az;
+    int flag;
+    ok(mdcParsFortunae(t,lambda,phi,&got,&flag));
+    ok(mdcChartAngles(t,lambda,phi,&ramc,&a,&mc));
+    ok(mdcMoonEcliptic(t,&l,&b,&dist));
+    ok(mdcSunEcliptic(t,&s,&dist));
+    ok(mdcSunHorizontal(t,lambda,phi,&alt,&az));
+    assert(got>=0 && got<2*M_PI && flag==int(alt>=0));
+    // Rotate a unit vector by the signed arc as a second check of
+    // implementation using the same public positions and chart frame.
+    double Q[3][3];
+    Vec p=xyz(a,0),q;
+    iauIr(Q);iauRz(flag?s-l:l-s,Q);iauRxp(Q,p.data(),q.data());
+    score("lot","sameInputs",d,angle(got-lon(q)));
+    score("lot","day",d,flag);
+    score("lot","halfCircle",d,flag!=int(iauAnp(s-a)>=M_PI));
+    score("lot","rise",d,flag!=int(mdc::core::SunAboveHorizon(t,lambda,phi)));
+    score("lot","wrong",d,flag!=int(daylight));
+    score("lot","allError",d,angle(got-expected)/sec);
+    const double alternative=iauAnp(a+l-s);
+    score("lot","oneArc",d,angle(got-alternative)/deg);
+    score("lot","oneSign",d,int(got/(30*deg))!=int(alternative/(30*deg)));
+    if(flag==int(daylight)) {
+        score("lot",flag?"sunUp":"sunDown",d,angle(got-expected)/sec);
+        score("lot","matched",d,angle(got-expected)/sec);
+        score("lot","sign",d,int(got/(30*deg))!=int(expected/(30*deg)));
+    }
+}
 
 double precession(double d){
     double p[16];
@@ -49,6 +100,7 @@ int main(int argc,char **argv){
         if(count)score("aspects","orb",d,(result.orbRad-best)/sec);
         auto epoch=chain.at(J+d);
         auto sun=epoch.apparent(10),moon=epoch.apparent(301);
+        fortune(t,d,epoch,sun,moon,i);
         score("separation","sunmoon",d,(gap-abs(angle(moon.lon-sun.lon)))/sec);
         if(i%10==0){
             Grid grid(d);double s[13];ok(mdcZodiacConstellationStarts(t,s));

@@ -431,6 +431,11 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   Porphyry and Whole Sign follow Houlding (*The Houses: Temples of the Sky*, 2006).
   For house membership the library assigns longitudes eastward from
   each supplied cusp up to the next, including only the starting cusp.
+- **Pars Fortunae** follows the first lot in
+  [Paulus Alexandrinus, chapter 23](references.md#charts-constellations-and-counting-conventions).
+  The day arc runs from the Sun to the Moon and the night arc reverses
+  it. Apply that arc to the eastern Ascendant. The library uses the
+  topocentric solar centre at or above the airless horizon to define day.
 - **The sidereal zodiac**: the Lahiri ayanamsa as the
   [Indian Astronomical Ephemeris](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
   defines it: 23°51′25.53″ at 2000 plus IAU 2006 precession, with nutation.
@@ -471,6 +476,10 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   at new moon. The four principal phases mark alternate boundaries.
 
 **Checked.**
+- The [Lot of Fortune comparison](accuracy.md#lot-of-fortune)
+  matched all 365,251 day flags on the full five-day grid against a
+  DE441 solar horizon vector. The longitude difference was
+  0.14589 / 1.06893″ RMS / worst, with two tropical sign differences.
 - The [house checks](accuracy.md#definition-checks) test the geometry with common inputs.
   A separate daily comparison uses horizon and meridian intersections from SOFA IAU 2006/2000A.
   The Midheaven differs by 0.000554 / 0.00321″ across all 12 sampled latitudes (21 915 012
@@ -551,7 +560,7 @@ In the [continuous DE441 comparison](accuracy.md#local-events-and-lunar-days)
 at 45° N, 0° longitude, the complete walk matches 1,826,212 boundaries
 at 0.05675 / 1.847 s RMS / worst in TT.
 
-Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcHouseOfLongitude`,
+Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcHouseOfLongitude`, `mdcParsFortunae`,
 `mdcAyanamsa`, `mdcMoonNode`, `mdcMoonApogee`,
 `mdcMoonApogeeEcliptic`, `mdcNextZodiacIngress`,
 `mdcMostRecentMoonLongitude`, `mdcMostRecentMoonLongitudeSidereal`, `mdcLunarDayBounds`, `mdcLunarDayInterval`,

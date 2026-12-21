@@ -17,6 +17,76 @@
 #include <string>
 #include <utility>
 
+TEST_CASE("lot_of_fortune_owns_zero_altitude_and_reverses_at_night", "[astro][fortune]") {
+    int day;
+    for (double h : {-1e-14,-0.,0.,1e-14}) {
+        CAPTURE(h);
+        const double a = mdc::astro::LotOfFortune(5.5,2.,1.,h,day);
+        CHECK(day==(h>=0 ? 1:0));
+        CHECK(a==(h>=0 ? 6.5-2*kPi : 4.5));
+        CHECK(mdc::astro::LotOfFortune(0.,2.,2.,h,day)==0);
+        CHECK(mdc::astro::LotOfFortune(0.,kPi,0.,h,day)==kPi);
+    }
+}
+
+TEST_CASE("fortune_uses_airless_solar_centre_and_eastern_chart_axis", "[astro][fortune]") {
+    bool daylight=false,night=false;
+    const auto check=[&](double t,double lon,double lat) {
+        double x,a,h,m,b,r,u,s,alt,az,p;
+        int day;
+        REQUIRE(mdcParsFortunae(t,lon,lat,&x,&day)==0);
+        REQUIRE(mdcSunHorizontal(t,lon,lat,&alt,&az)==0);
+        REQUIRE(mdcChartAngles(t,lon,lat,&r,&a,&h)==0);
+        REQUIRE(mdcMoonEcliptic(t,&m,&b,&u)==0);
+        REQUIRE(mdcSunEcliptic(t,&s,&p)==0);
+        CHECK(day==(alt>=0 ? 1:0));
+        CHECK((x>=0 && x<2*kPi));
+        const double arc=day ? m-s : s-m;
+        CHECK(std::abs(std::remainder(x-a-arc,2*kPi))<2e-15);
+        daylight |= day==1;
+        night |= day==0;
+        return day;
+    };
+    for (double t : {Eng(1700,1,1),0.,Eng(2026,6,21),Eng(2026,12,21)}) {
+        for (double phi : {-kPi/2,-1.3,0.,.9,1.3,kPi/2}) {
+            for(double lon : {-kPi,0.,1.,2*kPi}) check(t,lon,phi);
+        }
+        double rise,set;
+        REQUIRE(mdcSunAltitudeCrossings(t,0,.7,0,&rise,&set)==0);
+        REQUIRE((std::isfinite(rise) && std::isfinite(set)));
+        CHECK(check(rise-1,0,.7)==0);
+        CHECK(check(rise+1,0,.7)==1);
+        CHECK(check(set-1,0,.7)==1);
+        CHECK(check(set+1,0,.7)==0);
+    }
+    // At 80 N the eastern end of the intersection changes twice per
+    // rotation. Bracket both switches and check the same chart rule.
+    const double phi=80*kDeg;
+    double r,a,m,d,e,ob,eps;
+    REQUIRE(mdcChartAngles(0,0,phi,&r,&a,&m)==0);
+    REQUIRE(mdcNutation(0,&d,&e,&ob,&eps)==0);
+    const double h=std::asin(-std::cos(phi)*std::cos(eps)/(std::sin(phi)*std::sin(eps)));
+    for (double theta : {h,kPi-h}) {
+        double before,after;
+        const double lon=std::remainder(theta-r,2*kPi);
+        check(0,lon-.0001,phi);
+        check(0,lon+.0001,phi);
+        REQUIRE(mdcChartAngles(0,lon-.0001,phi,&a,&before,&m)==0);
+        REQUIRE(mdcChartAngles(0,lon+.0001,phi,&a,&after,&m)==0);
+        CHECK(std::abs(std::remainder(after-before,2*kPi))>3.);
+    }
+    CHECK((daylight && night));
+    double x;
+    int day;
+    CHECK(mdcParsFortunae(0,0,0,nullptr,&day)==5);
+    CHECK(mdcParsFortunae(0,0,0,&x,nullptr)==5);
+    for (double bad : {1e20,-1e20,std::nan("")}) {
+        CHECK(mdcParsFortunae(bad,0,0,&x,&day)==5);
+        CHECK(mdcParsFortunae(0,bad,0,&x,&day)==5);
+        CHECK(mdcParsFortunae(0,0,bad,&x,&day)==5);
+    }
+}
+
 TEST_CASE("house_assignment_follows_each_cusp_and_the_zero_wrap", "[astro][houses]") {
     std::array<double,12> c{};
     int house;

@@ -827,6 +827,56 @@ more column. The Ascendant is printed to 1′ and intermediate cusps to 6′.
 Some differences exceed a printed unit. This is a check of agreement
 with that table only.
 
+### Lot of Fortune
+
+The [five-day comparison](../tools/accuracy/src/frame.cpp) spans the
+full input range, advancing longitude by 137.5° per sample and cycling
+through latitudes −90°, −80°, −66.56°, −40°, 0°, 45°, 66.56°, 80° and
+90°. Use DE441 apparent places and SOFA rotation and obliquity.
+Subtract the WGS84 station vector from the solar position, then
+project onto the local vertical for the day flag. Intersect the
+ecliptic and horizon with a vector cross product and choose the
+eastern end. Add the arc from the Sun to the Moon by day or its
+reverse by night. Differences use the shortest angular distance.
+
+The first row checks arithmetic alone by rotating a vector with
+the public chart and position inputs. The last row measures the
+effect of using the same arc day and night with those inputs.
+
+| Comparison | N | RMS / worst |
+|---|---:|---:|
+| Same inputs, independent rotation rad | 365,251 | 2.79×10⁻¹⁶ / 1.78×10⁻¹⁵ |
+| All DE441 and SOFA longitudes ″ | 365,251 | 0.14589 / 1.06893 |
+| Matching day flags ″ | 365,251 | 0.14589 / 1.06893 |
+| Both day ″ | 182,558 | 0.14585 / 1.04550 |
+| Both night ″ | 182,693 | 0.14592 / 1.06893 |
+| Always using the daytime arc ° | 365,251 | 73.89961 / 179.99994 |
+
+### Lot classifications
+
+| Comparison | N | Count |
+|---|---:|---:|
+| Daytime samples | 365,251 | 182,558 |
+| Day flags different from DE441 | 365,251 | 0 |
+| Different tropical signs on matching flags | 365,251 | 2 |
+| Sign changes with daytime arc only | 365,251 | 170,684 |
+| Day flags different from rise and set convention | 365,251 | 4,310 |
+| Day flags different from solar half-circle test | 365,251 | 73,454 |
+
+The day flag agreed with the independent horizon calculation at
+every sampled instant. Near the horizon a small position error can
+still reverse the chosen arc. The last two counts compare different
+definitions using the library's positions. One uses the standard
+upper-limb rise and set threshold. The other calls it day when
+(Sun longitude − Ascendant) modulo 360° is at least 180°.
+The grid gives substantial weight to polar latitudes.
+
+The two sign differences straddle boundaries. On −379-06-11 TT
+at 80° S, 115° E the library was 0.023″ beyond 270° and the
+reference 0.073″ before it. On 1764-11-23 TT at 0°, 125° W
+the library was 0.011″ beyond 210° and the reference 0.455″
+before it.
+
 ### House by longitude
 
 The [partition check](../tools/accuracy/src/houses.cpp) sorts the twelve

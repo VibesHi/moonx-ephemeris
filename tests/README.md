@@ -47,7 +47,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[api]` | [api_tests.cpp](api_tests.cpp) | C API status codes, output pointers, time and location ranges, variable windows, solar equatorial coordinates, lunar day bounds, previous crossings, earthshine, bright limb, octants and semidiameters |
 | `[astro]` | [astro_tests.cpp](astro_tests.cpp) | Nutation and sidereal time against SOFA, Greenwich apparent sidereal time against USNO |
 | `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri against the Indian Astronomical Ephemeris, Krishnamurti and Raman against annual tables, nodes and apogees against SOFA, DE441 and Horizons |
-| `[astro]` | [astro_chart_tests.cpp](astro_chart_tests.cpp), [astro_aspects_tests.cpp](astro_aspects_tests.cpp) | Chart angles and house cusps from their geometry, polar fallback, house membership at and around cusps, and aspect orbs |
+| `[astro]` | [astro_chart_tests.cpp](astro_chart_tests.cpp), [astro_aspects_tests.cpp](astro_aspects_tests.cpp) | Chart angles and house cusps from their geometry, polar fallback, house membership at and around cusps, Pars Fortunae at the solar horizon and aspect orbs |
 | `[astro]` | [astro_crossings_tests.cpp](astro_crossings_tests.cpp), [astro_eclipses_tests.cpp](astro_eclipses_tests.cpp) | USNO seasons, forward and backward longitude crossings, NASA eclipse lists, DE441 grazing cases, lunar durations, USNO and Besselian solar contacts and visibility |
 | `[astro]` | [astro_constellations_tests.cpp](astro_constellations_tests.cpp) | [CDS VI/42](../tools/constellations/README.md#inputs) worked examples, J2000 zodiac starts against CDS VI/49, adjacent longitude ownership and previous and next changes against a scan |
 | `[moon][jpl]` | [moon_jpl_tests.cpp](moon_jpl_tests.cpp) | Lunar longitude and latitude against DE441 |
@@ -682,6 +682,8 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
   Barcelona in 2026 and a local miss. Calendar calls cover both 2026
   clock changes in New York, including previous Moon crossings.
 - The lunar longitude and zodiac searches start on 2026-02-01 and 2026-03-01 respectively.
+- Pars Fortunae and the day flag use two latitudes on 1700-01-01,
+  2026-06-21 and 2026-12-21, including polar day and night.
 - House numbers use 2026-01-01 cusps with all three systems and the polar
   fallback, for a fixed longitude and the start of house 12.
 - Zodiac lookups and complete stays cover every system on 2000-01-30,

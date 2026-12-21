@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
-| Core + astro | 78,436 | 37,128 | 704 | 116,268 | 116,460 |
-| Core + astro + planets | 92,952 | 2,409,416 | 1,600 | 2,503,968 | 2,503,578 |
+| Core + astro | 78,860 | 37,128 | 704 | 116,692 | 116,711 |
+| Core + astro + planets | 93,376 | 2,409,416 | 1,600 | 2,504,392 | 2,503,829 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -80,7 +80,8 @@ particularly when the distance to the next event varies.
 | `mdcNutation` | 313.517 ns | 394.317 ns |
 | `mdcGast` | 680.367 ns | 792.004 ns |
 | `mdcLast` | 680.965 ns | 794.415 ns |
-| `mdcChartAngles` | 668.042 ns | 654.542 ns |
+| `mdcChartAngles` | 626.617 ns | 650.819 ns |
+| `mdcParsFortunae` | 2.421 µs | 2.683 µs |
 | `mdcHouseCusps` (Placidus) | 3.085 µs | 3.181 µs |
 | `mdcHouseOfLongitude` | 48.023 ns | 44.429 ns |
 | `mdcHouseCusps` (Placidus, 66 N) | 3.361 µs | 3.317 µs |
