@@ -70,21 +70,37 @@ def grazes():
         peak, kind = c.c_double(), c.c_int()
         start = c.c_double(solar.midnight(*map(int, date.split("-")))-86400)
         assert old.mdcNextSolarEclipse(start, c.byref(peak), c.byref(kind)) == 0
+        def point(u):
+            if abs(u) <= 90:
+                return u, lon
+            return math.copysign(180, u)-u, math.remainder(lon+180, 360)
+
+        def inside(u, field):
+            rc, s = local(old, peak.value, *point(u))
+            assert not rc
+            return math.isfinite(getattr(s, field))
+
         for direction in [-1, 1]:
             for field, steps, far in [("c2", 38, lat+direction*6), ("c1", 36, direction*89)]:
                 near = lat
+                if field == "c1" and inside(far, field):
+                    # The partial phase can span a pole. Continue on the opposite meridian.
+                    near, far = direction*90, direction*270
+                assert inside(near, field) and not inside(far, field)
                 for _ in range(steps):
                     mid = (near+far)/2
-                    rc, s = local(old, peak.value, mid, lon)
-                    assert not rc
-                    if math.isfinite(getattr(s, field)):
+                    if inside(mid, field):
                         near = mid
                     else:
                         far = mid
+                assert inside(near, field) and not inside(far, field)
                 if field == "c2":
                     inner.append((date, near, lon, peak.value))
                 else:
-                    outer.extend((date, near-direction*d, lon, peak.value) for d in (1e-6, 1e-5, 1e-4, 1e-3))
+                    for d in (1e-6, 1e-5, 1e-4, 1e-3):
+                        u = near-direction*d
+                        assert inside(u, field)
+                        outer.append((date, *point(u), peak.value))
     return inner, outer
 
 
@@ -104,3 +120,6 @@ if __name__ == "__main__":
     inner, outer = grazes()
     compare("inner", inner)
     compare("outer", outer)
+    compare("threshold", [(date, lat, lon, events[date]["peak"]) for date, lat, lon in [
+        ("1999-02-16", -13.2764748, 40), ("1999-08-11", 16.74810351, -20),
+        ("2023-10-14", -11.735159675715192, -106.6), ("2023-10-14", 34.02978806, -106.6)]])

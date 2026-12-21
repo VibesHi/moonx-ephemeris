@@ -309,6 +309,12 @@ it returns the right endpoint when no representable time remains between the end
   in engine seconds, and zero-based body and angle indices. Ties use the first body, then
   the first angle. Each opposition counts once because +π and −π describe
   the same crossing. Resume at the returned time in either direction.
+  A crossing at either supported endpoint is eligible from inside the range.
+  The Espenak–Meeus pieces step back at eight joins from −500 through 2050.
+  The largest step is 0.251 s at 1600. The step at 2005 is 0.050 s.
+  Engine times in each step repeat a short stretch of TT. Both aspect
+  searches report a crossing in that stretch once, at the earlier engine
+  time. The positions at the later time still show the same exact aspect.
   All bodies must cover the search. Empty lists, invalid arguments,
   null pointers and searches outside available times return 5. Which bodies, angles
   and sign boundaries define a void-of-course period is the caller's choice.

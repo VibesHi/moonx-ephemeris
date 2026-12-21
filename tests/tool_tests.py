@@ -13,14 +13,13 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools/accuracy")]
 import fingerprints as fp
+import gen_iae_tithi as iae
 import solar_inputs
 import tables
 
 
 class FingerprintTests(unittest.TestCase):
-    def test_failed_sweep_cannot_mark_stale_outputs_current(self):
-        # The houses group needs no downloads. Omit its executable so the
-        # sweep fails after input verification and before publishing results.
+    def sweep_directory(self):
         out = Path(tempfile.mkdtemp(prefix="mdc-sweep-"))
         self.addCleanup(out.rmdir)
         (out / "sources.tsv").write_text("current\n")
@@ -32,11 +31,57 @@ class FingerprintTests(unittest.TestCase):
             self.addCleanup((group / name).unlink, missing_ok=True)
         marker = group / "sources.tsv"
         marker.write_text("previous\n")
+        return out, marker
+
+    def test_failed_sweep_cannot_mark_stale_outputs_current(self):
+        # The houses group needs no downloads. Omit its executable so the
+        # sweep fails after input verification and before publishing results.
+        out, marker = self.sweep_directory()
         result = subprocess.run(["bash", ROOT / "tools/accuracy/run.sh", out, out, "houses"],
                                 text=True, capture_output=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("sweep houses failed", result.stderr)
         self.assertEqual(marker.read_text(), "")
+
+    def test_failed_build_invalidates_marker_and_prevents_reuse(self):
+        out, marker = self.sweep_directory()
+        # No reference inputs, so the build must stop at verification.
+        build = subprocess.run(["bash", ROOT / "tools/accuracy/build.sh", out, out], capture_output=True)
+        self.assertNotEqual(build.returncode, 0)
+        self.assertFalse((out / "sources.tsv").read_bytes())
+        run = subprocess.run(["bash", ROOT / "tools/accuracy/run.sh", out, out, "houses"],
+                             text=True, capture_output=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("incomplete build", run.stderr)
+        self.assertEqual(marker.read_text(), "")
+
+    def test_build_change_during_sweep_prevents_publication(self):
+        out, marker = self.sweep_directory()
+        # Stand in for the Python sweeps. Replace the build at rendering time.
+        script = """
+        python3() {
+            if [[ "$3" == */tables.py ]]; then echo replacement > "$OUT/sources.tsv"; fi
+        }
+        source "$0"
+        """
+        result = subprocess.run(["bash", "-c", script, ROOT / "tools/accuracy/run.sh", out, out, "houses"],
+                                text=True, capture_output=True)
+        self.assertEqual((out / "sources.tsv").read_text(), "replacement\n")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("build changed", result.stderr)
+        self.assertEqual(marker.read_text(), "")
+
+    def test_partial_outputs_must_have_distinct_paths_in_one_group(self):
+        name = "fixture"
+        declared = {name: (["docs/api.md#one", "docs/api.md#two"], [], "build")}
+        entry = {"source": {}, "output": {}, "expect": [("docs/api.md", "Moon")]}
+        with patch.object(fp, "ARTIFACTS", declared), patch.object(fp, "load", return_value={name: entry}), \
+                patch.object(fp, "tracked", return_value=[]), patch.object(fp, "GENERATORS", []), \
+                contextlib.redirect_stdout(io.StringIO()) as log:
+            self.assertEqual(fp.check(), 1)
+            self.assertIn("duplicate partial output", log.getvalue())
+            with self.assertRaisesRegex(SystemExit, "duplicate partial output"):
+                fp.record(name, [], None, None)
 
     def test_a_new_output_needs_a_recorded_digest(self):
         group = "fixture"
@@ -59,6 +104,16 @@ class FingerprintTests(unittest.TestCase):
             ("Different inner contact presence", 98, 2),
         ]:
             self.assertIn(f"| {label} | {n} | {differences} |", page.rows)
+
+
+class EphemerisTests(unittest.TestCase):
+    def test_compact_and_doubled_fortnight_letters(self):
+        for prefix in ("K", "S"):
+            for label in (prefix+"5", prefix+" 5", prefix+" "+prefix+"5"):
+                self.assertEqual(iae.CELL.fullmatch(label+" 30 34.1").groups(),
+                                 (prefix, "5", None, "30", "34.1"))
+        self.assertIsNone(iae.CELL.fullmatch("S K5 30 34.1"))
+        self.assertIsNone(iae.CELL.fullmatch("K S5 30 34.1"))
 
 
 class SolarInputTests(unittest.TestCase):

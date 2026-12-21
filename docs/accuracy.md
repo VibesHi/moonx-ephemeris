@@ -654,8 +654,10 @@ tithi that the library ends 3,604.8 s earlier, consistent with a printing error.
 ### Tithi ends on the observed clock
 
 How much of the early timing follows from ΔT? Recompute the same 12°
-crossings with the [observed ΔT series](#δt-and-calendar-time). For each
-trial UT1 instant, interpolate ΔT linearly between daily IERS C04 samples
+crossings with the [observed ΔT series](#δt-and-calendar-time). Use the
+daily IERS C04 samples bracketing the original TT root. Limit the search
+to their UT1 interval within two hours of the printed time. For each
+trial UT1 instant, interpolate ΔT linearly between those samples
 and evaluate the same apparent longitudes at the resulting TT. Bisect
 the difference from the target elongation. As a check, convert the
 original TT root back to UT1 with the observed clock. Keep only the
@@ -681,7 +683,9 @@ The public calls retain the Espenak–Meeus model.
 ### Additional tithi comparisons
 
 The [archived ephemerides](https://archive.org/details/Indian_Astronomical_Ephemeris)
-cover 2018–2022. Neither this collection nor the four ZIPs include 2023.
+cover 2018–2022. The comparison uses dates in each issue's own year.
+The inputs lack a 2023 edition, so the 2023 dates printed in the
+2022 and 2024 editions are excluded.
 Both first and second ends enter the archive comparison. The table
 also shows the second ends from the four later issues and every
 whole-minute end on the [Panchang sample page](references.md).

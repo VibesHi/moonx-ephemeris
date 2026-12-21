@@ -288,6 +288,8 @@ segment lookups.
 For Moon aspects pass two nonempty arrays with their counts. `bodies` accepts the codes
 above and 10 for the Sun. Each `anglesRad` entry in [0, π] requests both signs of the
 Moon minus body longitude difference. An opposition at π counts once.
+If a ΔT step gives a crossing two engine times, both searches use only
+the earlier one. A crossing at either domain endpoint can be returned.
 Ties take the first body and then the first angle.
 Invalid entries, empty lists or missing coverage for any body through the event return 5.
 To find a void-of-course interval, choose the aspects and ask for the last one before a

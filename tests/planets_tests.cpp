@@ -154,6 +154,74 @@ TEST_CASE("resuming_at_an_opposition_skips_both_signs_of_pi", "[planets][moon-as
     }
 }
 
+TEST_CASE("custom_moon_aspects_resume_across_engine_zero", "[planets][moon-aspects][continuation]") {
+    const int sun = 10;
+    double moonLon, sunLon, lat, distance;
+    REQUIRE(mdcMoonEcliptic(0, &moonLon, &lat, &distance) == 0);
+    REQUIRE(mdcSunEcliptic(0, &sunLon, &distance) == 0);
+    const double angle = std::abs(std::remainder(moonLon-sunLon, 2*kPi));
+    for (double from : {0., 3600.}) {
+        int i, j;
+        double t, earlier, back;
+        REQUIRE(mdcMostRecentMoonAspect(from, &sun, 1, &angle, 1, &t, &i, &j) == 0);
+        REQUIRE(std::abs(t) < 1e-6);
+        REQUIRE(mdcMostRecentMoonAspect(t, &sun, 1, &angle, 1, &earlier, &i, &j) == 0);
+        CHECK(earlier < -86400);
+        REQUIRE(mdcNextMoonAspect(earlier, &sun, 1, &angle, 1, &back, &i, &j) == 0);
+        CHECK(back == t);
+    }
+}
+
+TEST_CASE("moon_aspect_search_includes_both_domain_endpoints", "[planets][moon-aspects]") {
+    for (const int body : {10, 1, 2, 4, 5, 6, 7, 8, 9}) {
+        for (double end : {mdc::kMinSupportedTimeSeconds, mdc::kMaxSupportedTimeSeconds}) {
+            double moon, other, lat, distance, t;
+            REQUIRE(mdcMoonEcliptic(end, &moon, &lat, &distance) == 0);
+            if (body == 10) REQUIRE(mdcSunEcliptic(end, &other, &distance) == 0);
+            else REQUIRE(mdcPlanetEcliptic(end, body, &other, &lat, &distance) == 0);
+            const double angle = std::abs(std::remainder(moon-other, 2*kPi));
+            const auto search = end < 0 ? mdcMostRecentMoonAspect : mdcNextMoonAspect;
+            int i, j;
+            for (double from : {std::nextafter(end, 0.), end + (end < 0 ? 10 : -10)}) {
+                CAPTURE(body, end, from);
+                REQUIRE(search(from, &body, 1, &angle, 1, &t, &i, &j) == 0);
+                CHECK(t == end);
+                CHECK(search(t, &body, 1, &angle, 1, &t, &i, &j) == 5);
+            }
+        }
+    }
+}
+
+TEST_CASE("moon_aspect_counts_repeated_tt_once_at_the_earlier_time", "[planets][moon-aspects]") {
+    const int sun = 10;
+    for (int year : {-500, 500, 1600, 1700, 1800, 1900, 2005, 2050}) {
+        CAPTURE(year);
+        const double t = ((year-2000)*365.24217+14)*86400 + mdc::kEngineEpochToUtSeconds;
+        const auto angleAt = [&](double u) {
+            double moon, other, lat, distance;
+            REQUIRE(mdcMoonEcliptic(u, &moon, &lat, &distance) == 0);
+            REQUIRE(mdcSunEcliptic(u, &other, &distance) == 0);
+            return std::abs(std::remainder(moon-other, 2*kPi));
+        };
+        const double angle = year == 2005 ? 1.0161608469930101 : (angleAt(t-.0001)+angleAt(t+.0001))/2;
+        const auto find = [&](auto search, double start) {
+            int i, j;
+            double w;
+            REQUIRE(search(start, &sun, 1, &angle, 1, &w, &i, &j) == 0);
+            return w;
+        };
+        const double first = find(mdcNextMoonAspect, t-100);
+        REQUIRE((t-1 < first && first < t));
+        CHECK(find(mdcMostRecentMoonAspect, t+100) == first);
+        CHECK(find(mdcMostRecentMoonAspect, t+.0001) == first);
+        const double next = find(mdcNextMoonAspect, first);
+        CHECK(next > t+86400);
+        CHECK(find(mdcNextMoonAspect, t+.0001) == next);
+        CHECK(find(mdcMostRecentMoonAspect, next) == first);
+        CHECK(find(mdcMostRecentMoonAspect, first) < t-86400);
+    }
+}
+
 TEST_CASE("a_tropical_sign_can_have_no_major_moon_aspect", "[planets][moon-aspects]") {
     const int bodies[] = {10, 1, 2, 4, 5, 6, 7, 8, 9};
     const double angles[] = {0, 60*kDeg, 90*kDeg, 120*kDeg, kPi};

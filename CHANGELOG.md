@@ -8,9 +8,10 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All public signatures are unchanged. Compared with 3.5.0, the
-[linked sizes](docs/performance.md#linked-size) increase by 208 native
-and 69 WebAssembly bytes for the core, 2,428 and 352 bytes for core
-plus astro, and 2,500 and 368 bytes for all three modules.
+[linked native size](docs/performance.md#linked-size) increases by 208 bytes
+for the core and decreases by 2,596 bytes for core plus astro and 1,964
+bytes for all three modules. WebAssembly grows by 69, 746 and 1,187 bytes
+respectively.
 
 ### Changed
 
@@ -18,9 +19,11 @@ plus astro, and 2,500 and 368 bytes for all three modules.
   innermost contact pair. If closest approach lies outside, the maximum
   uses the greatest angular depth of that phase. Magnitude, obscuration,
   position and visibility at maximum use that same instant. Across 40
-  selected path-edge sites in 1999, 2017, 2023 and 2024, seven of eight
+  selected path-edge sites in 1999, 2017, 2023 and 2024, all eight
   inner maxima moved by up to 0.234 s and six of 32 outer maxima by up
-  to 4.216051 s. Contact times and masks stayed fixed. All 89 sea-level
+  to 4.216051 s. At four additional sites selected near the change of
+  rule in 1999 and 2023, all four maxima moved by up to 11.498484 s.
+  Contact times and masks stayed fixed. All 89 sea-level
   USNO cases from 1999–2026 and all 11,896 greatest-eclipse queries
   from −1999 through 2999 gave the same results as in 3.5.0.
 
@@ -32,6 +35,14 @@ plus astro, and 2,500 and 368 bytes for all three modules.
   at 0°, 60°, 90°, 120° and 180° removed six repeated oppositions forward
   and ten backward. Each direction took 46,657 calls including the first
   crossing beyond the cutoff.
+- Both searches now count a crossing once at the earlier engine time
+  when ΔT steps backward. For one Moon–Sun angle at each of the eight
+  steps from −500 through 2050, the two directions now agree exactly.
+  Previously they differed by up to 0.251114 s. At engine time zero a
+  custom Moon–Sun angle returned once in a backward walk that previously
+  repeated the crossing through all 10,000 calls. Searching back from ten
+  seconds inside the lower time limit now finds an exact endpoint match
+  for all nine full-span bodies, previously none.
 - `mdcTithi` returns the same instant for both sides of each boundary.
   Passing an in-range end advances exactly one tithi. Walking from
   2020-01-01 to 2030-01-01 took 3,712 steps, eliminating 833 repeats.

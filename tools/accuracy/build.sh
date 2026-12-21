@@ -10,6 +10,13 @@ ROOT=$(cd "$HERE/../.." && pwd)
 DATA=$(cd "${1:?usage: build.sh DATA OUT}" && pwd)
 mkdir -p "${2:?usage: build.sh DATA OUT}"
 OUT=$(cd "$2" && pwd)
+# One writer per directory. Leave no valid marker if a rebuild fails.
+mkdir "$OUT/.building"
+trap 'rmdir "$OUT/.building"' EXIT
+: > "$OUT/sources.tsv"
+cd "$ROOT"
+sources=$(python3 -I -B tests/fingerprints.py snapshot accuracy_reference)
+test -n "$sources"
 python3 -I -B "$HERE/fetch.py" --verify "$DATA" reference
 
 # IAU SOFA, compiled unchanged from the ZIP with the flags of SOFA's own makefile.
@@ -27,10 +34,7 @@ fi
 "$SOFA/t_sofa_c"
 
 # The library, built once with the flags the published figures used (-O3, assertions on).
-cd "$ROOT"
 . tests/sources.sh
-# The sources of this build, which tables.py --compare records when the published rows match.
-python3 -I -B tests/fingerprints.py snapshot accuracy_reference > "$OUT/sources.tsv"
 mkdir -p "$OUT/obj"
 for f in $MDC_SRCS; do
     clang++ -std=c++17 -O3 -Isrc -c "$f" -o "$OUT/obj/${f##*/}.o"
@@ -67,4 +71,11 @@ clang++ "${FLAGS[@]}" -shared -fPIC "$HERE/src/stress_roots.cpp" $(objects) "$SO
     -o "$OUT/bin/stress_roots.so"
 clang++ "${FLAGS[@]}" -shared -fPIC "$HERE/src/usno_bridge.cpp" $(objects reference.o) "$SOFA/libsofa_c.a" \
     -o "$OUT/bin/usno.so"
+current=$(python3 -I -B tests/fingerprints.py snapshot accuracy_reference)
+if [ "$current" != "$sources" ]; then
+    echo "build.sh: sources changed during compilation" >&2
+    exit 1
+fi
+printf '%s\n' "$sources" > "$OUT/.building/sources.tsv"
+mv "$OUT/.building/sources.tsv" "$OUT/sources.tsv"
 echo "build.sh: built in $OUT"

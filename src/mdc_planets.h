@@ -92,6 +92,8 @@ extern "C"
      * supplies bodies (planet codes above plus 10 for the Sun) and angles in [0, pi] radians.
      * The zero-based indices identify the pair, first body then first angle in a tie.
      * Resume at the returned time. Both signs of pi denote one opposition.
+     * Both domain endpoints are eligible. If a Delta T step repeats a TT
+     * crossing, both searches return only its earlier engine time.
      * There may be no aspect during a whole Moon sign, so check the returned time against
      * the start of the sign. Both calls return 5 for an empty list, null pointer, invalid
      * argument or search outside the available times of any requested body. */

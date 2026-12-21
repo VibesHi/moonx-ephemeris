@@ -360,10 +360,34 @@ double Obscuration(const Discs& p)
     return std::fmin(1.0, std::fmax(0.0, area / (180 * Deg())));
 }
 
+// At a contact, a few milliseconds of bias in the three-point parabola
+// can switch the maximum from closest approach to deepest overlap.
+// Check the side of the contact with a centred five-point derivative
+// of squared separation. This cancels the cubic term without shortening
+// the arc so much that position noise dominates.
+double CheckContactSide(double t, double first, double last, double lon, double lat)
+{
+    if (std::fabs(t - first) >= 1 && std::fabs(t - last) >= 1) return t;
+    constexpr double h = 16;
+    const auto square = [&](double u) {
+        const double r = DiscsAt(u, lon, lat).separation;
+        return r * r;
+    };
+    const double l2 = square(t - 2*h), l = square(t - h), c = square(t);
+    const double r = square(t + h), r2 = square(t + 2*h);
+    const double curvature = 16 * (l + r) - (l2 + r2) - 30 * c;
+    if (!(curvature > 0)) return t;
+    const double check = t + h * (8 * (l - r) - (l2 - r2)) / curvature;
+    const auto inside = [&](double u) { return first <= u && u <= last; };
+    // Keep the ordinary minimum when both estimates select the same rule.
+    return inside(t) == inside(check) ? t : check;
+}
+
 // The varying radii can shift the maximum overlap a little from closest
 // approach. Check the vertex of the local margin parabola at a graze.
 template <typename Margin>
-bool SolarContacts(double closest, Margin margin, double& first, double& last, double& maximum)
+bool SolarContacts(double closest, Margin margin, double lon, double lat,
+                   double& first, double& last, double& maximum)
 {
     double t = closest;
     const double m = margin(t);
@@ -380,6 +404,7 @@ bool SolarContacts(double closest, Margin margin, double& first, double& last, d
     constexpr double span = 6 * 3600.0;
     first = Contact(t, t - span, margin);
     last = Contact(t, t + span, margin);
+    closest = CheckContactSide(closest, first, last, lon, lat);
     maximum = closest;
     if (closest < first || closest > last)
     {
@@ -473,10 +498,10 @@ bool SolarLocal(double peak, double lonRad, double latRad, MdcSolarLocal& out)
     };
     out = {};
     out.c1 = out.c2 = out.maximum = out.c3 = out.c4 = std::nan("");
-    if (SolarContacts(t, outer, out.c1, out.c4, out.maximum))
+    if (SolarContacts(t, outer, lonRad, latRad, out.c1, out.c4, out.maximum))
     {
         // An existing inner phase takes precedence. A miss leaves the outer maximum intact.
-        SolarContacts(t, inner, out.c2, out.c3, out.maximum);
+        SolarContacts(t, inner, lonRad, latRad, out.c2, out.c3, out.maximum);
         const auto d = at(out.maximum);
         out.magnitude = std::fmax(0.0, (d.moon + d.sun - d.separation) / (2 * d.sun));
         out.obscuration = Obscuration(d);

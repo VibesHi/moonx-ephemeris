@@ -7,11 +7,11 @@ core+astro   WebAssembly 105774
 all          WebAssembly 2490705
 3.6.0
 core         __text 40936  __TEXT,__const 26976  __DATA_CONST,__const 0  native subtotal 67912
-core+astro   __text 72828  __TEXT,__const 37032  __DATA_CONST,__const 704  native subtotal 110564
-all          __text 84832  __TEXT,__const 2409304  __DATA_CONST,__const 1600  native subtotal 2495736
+core+astro   __text 67804  __TEXT,__const 37032  __DATA_CONST,__const 704  native subtotal 105540
+all          __text 80368  __TEXT,__const 2409304  __DATA_CONST,__const 1600  native subtotal 2491272
 core         WebAssembly 68381
-core+astro   WebAssembly 106126
-all          WebAssembly 2491073
+core+astro   WebAssembly 106520
+all          WebAssembly 2491892
 before -O2
 entry point                                per call
 ------------------------------------ --------------
@@ -197,182 +197,182 @@ sink 3439652554920319.000000
 after -O2
 entry point                                per call
 ------------------------------------ --------------
-mdcGmst                                    5.140 ns
-mdcLmst                                    6.700 ns
-mdcMoonEcliptic                          700.377 ns
-mdcSunEcliptic                           495.117 ns
-mdcMoonEquatorial                        716.873 ns
-mdcSunEquatorial                         522.808 ns
-mdcElongation                            844.737 ns
-mdcElongationPrecise                     866.406 ns
-mdcMoonSemidiameter                      687.846 ns
-mdcSunSemidiameter                       507.354 ns
-mdcPhaseOctant                           846.546 ns
-mdcPhaseUsno                             897.629 ns
-mdcTithi                                   8.050 us
-mdcPhaseInfo                             906.212 ns
-mdcEarthshine                            920.119 ns
-mdcMoonHorizontal                        782.927 ns
-mdcSunHorizontal                         587.865 ns
-mdcMoonBrightLimbAngle                     1.189 us
-mdcNutation                              309.248 ns
-mdcGast                                  656.042 ns
-mdcLast                                  643.969 ns
-mdcChartAngles                           662.742 ns
-mdcHouseCusps (Placidus)                   2.993 us
-mdcHouseCusps (Placidus, 66 N)             3.279 us
-mdcAyanamsa                              182.596 ns
-mdcAyanamsa (Krishnamurti)               169.725 ns
-mdcNextSunLongitudeSidereal (KP)           2.370 us
-mdcNextMoonLongitudeSidereal (KP)          3.705 us
-mdcAyanamsa (Raman)                      173.592 ns
-mdcNextSunLongitudeSidereal (Raman)        2.372 us
-mdcNextMoonLongitudeSidereal (Raman)       3.709 us
-mdcMoonNode (mean)                       512.500 ns
-mdcMoonNode (true)                         2.174 us
-mdcMoonApogee (mean)                     519.727 ns
-mdcMoonApogee (osculating)                16.309 us
-mdcNextSunLongitude (search)               3.329 us
-mdcNextSunLongitudeSidereal (search)       2.313 us
-mdcNextMoonLongitudeSidereal (search)       3.475 us
-mdcConstellation                         365.887 ns
-mdcZodiacConstellation                   514.102 ns
-mdcZodiacConstellationStarts             512.727 ns
-mdcNextSunZodiacConstellation (search)       3.328 us
-mdcNextMoonZodiacConstellation (search)       4.471 us
-mdcNextLunarEclipse (search)              37.528 us
-mdcLunarEclipseDetails                   124.374 us
-mdcLunarEclipseLocal                     131.673 us
-mdcNextSolarEclipse (search)              84.472 us
-mdcSolarEclipseLocal                     131.651 us
-mdcMostRecentMoonAspect (9 x 5)           71.946 us
-mdcNextMoonAspect (9 x 5)                 71.606 us
-mdcPlanetEcliptic (Mercury)                2.357 us
-mdcPlanetEcliptic (Jupiter)                1.787 us
-mdcPlanetLongitudeRate (Venus)             4.574 us
-mdcNextPlanetStation (Mercury, search)      77.929 us
-mdcNextPlanetStation (Mars, search)      151.992 us
-mdcNextRetrogradeCycle (Mars, search)     336.065 us
-mdcPlanetEcliptic (Chiron)                 1.870 us
-mdcPlanetEcliptic (Pallas)                 1.909 us
-mdcNextPlanetStation (Ceres)              57.591 us
-mdcNextPlanetZodiacIngress (Vesta)        60.642 us
-mdcNextPlanetStation (Chiron, search)      43.677 us
-mdcNextPlanetZodiacIngress (Mercury, search)      77.691 us
-mdcNextPlanetZodiacIngress (Pluto, search)     333.196 us
-mdcAspects (12 points, default set)      467.908 ns
-mdcHouseCusps (Porphyry)                 670.231 ns
-mdcMoonAge (search)                        3.658 us
-mdcMostRecentNewMoon (search)              3.675 us
-mdcNextPhaseAfter (search)                 4.281 us
-mdcNextOctantAfter (search)                8.701 us
-mdcNextZodiacIngress (search)              3.319 us
-mdcNextMoonLongitude (search)              4.760 us
-mdcMostRecentMoonLongitude                 4.903 us
-mdcMostRecentMoonLongitudeSidereal         3.593 us
-mdcMostRecentMoonZodiacConstellation       4.382 us
-mdcPhasesInRange (one month)              32.584 us
-mdcMoonRiseSet (scan)                     14.990 us
-mdcSunRiseSet (scan)                      11.272 us
-mdcMoonRiseSetWindow (23 h)               14.527 us
-mdcSunRiseSetWindow (25 h)                11.391 us
-mdcLunarDayBounds                        120.346 us
-mdcSunAltitudeCrossings (civil)           11.854 us
-mdcMoonTransit                            12.417 us
-mdcMoonNextRise (scan)                     9.161 us
-mdcNextLunarDayStart (scan)               13.079 us
-mdcLunarDayNumber (rise count since new moon)     100.488 us
+mdcGmst                                    5.717 ns
+mdcLmst                                    9.373 ns
+mdcMoonEcliptic                          723.306 ns
+mdcSunEcliptic                           525.744 ns
+mdcMoonEquatorial                        733.735 ns
+mdcSunEquatorial                         539.700 ns
+mdcElongation                            865.092 ns
+mdcElongationPrecise                     872.644 ns
+mdcMoonSemidiameter                      717.452 ns
+mdcSunSemidiameter                       523.504 ns
+mdcPhaseOctant                           866.519 ns
+mdcPhaseUsno                             938.933 ns
+mdcTithi                                   8.056 us
+mdcPhaseInfo                             927.935 ns
+mdcEarthshine                            930.996 ns
+mdcMoonHorizontal                        800.665 ns
+mdcSunHorizontal                         598.583 ns
+mdcMoonBrightLimbAngle                     1.207 us
+mdcNutation                              313.517 ns
+mdcGast                                  680.367 ns
+mdcLast                                  680.965 ns
+mdcChartAngles                           668.042 ns
+mdcHouseCusps (Placidus)                   3.085 us
+mdcHouseCusps (Placidus, 66 N)             3.361 us
+mdcAyanamsa                              182.140 ns
+mdcAyanamsa (Krishnamurti)               175.540 ns
+mdcNextSunLongitudeSidereal (KP)           2.365 us
+mdcNextMoonLongitudeSidereal (KP)          3.663 us
+mdcAyanamsa (Raman)                      176.469 ns
+mdcNextSunLongitudeSidereal (Raman)        2.369 us
+mdcNextMoonLongitudeSidereal (Raman)       3.660 us
+mdcMoonNode (mean)                       511.856 ns
+mdcMoonNode (true)                         2.182 us
+mdcMoonApogee (mean)                     513.160 ns
+mdcMoonApogee (osculating)                16.113 us
+mdcNextSunLongitude (search)               3.295 us
+mdcNextSunLongitudeSidereal (search)       2.290 us
+mdcNextMoonLongitudeSidereal (search)       3.453 us
+mdcConstellation                         359.300 ns
+mdcZodiacConstellation                   510.171 ns
+mdcZodiacConstellationStarts             509.010 ns
+mdcNextSunZodiacConstellation (search)       3.326 us
+mdcNextMoonZodiacConstellation (search)       4.412 us
+mdcNextLunarEclipse (search)              37.219 us
+mdcLunarEclipseDetails                   123.692 us
+mdcLunarEclipseLocal                     131.354 us
+mdcNextSolarEclipse (search)              84.977 us
+mdcSolarEclipseLocal                     133.233 us
+mdcMostRecentMoonAspect (9 x 5)           73.395 us
+mdcNextMoonAspect (9 x 5)                 72.918 us
+mdcPlanetEcliptic (Mercury)                2.400 us
+mdcPlanetEcliptic (Jupiter)                1.820 us
+mdcPlanetLongitudeRate (Venus)             4.762 us
+mdcNextPlanetStation (Mercury, search)      78.426 us
+mdcNextPlanetStation (Mars, search)      148.729 us
+mdcNextRetrogradeCycle (Mars, search)     331.659 us
+mdcPlanetEcliptic (Chiron)                 1.877 us
+mdcPlanetEcliptic (Pallas)                 1.908 us
+mdcNextPlanetStation (Ceres)              57.892 us
+mdcNextPlanetZodiacIngress (Vesta)        59.681 us
+mdcNextPlanetStation (Chiron, search)      42.820 us
+mdcNextPlanetZodiacIngress (Mercury, search)      76.303 us
+mdcNextPlanetZodiacIngress (Pluto, search)     333.461 us
+mdcAspects (12 points, default set)      463.677 ns
+mdcHouseCusps (Porphyry)                 688.698 ns
+mdcMoonAge (search)                        3.710 us
+mdcMostRecentNewMoon (search)              3.746 us
+mdcNextPhaseAfter (search)                 4.311 us
+mdcNextOctantAfter (search)                8.653 us
+mdcNextZodiacIngress (search)              3.345 us
+mdcNextMoonLongitude (search)              4.761 us
+mdcMostRecentMoonLongitude                 4.883 us
+mdcMostRecentMoonLongitudeSidereal         3.578 us
+mdcMostRecentMoonZodiacConstellation       4.390 us
+mdcPhasesInRange (one month)              32.690 us
+mdcMoonRiseSet (scan)                     15.029 us
+mdcSunRiseSet (scan)                      11.343 us
+mdcMoonRiseSetWindow (23 h)               14.608 us
+mdcSunRiseSetWindow (25 h)                11.345 us
+mdcLunarDayBounds                        120.731 us
+mdcSunAltitudeCrossings (civil)           11.871 us
+mdcMoonTransit                            12.626 us
+mdcMoonNextRise (scan)                     9.120 us
+mdcNextLunarDayStart (scan)               13.053 us
+mdcLunarDayNumber (rise count since new moon)     101.487 us
 
 (best of 7 repetitions x 20000 calls, argument varied every call)
 sink 3439652554920319.000000
 after -Os
 entry point                                per call
 ------------------------------------ --------------
-mdcGmst                                    3.290 ns
-mdcLmst                                    7.033 ns
-mdcMoonEcliptic                          962.256 ns
-mdcSunEcliptic                           455.402 ns
-mdcMoonEquatorial                          1.003 us
-mdcSunEquatorial                         485.971 ns
-mdcElongation                              1.087 us
-mdcElongationPrecise                       1.119 us
-mdcMoonSemidiameter                      947.504 ns
-mdcSunSemidiameter                       454.996 ns
-mdcPhaseOctant                             1.097 us
-mdcPhaseUsno                               1.149 us
-mdcTithi                                  10.184 us
-mdcPhaseInfo                               1.135 us
-mdcEarthshine                              1.159 us
-mdcMoonHorizontal                          1.047 us
-mdcSunHorizontal                         533.117 ns
-mdcMoonBrightLimbAngle                     1.455 us
-mdcNutation                              384.748 ns
-mdcGast                                  773.315 ns
-mdcLast                                  782.360 ns
-mdcChartAngles                           661.519 ns
-mdcHouseCusps (Placidus)                   2.962 us
-mdcHouseCusps (Placidus, 66 N)             3.281 us
-mdcAyanamsa                              163.615 ns
-mdcAyanamsa (Krishnamurti)               161.702 ns
-mdcNextSunLongitudeSidereal (KP)           2.156 us
-mdcNextMoonLongitudeSidereal (KP)          5.455 us
-mdcAyanamsa (Raman)                      152.048 ns
-mdcNextSunLongitudeSidereal (Raman)        2.147 us
-mdcNextMoonLongitudeSidereal (Raman)       5.529 us
-mdcMoonNode (mean)                       464.579 ns
-mdcMoonNode (true)                         2.944 us
-mdcMoonApogee (mean)                     461.625 ns
-mdcMoonApogee (osculating)                24.574 us
-mdcNextSunLongitude (search)               3.010 us
-mdcNextSunLongitudeSidereal (search)       2.033 us
-mdcNextMoonLongitudeSidereal (search)       5.245 us
-mdcConstellation                         407.258 ns
-mdcZodiacConstellation                   498.990 ns
-mdcZodiacConstellationStarts             505.673 ns
-mdcNextSunZodiacConstellation (search)       3.160 us
-mdcNextMoonZodiacConstellation (search)       6.410 us
-mdcNextLunarEclipse (search)              49.051 us
-mdcLunarEclipseDetails                   156.087 us
-mdcLunarEclipseLocal                     166.184 us
-mdcNextSolarEclipse (search)             105.023 us
-mdcSolarEclipseLocal                     158.218 us
-mdcMostRecentMoonAspect (9 x 5)           98.394 us
-mdcNextMoonAspect (9 x 5)                 99.435 us
-mdcPlanetEcliptic (Mercury)                3.303 us
-mdcPlanetEcliptic (Jupiter)                2.754 us
-mdcPlanetLongitudeRate (Venus)             6.590 us
-mdcNextPlanetStation (Mercury, search)     108.980 us
-mdcNextPlanetStation (Mars, search)      209.138 us
-mdcNextRetrogradeCycle (Mars, search)     461.338 us
-mdcPlanetEcliptic (Chiron)                 2.707 us
-mdcPlanetEcliptic (Pallas)                 2.751 us
-mdcNextPlanetStation (Ceres)              85.671 us
-mdcNextPlanetZodiacIngress (Vesta)        89.309 us
-mdcNextPlanetStation (Chiron, search)      64.185 us
-mdcNextPlanetZodiacIngress (Mercury, search)     105.082 us
-mdcNextPlanetZodiacIngress (Pluto, search)     503.283 us
-mdcAspects (12 points, default set)      530.725 ns
-mdcHouseCusps (Porphyry)                 693.640 ns
+mdcGmst                                    2.456 ns
+mdcLmst                                    4.719 ns
+mdcMoonEcliptic                          951.367 ns
+mdcSunEcliptic                           451.188 ns
+mdcMoonEquatorial                        985.600 ns
+mdcSunEquatorial                         488.406 ns
+mdcElongation                              1.082 us
+mdcElongationPrecise                       1.110 us
+mdcMoonSemidiameter                      955.846 ns
+mdcSunSemidiameter                       461.242 ns
+mdcPhaseOctant                             1.090 us
+mdcPhaseUsno                               1.160 us
+mdcTithi                                  10.172 us
+mdcPhaseInfo                               1.151 us
+mdcEarthshine                              1.155 us
+mdcMoonHorizontal                          1.044 us
+mdcSunHorizontal                         541.244 ns
+mdcMoonBrightLimbAngle                     1.443 us
+mdcNutation                              394.317 ns
+mdcGast                                  792.004 ns
+mdcLast                                  794.415 ns
+mdcChartAngles                           654.542 ns
+mdcHouseCusps (Placidus)                   2.993 us
+mdcHouseCusps (Placidus, 66 N)             3.317 us
+mdcAyanamsa                              162.450 ns
+mdcAyanamsa (Krishnamurti)               157.777 ns
+mdcNextSunLongitudeSidereal (KP)           2.165 us
+mdcNextMoonLongitudeSidereal (KP)          5.489 us
+mdcAyanamsa (Raman)                      152.527 ns
+mdcNextSunLongitudeSidereal (Raman)        2.161 us
+mdcNextMoonLongitudeSidereal (Raman)       5.536 us
+mdcMoonNode (mean)                       452.315 ns
+mdcMoonNode (true)                         2.959 us
+mdcMoonApogee (mean)                     457.569 ns
+mdcMoonApogee (osculating)                24.661 us
+mdcNextSunLongitude (search)               3.011 us
+mdcNextSunLongitudeSidereal (search)       2.089 us
+mdcNextMoonLongitudeSidereal (search)       5.290 us
+mdcConstellation                         404.702 ns
+mdcZodiacConstellation                   508.956 ns
+mdcZodiacConstellationStarts             498.558 ns
+mdcNextSunZodiacConstellation (search)       3.177 us
+mdcNextMoonZodiacConstellation (search)       6.366 us
+mdcNextLunarEclipse (search)              48.088 us
+mdcLunarEclipseDetails                   156.515 us
+mdcLunarEclipseLocal                     166.627 us
+mdcNextSolarEclipse (search)             105.580 us
+mdcSolarEclipseLocal                     157.409 us
+mdcMostRecentMoonAspect (9 x 5)           99.000 us
+mdcNextMoonAspect (9 x 5)                 98.479 us
+mdcPlanetEcliptic (Mercury)                3.288 us
+mdcPlanetEcliptic (Jupiter)                2.734 us
+mdcPlanetLongitudeRate (Venus)             6.506 us
+mdcNextPlanetStation (Mercury, search)     108.766 us
+mdcNextPlanetStation (Mars, search)      209.440 us
+mdcNextRetrogradeCycle (Mars, search)     460.932 us
+mdcPlanetEcliptic (Chiron)                 2.731 us
+mdcPlanetEcliptic (Pallas)                 2.772 us
+mdcNextPlanetStation (Ceres)              86.257 us
+mdcNextPlanetZodiacIngress (Vesta)        89.001 us
+mdcNextPlanetStation (Chiron, search)      64.411 us
+mdcNextPlanetZodiacIngress (Mercury, search)     105.221 us
+mdcNextPlanetZodiacIngress (Pluto, search)     500.594 us
+mdcAspects (12 points, default set)      537.135 ns
+mdcHouseCusps (Porphyry)                 719.340 ns
 mdcMoonAge (search)                        4.715 us
-mdcMostRecentNewMoon (search)              4.812 us
-mdcNextPhaseAfter (search)                 5.504 us
-mdcNextOctantAfter (search)               11.900 us
-mdcNextZodiacIngress (search)              4.525 us
-mdcNextMoonLongitude (search)              6.749 us
-mdcMostRecentMoonLongitude                 6.854 us
-mdcMostRecentMoonLongitudeSidereal         5.778 us
-mdcMostRecentMoonZodiacConstellation       6.691 us
-mdcPhasesInRange (one month)              44.775 us
-mdcMoonRiseSet (scan)                     20.664 us
-mdcSunRiseSet (scan)                      11.010 us
-mdcMoonRiseSetWindow (23 h)               20.108 us
-mdcSunRiseSetWindow (25 h)                10.516 us
-mdcLunarDayBounds                        165.076 us
-mdcSunAltitudeCrossings (civil)           10.976 us
-mdcMoonTransit                            17.141 us
-mdcMoonNextRise (scan)                    12.633 us
-mdcNextLunarDayStart (scan)               17.552 us
-mdcLunarDayNumber (rise count since new moon)     137.297 us
+mdcMostRecentNewMoon (search)              4.712 us
+mdcNextPhaseAfter (search)                 5.467 us
+mdcNextOctantAfter (search)               11.065 us
+mdcNextZodiacIngress (search)              4.441 us
+mdcNextMoonLongitude (search)              6.446 us
+mdcMostRecentMoonLongitude                 6.637 us
+mdcMostRecentMoonLongitudeSidereal         5.439 us
+mdcMostRecentMoonZodiacConstellation       6.318 us
+mdcPhasesInRange (one month)              41.973 us
+mdcMoonRiseSet (scan)                     20.332 us
+mdcSunRiseSet (scan)                      10.303 us
+mdcMoonRiseSetWindow (23 h)               19.709 us
+mdcSunRiseSetWindow (25 h)                10.325 us
+mdcLunarDayBounds                        162.177 us
+mdcSunAltitudeCrossings (civil)           10.849 us
+mdcMoonTransit                            16.939 us
+mdcMoonNextRise (scan)                    12.583 us
+mdcNextLunarDayStart (scan)               17.246 us
+mdcLunarDayNumber (rise count since new moon)     136.607 us
 
 (best of 7 repetitions x 20000 calls, argument varied every call)
 sink 3439652554920319.000000

@@ -18,8 +18,14 @@ mkdir -p "$R"
 # Invalidate the previous run before replacing any of its results. A failed
 # or interrupted sweep must never certify old data against a fresh build.
 : > "$R/sources.tsv"
+if [ ! -s "$OUT/sources.tsv" ]; then
+    echo "run.sh: incomplete build, run build.sh first" >&2
+    exit 1
+fi
+sources=$(cat "$OUT/sources.tsv")
+test -n "$sources"
 same_build() { # group: fail unless that group's outputs come from this build
-    if ! cmp -s "$OUT/$1/sources.tsv" "$OUT/sources.tsv"; then
+    if [ "$(cat "$OUT/$1/sources.tsv")" != "$sources" ]; then
         echo "run.sh: $GROUP reads the $1 group's outputs, which come from an older build; run $1 first" >&2
         exit 1
     fi
@@ -156,4 +162,11 @@ tests)
     ;;
 esac
 python3 -I -B "$HERE/tables.py" "$GROUP" "$R"
-cp "$OUT/sources.tsv" "$R/sources.tsv"
+if [ "$(cat "$OUT/sources.tsv")" != "$sources" ]; then
+    echo "run.sh: build changed during $GROUP, run the group again" >&2
+    exit 1
+fi
+# Publish the captured build, even if a new build starts after the check.
+pending=$(mktemp "$R/sources.XXXXXX") || exit 1
+printf '%s\n' "$sources" > "$pending"
+mv "$pending" "$R/sources.tsv"

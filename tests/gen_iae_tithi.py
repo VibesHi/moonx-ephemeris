@@ -29,8 +29,6 @@ import sys
 import zipfile
 from pathlib import Path
 
-import pymupdf
-
 ISSUES = {
     2018: "35ef1132c899ba3dbd8deacb00c33077093d9048ea78eb8d5ef4cf601ff537c7",
     2019: "dbe3548f2c85ac84c9ed48a8403981161f3dcb31aca24a39d54578cb18d8bb06",
@@ -51,7 +49,7 @@ HEADING_SLIPS = {"2020-07-23", "2020-08-23", "2020-11-22"}
 # A tithi cell: the half's letter (on some rows only; one issue prints it twice, as "S S1"), the
 # tithi, and the end as hours and minutes (two digits and a tenth, which the PDF sometimes joins
 # to the hours), or as dashes when none ends.
-CELL = re.compile(r"^(?:([SK]) )?(?:[SK])?(\d+) (?:(-+) -+|(\d+) ?(\d\d\.\d))$")
+CELL = re.compile(r"^(?:([SK])(?: \1)? ?)?(\d+) (?:(-+) -+|(\d+) ?(\d\d\.\d))$")
 HERE = Path(__file__).resolve().parent
 
 
@@ -166,6 +164,8 @@ def candidates(letter, n):
 
 def read(path, year):
     """Return (date, tithi, hours, minute tenths, second-end flag) rows and print slips."""
+    import pymupdf
+
     printed, calendar_year, date, heading = {}, None, None, None
     days = 0
     if year < 2024:

@@ -844,3 +844,9 @@ exact continuation, the owner's rule for maximum at a solar graze,
 the additional ephemeris and Panchang comparisons from §2.2, and
 verification of the source lists and published counts. The earlier
 release's measurements above remain specific to 3.5.0.
+
+The second 3.6.0 review extended the same checks to both time limits,
+engine second zero, repeated TT intervals at ΔT steps and the switch
+between the two solar maximum rules. The [3.6.0 record](26-release-3.6.0.md)
+also gives the corrected path-edge selection and tests for a failed
+build or a build change during a sweep.

@@ -334,6 +334,9 @@ TEST_CASE("solar_local_maximum_stays_inside_grazing_contacts", "[astro][solar-lo
         {2023, 10, 14, 34.029786636, -106.6, true},
         {2024, 4, 8, -13.188231033840459, -96.8, false},
         {2017, 8, 21, -0.14414680593810905, -87.5, false},
+        {1999, 2, 16, -13.2764748, 40, false},
+        {1999, 8, 11, 16.74810351, -20, false},
+        {2023, 10, 14, -11.735159675715192, -106.6, false},
     };
     for (const auto& site : sites) {
         CAPTURE(site.year, site.lat);
@@ -358,6 +361,30 @@ TEST_CASE("solar_local_maximum_stays_inside_grazing_contacts", "[astro][solar-lo
         CHECK(s.altitude[2] == alt);
         CHECK(s.azimuth[2] == az);
     }
+}
+
+TEST_CASE("solar_local_keeps_closest_approach_just_inside_c3", "[astro][solar-local][graze]") {
+    const double lon = -106.6*kDeg, lat = 34.02978806*kDeg;
+    double peak;
+    int kind;
+    REQUIRE(mdcNextSolarEclipse(Eng(2023,10,13), &peak, &kind) == 0);
+    MdcSolarLocal s{};
+    REQUIRE(mdcSolarEclipseLocal(peak, lon, lat, &s) == 0);
+    REQUIRE((s.c2 < s.maximum && s.maximum < s.c3));
+    const auto chordSquared = [&](double t) {
+        double mh, ma, sh, sa;
+        REQUIRE(mdcMoonHorizontal(t, lon, lat, &mh, &ma) == 0);
+        REQUIRE(mdcSunHorizontal(t, lon, lat, &sh, &sa) == 0);
+        const double x = std::sin((mh-sh)/2), y = std::sin((ma-sa)/2);
+        return 4*(x*x + std::cos(mh)*std::cos(sh)*y*y);
+    };
+    // Fit a parabola to independent public directions over a short arc.
+    // Closest approach is inside C3 even though the deepest point is near mid-phase.
+    const double h = 2, left = chordSquared(s.c3-h), right = chordSquared(s.c3+h);
+    const double offset = 0.5*h*(left-right)/(left+right-2*chordSquared(s.c3));
+    REQUIRE((s.c2 < s.c3+offset && offset < 0));
+    CHECK(std::abs(s.maximum-(s.c3+offset)) < .001);
+    CHECK(chordSquared(s.maximum) < chordSquared((s.c2+s.c3)/2));
 }
 
 TEST_CASE("solar_local_requires_global_peak_and_valid_site", "[astro][solar-local]") {

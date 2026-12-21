@@ -1,0 +1,39 @@
+version 3.5.0
+from 0, 10000 hits within one microsecond of zero, last -1.2852746211320926e-09
+from 3600, 25 hits within one microsecond of zero, last -1669017.8137380769
+endpoint -126230400000, exact 0/9
+endpoint 31557600000, exact 9/9
+-500  deltaT change -0.023660939 s  angle 2.3801436170824841  next, previous minus join -0.011810303 +0.011856079 s
+500  deltaT change -0.087118751 s  angle 0.64016710559630274  next, previous minus join +0.043563843 -0.043563843 s
+1600  deltaT change -0.251114541 s  angle 0.12966056009522919  next, previous minus join -0.125555038 +0.125558853 s
+1700  deltaT change -0.162127928 s  angle 1.0215513638387006  next, previous minus join -0.081064224 +0.081064224 s
+1800  deltaT change -0.036124361 s  angle 2.297724171219798  next, previous minus join -0.018060684 +0.018063545 s
+1860  deltaT change +0.050180000 s
+1900  deltaT change -0.088400368 s  angle 3.0409548055802205  next, previous minus join -0.044199944 +0.044200420 s
+1920  deltaT change +0.012380000 s
+1941  deltaT change +0.000881834 s
+1961  deltaT change +0.029618591 s
+1986  deltaT change +0.009882599 s
+2005  deltaT change -0.050071219 s  angle 1.0161608469930101  next, previous minus join -0.025035232 +0.025035977 s
+2050  deltaT change -0.001000000 s  angle 1.8960335996443318  next, previous minus join -0.000500202 +0.000499725 s
+2150  deltaT change +0.000000000 s
+version 3.6.0
+from 0, 1 hits within one microsecond of zero, last -1669017.8137380769
+from 3600, 1 hits within one microsecond of zero, last -1669017.8137380769
+endpoint -126230400000, exact 9/9
+endpoint 31557600000, exact 9/9
+-500  deltaT change -0.023660939 s  angle 2.3801436170824841  next, previous minus join -0.011810303 -0.011810303 s  nearest tithi 30488.828 s  lon -71.760640690 deg  rise offset +0.011840820 s  next rise/day gaps 89253.078 89253.078 s
+500  deltaT change -0.087118751 s  angle 0.64016710559630274  next, previous minus join -0.043563843 -0.043563843 s  nearest tithi 4232.874 s  lon -34.875410469 deg  rise offset +0.043563843 s  next rise/day gaps 90383.560 90383.560 s
+1600  deltaT change -0.251114541 s  angle 0.12966056009522919  next, previous minus join -0.125555038 -0.125555038 s  nearest tithi 31196.844 s  lon -142.543556991 deg  rise offset +0.125558853 s  next rise/day gaps 89759.211 50140.834 s
+1700  deltaT change -0.162127928 s  angle 1.0215513638387006  next, previous minus join -0.081064224 -0.081064224 s  nearest tithi 11213.888 s  lon 85.341736502 deg  rise offset +0.081066132 s  next rise/day gaps 89247.774 89247.774 s
+1800  deltaT change -0.036124361 s  angle 2.297724171219798  next, previous minus join -0.018060684 -0.018060684 s  nearest tithi 2413.277 s  lon -61.958933841 deg  rise offset +0.018063545 s  next rise/day gaps 89192.520 89192.520 s
+1860  deltaT change +0.050180000 s
+1900  deltaT change -0.088400368 s  angle 3.0409548055802205  next, previous minus join -0.044199944 -0.044199944 s  nearest tithi 44397.538 s  lon 164.100294041 deg  rise offset +0.044200897 s  next rise/day gaps 89240.046 89240.046 s
+1920  deltaT change +0.012380000 s
+1941  deltaT change +0.000881834 s
+1961  deltaT change +0.029618591 s
+1986  deltaT change +0.009882599 s
+2005  deltaT change -0.050071219 s  angle 1.0161608469930101  next, previous minus join -0.025035232 -0.025035232 s  nearest tithi 11905.582 s  lon -105.430318497 deg  rise offset +0.025035650 s  next rise/day gaps 89163.334 89163.334 s
+2050  deltaT change -0.001000000 s  angle 1.8960335996443318  next, previous minus join -0.000500202 -0.000500202 s  nearest tithi 4945.722 s  lon 120.655617984 deg  rise offset +0.000500441 s  next rise/day gaps 89033.532 89033.532 s
+2150  deltaT change +0.000000000 s
+714 forward/backward pairs, 21 preceding events out of range

@@ -21,7 +21,8 @@ tests/run_tests.sh --reporter junit  # JUnit XML
 [The runner](run_tests.sh) forwards arguments to Catch2 and keeps its binary and cached
 third-party objects in `tests/.build/`. Use the run summary for the current result.
 It also runs [offline Python tests](tool_tests.py) of the fingerprint checks,
-solar input validation, interrupted sweeps and published comparison rows. Run these separately
+ephemeris labels, solar input validation, failed builds, interrupted sweeps
+and published comparison rows. Run these separately
 with `python3 -I -B tests/tool_tests.py`. They use only the standard library.
 Assertion counts can vary with the platform's math library because some sweeps make
 additional checks only for inputs that meet a calculated condition.
@@ -220,6 +221,8 @@ README and the values the accuracy sweeps pin in three test files). For each one
   Comments and blank lines in code do not count;
 - a digest of each generated file as its generator wrote it;
 - for a generated part, each printed line or figure it must still contain.
+  Each entry may list only one generated part per file because the stored
+  lines identify their file without a section name.
 
 `run_tests.sh` runs `python3 -I tests/fingerprints.py check`, which fails when a source has
 changed since the file was generated, when a generated file was edited afterwards, when a printed
@@ -541,10 +544,13 @@ build/accuracy/venv/bin/python -I tests/gen_iae_tithi.py "$P"/IAE{2018..2022}.pd
 ```
 
 [iae_tithi.h](goldens/iae_tithi.h) separates first and parenthesised second
-ends in 2024–2027 and keeps both in the archive comparison. Each row gives the
+ends in 2024–2027 and keeps both in the archive comparison. Only dates
+in the issue's own year enter the sample. Each row gives the
 date, tithi and IST hours and tenths of a minute. Hours above 24 belong to the
 following civil day. The generator checks the calendar sequence, sunrise
-interval and succession of tithis. Its header records print discrepancies.
+interval and succession of tithis. It reads both attached and spaced
+fortnight letters and requires repeated letters to agree. Its header
+records print discrepancies.
 Both suspect end times remain in the fixture. The generator also includes
 the five whole-minute endings transcribed from the [English Rashtriya Panchang,
 Saka 1944, p. 2](https://archive.org/download/rashtriya-panchang/English_RP_1944SE/page/n20_medium.jpg)

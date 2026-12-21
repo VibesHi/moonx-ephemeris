@@ -68,8 +68,32 @@ double EngineOfTt(double tt)
     return ut * 86400.0 + mdc::kEngineEpochToUtSeconds;
 }
 
+// Find the final tick before a backward step in the preceding second.
+// The smallest step is 1 ms. Within a polynomial the change over one
+// second is far smaller than half a millisecond.
+double LastBeforeStep(double t)
+{
+    const auto delta = [](double u) {
+        return mdc::DeltaTSeconds((u - mdc::kEngineEpochToUtSeconds) / 86400.);
+    };
+    double a = t - 1, b = t;
+    const double before = delta(a), after = delta(b);
+    if (before - after < .0005) return std::nan("");
+    const double threshold = (before + after) / 2;
+    while (std::nextafter(a, b) != b)
+    {
+        const double mid = (a + b) / 2;
+        (delta(mid) > threshold ? a : b) = mid;
+    }
+    return a;
+}
+
 bool MoonMinusBody(double t, int body, double& separation)
 {
+    // Hold the search at the last pre-step position until TT catches up.
+    // Position calls themselves continue to use the unmodified model.
+    const double last = LastBeforeStep(t);
+    if (std::isfinite(last) && TtDays(t) <= TtDays(last)) t = last;
     double moon, other, lat, dist;
     if (mdcMoonEcliptic(t, &moon, &lat, &dist)) return false;
     if (body == 10)
@@ -84,6 +108,24 @@ bool MoonMinusBody(double t, int body, double& separation)
 constexpr double kTurn = 2 * mdc::api::kPi;
 constexpr double kDailyDegree = kTurn / (360 * 86400.);
 
+// In the fraction of a second repeated by a clock step, use the same
+// bracket in both directions. Rounding in ancient longitudes can otherwise
+// put alternate adjacent ticks on opposite sides of the target.
+double EarlierCrossing(double t, int body, double target)
+{
+    double b = LastBeforeStep(t + 1);
+    if (!std::isfinite(b)) return t;
+    double a = b - 1;
+    while (std::nextafter(a, b) != b)
+    {
+        const double mid = (a + b) / 2;
+        double phase;
+        if (!MoonMinusBody(mid, body, phase)) return t;
+        (std::remainder(phase - target, kTurn) < 0 ? a : b) = mid;
+    }
+    return b;
+}
+
 // Work in increasing distance from the input, even for the backward search.
 // The measured relative rate stays between 9 and 17 degrees/day. In 40 days
 // the prediction at 13 degrees/day misses by less than half a turn, so it
@@ -95,17 +137,23 @@ double AspectRoot(double start, int direction, int body, double target, double g
     double fa = -gap, fb = 0;
     bool bracketed = false;
     double t = start + direction * std::fmin(limit, gap / (13 * kDailyDegree));
-    for (int i = 0; i < 80; ++i)
+    if (direction < 0 && start == mdc::kMinSupportedTimeSeconds && gap == 0) return start;
+    // Near engine zero a fixed iteration count can leave many doubles
+    // between the bounds. After the secant trials halve until adjacent.
+    for (int i = 0; ; ++i)
     {
-        if (std::nextafter(a, b) == b)
-            return bracketed ? (direction > 0 ? b : a) : missing;
+        if (a == b) return missing;
+        const bool adjacent = std::nextafter(a, b) == b;
+        if (adjacent && bracketed) return EarlierCrossing(direction > 0 ? b : a, body, target);
         if (direction * (t-b) > 0) t = b;
-        if (direction * (t-a) <= 0 || (bracketed && t == b) || i >= 12)
+        if (adjacent) t = b;
+        else if (direction * (t-a) <= 0 || (bracketed && t == b) || i >= 12)
             t = (a+b) / 2;
         double phase;
         if (!MoonMinusBody(t, body, phase))
         {
             // A trial can overrun a short ephemeris even when the event is in it.
+            if (adjacent) return missing;
             b = t;
             t = (a+b) / 2;
             continue;
@@ -115,6 +163,7 @@ double AspectRoot(double start, int direction, int body, double target, double g
         const double f = raw + kTurn * std::round((prediction-raw) / kTurn);
         // In both directions return the first representable instant on the new side.
         const double slope = (f-fa) / (t-a);
+        if (direction < 0 && t == mdc::kMinSupportedTimeSeconds && f == 0) return t;
         if (direction > 0 ? f >= 0 : f > 0)
         {
             b = t;
@@ -138,7 +187,6 @@ double AspectRoot(double start, int direction, int body, double target, double g
             if (t == a) t = std::nextafter(a, b);
         }
     }
-    return bracketed ? (direction > 0 ? b : a) : missing;
 }
 
 int MoonAspect(double from, int direction, const int* bodies, int bodyCount, const double* angles,
@@ -181,7 +229,8 @@ int MoonAspect(double from, int direction, const int* bodies, int bodyCount, con
             }
         }
         const double limit = direction * (best-start);
-        if (gap > limit * 18 * kDailyDegree) continue;
+        // Allow for rounding at adjacent times and a forward clock step.
+        if (gap > (limit + 1) * 18 * kDailyDegree) continue;
         const double t = AspectRoot(start, direction, bodies[i], target, gap, limit);
         if (ValidTime(t) && direction * (t-from) > 0 && (bi < 0 || direction * (t-best) < 0))
         {

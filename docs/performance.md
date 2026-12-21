@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 40,936 | 26,976 | 0 | 67,912 | 68,381 |
-| Core + astro | 72,828 | 37,032 | 704 | 110,564 | 106,126 |
-| Core + astro + planets | 84,832 | 2,409,304 | 1,600 | 2,495,736 | 2,491,073 |
+| Core + astro | 67,804 | 37,032 | 704 | 105,540 | 106,520 |
+| Core + astro + planets | 80,368 | 2,409,304 | 1,600 | 2,491,272 | 2,491,892 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -56,91 +56,91 @@ particularly when the distance to the next event varies.
 
 | Call or workload | `-O2` | `-Os` |
 |---|---:|---:|
-| `mdcGmst` | 5.140 ns | 3.290 ns |
-| `mdcLmst` | 6.700 ns | 7.033 ns |
-| `mdcMoonEcliptic` | 700.377 ns | 962.256 ns |
-| `mdcSunEcliptic` | 495.117 ns | 455.402 ns |
-| `mdcMoonEquatorial` | 716.873 ns | 1.003 µs |
-| `mdcSunEquatorial` | 522.808 ns | 485.971 ns |
-| `mdcElongation` | 844.737 ns | 1.087 µs |
-| `mdcElongationPrecise` | 866.406 ns | 1.119 µs |
-| `mdcMoonSemidiameter` | 687.846 ns | 947.504 ns |
-| `mdcSunSemidiameter` | 507.354 ns | 454.996 ns |
-| `mdcPhaseOctant` | 846.546 ns | 1.097 µs |
-| `mdcPhaseUsno` | 897.629 ns | 1.149 µs |
-| `mdcTithi` | 8.050 µs | 10.184 µs |
-| `mdcPhaseInfo` | 906.212 ns | 1.135 µs |
-| `mdcEarthshine` | 920.119 ns | 1.159 µs |
-| `mdcMoonHorizontal` | 782.927 ns | 1.047 µs |
-| `mdcSunHorizontal` | 587.865 ns | 533.117 ns |
-| `mdcMoonBrightLimbAngle` | 1.189 µs | 1.455 µs |
-| `mdcNutation` | 309.248 ns | 384.748 ns |
-| `mdcGast` | 656.042 ns | 773.315 ns |
-| `mdcLast` | 643.969 ns | 782.360 ns |
-| `mdcChartAngles` | 662.742 ns | 661.519 ns |
-| `mdcHouseCusps` (Placidus) | 2.993 µs | 2.962 µs |
-| `mdcHouseCusps` (Placidus, 66 N) | 3.279 µs | 3.281 µs |
-| `mdcAyanamsa` (Lahiri) | 182.596 ns | 163.615 ns |
-| `mdcAyanamsa` (Krishnamurti) | 169.725 ns | 161.702 ns |
-| `mdcAyanamsa` (Raman) | 173.592 ns | 152.048 ns |
-| `mdcMoonNode` (mean) | 512.500 ns | 464.579 ns |
-| `mdcMoonNode` (true) | 2.174 µs | 2.944 µs |
-| `mdcMoonApogee` (mean) | 519.727 ns | 461.625 ns |
-| `mdcMoonApogee` (osculating) | 16.309 µs | 24.574 µs |
-| `mdcNextSunLongitude` | 3.329 µs | 3.010 µs |
-| `mdcNextSunLongitudeSidereal` (Lahiri) | 2.313 µs | 2.033 µs |
-| `mdcNextSunLongitudeSidereal` (Krishnamurti) | 2.370 µs | 2.156 µs |
-| `mdcNextSunLongitudeSidereal` (Raman) | 2.372 µs | 2.147 µs |
-| `mdcNextMoonLongitudeSidereal` (Lahiri) | 3.475 µs | 5.245 µs |
-| `mdcNextMoonLongitudeSidereal` (Krishnamurti) | 3.705 µs | 5.455 µs |
-| `mdcNextMoonLongitudeSidereal` (Raman) | 3.709 µs | 5.529 µs |
-| `mdcConstellation` | 365.887 ns | 407.258 ns |
-| `mdcZodiacConstellation` | 514.102 ns | 498.990 ns |
-| `mdcZodiacConstellationStarts` | 512.727 ns | 505.673 ns |
-| `mdcNextSunZodiacConstellation` | 3.328 µs | 3.160 µs |
-| `mdcNextMoonZodiacConstellation` | 4.471 µs | 6.410 µs |
-| `mdcNextLunarEclipse` | 37.528 µs | 49.051 µs |
-| `mdcLunarEclipseDetails` | 124.374 µs | 156.087 µs |
-| `mdcLunarEclipseLocal` | 131.673 µs | 166.184 µs |
-| `mdcNextSolarEclipse` | 84.472 µs | 105.023 µs |
-| `mdcSolarEclipseLocal` | 131.651 µs | 158.218 µs |
-| `mdcPlanetEcliptic` (Mercury) | 2.357 µs | 3.303 µs |
-| `mdcPlanetEcliptic` (Jupiter) | 1.787 µs | 2.754 µs |
-| `mdcPlanetLongitudeRate` (Venus) | 4.574 µs | 6.590 µs |
-| `mdcNextPlanetStation` (Mercury) | 77.929 µs | 108.980 µs |
-| `mdcNextPlanetStation` (Mars) | 151.992 µs | 209.138 µs |
-| `mdcNextRetrogradeCycle` (Mars) | 336.065 µs | 461.338 µs |
-| `mdcPlanetEcliptic` (Chiron) | 1.870 µs | 2.707 µs |
-| `mdcPlanetEcliptic` (Pallas) | 1.909 µs | 2.751 µs |
-| `mdcNextPlanetStation` (Ceres) | 57.591 µs | 85.671 µs |
-| `mdcNextPlanetZodiacIngress` (Vesta) | 60.642 µs | 89.309 µs |
-| `mdcNextPlanetStation` (Chiron) | 43.677 µs | 64.185 µs |
-| `mdcNextPlanetZodiacIngress` (Mercury) | 77.691 µs | 105.082 µs |
-| `mdcNextPlanetZodiacIngress` (Pluto) | 333.196 µs | 503.283 µs |
-| `mdcMostRecentMoonAspect` (9 bodies, 5 angles) | 71.946 µs | 98.394 µs |
-| `mdcNextMoonAspect` (9 bodies, 5 angles) | 71.606 µs | 99.435 µs |
-| `mdcAspects` (12 points, default set) | 467.908 ns | 530.725 ns |
-| `mdcHouseCusps` (Porphyry) | 670.231 ns | 693.640 ns |
-| `mdcMoonAge` | 3.658 µs | 4.715 µs |
-| `mdcMostRecentNewMoon` | 3.675 µs | 4.812 µs |
-| `mdcNextPhaseAfter` | 4.281 µs | 5.504 µs |
-| `mdcNextOctantAfter` | 8.701 µs | 11.900 µs |
-| `mdcNextZodiacIngress` | 3.319 µs | 4.525 µs |
-| `mdcNextMoonLongitude` | 4.760 µs | 6.749 µs |
-| `mdcMostRecentMoonZodiacConstellation` | 4.382 µs | 6.691 µs |
-| `mdcMostRecentMoonLongitudeSidereal` (Lahiri) | 3.593 µs | 5.778 µs |
-| `mdcMostRecentMoonLongitude` | 4.903 µs | 6.854 µs |
-| `mdcPhasesInRange` (one month) | 32.584 µs | 44.775 µs |
-| `mdcMoonRiseSet` | 14.990 µs | 20.664 µs |
-| `mdcSunRiseSet` | 11.272 µs | 11.010 µs |
-| `mdcSunRiseSetWindow` (25 h) | 11.391 µs | 10.516 µs |
-| `mdcMoonRiseSetWindow` (23 h) | 14.527 µs | 20.108 µs |
-| `mdcSunAltitudeCrossings` (civil) | 11.854 µs | 10.976 µs |
-| `mdcMoonTransit` | 12.417 µs | 17.141 µs |
-| `mdcMoonNextRise` | 9.161 µs | 12.633 µs |
-| `mdcNextLunarDayStart` | 13.079 µs | 17.552 µs |
-| `mdcLunarDayNumber` | 100.488 µs | 137.297 µs |
-| `mdcLunarDayBounds` | 120.346 µs | 165.076 µs |
+| `mdcGmst` | 5.717 ns | 2.456 ns |
+| `mdcLmst` | 9.373 ns | 4.719 ns |
+| `mdcMoonEcliptic` | 723.306 ns | 951.367 ns |
+| `mdcSunEcliptic` | 525.744 ns | 451.188 ns |
+| `mdcMoonEquatorial` | 733.735 ns | 985.600 ns |
+| `mdcSunEquatorial` | 539.700 ns | 488.406 ns |
+| `mdcElongation` | 865.092 ns | 1.082 µs |
+| `mdcElongationPrecise` | 872.644 ns | 1.110 µs |
+| `mdcMoonSemidiameter` | 717.452 ns | 955.846 ns |
+| `mdcSunSemidiameter` | 523.504 ns | 461.242 ns |
+| `mdcPhaseOctant` | 866.519 ns | 1.090 µs |
+| `mdcPhaseUsno` | 938.933 ns | 1.160 µs |
+| `mdcTithi` | 8.056 µs | 10.172 µs |
+| `mdcPhaseInfo` | 927.935 ns | 1.151 µs |
+| `mdcEarthshine` | 930.996 ns | 1.155 µs |
+| `mdcMoonHorizontal` | 800.665 ns | 1.044 µs |
+| `mdcSunHorizontal` | 598.583 ns | 541.244 ns |
+| `mdcMoonBrightLimbAngle` | 1.207 µs | 1.443 µs |
+| `mdcNutation` | 313.517 ns | 394.317 ns |
+| `mdcGast` | 680.367 ns | 792.004 ns |
+| `mdcLast` | 680.965 ns | 794.415 ns |
+| `mdcChartAngles` | 668.042 ns | 654.542 ns |
+| `mdcHouseCusps` (Placidus) | 3.085 µs | 2.993 µs |
+| `mdcHouseCusps` (Placidus, 66 N) | 3.361 µs | 3.317 µs |
+| `mdcAyanamsa` (Lahiri) | 182.140 ns | 162.450 ns |
+| `mdcAyanamsa` (Krishnamurti) | 175.540 ns | 157.777 ns |
+| `mdcAyanamsa` (Raman) | 176.469 ns | 152.527 ns |
+| `mdcMoonNode` (mean) | 511.856 ns | 452.315 ns |
+| `mdcMoonNode` (true) | 2.182 µs | 2.959 µs |
+| `mdcMoonApogee` (mean) | 513.160 ns | 457.569 ns |
+| `mdcMoonApogee` (osculating) | 16.113 µs | 24.661 µs |
+| `mdcNextSunLongitude` | 3.295 µs | 3.011 µs |
+| `mdcNextSunLongitudeSidereal` (Lahiri) | 2.290 µs | 2.089 µs |
+| `mdcNextSunLongitudeSidereal` (Krishnamurti) | 2.365 µs | 2.165 µs |
+| `mdcNextSunLongitudeSidereal` (Raman) | 2.369 µs | 2.161 µs |
+| `mdcNextMoonLongitudeSidereal` (Lahiri) | 3.453 µs | 5.290 µs |
+| `mdcNextMoonLongitudeSidereal` (Krishnamurti) | 3.663 µs | 5.489 µs |
+| `mdcNextMoonLongitudeSidereal` (Raman) | 3.660 µs | 5.536 µs |
+| `mdcConstellation` | 359.300 ns | 404.702 ns |
+| `mdcZodiacConstellation` | 510.171 ns | 508.956 ns |
+| `mdcZodiacConstellationStarts` | 509.010 ns | 498.558 ns |
+| `mdcNextSunZodiacConstellation` | 3.326 µs | 3.177 µs |
+| `mdcNextMoonZodiacConstellation` | 4.412 µs | 6.366 µs |
+| `mdcNextLunarEclipse` | 37.219 µs | 48.088 µs |
+| `mdcLunarEclipseDetails` | 123.692 µs | 156.515 µs |
+| `mdcLunarEclipseLocal` | 131.354 µs | 166.627 µs |
+| `mdcNextSolarEclipse` | 84.977 µs | 105.580 µs |
+| `mdcSolarEclipseLocal` | 133.233 µs | 157.409 µs |
+| `mdcPlanetEcliptic` (Mercury) | 2.400 µs | 3.288 µs |
+| `mdcPlanetEcliptic` (Jupiter) | 1.820 µs | 2.734 µs |
+| `mdcPlanetLongitudeRate` (Venus) | 4.762 µs | 6.506 µs |
+| `mdcNextPlanetStation` (Mercury) | 78.426 µs | 108.766 µs |
+| `mdcNextPlanetStation` (Mars) | 148.729 µs | 209.440 µs |
+| `mdcNextRetrogradeCycle` (Mars) | 331.659 µs | 460.932 µs |
+| `mdcPlanetEcliptic` (Chiron) | 1.877 µs | 2.731 µs |
+| `mdcPlanetEcliptic` (Pallas) | 1.908 µs | 2.772 µs |
+| `mdcNextPlanetStation` (Ceres) | 57.892 µs | 86.257 µs |
+| `mdcNextPlanetZodiacIngress` (Vesta) | 59.681 µs | 89.001 µs |
+| `mdcNextPlanetStation` (Chiron) | 42.820 µs | 64.411 µs |
+| `mdcNextPlanetZodiacIngress` (Mercury) | 76.303 µs | 105.221 µs |
+| `mdcNextPlanetZodiacIngress` (Pluto) | 333.461 µs | 500.594 µs |
+| `mdcMostRecentMoonAspect` (9 bodies, 5 angles) | 73.395 µs | 99.000 µs |
+| `mdcNextMoonAspect` (9 bodies, 5 angles) | 72.918 µs | 98.479 µs |
+| `mdcAspects` (12 points, default set) | 463.677 ns | 537.135 ns |
+| `mdcHouseCusps` (Porphyry) | 688.698 ns | 719.340 ns |
+| `mdcMoonAge` | 3.710 µs | 4.715 µs |
+| `mdcMostRecentNewMoon` | 3.746 µs | 4.712 µs |
+| `mdcNextPhaseAfter` | 4.311 µs | 5.467 µs |
+| `mdcNextOctantAfter` | 8.653 µs | 11.065 µs |
+| `mdcNextZodiacIngress` | 3.345 µs | 4.441 µs |
+| `mdcNextMoonLongitude` | 4.761 µs | 6.446 µs |
+| `mdcMostRecentMoonZodiacConstellation` | 4.390 µs | 6.318 µs |
+| `mdcMostRecentMoonLongitudeSidereal` (Lahiri) | 3.578 µs | 5.439 µs |
+| `mdcMostRecentMoonLongitude` | 4.883 µs | 6.637 µs |
+| `mdcPhasesInRange` (one month) | 32.690 µs | 41.973 µs |
+| `mdcMoonRiseSet` | 15.029 µs | 20.332 µs |
+| `mdcSunRiseSet` | 11.343 µs | 10.303 µs |
+| `mdcSunRiseSetWindow` (25 h) | 11.345 µs | 10.325 µs |
+| `mdcMoonRiseSetWindow` (23 h) | 14.608 µs | 19.709 µs |
+| `mdcSunAltitudeCrossings` (civil) | 11.871 µs | 10.849 µs |
+| `mdcMoonTransit` | 12.626 µs | 16.939 µs |
+| `mdcMoonNextRise` | 9.120 µs | 12.583 µs |
+| `mdcNextLunarDayStart` | 13.053 µs | 17.246 µs |
+| `mdcLunarDayNumber` | 101.487 µs | 136.607 µs |
+| `mdcLunarDayBounds` | 120.731 µs | 162.177 µs |
 
 The Krishnamurti and Raman cases shift the timing grid back 36,525 days to exercise
 interpolation inside both tables. The Moon aspect cases use the Sun and Mercury through Pluto excluding Earth, with

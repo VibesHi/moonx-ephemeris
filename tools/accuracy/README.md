@@ -69,7 +69,11 @@ are independent), writes the raw outputs, each sweep's log and its wall time (`t
 `OUT/GROUP/`, and prints the tables. `tables.py GROUP OUT/GROUP` prints them again from the raw
 outputs. The almanacs group reads the reference group's outputs, and the tests group reads the
 eclipse group's. `run.sh` requires the dependency to have completed with the same build.
-It marks a group complete only after all sweeps and the table renderer succeed.
+Only one build can write to a directory at a time. A rebuild invalidates its
+source record immediately and publishes a new one only after all programs
+link and the sources still match. A sweep requires a completed build.
+It publishes the source record it started with only if the build still
+matches after all sweeps and the table renderer succeed.
 
 The test run fails, through [tests/fingerprints.py](../../tests/fingerprints.py), when the library,
 a sweep program or script, or a pinned input has changed since a group's figures were last
@@ -152,7 +156,9 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   The fixture includes the four issues, five earlier archived editions
   and the whole-minute Panchang sample. For dates within IERS C04,
   `clocks observed` bisects the same apparent elongation using observed
-  ΔT interpolated between adjacent daily samples. The script checks
+  ΔT interpolated between adjacent daily samples. It intersects the
+  two-hour window on either side of print with the UT1 interval of the
+  samples bracketing the TT root. The script checks
   those roots by converting the original TT instants to UT1 on the
   observed clock. The one-day answers also check the Moon's
   upper transit in [usno.py](usno.py). [twilight.cpp](src/twilight.cpp) pairs the Sun's

@@ -364,7 +364,9 @@ planet sign changes and exact aspects to the Moon.
 - Every crossing of a sign boundary is its own sign change, so a retrograde loop can cross one
   boundary three times.
 - An exact Moon aspect uses the difference of the apparent longitudes in §§3.1 and 3.5.
-  Both signs of the requested angle count. The caller chooses the bodies and angles since
+  Both signs of the requested angle count. When the clock repeats a TT
+  interval, the library [counts each crossing once](conventions.md#5-planets-module-mdc_planetsh),
+  at its earlier engine time. The caller chooses the bodies and angles since
   the library assumes no single definition of a void-of-course Moon.
 
 **Not claimed.** Positions from the Earth's centre only; no other asteroids. For Mars–Pluto the

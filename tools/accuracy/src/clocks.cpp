@@ -8,7 +8,7 @@
 //                                seconds, Delta T, TT minus the DE441 root
 //   clocks clock | c04 | delta | ayan | offset    library clocks at the stdin times
 //   clocks tithi                 the tithi at each stdin time plus the second column, and its end
-//   clocks observed              solve at observed Delta T: print, tithi, UT1 day origin, Delta T and slope
+//   clocks observed              solve at observed Delta T: print, tithi, UT1 day bounds, Delta T and slope
 //   clocks sun | moon <DE441 slice>               sidereal crossings with DE441 roots
 #include <cassert>
 #include <cmath>
@@ -168,11 +168,13 @@ double deRoot(const char* de441,double t,double target,int body,bool geometric,b
 int main(int argc,char **argv) {
     if(argc==1) {sofa();return 0;}
     if(!strcmp(argv[1],"observed")){
-        double printed,origin,delta,slope;
+        double printed,origin,limit,delta,slope;
         int n;
-        while(scanf("%lf%d%lf%lf%lf",&printed,&n,&origin,&delta,&slope)==5){
-            double a=printed-7200,b=printed+7200;
+        while(scanf("%lf%d%lf%lf%lf%lf",&printed,&n,&origin,&limit,&delta,&slope)==6){
+            double a=std::max(printed-7200,origin),b=std::min(printed+7200,limit);
+            assert(a<b);
             auto gap=[&](double u){
+                assert(origin<=u && u<=limit);
                 double tt=(u-64+delta+slope*(u-origin))/D;
                 return diff(mdc::MoonBeforeNutation(tt).lonRad-mdc::SunBeforeNutation(tt).lonRad,n*12*rad);
             };

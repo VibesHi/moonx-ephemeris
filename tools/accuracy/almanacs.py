@@ -269,10 +269,10 @@ observed = np.interp(tt, observed_tt, observed_ut, left=np.nan, right=np.nan)
 inside = np.isfinite(observed)
 # Independently solve the same ends by evaluating both longitudes on the
 # interpolated observed clock. Use the UTC day containing each root.
-indices = np.searchsorted(observed_tt, tt[inside])-1
+indices = np.searchsorted(observed_tt, tt[inside]).clip(1, len(observed_tt)-1)-1
 delta = observed_tt-observed_ut
 slope = np.diff(delta)/np.diff(observed_ut)
-payload = ''.join(f"{printed[j]} {tithi[j][3]} {observed_ut[i]} {delta[i]} {slope[i]}\n"
+payload = ''.join(f"{printed[j]} {tithi[j][3]} {observed_ut[i]} {observed_ut[i+1]} {delta[i]} {slope[i]}\n"
                   for j, i in zip(np.flatnonzero(inside), indices))
 direct = np.array(subprocess.check_output([OUT/'bin/clocks', 'observed'], input=payload.encode()).split(), float)
 assert np.max(np.abs(direct-observed[inside])) < .00001

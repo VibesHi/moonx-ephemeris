@@ -293,6 +293,19 @@ def tracked():
     return [p for p in out.splitlines() if not p.startswith(("_", "tests/third_party/"))]
 
 
+def partial_paths(outputs):
+    # Expected lines identify their file but carry no section name.
+    # Two sections of one file in a group would be indistinguishable.
+    paths = set()
+    for output in outputs:
+        path, marker, _ = output.partition("#")
+        if marker:
+            if path in paths:
+                raise ValueError(f"duplicate partial output for {path}")
+            paths.add(path)
+    return paths
+
+
 def check():
     lists, recorded, problems = source_lists(), load(), []
     for name, (outputs, _, how) in ARTIFACTS.items():
@@ -302,7 +315,11 @@ def check():
             problems.append(f"{label}: never recorded\n    regenerate: {how}")
             continue
         whole = {o for o in outputs if "#" not in o}
-        parts = {o.split("#")[0] for o in outputs if "#" in o}
+        try:
+            parts = partial_paths(outputs)
+        except ValueError as error:
+            problems.append(f"{label}: {error}")
+            continue
         mismatch = (whole ^ entry["output"].keys()) | (parts ^ {rel for rel, _ in entry["expect"]})
         if mismatch:
             problems.append(f"{label}: declared and recorded outputs differ: {', '.join(sorted(mismatch))}"
@@ -362,7 +379,10 @@ def record(name, same, built, expect):
     outputs = ARTIFACTS[name][0]
     lines = [tuple(line.split("\t", 1)) for line in Path(expect).read_text(encoding="utf-8").splitlines()
              if line] if expect else []
-    parts = {o.split("#")[0] for o in outputs if "#" in o}
+    try:
+        parts = partial_paths(outputs)
+    except ValueError as error:
+        raise SystemExit(f"fingerprints: not recorded: {name}: {error}") from error
     missing = parts - {rel for rel, _ in lines}
     if missing:
         raise SystemExit(f"fingerprints: not recorded: {name} needs --expect lines for {', '.join(sorted(missing))}")
