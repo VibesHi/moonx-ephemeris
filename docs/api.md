@@ -72,6 +72,9 @@ return NaN with success. Resume next-rise and next-day-start searches at the
 returned time. To advance through an empty window, use its upper limit and stop
 at the domain endpoint.
 
+**Tithis.** The interval is `[start, end)`. Reuse `end` to advance one tithi.
+Either bound can lie outside the supported input range. Check it before reuse.
+
 **Phase ranges.** `mdcPhasesInRange` uses `t0 < when < t1`. Capacity must
 be nonnegative. Supply both `out` and `count` even at zero capacity.
 An invalid time, negative capacity or null pointer returns 5. With
@@ -189,6 +192,9 @@ and altitudes and clear bits. See the [definitions](conventions.md).
 For a solar eclipse pass the **global** peak from `mdcNextSolarEclipse`.
 Invalid inputs, a null output or no global peak within one hour return 5.
 At the given sea-level site `c1, c2, maximum, c3, c4` are engine seconds.
+Maximum is closest approach unless it falls outside the innermost
+contact pair. In that case maximum is the instant of greatest
+[angular depth](conventions.md) within that pair.
 The same order indexes `altitude`, `azimuth` (airless radians, azimuth east
 of north) and bits 0–4 of `visibleMask`. Bits follow the sunrise threshold.
 Times can be finite below the horizon. Missing contacts, including C2 and
@@ -281,7 +287,8 @@ segment lookups.
 
 For Moon aspects pass two nonempty arrays with their counts. `bodies` accepts the codes
 above and 10 for the Sun. Each `anglesRad` entry in [0, π] requests both signs of the
-Moon minus body longitude difference. Ties take the first body and then the first angle.
+Moon minus body longitude difference. An opposition at π counts once.
+Ties take the first body and then the first angle.
 Invalid entries, empty lists or missing coverage for any body through the event return 5.
 To find a void-of-course interval, choose the aspects and ask for the last one before a
 sign change. Check the preceding sign boundary too, since an entire sign can lack an aspect.

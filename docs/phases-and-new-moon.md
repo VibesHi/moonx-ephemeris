@@ -86,7 +86,10 @@ against USNO's answers.
 For the [Indian ephemeris comparison](accuracy.md#indian-astronomical-ephemeris),
 `mdcTithi` divides the same apparent elongation into thirty 12° intervals.
 It returns the number and both time bounds of the interval containing
-the input. The first interval begins at new moon. A tithi is independent
+the input. Each boundary uses a fixed seed from the lunation number
+and its step within the lunation. Adjacent intervals therefore share
+the same instant. Passing the end gives the next tithi, provided the
+time is in range. The first interval begins at new moon. A tithi is independent
 of location. For the day that changes at local moonrise or new moon,
 use [lunar-day bounds](moon-days-and-zodiac.md#local-lunar-days).
 

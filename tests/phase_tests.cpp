@@ -438,6 +438,29 @@ TEST_CASE("phase_tithi_matches_iae_ends", "[phase]") {
     CHECK(mean < -3.5);
 }
 
+TEST_CASE("tithi_matches_archive_second_ends_and_panchang", "[phase]") {
+    // Keep distinct limits for the two print resolutions and the short second ends.
+    const auto check = [](const auto& rows, double limit) {
+        for (const auto& r : rows) {
+            CAPTURE(r.year, r.month, r.day, r.tithi);
+            const double printed = Eng(r.year, r.month, r.day, r.hour) + r.minuteTenths * 6 - 19800;
+            double start, end;
+            int n;
+            REQUIRE(mdcTithi(printed - 7200, &n, &start, &end) == 0);
+            REQUIRE(n == r.tithi);
+            if (r.year == 2019 && r.month == 10 && r.day == 21 && n == 23) {
+                // The second time on p. 406 reads 29 h 52.5 min IST.
+                CHECK_THAT(end - printed, WithinAbs(-1620, 0.57));
+            } else {
+                CHECK(std::abs(end - printed) < limit);
+            }
+        }
+    };
+    check(iae_tithi::kArchive, 27.49);
+    check(iae_tithi::kSecond, 8.74);
+    check(iae_tithi::kPanchang, 27.01);
+}
+
 // A tithi is a 30th of the lunation in elongation: 12 degrees, numbered from the new moon. Its
 // bounds follow each other, contain the instant, and last between 18 and 28 hours (the real range
 // is about 19.5 to 26.8).
@@ -496,6 +519,41 @@ TEST_CASE("phase_tithi_turns_at_new_and_full_moon", "[phase]") {
         ++checked;
     }
     CHECK(checked == 50);
+}
+
+TEST_CASE("tithi_bounds_can_be_reused_exactly", "[phase][continuation]") {
+    for (int year : {-1999, 0, 1700, 2000, 2020, 2026, 2999}) {
+        double t = Eng(year, 1, 1);
+        for (int i = 0; i < 60; ++i) {
+            double start, end, a, b;
+            int n, m;
+            CAPTURE(year, i, t);
+            REQUIRE(mdcTithi(t, &n, &start, &end) == 0);
+            REQUIRE(mdcTithi(start, &m, &a, &b) == 0);
+            REQUIRE(m == n);
+            REQUIRE(a == start);
+            REQUIRE(b == end);
+            REQUIRE(mdcTithi(std::nextafter(end, start), &m, &a, &b) == 0);
+            REQUIRE(m == n);
+            REQUIRE(b == end);
+            REQUIRE(mdcTithi(end, &m, &a, &b) == 0);
+            REQUIRE(m == n % 30 + 1);
+            REQUIRE(a == end);
+            REQUIRE(b > end);
+            t = end;
+        }
+    }
+}
+
+TEST_CASE("new_and_full_moons_begin_the_next_tithi", "[phase][continuation]") {
+    for (const MdcPhaseEvent& e : PhasesInRange(Eng(2020, 1, 1), Eng(2030, 1, 1))) {
+        if (e.kind != 0 && e.kind != 2) continue;
+        double start, end;
+        int n;
+        REQUIRE(mdcTithi(e.when, &n, &start, &end) == 0);
+        REQUIRE(n == (e.kind == 0 ? 1 : 16));
+        REQUIRE(start == e.when);
+    }
 }
 
 // Whatever the instant, the bounds returned contain it, including within milliseconds of a

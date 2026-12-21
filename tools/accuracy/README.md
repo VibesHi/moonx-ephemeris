@@ -28,6 +28,9 @@ Those of the eclipse and almanac groups, with each file's size and URL, are in
 file is pinned by the digest of its data rows (the lines between `$$SOE` and `$$EOE`). The DE441
 input is records 125225–182977 of `linux_m13000p17000.441` (bytes 1019848688–1490189119),
 requested as a byte range, which covers the library's whole supported interval.
+The local solar sweep and the golden generator share [one input reader](solar_inputs.py).
+It checks the bytes used in the calculation and rejects extra JSON files and
+duplicate observations for the same date, site and height.
 
 | Group | Inputs | Requests |
 |---|---|---|
@@ -65,7 +68,8 @@ program against it. `run.sh` verifies the group's inputs, runs its sweeps (in pa
 are independent), writes the raw outputs, each sweep's log and its wall time (`times.txt`) to
 `OUT/GROUP/`, and prints the tables. `tables.py GROUP OUT/GROUP` prints them again from the raw
 outputs. The almanacs group reads the reference group's outputs, and the tests group reads the
-eclipse group's; `run.sh` refuses to start either unless those outputs come from the same build.
+eclipse group's. `run.sh` requires the dependency to have completed with the same build.
+It marks a group complete only after all sweeps and the table renderer succeed.
 
 The test run fails, through [tests/fingerprints.py](../../tests/fingerprints.py), when the library,
 a sweep program or script, or a pinned input has changed since a group's figures were last
@@ -144,8 +148,9 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   stations in right ascension; [naoj.py](naoj.py) reads NAOJ's pages, [lists.py](lists.py) the
   IMCCE and NASA phase lists and [iae.py](iae.py) the Indian Astronomical Ephemeris.
   [almanacs.py](almanacs.py) joins all of them to the library and to DE441. It scores the tithi ends
-  from [iae_tithi.h](../../tests/goldens/iae_tithi.h), which `tests/gen_iae_tithi.py` reads from the
-  same four issues, through `clocks tithi`. For dates within IERS C04,
+  from [iae_tithi.h](../../tests/goldens/iae_tithi.h) through `clocks tithi`.
+  The fixture includes the four issues, five earlier archived editions
+  and the whole-minute Panchang sample. For dates within IERS C04,
   `clocks observed` bisects the same apparent elongation using observed
   ΔT interpolated between adjacent daily samples. The script checks
   those roots by converting the original TT instants to UT1 on the

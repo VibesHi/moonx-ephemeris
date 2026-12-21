@@ -130,6 +130,30 @@ TEST_CASE("exact_moon_aspects_compete_and_resume_strictly", "[planets][moon-aspe
     CHECK(a == 0);
 }
 
+TEST_CASE("resuming_at_an_opposition_skips_both_signs_of_pi", "[planets][moon-aspects][continuation]") {
+    // At some oppositions, subtracting +pi and -pi rounds the same gap differently.
+    const double angles[] = {kPi, kPi};
+    for (const int body : {10, 4, 6, 8, 2000001, 2000004}) {
+        for (auto search : {mdcNextMoonAspect, mdcMostRecentMoonAspect}) {
+            const bool forward = search == mdcNextMoonAspect;
+            double t = forward ? 1679829.2462591585 : 934920682.39027965;
+            for (int j = 0; j < 48; ++j) {
+                CAPTURE(t, body, forward);
+                double w;
+                int b, a;
+                REQUIRE(search(t, &body, 1, angles, 2, &w, &b, &a) == 0);
+                REQUIRE(a == 0);
+                REQUIRE(b == 0);
+                const double span = (forward ? w-t : t-w) / 86400;
+                REQUIRE(span > 0);
+                if (j) REQUIRE(span > 20);
+                REQUIRE(span < 40);
+                t = w;
+            }
+        }
+    }
+}
+
 TEST_CASE("a_tropical_sign_can_have_no_major_moon_aspect", "[planets][moon-aspects]") {
     const int bodies[] = {10, 1, 2, 4, 5, 6, 7, 8, 9};
     const double angles[] = {0, 60*kDeg, 90*kDeg, 120*kDeg, kPi};

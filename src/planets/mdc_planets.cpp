@@ -175,6 +175,9 @@ int MoonAspect(double from, int direction, const int* bodies, int bodyCount, con
                     target = angle;
                     index = j;
                 }
+                // At opposition +pi and -pi coincide. Subtracting both can
+                // round one residual to zero and put the other just ahead.
+                if (angle == mdc::api::kPi || angle == 0) break;
             }
         }
         const double limit = direction * (best-start);

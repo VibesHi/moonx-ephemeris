@@ -167,8 +167,10 @@ SOFTWARE.
 
 - `tests/goldens/iae_ayanamsa.h` and `tests/goldens/iae_tithi.h` — selected true-ayanamsa rows and
   mean values from page 419 of the **Indian Astronomical Ephemeris 2026**, and the tithi end times
-  in the day tables of the **Indian Astronomical Ephemeris 2024 to 2027** (Positional Astronomy
-  Centre, India Meteorological Department), for tests only. The Centre [disclaims](https://packolkata.imd.gov.in/disclaimer.php)
+  in the day tables of the **Indian Astronomical Ephemeris 2018 to 2022 and 2024 to 2027**,
+  plus five times from the English **Rashtriya Panchang**, Saka 1944, p. 2 (Positional
+  Astronomy Centre, India Meteorological Department), for tests only.
+  The Centre [disclaims](https://packolkata.imd.gov.in/disclaimer.php)
   any warranty of accuracy or freedom from copyright claims. Its notice gives no express
   permission to redistribute these rows.
 

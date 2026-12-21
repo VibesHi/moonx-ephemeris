@@ -5,6 +5,39 @@ in [CONTRIBUTING.md](CONTRIBUTING.md#versions): a major version means a program 
 a minor or patch version keeps every function, argument, unit and return code, while computed values
 may move by the amounts listed here. Releases before 3.4.0 are available as git tags.
 
+## 3.6.0
+
+All public signatures are unchanged. Compared with 3.5.0, the
+[linked sizes](docs/performance.md#linked-size) increase by 208 native
+and 69 WebAssembly bytes for the core, 2,428 and 352 bytes for core
+plus astro, and 2,500 and 368 bytes for all three modules.
+
+### Changed
+
+- At a grazing solar eclipse, `mdcSolarEclipseLocal` keeps maximum inside the
+  innermost contact pair. If closest approach lies outside, the maximum
+  uses the greatest angular depth of that phase. Magnitude, obscuration,
+  position and visibility at maximum use that same instant. Across 40
+  selected path-edge sites in 1999, 2017, 2023 and 2024, seven of eight
+  inner maxima moved by up to 0.234 s and six of 32 outer maxima by up
+  to 4.216051 s. Contact times and masks stayed fixed. All 89 sea-level
+  USNO cases from 1999–2026 and all 11,896 greatest-eclipse queries
+  from −1999 through 2999 gave the same results as in 3.5.0.
+
+### Fixed
+
+- Resuming `mdcMostRecentMoonAspect` or `mdcNextMoonAspect` at a returned
+  opposition skips the same event expressed with the opposite sign. From
+  January 2000 to January 2050, walking the Sun and Mercury through Pluto
+  at 0°, 60°, 90°, 120° and 180° removed six repeated oppositions forward
+  and ten backward. Each direction took 46,657 calls including the first
+  crossing beyond the cutoff.
+- `mdcTithi` returns the same instant for both sides of each boundary.
+  Passing an in-range end advances exactly one tithi. Walking from
+  2020-01-01 to 2030-01-01 took 3,712 steps, eliminating 833 repeats.
+  Across the 15 snapshot scenarios in 1970–2126, 24 bounds moved
+  by less than one microsecond. All other snapshot values stayed fixed.
+
 ## 3.5.0
 
 This release adds 17 functions and keeps all previous signatures. The

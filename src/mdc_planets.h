@@ -91,6 +91,7 @@ extern "C"
      * Moon minus body longitude of date equals +angle or -angle modulo 2*pi. The caller
      * supplies bodies (planet codes above plus 10 for the Sun) and angles in [0, pi] radians.
      * The zero-based indices identify the pair, first body then first angle in a tie.
+     * Resume at the returned time. Both signs of pi denote one opposition.
      * There may be no aspect during a whole Moon sign, so check the returned time against
      * the start of the sign. Both calls return 5 for an empty list, null pointer, invalid
      * argument or search outside the available times of any requested body. */

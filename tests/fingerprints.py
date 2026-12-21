@@ -301,6 +301,12 @@ def check():
         if entry is None:
             problems.append(f"{label}: never recorded\n    regenerate: {how}")
             continue
+        whole = {o for o in outputs if "#" not in o}
+        parts = {o.split("#")[0] for o in outputs if "#" in o}
+        mismatch = (whole ^ entry["output"].keys()) | (parts ^ {rel for rel, _ in entry["expect"]})
+        if mismatch:
+            problems.append(f"{label}: declared and recorded outputs differ: {', '.join(sorted(mismatch))}"
+                            f"\n    regenerate: {how}")
         now, then = current(name, lists), entry["source"]
         changed = sorted(r for r in now.keys() | then.keys() if now.get(r) != then.get(r))
         edited = sorted(rel for rel, sha in entry["output"].items()

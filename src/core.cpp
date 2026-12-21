@@ -680,28 +680,33 @@ void NextOctantAfter(double fromSec, double& when, int& octant)
 
 void TithiAt(double tSec, int& tithi, double& start, double& end)
 {
-    // A tithi is one of thirty 12-degree steps of the elongation, numbered from the new moon.
-    // Seed each boundary from the mean rate and refine it as the phase events are refined.
-    const double step = 12 * Deg();
-    const double rate = 2 * kPi / kSynodicMonthSec;
+    // Subtract the observed fraction of a turn to identify the mean lunation.
+    // The drift is much less than half a turn. A single integer identifies
+    // each boundary, even when approached from opposite sides of a new moon.
     const double e = ElongationAt(tSec);
-    int k = (int)floor(e / step);
-    if (k > 29) k = 29;
-    // The refinement stops within 0.01 s of a boundary. For t that close to one, the boundary can
-    // land on the wrong side of t, so move to the neighbouring tithi when that happens.
-    for (int pass = 0; pass < 3; ++pass)
+    const double fraction = e / (2 * kPi);
+    const int lunation = static_cast<int>(std::round((tSec - kFirstNewMoonSec) / kSynodicMonthSec - fraction));
+    int index = 30 * lunation + static_cast<int>(30 * fraction);
+    const auto step = [](int i) { return (i % 30 + 30) % 30; };
+    const auto boundary = [step](int i) {
+        return RefinePhase(kFirstNewMoonSec + (i / 30.0) * kSynodicMonthSec, step(i) * 12 * Deg());
+    };
+    start = boundary(index);
+    end = boundary(index + 1);
+    // At a rounded crossing use the shared timestamp to assign the instant.
+    if (tSec < start)
     {
-        const double lower = k * step, upper = (k + 1) * step;
-        start = RefinePhase(tSec - std::remainder(e - lower, 2 * kPi) / rate, lower);
-        end = RefinePhase(tSec + std::remainder(upper - e, 2 * kPi) / rate, upper);
-        if (start > tSec)
-            k = (k + 29) % 30;
-        else if (end <= tSec)
-            k = (k + 1) % 30;
-        else
-            break;
+        end = start;
+        --index;
+        start = boundary(index);
     }
-    tithi = k + 1;
+    else if (tSec >= end)
+    {
+        start = end;
+        ++index;
+        end = boundary(index + 1);
+    }
+    tithi = step(index) + 1;
 }
 
 double NextZodiacIngress(double fromSec, double& boundaryRad)

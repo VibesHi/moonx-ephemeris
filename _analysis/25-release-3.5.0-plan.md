@@ -836,3 +836,11 @@ example, at Greenwich the local solar calculation cycled through the
 first 32 global peaks from 2025-12-31 and took 132.741 / 164.072 µs.
 The [timing table](../docs/performance.md#native-calls) specifies the
 input grids and covers both optimization levels.
+
+### Follow-up in 3.6.0
+
+The [boundary review and measurements](26-release-3.6.0.md) cover
+exact continuation, the owner's rule for maximum at a solar graze,
+the additional ephemeris and Panchang comparisons from §2.2, and
+verification of the source lists and published counts. The earlier
+release's measurements above remain specific to 3.5.0.

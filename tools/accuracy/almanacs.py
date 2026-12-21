@@ -23,6 +23,7 @@ Prints rows "<key> N mean RMS signed-worst <date of worst>" in seconds unless st
                              more off, scored against the library's end of the tithi they name
   IAE clock                  the same ends within C04, model and observed clocks separately
   IAE inversion              observed-clock bisection minus inversion of the original TT root
+  IAE extra                  archived issues, second ends and the Panchang page, separately
   USNO TT phase|season       library minus DE at TT for the DE roots paired with USNO's rows
 """
 import bisect
@@ -237,27 +238,29 @@ for group in ['True', 'sun', 'moon']:
             show('IAE '+group+' '+label, x, dates)
             show('IAE '+group+' '+label+' screened', x[mask], np.array(dates)[mask])
 
-# IAE tithi ends (tests/goldens/iae_tithi.h): library minus print. The library is asked an hour
-# before each print, so a print wrong by hours shows as another tithi; such a row is asked again
-# two hours before, and scored apart.
+# Score the four samples separately. Ask two hours before every printed
+# time, including the end printed an hour late on 2024-07-04.
 golden = (Path(__file__).resolve().parents[2]/'tests'/'goldens'/'iae_tithi.h').read_text()
-tithi = [tuple(map(int, m.groups())) for m in re.finditer(r'\{(\d+), (\d+), (\d+), (\d+), (\d+), (\d+)\},', golden)]
+tithi, samples = [], []
+for name in ('kRows', 'kArchive', 'kSecond', 'kPanchang'):
+    block = golden.split(f'constexpr Row {name}[] = {{')[1].split('};')[0]
+    for row in block.strip().splitlines():
+        tithi.append(tuple(map(int, row.strip(' {},').split(','))))
+        samples.append(name)
+samples = np.array(samples)
 tithi_dates = np.array([f'{y}-{m:02d}-{d:02d}' for y, m, d, *_ in tithi])
 printed = np.array([(datetime.datetime(y, m, d)-epoch).total_seconds()+64-19800+h*3600+t*6 for y, m, d, n, h, t in tithi])
-for key, before in [('IAE tithi', 3600), ('IAE tithi other', 7200)]:
-    api = probe('tithi', zip(printed, np.full(len(tithi), -before)))
-    same = api[:, 0] == [r[3] for r in tithi]
-    if key == 'IAE tithi':
-        show(key, (api[:, 1]-printed)[same], tithi_dates[same])
-        for year in range(2024, 2028):
-            mask = same & (np.array([r[0] for r in tithi]) == year)
-            show(f'IAE tithi {year}', (api[:, 1]-printed)[mask], tithi_dates[mask])
-        first = same
-        ends = api[:, 1].copy()
-    else:
-        show(key, (api[:, 1]-printed)[~first & same], tithi_dates[~first & same])
-        assert np.all(first | same)
-        ends[~first] = api[~first, 1]
+api = probe('tithi', zip(printed, np.full(len(tithi), -7200)))
+assert np.array_equal(api[:, 0], [r[3] for r in tithi])
+ends = api[:, 1]
+primary = samples == 'kRows'
+other = primary & (tithi_dates == '2024-07-04')
+first = primary & ~other
+show('IAE tithi', (ends-printed)[first], tithi_dates[first])
+show('IAE tithi other', (ends-printed)[other], tithi_dates[other])
+for year in range(2024, 2028):
+    mask = first & np.char.startswith(tithi_dates, str(year))
+    show(f'IAE tithi {year}', (ends-printed)[mask], tithi_dates[mask])
 
 # Keep the solved apparent elongation at its TT instant. Invert the
 # observed clock by interpolation, without predicting beyond C04.
@@ -281,8 +284,16 @@ for year in ('2024', '2025', '2026', 'all'):
         mask &= np.char.startswith(tithi_dates, year)
     for label, series in [('model', ends), ('observed', observed)]:
         show(f'IAE clock {label} {year}', (series-printed)[mask], tithi_dates[mask])
-show('IAE clock other', (observed-printed)[inside & ~first], tithi_dates[inside & ~first])
-print('IAE uncovered', np.count_nonzero(~inside))
+show('IAE clock other', (observed-printed)[inside & other], tithi_dates[inside & other])
+print('IAE uncovered', np.count_nonzero(primary & ~inside))
+archive = samples == 'kArchive'
+suspect = archive & (tithi_dates == '2019-10-21') & (api[:, 0] == 23)
+for label, mask in [('archive', archive), ('screened', archive & ~suspect),
+                    ('second', samples == 'kSecond'), ('panchang', samples == 'kPanchang')]:
+    show(f'IAE extra {label}', (ends-printed)[mask], tithi_dates[mask])
+    mask = mask & inside
+    for clock, series in [('model', ends), ('observed', observed)]:
+        show(f'IAE extra {label} {clock}', (series-printed)[mask], tithi_dates[mask])
 
 # The full USNO-era phases and seasons at TT: library minus DE at the paired DE roots.
 for tag, index, names in [('phase', 0, ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter']),

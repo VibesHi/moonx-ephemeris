@@ -643,8 +643,10 @@ absent from the overlapping 2027 issue. Excluding that block leaves 619
 entries at 0.0295 / 0.0527″. The full-interval SOFA comparison above
 checks the underlying formula separately.
 
-The day tables print, for each day, the tithi that ends in it, to 0.1 minute. Counting each
-issue's own calendar year, and not the second end that some days print in parentheses, there are
+The day tables print tithi endings to 0.1 minute in Indian Standard Time.
+Compare the end of the tithi two hours before each print, subtracting 5 h 30 min
+to convert the reference to UT. For the 2024–2027 issues, counting only the
+first end of each sunrise day in the issue's own calendar year, there are
 1,416 ends. Of these, 1,415 give −4.70 s mean and 5.75 / 20.40 s RMS / worst, library minus
 print. The mean is −3.74, −4.45, −5.07 and −5.52 s in the 2024 to 2027 issues. One print names a
 tithi that the library ends 3,604.8 s earlier, consistent with a printing error.
@@ -675,6 +677,29 @@ explaining every discrepancy or establishing the ephemeris's adopted
 ΔT. The outlier remains 3,599.853 s early. The other 397 ends fall
 beyond C04, including all of 2027. No observed values were extrapolated.
 The public calls retain the Espenak–Meeus model.
+
+### Additional tithi comparisons
+
+The [archived ephemerides](https://archive.org/details/Indian_Astronomical_Ephemeris)
+cover 2018–2022. Neither this collection nor the four ZIPs include 2023.
+Both first and second ends enter the archive comparison. The table
+also shows the second ends from the four later issues and every
+whole-minute end on the [Panchang sample page](references.md).
+The first three numeric columns use all listed prints. The remaining
+columns compare the model and observed clocks on the same C04 dates.
+
+| Source | N | Mean s | RMS / worst s | C04 N | Model mean s | Observed mean s | Observed RMS / worst s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2018–2022, all printed ends | 1,855 | −3.300 | 37.847 / 1,620.563 | 1,855 | −3.300 | −0.713 | 37.719 / 1,618.429 |
+| Excluding 2019-10-21 K 8 | 1,854 | −2.428 | 4.081 / 27.484 | 1,854 | −2.428 | 0.159 | 3.270 / 29.277 |
+| 2024–2027, second ends | 68 | −4.490 | 4.853 / 8.738 | 48 | −4.123 | 1.414 | 2.217 / 4.360 |
+| Panchang, March 22–25, 2022 | 5 | −8.847 | 18.816 / 27.001 | 5 | −8.847 | −5.313 | 17.436 / 23.470 |
+
+The 2019 issue prints K 8 at 29 h 52.5 min IST on the October 21 row.
+The discrepancy of about 27 minutes persists on both clocks. The table
+keeps this end in the first row and separates its effect in the second.
+The Panchang page tests two successive endings on one sunrise day
+and times past 24 hours. All five agree to the printed minute.
 
 ## Eclipses
 
@@ -764,16 +789,27 @@ approximation to the Sun's direction. Compare azimuth modulo 360°.
 
 Elements minus USNO altitude 0.028 / 0.056° and azimuth 0.032 / 0.090°
 over 352 events. Library minus USNO altitude 0.028 / 0.054° and azimuth
-0.032 / 0.085° over the 335 sea-level events. USNO lists 335 visible
-instants. The mask misses 0 and adds 1. At 70.64552° S, 131.26288° E
-on 2014-04-29, C3 at −0.022° airless centre altitude still clears the
+0.032 / 0.085° over the 335 sea-level events.
+
+| Check | Sample | Differences |
+|---|---:|---:|
+| USNO visible instants missed | 335 | 0 |
+| Additional visible instants | 335 | 1 |
+| Unmatched global eclipses | 11,896 | 1 |
+| Different local overlap | 11,895 | 0 |
+| Different inner contact presence | 11,895 | 183 |
+
+The first two rows compare the visibility bits with the same USNO
+list. At 70.64552° S, 131.26288° E on 2014-04-29, the additional
+bit is C3. At −0.022° airless centre altitude it still clears the
 sunset threshold. USNO lists maximum and sunset but omits C3.
 
 The full comparison uses the location of greatest eclipse for each
-catalogue entry from −1999 through 2999. Of 11,896 greatest-eclipse
-sites, 1 lacked a global match, 0 differed on local overlap and 183 on
-inner contacts. The unmatched event is −1838-04-04. Compare times only
-when both calculations find that contact. In 1900–2100 the one inner
+catalogue entry from −1999 through 2999. The local overlap check uses
+the matched global events. The inner contact check uses events where
+both calculations find local overlap. The unmatched global event is
+−1838-04-04. Compare times only when both calculations find that
+contact. In 1900–2100 the one inner
 contact pair absent from the library is on 1986-10-03. The two lunar
 radii used for external and internal tangency mean that near a graze
 the magnitude alone cannot determine whether C2 and C3 exist.

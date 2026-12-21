@@ -23,7 +23,7 @@
 /* NOLINTBEGIN(modernize-macro-to-enum) -- preprocessor-checkable version macros are the point
    (C header; sqlite3 idiom) */
 #define MDC_VERSION_MAJOR 3
-#define MDC_VERSION_MINOR 5
+#define MDC_VERSION_MINOR 6
 #define MDC_VERSION_PATCH 0
 /* NOLINTEND(modernize-macro-to-enum) */
 
@@ -95,7 +95,8 @@ extern "C"
      * ends at the new moon). *start and *end are the instants at which mdcElongation reaches
      * (tithi-1)*12 and tithi*12 degrees, start <= t < end, in engine seconds; they can lie outside
      * the supported times when t is near their ends. A tithi does not depend on place or ayanamsa.
-     * All pointers are required. */
+     * Reusing an in-range start selects the same tithi. Reusing an in-range end selects the
+     * next tithi, including 30 to 1. All pointers are required. */
     MDC_API int mdcTithi(double t, int* tithi, double* start, double* end);
     /* Age of the Moon: days elapsed since the actual preceding new moon (USNO's definition).
      * This runs a bounded search. See docs/performance.md for timings. */

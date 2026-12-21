@@ -478,6 +478,19 @@ def houses(raw, page):
               f"for {int(n):,} latitude-dependent cusps")
 
 
+def solar_counts(page, global_pairs, flags):
+    total, absent, local, misses, inner = global_pairs
+    n, missing, extra = flags
+    # Keep even zero and one with their labels and denominators in the checked rows.
+    page.table("Local solar contact checks", ["Check", "Sample", "Differences"], [
+        ["USNO visible instants missed", count(n), count(missing)],
+        ["Additional visible instants", count(n), count(extra)],
+        ["Unmatched global eclipses", count(total), count(absent)],
+        ["Different local overlap", count(total - absent), count(misses)],
+        ["Different inner contact presence", count(local), count(inner)],
+    ])
+
+
 def eclipses(raw, page):
     kinds, timing = {}, {}
     for line in (Path(raw) / "eclipses.txt").read_text().splitlines():
@@ -536,11 +549,7 @@ def eclipses(raw, page):
     for tag, label in [("validation", "Elements"), ("usno", "Library")]:
         page.text(f"{label} minus USNO altitude {pair(values[tag+'alt'], 3)}° and azimuth "
                   f"{pair(values[tag+'az'], 3)}°")
-    total, absent, local, misses, inner = values["pairsglobal"]
-    page.text(f"Of {count(total)} greatest-eclipse sites, {absent} lacked a global match, {misses} "
-              f"differed on local overlap and {inner} on inner contacts")
-    n, missing, extra = values["flags"]
-    page.text(f"USNO lists {count(n)} visible instants. The mask misses {missing} and adds {extra}")
+    solar_counts(page, values["pairsglobal"], values["flags"])
     page.table("Effect of site height", ["Date", "Height, m", "Times", "RMS s", "Worst s"], heights)
 
 
@@ -661,6 +670,15 @@ def almanacs(raw, page):
               f"{pair(tithi, 2)} s RMS / worst, library minus print. The mean by issue is {by_year} s for "
               f"2024 to 2027. {count(off.n)} print names a tithi that the library ends {number(-off.mean, 1)} s earlier, "
               f"consistent with a printing error")
+    rows = []
+    for name, label in [("archive", "2018–2022, all printed ends"), ("screened", "Excluding 2019-10-21 K 8"),
+                        ("second", "2024–2027, second ends"), ("panchang", "Panchang, March 22–25, 2022")]:
+        full = get(f"IAE extra {name}")
+        model, obs = (get(f"IAE extra {name} {s}") for s in ("model", "observed"))
+        rows.append([label, count(full.n), number(full.mean, 3), pair(full, 3),
+                     count(obs.n), number(model.mean, 3), number(obs.mean, 3), pair(obs, 3)])
+    page.table("Additional tithi comparisons", ["Source", "N", "Mean s", "RMS / worst s",
+               "C04 N", "Model mean s", "Observed mean s", "Observed RMS / worst s"], rows)
     rows = []
     for year, label in [("2024", "2024"), ("2025", "2025"), ("2026", "2026 through Nov 15"), ("all", "Together")]:
         model, obs = (get(f"IAE clock {s} {year}") for s in ("model", "observed"))

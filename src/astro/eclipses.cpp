@@ -363,8 +363,9 @@ double Obscuration(const Discs& p)
 // The varying radii can shift the maximum overlap a little from closest
 // approach. Check the vertex of the local margin parabola at a graze.
 template <typename Margin>
-bool SolarContacts(double t, Margin margin, double& first, double& last)
+bool SolarContacts(double closest, Margin margin, double& first, double& last, double& maximum)
 {
+    double t = closest;
     const double m = margin(t);
     if (m < 0)
     {
@@ -379,6 +380,21 @@ bool SolarContacts(double t, Margin margin, double& first, double& last)
     constexpr double span = 6 * 3600.0;
     first = Contact(t, t - span, margin);
     last = Contact(t, t + span, margin);
+    maximum = closest;
+    if (closest < first || closest > last)
+    {
+        // The centres came closest outside this phase. Maximize its depth
+        // between the contacts, keeping the known interior sample at a graze.
+        double a = first, b = last;
+        while (b - a > 0.0001)
+        {
+            const double third = (b - a) / 3;
+            if (margin(a + third) < margin(b - third)) a += third;
+            else b -= third;
+        }
+        const double mid = (a + b) / 2;
+        maximum = margin(t) > margin(mid) ? t : mid;
+    }
     return true;
 }
 
@@ -457,10 +473,10 @@ bool SolarLocal(double peak, double lonRad, double latRad, MdcSolarLocal& out)
     };
     out = {};
     out.c1 = out.c2 = out.maximum = out.c3 = out.c4 = std::nan("");
-    if (SolarContacts(t, outer, out.c1, out.c4))
+    if (SolarContacts(t, outer, out.c1, out.c4, out.maximum))
     {
-        out.maximum = std::fmax(out.c1, std::fmin(t, out.c4));
-        SolarContacts(t, inner, out.c2, out.c3);
+        // An existing inner phase takes precedence. A miss leaves the outer maximum intact.
+        SolarContacts(t, inner, out.c2, out.c3, out.maximum);
         const auto d = at(out.maximum);
         out.magnitude = std::fmax(0.0, (d.moon + d.sun - d.separation) / (2 * d.sun));
         out.obscuration = Obscuration(d);

@@ -263,6 +263,9 @@ Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdc
 (total, annular, partial and so on). Lunar details include contacts,
 magnitudes, axis distance and local visibility. For solar eclipses a
 location gives the contacts, maximum, magnitude and obscuration there.
+The [choice of maximum at a graze](conventions.md) is the library's
+convention. It keeps the reported instant within the innermost phase
+when the apparent radii change during the event.
 
 **Computed from.** The library applies the methods of NASA's Five Millennium Canons to its Sun
 and Moon positions. For [solar eclipses](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html) it
@@ -442,9 +445,13 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 - Against the same issues' sign-entry times printed to 0.1 minute, 60 Sun entries give
   6.16 / 10.88 s and all 800 timed Moon entries give 4 386 / 52 706 s. The 789 Moon entries
   within one minute of DE441 give 5.67 / 14.06 s. The other eleven differ by hours from DE441 too.
-- The same issues print the end of each tithi to 0.1 minute. Of 1,416 ends, 1,415 give −4.70 s mean
-  and 5.75 / 20.40 s, library minus print; the mean moves from −3.74 s in 2024 to −5.52 s in 2027.
+- The same issues print tithi endings to 0.1 minute. Of the 1,416 first ends on
+  sunrise days, 1,415 give −4.70 s mean and 5.75 / 20.40 s, library minus print.
+  The mean moves from −3.74 s in 2024 to −5.52 s in 2027.
   One print names a tithi that the library ends 3,604.8 s earlier.
+  [Additional comparisons](accuracy.md#additional-tithi-comparisons) cover
+  parenthesised second ends, all printed ends from the 2018–2022 archive
+  and a page of whole-minute times in the English *Rashtriya Panchang*.
 - On the five-day grid (365 250 samples), the mean node differs from SOFA's mean node plus
   nutation by 0.000608 / 0.00330″ and the true node from DE441's orbital plane by 1.356 / 8.653″.
 - [Apogee longitude](accuracy.md#lunar-apogee) on the same full grid gives 0.000608 / 0.003297″

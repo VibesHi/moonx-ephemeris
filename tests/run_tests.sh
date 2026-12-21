@@ -24,6 +24,7 @@ check "documentation" python3 -I tests/check_docs.py
 
 # Every generated file (goldens, fitted data, measured tables) must match its current sources.
 check "generated files" python3 -I tests/fingerprints.py check
+check "verification tools" python3 -I -B tests/tool_tests.py
 
 # A test file missing from MDC_TESTS (tests/sources.sh) would never be compiled or run.
 LISTED=" $(echo $MDC_TESTS) "

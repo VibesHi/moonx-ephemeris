@@ -159,7 +159,10 @@ extern "C"
         int visibleMask;
     } MdcSolarLocal;
 
-    /* Local solar contacts and closest approach at sea level, in engine seconds.
+    /* Local solar contacts and maximum at sea level, in engine seconds.
+     * Maximum is closest approach unless outside the innermost contact pair.
+     * Then maximize the absolute difference (C2-C3) or sum (C1-C4) of the
+     * contact radii minus separation within that pair.
      * Supply a supported mdcNextSolarEclipse peak. Invalid inputs, a null output or
      * no global peak within one hour return 5. At maximum, magnitude is in solar
      * diameters (can exceed 1), obscuration is the area fraction [0,1]. Airless

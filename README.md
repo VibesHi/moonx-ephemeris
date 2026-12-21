@@ -68,7 +68,8 @@ bash tests/run_tests.sh
 bash tests/check_exports.sh
 ```
 
-The [test guide](tests/README.md) covers reference data and regression checks.
+The [test guide](tests/README.md) covers reference data, offline input validation
+and regression checks.
 [Performance](docs/performance.md) gives native and WebAssembly sizes and timings
 for the native calls.
 

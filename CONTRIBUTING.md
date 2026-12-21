@@ -70,7 +70,8 @@ about the library. Skip only the steps that do not apply.
      `src/moon/` or `src/sun/`, the four fitted includes
      ([tools/sunmoon](tools/sunmoon/README.md#regenerate-and-compare)), whose README table must
      then match the driver's printout. Commit what moved and report by how much.
-   - Run the gates: `tests/run_tests.sh`, `tests/check_exports.sh`, `tests/check_wasm_split.sh` and
+   - Run `tests/run_tests.sh` (including the offline Python regression tests),
+     `tests/check_exports.sh`, `tests/check_wasm_split.sh` and
      the [Android NDK build](tests/README.md#android-ndk), which CI also runs
      ([.github/workflows/tests.yml](.github/workflows/tests.yml)). For changes to shared code add
      `tests/run_tidy.sh`, `tests/run_tsan.sh`, the

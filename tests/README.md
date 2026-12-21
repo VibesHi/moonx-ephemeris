@@ -20,6 +20,9 @@ tests/run_tests.sh --reporter junit  # JUnit XML
 
 [The runner](run_tests.sh) forwards arguments to Catch2 and keeps its binary and cached
 third-party objects in `tests/.build/`. Use the run summary for the current result.
+It also runs [offline Python tests](tool_tests.py) of the fingerprint checks,
+solar input validation, interrupted sweeps and published comparison rows. Run these separately
+with `python3 -I -B tests/tool_tests.py`. They use only the standard library.
 Assertion counts can vary with the platform's math library because some sweeps make
 additional checks only for inputs that meet a calculated condition.
 The [benchmarks](bench/README.md), [Horizons comparison rig](horizons/README.md) and
@@ -36,7 +39,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[utils]` | [utils_tests.cpp](utils_tests.cpp) | Angle units, signs and a sweep just below multiples of 2π to check that wrapped angles stay in `[0, 2π)` |
 | `[transform]` | [transform_tests.cpp](transform_tests.cpp) | GMST at J2000, local sidereal time, coordinate rotation and exact declination at both poles where the `asin` clamp reaches ±1 |
 | `[position]` | [position_tests.cpp](position_tests.cpp) | Solar longitude at the four USNO season starts in 2026, lunar elongation at USNO new moons in 2020, 2023, 2026 and 2030, and airless altitude and azimuth against JPL Horizons quantity 4 at matched TT |
-| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names and the tithi |
+| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names, printed tithi ends and exact boundary reuse |
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals, twilight and Moon transits |
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts and boundaries, polar gaps and zodiac ingress order |
@@ -523,25 +526,29 @@ The printed means use J2000.0, 2026.0 and 2027.0 (January 0.0 TT for the latter 
 
 ### Indian Astronomical Ephemeris tithi ends
 
-The tithi ends come from all four issues, `IAE2024.zip` to `IAE2027.zip`. The
-[generator](gen_iae_tithi.py) checks each ZIP's SHA-256 pin, reads the day tables
-with [PyMuPDF](https://pymupdf.readthedocs.io/) and records its sources in the fingerprint file.
+Use the [archived editions](https://archive.org/details/Indian_Astronomical_Ephemeris)
+and the four ZIPs from the almanacs group. The [generator](gen_iae_tithi.py)
+checks each file's SHA-256 pin and reads the day tables with
+[PyMuPDF](https://pymupdf.readthedocs.io/).
 
 ```bash
 D=build/accuracy/data/iae
-build/accuracy/venv/bin/python -I tests/gen_iae_tithi.py $D/IAE2024.zip $D/IAE2025.zip $D/IAE2026.zip $D/IAE2027.zip
+P=$(mktemp -d) || exit 1
+for year in {2018..2022}; do
+    curl -fsSL "https://archive.org/download/Indian_Astronomical_Ephemeris/IAE%20$year.pdf" -o "$P/IAE$year.pdf" || exit 1
+done
+build/accuracy/venv/bin/python -I tests/gen_iae_tithi.py "$P"/IAE{2018..2022}.pdf "$D"/IAE{2024..2027}.zip
 ```
 
-[iae_tithi.h](goldens/iae_tithi.h) has one row for each day of an issue's own calendar year on which a
-tithi ends, 1,416 rows. Each row is the date, the tithi (1–30; the print's S n is n, K n is 15 + n and
-K 30 is 30) and the end in IST as hours, which pass 24 after midnight, and tenths of a minute. A
-second end on the same day, printed in parentheses, is not included. The generator counts one day
-per row from the first row's printed date and checks every weekday and month name, because the PDF
-text loses a digit of the day of the month on some rows. It rejects a row whose end falls outside its
-sunrise-to-sunrise day or whose tithi does not follow the previous one. Its header lists the one print whose letter contradicts the succession
-(2026-01-28, printed K 10, which is tithi 10, S 10). `phase_tithi_matches_iae_ends` compares the
-library's end of each tithi, asked an hour before the print, and requires the one end printed an
-hour late (2024-07-04) to differ by that hour.
+[iae_tithi.h](goldens/iae_tithi.h) separates first and parenthesised second
+ends in 2024–2027 and keeps both in the archive comparison. Each row gives the
+date, tithi and IST hours and tenths of a minute. Hours above 24 belong to the
+following civil day. The generator checks the calendar sequence, sunrise
+interval and succession of tithis. Its header records print discrepancies.
+Both suspect end times remain in the fixture. The generator also includes
+the five whole-minute endings transcribed from the [English Rashtriya Panchang,
+Saka 1944, p. 2](https://archive.org/download/rashtriya-panchang/English_RP_1944SE/page/n20_medium.jpg)
+with the page digest for independent verification.
 
 ### Swiss Ephemeris house calculations
 
@@ -602,6 +609,8 @@ python3 -I tests/gen_observer.py "$DATA/helpers"
 
 [The generator](gen_solar_local.py) reads the [pinned requests](../tools/accuracy/inputs/solar.tsv)
 for USNO solar eclipse circumstances and NASA's polynomial Besselian elements.
+The [shared reader](../tools/accuracy/solar_inputs.py) checks the file set,
+sizes and digests before use. Keep unrelated JSON files outside this directory.
 Run with NumPy installed. Set `DATA` to an accuracy input directory.
 
 ```bash

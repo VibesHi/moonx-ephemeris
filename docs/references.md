@@ -129,7 +129,11 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   identify each source image by digest.
 
 - The Positional Astronomy Centre's [*Indian Astronomical Ephemeris*](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
-  supplies the Lahiri origin and published sidereal entries. For the mean
+  supplies the Lahiri origin, published sidereal entries and Indian Calendar
+  tithi endings. The [2018–2022 archive](https://archive.org/details/Indian_Astronomical_Ephemeris)
+  extends the day-table comparison. The same Centre's [English *Rashtriya Panchang*,
+  Saka 1944, p. 2](https://archive.org/download/rashtriya-panchang/English_RP_1944SE/page/n20_medium.jpg)
+  gives whole-minute endings for Chaitra 1–4 (March 22–25, 2022). For the mean
   ascending node see IERS eq. 5.43 and SOFA `iauFaom03`. The true node
   comes from the orbital plane in [lunar_node.cpp](../src/astro/lunar_node.cpp).
 - E. Delporte, *Délimitation scientifique des constellations* (1930),

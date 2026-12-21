@@ -95,7 +95,9 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   from the new moon. Tithis 1–15 are the waxing half and end at the full moon; 16–30 are the waning
   half and 30 ends at the new moon. A tithi ends when the apparent elongation gains another 12°, so
   it lasts from about 19.5 to 26.8 hours. The function returns the number and the two instants that
-  bound it; it does not depend on place or ayanamsa. The Indian Astronomical Ephemeris prints the
+  bound it. The start belongs to this tithi and the end to its successor, including
+  the transition from 30 to 1. It does not depend on place or ayanamsa.
+  The Indian Astronomical Ephemeris prints the
   numbers 1–15 with S (the bright half) and 16–30 as K 1–K 14 and K 30. Near the ends of the
   supported times the bounds can fall outside them.
 - **Age** (`mdcMoonAge`) is the time elapsed since the most recent new moon. `mdcMostRecentNewMoon`
@@ -243,11 +245,18 @@ it returns the right endpoint when no representable time remains between the end
   returned centre altitude against zero would give a different result.
 - **Local solar eclipses.** Supply the global peak in engine seconds within the input
   range. As for the Moon, an invalid argument or no peak within one hour returns 5.
-  At a sea-level WGS84 site, local maximum minimizes the angular separation of the
-  apparent topocentric centres. The external contacts C1 and C4 occur at the sum
+  At a sea-level WGS84 site, local maximum is the instant of least angular
+  separation of the apparent topocentric centres, with one exception at a graze.
+  The external contacts C1 and C4 occur at the sum
   of the semidiameters and C2 and C3 at the absolute difference. Use the solar
   canon's penumbral lunar radius for overlap and its umbral radius for the inner
-  contacts. The Sun's airless altitude and azimuth in radians (§2) and the
+  contacts. If closest approach lies outside the innermost contact pair,
+  the library takes the instant inside that pair where its angular depth is
+  greatest. For C2–C3 this is the absolute difference of semidiameters
+  (using the umbral lunar radius) minus separation, the clearance of the
+  smaller disc inside the larger. If only C1–C4 exist, it is the sum of
+  semidiameters minus separation. Magnitude and obscuration use this same
+  instant of maximum. The Sun's airless altitude and azimuth in radians (§2) and the
   visibility bits run in C1, C2, maximum, C3, C4 order. Bit 0 is C1. A bit is
   set for an existing event above the sunrise threshold (§3). Contact times
   include those below the horizon. Missing times and angles are NaN.
@@ -298,7 +307,9 @@ it returns the right endpoint when no representable time remains between the end
   Angles are in [0, π] radians. Body codes are the planet codes above plus 10 for the Sun.
   The search returns the last instant strictly before or the first strictly after its input
   in engine seconds, and zero-based body and angle indices. Ties use the first body, then
-  the first angle. All bodies must cover the search. Empty lists, invalid arguments,
+  the first angle. Each opposition counts once because +π and −π describe
+  the same crossing. Resume at the returned time in either direction.
+  All bodies must cover the search. Empty lists, invalid arguments,
   null pointers and searches outside available times return 5. Which bodies, angles
   and sign boundaries define a void-of-course period is the caller's choice.
 - **A station** is where the apparent **ecliptic longitude** stops and reverses. Almanacs such as

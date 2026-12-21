@@ -201,6 +201,13 @@ def main():
         for name, entry in entries.items():
             fetch(args.data, name, entry)
     problems = [p for p in (verify(args.data, n, e) for n, e in entries.items()) if p]
+    if not problems and args.group in ("eclipses", "tests"):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import solar_inputs
+        try:
+            solar_inputs.load(args.data / "eclipses/local", solar_inputs.pins())
+        except ValueError as exc:
+            problems.append(str(exc))
     for problem in problems:
         print(problem, file=sys.stderr)
     if problems:

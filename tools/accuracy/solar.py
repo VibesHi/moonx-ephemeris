@@ -5,10 +5,14 @@ points sunward, with x east and y north on the fundamental plane.
 See https://eclipse.gsfc.nasa.gov/SEcat5/beselm.html
 """
 import csv
-import json
+import io
 import math
 from pathlib import Path
+import sys
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import solar_inputs
 
 
 def midnight(year, month, day):
@@ -22,9 +26,9 @@ def midnight(year, month, day):
     return (jd-2451545)*86400+64
 
 
-def catalog(path):
+def catalog(path, pin):
     events = {}
-    with open(path) as f:
+    with io.StringIO(solar_inputs.verified(path, pin).decode('utf-8')) as f:
         for r in csv.DictReader(f):
             y, m, d = (int(r[k]) for k in ('year', 'month', 'day'))
             date = f'{y:04d}-{m:02d}-{d:02d}'
@@ -119,19 +123,13 @@ def bessel(events, sites):
     return np.column_stack(((column('origin')+3600*t).T, mag, obsc, alt.T, az.T))
 
 
-def usno(folder):
+def usno(folder, pins):
     """Use the UT1 date of each printed contact, including midnight crossings."""
     data = {}
     codes = {'Eclipse Begins': 0, 'Annularity Begins': 1, 'Totality Begins': 1,
              'Maximum Eclipse': 2, 'Annularity Ends': 3, 'Totality Ends': 3,
              'Eclipse Ends': 4}
-    for path in sorted(Path(folder).glob('*.json')):
-        obj = json.loads(path.read_bytes())
-        p = obj['properties']
-        lon, lat = obj['geometry']['coordinates']
-        height = int(obj['geometry']['height'][:-1])
-        # A local event may begin on the day before NASA's global peak.
-        date = path.name.split('_')[0]
+    for key, p in solar_inputs.load(folder, pins).items():
         row = np.full(17, np.nan)
         for event in p['local_data']:
             name = event['phenomenon']
@@ -147,7 +145,7 @@ def usno(folder):
             row[12+j] = float(event['azimuth'])
         row[5] = float(p['magnitude'])
         row[6] = float(p['obscuration'].rstrip('%'))/100
-        data[date, lat, lon, height] = row
+        data[key] = row
     return data
 
 # Local geometry is meaningful even if the whole event is below the horizon.
@@ -200,10 +198,16 @@ def library(binary, events, sites):
     return np.array([s.split() for s in p.stdout.splitlines()], float)
 
 
-def compare(folder, binary):
-    events = catalog(folder/'elements.csv')
-    data = usno(folder)
+def inputs(folder):
+    pins = solar_inputs.pins()
+    events = catalog(folder/'elements.csv', pins['elements.csv'])
+    data = usno(folder, pins)
     validate(events, data)
+    return events, data, pins
+
+
+def compare(folder, binary):
+    events, data, _ = inputs(folder)
     sites = [k for k in data if not k[-1]]
     got = library(binary, events, sites)
     want = np.array([data[k] for k in sites])
@@ -233,5 +237,4 @@ def compare(folder, binary):
 
 
 if __name__ == '__main__':
-    import sys
     compare(Path(sys.argv[1]), sys.argv[2])

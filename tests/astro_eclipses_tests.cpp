@@ -302,6 +302,64 @@ TEST_CASE("solar_local_matches_visible_usno_events_and_nasa_elements", "[astro][
     for (const auto& r : solar_local::kNasa) compare(r, false);
 }
 
+namespace {
+// Reconstruct angular depth from the public horizontal directions and geocentric
+// distances. Intersect each topocentric ray with the sphere of known range.
+double SolarDepth(double t, double lon, double lat, bool inner) {
+    double mh, ma, sh, sa, moonKm, sunKm, l, b;
+    REQUIRE(mdcMoonHorizontal(t, lon, lat, &mh, &ma) == 0);
+    REQUIRE(mdcSunHorizontal(t, lon, lat, &sh, &sa) == 0);
+    REQUIRE(mdcMoonEcliptic(t, &l, &b, &moonKm) == 0);
+    REQUIRE(mdcSunEcliptic(t, &l, &sunKm) == 0);
+    constexpr double earth = 6378.137, f = 1/298.257223563, e2 = f*(2-f);
+    const double n = earth/std::sqrt(1-e2*std::sin(lat)*std::sin(lat));
+    const double up = earth*earth/n, north = -n*e2*std::sin(lat)*std::cos(lat);
+    const auto range = [&](double h, double az, double km) {
+        const double dot = up*std::sin(h) + north*std::cos(h)*std::cos(az);
+        return std::sqrt(km*km + dot*dot - up*up - north*north) - dot;
+    };
+    const double sun = std::asin((959.63*kDeg/3600)*149597870.7/range(sh, sa, sunKm));
+    const double moon = std::asin((inner ? .272281 : .272488)*earth/range(mh, ma, moonKm));
+    const double x = std::sin((mh-sh)/2), y = std::sin((ma-sa)/2);
+    const double separation = 2*std::asin(std::sqrt(x*x + std::cos(mh)*std::cos(sh)*y*y));
+    return (inner ? std::abs(moon-sun) : moon+sun) - separation;
+}
+} // namespace
+
+TEST_CASE("solar_local_maximum_stays_inside_grazing_contacts", "[astro][solar-local][graze]") {
+    // At the path edges the apparent radii change enough to shift the deepest
+    // overlap away from minimum centre separation. Use sea-level geodetic sites.
+    struct Site { int year, month, day; double lat, lon; bool inner; };
+    const Site sites[] = {
+        {2023, 10, 14, 34.029786636, -106.6, true},
+        {2024, 4, 8, -13.188231033840459, -96.8, false},
+        {2017, 8, 21, -0.14414680593810905, -87.5, false},
+    };
+    for (const auto& site : sites) {
+        CAPTURE(site.year, site.lat);
+        double peak;
+        int kind;
+        REQUIRE(mdcNextSolarEclipse(Eng(site.year, site.month, site.day)-86400, &peak, &kind) == 0);
+        MdcSolarLocal s{};
+        const double lon = site.lon*kDeg, lat = site.lat*kDeg;
+        REQUIRE(mdcSolarEclipseLocal(peak, lon, lat, &s) == 0);
+        REQUIRE(std::isfinite(s.c2) == site.inner);
+        REQUIRE(std::isfinite(s.c3) == site.inner);
+        const double first = site.inner ? s.c2 : s.c1, last = site.inner ? s.c3 : s.c4;
+        CHECK(first < s.maximum);
+        CHECK(s.maximum < last);
+        const double depth = SolarDepth(s.maximum, lon, lat, site.inner);
+        for (const double fraction : {0.25, 0.75})
+            CHECK(depth > SolarDepth(first + (last-first)*fraction, lon, lat, site.inner));
+        CHECK(s.magnitude > 0);
+        CHECK(s.obscuration > 0);
+        double alt, az;
+        REQUIRE(mdcSunHorizontal(s.maximum, lon, lat, &alt, &az) == 0);
+        CHECK(s.altitude[2] == alt);
+        CHECK(s.azimuth[2] == az);
+    }
+}
+
 TEST_CASE("solar_local_requires_global_peak_and_valid_site", "[astro][solar-local]") {
     double peak = 0;
     int kind = 0;

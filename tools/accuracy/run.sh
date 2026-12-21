@@ -15,7 +15,9 @@ python3 -I -B "$HERE/fetch.py" --verify "$DATA" "$GROUP"
 R=$OUT/$GROUP
 mkdir -p "$R"
 : > "$R/times.txt"
-cp "$OUT/sources.tsv" "$R/sources.tsv"  # the build's sources, for tables.py --compare
+# Invalidate the previous run before replacing any of its results. A failed
+# or interrupted sweep must never certify old data against a fresh build.
+: > "$R/sources.tsv"
 same_build() { # group: fail unless that group's outputs come from this build
     if ! cmp -s "$OUT/$1/sources.tsv" "$OUT/sources.tsv"; then
         echo "run.sh: $GROUP reads the $1 group's outputs, which come from an older build; run $1 first" >&2
@@ -154,3 +156,4 @@ tests)
     ;;
 esac
 python3 -I -B "$HERE/tables.py" "$GROUP" "$R"
+cp "$OUT/sources.tsv" "$R/sources.tsv"
