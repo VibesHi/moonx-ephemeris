@@ -669,3 +669,63 @@ Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) f
 | 3.5.0 | 4308 | 8556 | 11156 | 3302 | 10937 | 13124 |
 
 **Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 267, 267 and 267 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 76, 51 and 84 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 302 rows, 165 quoted figures and 25 test pins. No tag.
+
+### 12 · Fagan–Bradley, parent `cdd437b`
+
+**Source and rights.** Rechecked the [bibliographic record](https://books.google.com/books/about/Primer_of_Sidereal_Astrology.html?id=QO4x3xSDfVIC), title, ISBN and relevant pages, including Tables IV and V. The printing remains uncertain. The [digests and locators](../tools/ayanamsa/README.md#faganbradley) identify the exact copy and its pages. No open licence was found for the book. The input provides numerical facts, ordered by year with the locators needed to check them. It contains no book prose, layout or images. See the [source credit](../LICENSE) and the distinction between facts and authorship in the [U.S. Copyright Office Compendium §313.3(C)](https://www.copyright.gov/comp3/chap300/ch300-copyrightable-authorship.pdf#page=24). All inputs for regeneration are in the repository.
+
+**Reproduction.** Both independent orderings of the 216 readings matched at every page, column and row. The [201-row input](../tools/ayanamsa/fagan.tsv) has SHA-256 `504f1a8691a799348666cb5ac2893d608723e318a51bf1cc70424dd819b7058e`. All five unusual steps in §4 remain unchanged. The [generator](../tools/ayanamsa/gen_tables.py) writes signed 32-bit tenths. After a focused lint check flagged an include used only by the generated array and C-style array declarations, the new table uses a named fixed-size array type. Regeneration retained every older calculation array and test row byte for byte. All 201 offsets inverted to the printed Pisces values. No lint setting changed.
+
+**Choice of convention.** Build [the diagnostic](27-probes/fagan-check.cpp) with C++17 and the same include paths, library and SOFA objects as the accuracy programs. SOFA round-tripped all 216 Besselian epochs exactly. Advancing the p. 13 anchor alone differed from the 201 means by 0.644 / 1.328″ RMS / worst. The 15 entries outside the heading differed from the B2000 precession extension by 12.940 / 18.731″, or 0.820 / 1.273″ with SOFA longitude nutation. [The step comparison](../docs/accuracy.md#faganbradley-offsets) supports the approved B2000 cutoff. Applying the same six-hour and three-hour scans as in §4 on the current positions reproduced the differences for 2,407 lunar and 180 solar crossings in 2001–2015 UT. Appending the later rows as means would shift lunar crossings by 22.981 / 37.843 s and solar crossings by 306.370 / 456.133 s RMS / worst. At 1963-01-01 0 h UT the true offset was 0.117945″ above the example. The p. 138 discrepancy of 2.5055″ results from using the correction at 34° for a stated 24°21′. Nothing in that example justifies changing the mean table.
+
+**Old models and snapshot.** Run [the comparison](27-probes/old-models.py) with each native baseline and the candidate. At 5,001 instants spaced a Julian year apart across the full domain, rotate the target by 37° and use all three prior models. Each of the eight shared functions gave 15,003 identical results against the parent. The four available in 3.5.0 also agreed. The 57 snapshot fields added for 1700, 1963 and 2026 include both crossing directions, the lookup, complete stays and the bounded void. The Moon signs were 0, 10 and 1 and the Sun gave 8 in all three. Every void had a selected contact, and its end was the corresponding Moon exit. Removing the new block recovered the parent snapshot byte for byte.
+
+**Independent comparisons.** With SOFA epochs and precession, the [mean offset](../docs/accuracy.md#faganbradley-offsets) differed by at most 1.46×10⁻¹¹″ at the 201 year starts and 200 midpoints. The true offset comparison over 50,001 samples at 0.1 Julian year intervals gave 6.08×10⁻⁴ / 2.73×10⁻³″ RMS / worst. The [full-interval searches](../tools/accuracy/src/sidereal_signs.cpp) matched 802,110 Moon crossings in each direction at 0.2615 / 1.7084 s against DE441 and the independent mean offset, and 59,999 Sun crossings at 0.2658 / 1.3054 s. The [independent Horizons check](../docs/accuracy.md#most-recent-moon-crossings) on 32,244 previous Moon entries in 1900–2100 gave 0.1625 / 0.7978″. All 5,001 annual position classifications matched. In 2000–2050 TT and one year 70 years into each supported Julian century there were 16,044 Moon and 1,200 Sun exits. The separate [bounded contact calculation](../docs/accuracy.md#void-of-course-intervals) matched all 8,673 stays in its shorter windows, including 32-day samples in each century. No change of scope or selector numbering.
+
+**Measured cost.** The affected [benchmark cases](../tests/bench/bench.cpp) used the [documented grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the best of seven batches of 20,000 calls. For the annual offsets and sidereal searches the timing grid shifts back 36,525 days to use the printed span. The Fagan–Bradley extension case and sign queries use the ordinary grid.
+
+| Workload | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcAyanamsa` | 224.502 ns | 166.162 ns | 238.575 ns | 165.662 ns |
+| `mdcAyanamsa (Fagan-Bradley)` | — | — | 170.838 ns | 157.525 ns |
+| `mdcNextSunLongitudeSidereal (Fagan-Bradley)` | — | — | 2.300 µs | 2.138 µs |
+| `mdcNextMoonLongitudeSidereal (Fagan-Bradley)` | — | — | 3.664 µs | 5.595 µs |
+| `mdcMostRecentMoonLongitudeSidereal (Fagan-Bradley)` | — | — | 3.572 µs | 5.461 µs |
+| `mdcMostRecentSunLongitudeSidereal (Fagan-Bradley)` | — | — | 2.349 µs | 2.135 µs |
+| `mdcAyanamsa (Krishnamurti)` | 201.910 ns | 158.917 ns | 178.394 ns | 161.079 ns |
+| `mdcNextSunLongitudeSidereal (KP)` | 2.393 µs | 2.206 µs | 2.382 µs | 2.204 µs |
+| `mdcNextMoonLongitudeSidereal (KP)` | 3.669 µs | 5.637 µs | 3.673 µs | 5.655 µs |
+| `mdcMostRecentMoonLongitudeSidereal (KP)` | — | — | 3.602 µs | 5.492 µs |
+| `mdcMostRecentSunLongitudeSidereal (KP)` | 2.421 µs | 2.180 µs | 2.410 µs | 2.212 µs |
+| `mdcAyanamsa (Raman)` | 178.456 ns | 156.910 ns | 178.892 ns | 159.142 ns |
+| `mdcNextSunLongitudeSidereal (Raman)` | 2.355 µs | 2.198 µs | 2.397 µs | 2.187 µs |
+| `mdcNextMoonLongitudeSidereal (Raman)` | 3.660 µs | 5.670 µs | 3.684 µs | 5.639 µs |
+| `mdcMostRecentMoonLongitudeSidereal (Raman)` | — | — | 3.632 µs | 5.560 µs |
+| `mdcMostRecentSunLongitudeSidereal (Raman)` | 2.431 µs | 2.176 µs | 2.368 µs | 2.228 µs |
+| `mdcAyanamsa (Fagan-Bradley extension)` | — | — | 183.808 ns | 165.527 ns |
+| `mdcNextSunLongitudeSidereal (search)` | 2.287 µs | 2.097 µs | 2.274 µs | 2.105 µs |
+| `mdcNextMoonLongitudeSidereal (search)` | 3.435 µs | 5.341 µs | 3.447 µs | 5.403 µs |
+| `mdcZodiacPosition (Lahiri)` | 201.925 ns | 189.742 ns | 206.496 ns | 190.373 ns |
+| `mdcMoonSignBounds (Lahiri)` | 40.483 µs | 51.407 µs | 40.329 µs | 52.020 µs |
+| `mdcSunSignBounds (Lahiri)` | 27.645 µs | 26.580 µs | 27.071 µs | 26.645 µs |
+| `mdcZodiacPosition (Fagan-Bradley)` | — | — | 206.240 ns | 198.571 ns |
+| `mdcMoonSignBounds (Fagan-Bradley)` | — | — | 43.314 µs | 55.737 µs |
+| `mdcSunSignBounds (Fagan-Bradley)` | — | — | 28.353 µs | 27.513 µs |
+| `mdcZodiacPosition (KP)` | 209.675 ns | 198.867 ns | 209.762 ns | 200.817 ns |
+| `mdcMoonSignBounds (KP)` | 40.584 µs | 50.556 µs | 40.404 µs | 51.990 µs |
+| `mdcSunSignBounds (KP)` | 28.045 µs | 26.894 µs | 28.365 µs | 26.836 µs |
+| `mdcZodiacPosition (Raman)` | 209.792 ns | 197.287 ns | 212.973 ns | 196.217 ns |
+| `mdcMoonSignBounds (Raman)` | 43.157 µs | 54.286 µs | 43.834 µs | 55.802 µs |
+| `mdcSunSignBounds (Raman)` | 41.770 µs | 39.901 µs | 42.052 µs | 40.028 µs |
+| `mdcMostRecentSunLongitudeSidereal (Lahiri)` | 2.330 µs | 2.063 µs | 2.342 µs | 2.086 µs |
+| `mdcMostRecentMoonLongitudeSidereal` | 3.663 µs | 5.570 µs | 3.666 µs | 5.588 µs |
+
+Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) for each baseline.
+
+| Against | Core | Core + astro | All | Wasm core | Wasm core + astro | Wasm all |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent | 0 | 1120 | 1120 | 0 | 1116 | 1115 |
+| Pre-expansion | 4100 | 12272 | 14240 | 3233 | 11307 | 13052 |
+| 3.5.0 | 4308 | 9676 | 12276 | 3302 | 12053 | 14239 |
+
+**Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 270, 270 and 270 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 76, 51 and 84 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 317 rows, 167 quoted figures and 25 test pins. No tag.

@@ -1,6 +1,6 @@
 # Annual ayanamsa tables
 
-Run from the repository root with Python 3. The two fixed inputs are the numerical
+Run from the repository root with Python 3. The three fixed inputs are the numerical
 transcriptions in this directory. The generator verifies their SHA-256 digests and
 writes the [offsets](../../src/astro/ayanamsa_tables.inc) and the [test rows](../../tests/goldens/annual_ayanamsa.h).
 
@@ -12,6 +12,49 @@ python3 -I tools/ayanamsa/gen_tables.py
 [Raman](raman.tsv) also gives seconds. Both were entered twice, checked against
 the page images and compared by year. The library stores successive offsets above
 20° in whole arcseconds. The tests keep separate sexagesimal fields as printed.
+
+## Fagan–Bradley
+
+[fagan.tsv](fagan.tsv) provides the complete public numerical input.
+The SHA-256 is `504f1a8691a799348666cb5ac2893d608723e318a51bf1cc70424dd819b7058e`.
+Columns are Besselian year, printed page, column and row (one-based),
+then degrees, minutes and tenths of a second of arc within Pisces. For
+example, 63 in the final column denotes 6.3″. For the library subtract
+the angle from 30° in integer tenths of an arcsecond. Keep the three
+printed angle fields separately in the test data.
+
+To check the digits, use Fagan and Firebrace, [*Primer of Sidereal
+Astrology*](https://books.google.com/books/about/Primer_of_Sidereal_Astrology.html?id=QO4x3xSDfVIC),
+ISBN 9780866904278. The printing is uncertain. The digest identifies
+the 149-page copy used. Read Table III down each column, taking care
+with 1902, 1940 and 1978 at the foot of p. 142. A second reading used
+separately rendered rows in shuffled order. The same reader obtained
+identical digits for all 216 entries. Use only the 201 mean positions
+in the B1800–B2000 span on p. 137 and in the table heading. See
+[the comparison](../../docs/accuracy.md#faganbradley-offsets) for the later rows.
+
+The steps ending in 1859, 1860, 1868, 1870 and 2000 are 49.2″, 51.3″,
+49.3″, 51.3″ and 49.4″. All are preserved as printed. No replacement
+digits have been established. The 1868 row reads 7°06′10.8″. On p. 138
+the example uses the Table V value for 34° in place of the interpolation
+at 24°21′. This does not affect a Table III entry.
+
+The hashes below identify the source PDF and the 300 dpi PNG images
+used to check it. Regeneration needs only the TSV files above.
+
+| Source | SHA-256 |
+|---|---|
+| Source PDF | `c12c84a2fdd2ddcba06be06d8647ad5783948bb707869004f5a29914cd58e543` |
+| PDF p. 1, title | `41dd1b1c07a1fd140a6bce8999f5bc7cf666746c25982827e81481c364885935` |
+| PDF p. 18, printed p. 13 | `34fd0cdf02c4c459076fc961670a62560de881389426587ebaa408947716a248` |
+| PDF p. 20, printed p. 16 | `ea8684c58366607be4a57a68482fb161f511b011d0bd2e06a2bb6d1fd79eebac` |
+| PDF p. 139, printed p. 137 | `6968b3045b19c18c8fcc7623ff4d0a81d065c9679f91e80cf57e3c3a267ccfa6` |
+| PDF p. 140, printed p. 138 | `33ca06ca443d4a9673707f5efa8ba89c63989b37fc2f7713b3a5bf8a9464709e` |
+| PDF p. 144, printed p. 142 | `86636bd6881ab42c3f213b8360637452399758feace8bf3a53f418e2b3338f77` |
+| PDF p. 145, printed p. 143 | `87ff5abf230c513bf99a80c5ecd0895904bafbbfcdd66e229002d8eb4942e46f` |
+| PDF p. 146, printed p. 144 | `814b75c8d493d4aef7911bcc112600f45d76a185d59d7710efe85a53d001f5b4` |
+| PDF p. 147, printed p. 145 | `635bff1a9471538ae451f497b6f576ab3902b70fb3984c35c7c6bf8fc4d17213` |
+| PDF p. 149, back | `90bbd8b346f74cbb189ac188a9816916621c9b763075021dc69722299beabe75` |
 
 ## Source images
 

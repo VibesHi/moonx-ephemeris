@@ -159,19 +159,27 @@ int main()
         Sink(cusps[10]);
     });
     Time("mdcAyanamsa", [&](double t) { mdcAyanamsa(t, 0, &a); Sink(a); });
-    for (const int model : {2, 3}) {
-        // Move the grid back a century so both cases interpolate the printed tables.
+    for (const int model : {1, 2, 3}) {
+        // Move the grid back a century to interpolate the printed tables.
         constexpr double century = 36525 * kDay;
-        Time(model == 2 ? "mdcAyanamsa (Krishnamurti)" : "mdcAyanamsa (Raman)", [&](double t) {
+        const std::string suffix = model==1 ? " (Fagan-Bradley)" : model==2 ? " (KP)" : " (Raman)";
+        Time(model==2 ? "mdcAyanamsa (Krishnamurti)" : ("mdcAyanamsa"+suffix).c_str(), [&](double t) {
             mdcAyanamsa(t-century, model, &a); Sink(a);
         });
-        Time(model == 2 ? "mdcNextSunLongitudeSidereal (KP)" : "mdcNextSunLongitudeSidereal (Raman)", [&](double t) {
+        Time(("mdcNextSunLongitudeSidereal"+suffix).c_str(), [&](double t) {
             mdcNextSunLongitudeSidereal(t-century, model, 2.1, &a); Sink(a);
         });
-        Time(model == 2 ? "mdcNextMoonLongitudeSidereal (KP)" : "mdcNextMoonLongitudeSidereal (Raman)", [&](double t) {
+        Time(("mdcNextMoonLongitudeSidereal"+suffix).c_str(), [&](double t) {
             mdcNextMoonLongitudeSidereal(t-century, model, 2.1, &a); Sink(a);
         });
+        Time(("mdcMostRecentMoonLongitudeSidereal"+suffix).c_str(), [&](double t) {
+            mdcMostRecentMoonLongitudeSidereal(t-century, model, 2.1, &a); Sink(a);
+        });
+        Time(("mdcMostRecentSunLongitudeSidereal"+suffix).c_str(), [&](double t) {
+            mdcMostRecentSunLongitudeSidereal(t-century, model, 2.1, &a); Sink(a);
+        });
     }
+    Time("mdcAyanamsa (Fagan-Bradley extension)", [&](double t) { mdcAyanamsa(t,1,&a); Sink(a); });
     Time("mdcMoonNode (mean)", [&](double t) { mdcMoonNode(t, 0, &a, &b); Sink(a); });
     Time("mdcMoonNode (true)", [&](double t) { mdcMoonNode(t, 1, &a, &b); Sink(a); });
     Time("mdcMoonApogee (mean)", [&](double t) { mdcMoonApogee(t, 0, &a, &b); Sink(a); });
@@ -189,7 +197,8 @@ int main()
         Sink(i);
     });
     struct ZodiacCase { const char* name; int system, model; };
-    const ZodiacCase zodiacs[] = {{"tropical",0,0},{"Lahiri",1,0},{"KP",1,2},{"Raman",1,3},{"astronomical",2,0}};
+    const ZodiacCase zodiacs[] = {{"tropical",0,0},{"Lahiri",1,0},{"Fagan-Bradley",1,1},
+                                  {"KP",1,2},{"Raman",1,3},{"astronomical",2,0}};
     for (const auto& z : zodiacs) {
         const auto label = [&](const char* name) { return std::string(name)+" ("+z.name+")"; };
         int sign;
@@ -362,10 +371,6 @@ int main()
     Time("mdcMostRecentSunLongitudeSidereal (Lahiri)", [&](double t) {
         mdcMostRecentSunLongitudeSidereal(t, 0, 2.1, &a); Sink(a);
     });
-    for (int model : {2, 3}) {
-        Time(model == 2 ? "mdcMostRecentSunLongitudeSidereal (KP)" : "mdcMostRecentSunLongitudeSidereal (Raman)",
-             [&](double t) { mdcMostRecentSunLongitudeSidereal(t-36525.*86400, model, 2.1, &a); Sink(a); });
-    }
     Time("mdcMostRecentSunZodiacConstellation", [&](double t) {
         mdcMostRecentSunZodiacConstellation(t, &a, &n); Sink(a);
     });

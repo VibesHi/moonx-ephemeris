@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
-| Core + astro | 78,860 | 37,128 | 704 | 116,692 | 116,711 |
-| Core + astro + planets | 93,376 | 2,409,416 | 1,600 | 2,504,392 | 2,503,829 |
+| Core + astro | 79,148 | 37,960 | 704 | 117,812 | 117,827 |
+| Core + astro + planets | 93,664 | 2,410,248 | 1,600 | 2,505,512 | 2,504,944 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -85,9 +85,11 @@ particularly when the distance to the next event varies.
 | `mdcHouseCusps` (Placidus) | 3.085 µs | 3.181 µs |
 | `mdcHouseOfLongitude` | 48.023 ns | 44.429 ns |
 | `mdcHouseCusps` (Placidus, 66 N) | 3.361 µs | 3.317 µs |
-| `mdcAyanamsa` (Lahiri) | 182.140 ns | 162.450 ns |
-| `mdcAyanamsa` (Krishnamurti) | 175.540 ns | 157.777 ns |
-| `mdcAyanamsa` (Raman) | 176.469 ns | 152.527 ns |
+| `mdcAyanamsa` (Lahiri) | 238.575 ns | 165.662 ns |
+| `mdcAyanamsa` (Fagan–Bradley) | 170.838 ns | 157.525 ns |
+| `mdcAyanamsa` (Fagan–Bradley extension) | 183.808 ns | 165.527 ns |
+| `mdcAyanamsa` (Krishnamurti) | 178.394 ns | 161.079 ns |
+| `mdcAyanamsa` (Raman) | 178.892 ns | 159.142 ns |
 | `mdcMoonNode` (mean) | 502.885 ns | 456.802 ns |
 | `mdcMoonNode` (true) | 2.204 µs | 2.979 µs |
 | `mdcMoonApogee` (mean) | 499.804 ns | 466.158 ns |
@@ -95,29 +97,34 @@ particularly when the distance to the next event varies.
 | `mdcMoonApogeeEcliptic` (mean) | 548.077 ns | 513.775 ns |
 | `mdcMoonApogeeEcliptic` (osculating) | 16.178 µs | 24.720 µs |
 | `mdcNextSunLongitude` | 3.295 µs | 3.011 µs |
-| `mdcNextSunLongitudeSidereal` (Lahiri) | 2.290 µs | 2.089 µs |
-| `mdcNextSunLongitudeSidereal` (Krishnamurti) | 2.365 µs | 2.165 µs |
-| `mdcNextSunLongitudeSidereal` (Raman) | 2.369 µs | 2.161 µs |
-| `mdcNextMoonLongitudeSidereal` (Lahiri) | 3.453 µs | 5.290 µs |
-| `mdcNextMoonLongitudeSidereal` (Krishnamurti) | 3.663 µs | 5.489 µs |
-| `mdcNextMoonLongitudeSidereal` (Raman) | 3.660 µs | 5.536 µs |
+| `mdcNextSunLongitudeSidereal` (Lahiri) | 2.274 µs | 2.105 µs |
+| `mdcNextSunLongitudeSidereal` (Fagan–Bradley) | 2.300 µs | 2.138 µs |
+| `mdcNextSunLongitudeSidereal` (Krishnamurti) | 2.382 µs | 2.204 µs |
+| `mdcNextSunLongitudeSidereal` (Raman) | 2.397 µs | 2.187 µs |
+| `mdcNextMoonLongitudeSidereal` (Lahiri) | 3.447 µs | 5.403 µs |
+| `mdcNextMoonLongitudeSidereal` (Fagan–Bradley) | 3.664 µs | 5.595 µs |
+| `mdcNextMoonLongitudeSidereal` (Krishnamurti) | 3.673 µs | 5.655 µs |
+| `mdcNextMoonLongitudeSidereal` (Raman) | 3.684 µs | 5.639 µs |
 | `mdcConstellation` | 359.300 ns | 404.702 ns |
 | `mdcZodiacConstellation` | 527.933 ns | 516.013 ns |
 | `mdcZodiacConstellationStarts` | 513.842 ns | 511.277 ns |
 | `mdcZodiacPosition` (tropical) | 25.363 ns | 30.154 ns |
-| `mdcZodiacPosition` (Lahiri) | 195.523 ns | 190.229 ns |
-| `mdcZodiacPosition` (KP) | 209.996 ns | 200.506 ns |
-| `mdcZodiacPosition` (Raman) | 200.069 ns | 202.235 ns |
+| `mdcZodiacPosition` (Lahiri) | 206.496 ns | 190.373 ns |
+| `mdcZodiacPosition` (Fagan–Bradley) | 206.240 ns | 198.571 ns |
+| `mdcZodiacPosition` (KP) | 209.762 ns | 200.817 ns |
+| `mdcZodiacPosition` (Raman) | 212.973 ns | 196.217 ns |
 | `mdcZodiacPosition` (astronomical) | 521.656 ns | 520.623 ns |
 | `mdcMoonSignBounds` (tropical) | 33.333 µs | 45.653 µs |
-| `mdcMoonSignBounds` (Lahiri) | 40.664 µs | 50.735 µs |
-| `mdcMoonSignBounds` (KP) | 40.745 µs | 51.785 µs |
-| `mdcMoonSignBounds` (Raman) | 43.183 µs | 54.802 µs |
+| `mdcMoonSignBounds` (Lahiri) | 40.329 µs | 52.020 µs |
+| `mdcMoonSignBounds` (Fagan–Bradley) | 43.314 µs | 55.737 µs |
+| `mdcMoonSignBounds` (KP) | 40.404 µs | 51.990 µs |
+| `mdcMoonSignBounds` (Raman) | 43.834 µs | 55.802 µs |
 | `mdcMoonSignBounds` (astronomical) | 48.301 µs | 59.590 µs |
 | `mdcSunSignBounds` (tropical) | 30.675 µs | 28.064 µs |
-| `mdcSunSignBounds` (Lahiri) | 27.492 µs | 26.358 µs |
-| `mdcSunSignBounds` (KP) | 27.948 µs | 26.996 µs |
-| `mdcSunSignBounds` (Raman) | 41.402 µs | 39.190 µs |
+| `mdcSunSignBounds` (Lahiri) | 27.071 µs | 26.645 µs |
+| `mdcSunSignBounds` (Fagan–Bradley) | 28.353 µs | 27.513 µs |
+| `mdcSunSignBounds` (KP) | 28.365 µs | 26.836 µs |
+| `mdcSunSignBounds` (Raman) | 42.052 µs | 40.028 µs |
 | `mdcSunSignBounds` (astronomical) | 37.421 µs | 36.961 µs |
 | `mdcNextSunZodiacConstellation` | 3.326 µs | 3.177 µs |
 | `mdcNextMoonZodiacConstellation` | 4.412 µs | 6.366 µs |
@@ -151,11 +158,15 @@ particularly when the distance to the next event varies.
 | `mdcNextZodiacIngress` | 3.345 µs | 4.441 µs |
 | `mdcNextMoonLongitude` | 4.761 µs | 6.446 µs |
 | `mdcMostRecentMoonZodiacConstellation` | 4.494 µs | 6.481 µs |
-| `mdcMostRecentMoonLongitudeSidereal` (Lahiri) | 3.646 µs | 5.560 µs |
+| `mdcMostRecentMoonLongitudeSidereal` (Lahiri) | 3.666 µs | 5.588 µs |
+| `mdcMostRecentMoonLongitudeSidereal` (Fagan–Bradley) | 3.572 µs | 5.461 µs |
+| `mdcMostRecentMoonLongitudeSidereal` (KP) | 3.602 µs | 5.492 µs |
+| `mdcMostRecentMoonLongitudeSidereal` (Raman) | 3.632 µs | 5.560 µs |
 | `mdcMostRecentSunLongitude` | 3.336 µs | 3.130 µs |
-| `mdcMostRecentSunLongitudeSidereal` (Lahiri) | 2.290 µs | 2.129 µs |
-| `mdcMostRecentSunLongitudeSidereal` (KP) | 2.387 µs | 2.222 µs |
-| `mdcMostRecentSunLongitudeSidereal` (Raman) | 2.378 µs | 2.218 µs |
+| `mdcMostRecentSunLongitudeSidereal` (Lahiri) | 2.342 µs | 2.086 µs |
+| `mdcMostRecentSunLongitudeSidereal` (Fagan–Bradley) | 2.349 µs | 2.135 µs |
+| `mdcMostRecentSunLongitudeSidereal` (KP) | 2.410 µs | 2.212 µs |
+| `mdcMostRecentSunLongitudeSidereal` (Raman) | 2.368 µs | 2.228 µs |
 | `mdcMostRecentSunZodiacConstellation` | 3.333 µs | 3.246 µs |
 | `mdcMostRecentMoonLongitude` | 4.883 µs | 6.637 µs |
 | `mdcPhasesInRange` (one month) | 32.690 µs | 41.973 µs |
@@ -175,8 +186,10 @@ particularly when the distance to the next event varies.
 | `mdcLunarDayInterval` | 121.591 µs | 164.419 µs |
 | `mdcLunarDayInterval` (North Pole) | 80.644 µs | 107.351 µs |
 
-The Krishnamurti and Raman cases shift the timing grid back 36,525 days to exercise
-interpolation inside both tables. The Moon aspect cases use the Sun and Mercury through Pluto excluding Earth, with
+The Fagan–Bradley, Krishnamurti (KP) and Raman offset and longitude search
+cases shift the timing grid back 36,525 days for interpolation inside the
+tables. The Fagan–Bradley extension case, sign lookups and sign bounds
+use the ordinary grid. The Moon aspect cases use the Sun and Mercury through Pluto excluding Earth, with
 angles of 0°, 60°, 90°, 120° and 180°.
 
 ### Reproduce the timings

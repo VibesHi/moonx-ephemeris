@@ -45,7 +45,7 @@ such as the default aspect orbs.
 | tithis | twelve-degree steps of the apparent elongation | Positional Astronomy Centre, India | 1,415 printed ends in the 2024–2027 issues give −4.70 s mean and 5.75 / 20.40 s |
 | the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
 | Day names | Rounded illumination at local noon | USNO | [Daily names and percentages](accuracy.md#us-naval-observatory) |
-| Annual sidereal offsets | Interpolation of the printed means | Krishnamurti and Raman | [Tests at the annual epochs](accuracy.md#annual-ayanamsas) |
+| Annual sidereal offsets | Interpolation of the printed means | Fagan–Bradley, Krishnamurti and Raman | [Tests at the annual epochs](accuracy.md#annual-ayanamsas) |
 | Lunar apogee | Mean and osculating elements and sky directions | Simon et al., JPL | [SOFA, Horizons and DE441 comparisons](accuracy.md#lunar-apogee) |
 
 ## 2. What "NASA" means here
@@ -399,7 +399,7 @@ planet sign changes and exact aspects to the Moon.
   the library assumes no single definition of a void-of-course Moon.
 - `mdcMoonVoidOfCourseInSign` uses that same geometry in a supplied
   half-open sign interval. Treating the whole stay as void when there
-  is no selected contact is a library convention. Across 44,087 complete
+  is no selected contact is a library convention. Across 52,760 complete
   stays in the [DE441 comparison windows](accuracy.md#void-of-course-intervals),
   the last body and angle and all 210 empty stays agreed with
   independent sign and contact scans. Different lists can give
@@ -439,8 +439,13 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 - **The sidereal zodiac**: the Lahiri ayanamsa as the
   [Indian Astronomical Ephemeris](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
   defines it: 23°51′25.53″ at 2000 plus IAU 2006 precession, with nutation.
+  For Fagan–Bradley, subtract the mean longitude within Pisces in
+  [Fagan and Firebrace, Table III](../tools/ayanamsa/README.md#faganbradley)
+  from 30°. The table heading and p. 137 both specify B1800–B2000.
+  The library uses Besselian epochs on TT, extends from the nearest
+  endpoint using IAU 2006 precession, and adds position nutation once.
   The [Krishnamurti and Raman tables](references.md#charts-constellations-and-counting-conventions)
-  define two more origins. Their own annual values take precedence over approximate
+  define the other two origins. Their annual values take precedence over approximate
   rates. Krishnamurti supplies a rate after 2001. Before his first row the library
   continues IAU 2006 precession. Raman's rate continues both ends of his table.
   Both use the same position nutation as Lahiri.
@@ -496,6 +501,13 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   Lahiri ayanamsa to 0.1″. All 644 entries in the 2024–2027 issues give 0.957 / 5.416″.
   The last 25 entries of the 2026 issue show an offset absent from the overlapping 2027 issue.
   Excluding this block leaves 619 entries at 0.0295 / 0.0527″.
+- The [Fagan–Bradley checks](accuracy.md#faganbradley-offsets)
+  reproduced every printed mean from B1800 to B2000. Across 201
+  starts and 200 midpoints the largest numerical difference was
+  1.46×10⁻¹¹″. The true offset differs from the independent SOFA
+  calculation by 6.08×10⁻⁴ / 2.73×10⁻³″ RMS / worst on 50,001
+  samples over the full interval. This tests the model and rotation,
+  with printed evidence confined to the stated years.
 - [At the annual epochs](accuracy.md#annual-ayanamsas), all 162 Krishnamurti means
   (1840–2001) reproduce the printed values within 0.000001″. So do all 121 Raman means
   (1880–2000) after resolving a missing tens digit in 1932. Including that misprint
@@ -611,14 +623,19 @@ The [previous Sun searches](accuracy.md#previous-sun-crossings) reverse the
 clock and angular difference in the forward search, including the motion
 of each boundary. In the full-interval comparison the previous tropical
 crossings give 0.2659 / 1.3046 s RMS / worst against DE441 for 60,001
-events. Each of the three sidereal models gives 59,999 events. The
+events. Each of the four sidereal models gives 59,999 events. The
 64,999 constellation crossings give 0.2682 / 1.3096 s against independent
 B1875 roots.
+
+The [Fagan–Bradley Moon searches](accuracy.md#faganbradley-moon-crossings)
+matched 802,110 full-interval crossings in each direction against
+DE441 and the independently evaluated origin. Differences were
+0.2615 / 1.7084 s RMS / worst in each direction.
 
 For `mdcZodiacPosition`, the twelve-sign systems use the equinox or
 the selected ayanamsa. The astronomical system uses the same published
 boundaries as `mdcZodiacConstellation`. At 5,001 annual epochs over the
-full range, all five [position checks](accuracy.md#zodiac-position) agreed
+full range, all six [position checks](accuracy.md#zodiac-position) agreed
 with independent classifications of DE441 longitudes.
 
 `mdcMoonSignBounds` and `mdcSunSignBounds` refine crossings of the same

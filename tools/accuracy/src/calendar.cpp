@@ -269,7 +269,7 @@ int main(int argc,char** argv) {
     transits(argv[2]);
     solar(argv[1]);
     Grid grid(argv[1]);
-    signs(grid,-1,"tropical"); signs(grid,0,"lahiri"); signs(grid,2,"kp");
+    signs(grid,-1,"tropical"); signs(grid,0,"lahiri"); signs(grid,1,"fagan"); signs(grid,2,"kp");
     signs(grid,3,"raman"); signs(grid,-2,"constellation");
     windows();
     bounds();

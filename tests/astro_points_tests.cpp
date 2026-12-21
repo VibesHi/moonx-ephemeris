@@ -140,6 +140,57 @@ TEST_CASE("apogee_directions_cross_zero_and_reverse_smoothly", "[astro][apogee]"
     }
 }
 
+TEST_CASE("fagan_bradley_mean_positions_midpoints_and_extensions", "[astro][annual]") {
+    constexpr int model=MDC_AYANAMSA_FAGAN_BRADLEY;
+    static_assert(model==1 && std::size(annual_ayanamsa::fagan)==201);
+    auto epoch=[](double year){return (year-1900)*365.242198781-36524.68648;};
+    auto mean=[](double tt) {
+        double rad,psi,eps;
+        const double t=EngineOfJdTt(2451545.0+tt);
+        REQUIRE(mdcAyanamsa(t,model,&rad)==0);
+        mdc::PositionNutation(mdc::TerrestrialTimeDays((t-64)/86400),psi,eps);
+        return rad*kAs-psi;
+    };
+    double previous=0;
+    for (const auto& r : annual_ayanamsa::fagan) {
+        CAPTURE(r.year);
+        const int angle=36000*r.degrees+600*r.minutes+r.tenthsOfSecond;
+        const double seconds=(1080000-angle)/10.;
+        const double value=mean(epoch(r.year));
+        CHECK(std::abs(value-seconds)<1e-6);
+        CHECK(std::llround(10*(108000-value))==angle);
+        if (r.year>1800) CHECK(std::abs(mean(epoch(r.year-.5))-(previous+seconds)/2)<1e-6);
+        previous=seconds;
+    }
+    for (double y : {-1999.,1700.,1799.9999,2000.0001,2026.,2999.}) {
+        const double edge=epoch(y<1800 ? 1800 : 2000);
+        const auto p=mdc::astro::GeneralPrecessionArcsec;
+        CHECK(std::abs(mean(epoch(y))-mean(edge)-(p(epoch(y))-p(edge)))<1e-6);
+    }
+    CHECK(std::isnan(mdc::astro::AnnualMeanArcsec(0,4)));
+}
+
+TEST_CASE("primer_anchors_and_example_arithmetic", "[astro][annual]") {
+    // pp. 13, 142-143. Table III gives a tenth of an arcsecond.
+    const double b1950=50*365.242198781-36524.68648;
+    const double anchor=360*3600-(335*3600+57*60+28.64);
+    CHECK(std::abs(mdc::astro::AnnualMeanArcsec(b1950,1)-anchor-.04)<1e-9);
+    // p. 16 uses the true vernal point at 1963-01-01 0 h UT.
+    const double book=30*3600-(5*3600+46*60+49.62);
+    CHECK(std::abs(book-(24*3600+13*60+10.38))<1e-9);
+    double got;
+    REQUIRE(mdcAyanamsa(Eng(1963,1,1),1,&got)==0);
+    CHECK(std::abs(got*kAs-book)<.12);
+    // p. 138 interpolates Table IV correctly but prints the 34-degree
+    // Table V correction at 24 degrees 21 minutes.
+    const double iv=std::round(100*(-44.72+(-45.15+44.72)*460/600))/100;
+    const double v=6.85+(7.12-6.85)*21/60;
+    const double start=108000-mdc::astro::AnnualMeanArcsec(-26*365.242198781-36524.68648,1);
+    CHECK(std::abs(start-(7*3600+60+8.3))<1e-9);
+    CHECK(std::abs(start+iv+9.45-(7*3600+32.7))<1e-9);
+    CHECK(std::abs(start+iv+v-(7*3600+30.1945))<1e-9);
+}
+
 TEST_CASE("annual_ayanamsa_printed_years_and_interpolation", "[astro][annual]") {
     auto mean = [](int model, double tt) {
         double rad = 0, psi, eps;
@@ -312,7 +363,8 @@ TEST_CASE("astro_points_api_contract", "[astro]") {
     // validation: the surface rules of docs/api.md
     CHECK(mdcAyanamsa(nan, 0, &a) == 5);
     CHECK(mdcAyanamsa(1e30, 0, &a) == 5);
-    CHECK(mdcAyanamsa(t, 1, &a) == 5);
+    CHECK(mdcAyanamsa(t, 1, &a) == 0);
+    CHECK(mdcAyanamsa(t, 4, &a) == 5);
     CHECK(mdcAyanamsa(t, -1, &a) == 5);
     CHECK(mdcAyanamsa(t, 0, nullptr) == 5);
     CHECK(mdcMoonNode(nan, 0, &lon, &rate) == 5);

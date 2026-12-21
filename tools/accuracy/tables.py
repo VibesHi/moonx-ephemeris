@@ -224,7 +224,8 @@ def reference(raw, page):
         [("ra", "Right ascension ″"), ("dec", "Declination ″"), ("km", "Range km")]])
     page.table("Most recent Moon crossings", ["Boundary", "N", "Round trip s", "Horizons longitude ″"], [
         [label, count(calendar[tag].n), pair(calendar[tag+"Time"], 9), pair(calendar[tag], 4)]
-        for tag, label in [("tropical", "Tropical"), ("lahiri", "Lahiri"), ("kp", "Krishnamurti"),
+        for tag, label in [("tropical", "Tropical"), ("lahiri", "Lahiri"),
+                           ("fagan", "Fagan–Bradley"), ("kp", "Krishnamurti"),
                            ("raman", "Raman"), ("constellation", "Constellation")]])
     page.table("Civil windows and lunar days", ["Check", "N", "RMS / worst s"], [
         [label, count(calendar[tag].n), pair(calendar[tag], digits)]
@@ -325,7 +326,7 @@ def reference(raw, page):
         [f"{h:g} d", count(s.n), pair(s, 'e')]
         for h in (.001, .005, .02) for s in [ph["step", f"{h:.6f}"]]])
     sign_stats = read_report(raw / "sign-intervals.txt")
-    systems = [("tropical","Tropical"), ("lahiri","Lahiri"), ("kp","Krishnamurti"),
+    systems = [("tropical","Tropical"), ("lahiri","Lahiri"), ("fagan","Fagan–Bradley"), ("kp","Krishnamurti"),
                ("raman","Raman"), ("sky","Astronomical")]
     page.table("Zodiac position", ["System", "N", "Different signs", "Offset ″", "Width ″"], [
         [label, count(sign_stats[key, "wrong"].n), count(round(sign_stats[key, "wrong"].total)),
@@ -346,10 +347,15 @@ def reference(raw, page):
         [label, count(ref.n), pair(ref, 4), pair(delta, 7)] for label, ref, delta in [
             ("Tropical", walks[1,"back"], walks[1,"delta"]),
             ("Lahiri", sidereal["previous","sun"], sidereal["direction","sun"]),
+            ("Fagan–Bradley", sidereal["backAnnual","1"], sidereal["directionsAnnual","1"]),
             ("Krishnamurti", sidereal["backAnnual","2"], sidereal["directionsAnnual","2"]),
             ("Raman", sidereal["backAnnual","3"], sidereal["directionsAnnual","3"]),
             ("Constellation", walks[3,"back"], walks[3,"delta"])]])
-    for model, name in (("2","Krishnamurti"),("3","Raman")):
+    page.table("Fagan–Bradley Moon crossings", ["Direction", "N", "RMS / worst s"], [
+        [label,count(r.n),pair(r,n)] for label,key,n in [
+            ("Next vs DE441","forwardAnnual",4),("Previous vs DE441","backAnnual",4),
+            ("Previous vs next","directionsAnnual",7)] for r in [sidereal[key,"faganMoon"]]])
+    for model, name in (("1","Fagan–Bradley"),("2","Krishnamurti"),("3","Raman")):
         page.text(f"{name} forward solar roots vs DE441: {pair(sidereal['forwardAnnual', model], 4)} s")
     events = [("New, first quarter, full and last quarter", walks[0], 3),
               ("All eight octant boundaries", octants["octant", "all"], 3),
@@ -490,11 +496,17 @@ def reference(raw, page):
         model, year, kind, value = line.split()
         offsets[model, kind].add(float(value))
     table = []
-    for model, name in [("2", "Krishnamurti"), ("3", "Raman")]:
+    for model, name in [("1", "Fagan–Bradley"), ("2", "Krishnamurti"), ("3", "Raman")]:
         table.append([name, count(offsets[model, "annual"].n), pair(offsets[model, "printed"], 3),
                       pair(offsets[model, "annual"], 6), count(offsets[model, "sun"].n),
                       pair(offsets[model, "sun"], 7), pair(offsets[model, "moon"], 7)])
     page.table("Annual ayanamsas", ["Model", "Rows", "Print ″", "Resolved ″", "Searches each", "Sun ″", "Moon ″"], table)
+    page.table("Fagan–Bradley offsets", ["Comparison", "N", "RMS / worst ″"], [
+        [label,count(r.n),pair(r,"e")] for label,key in [
+            ("Besselian starts, public mean","annual"), ("Besselian midpoints, public mean","midpoint"),
+            ("Mean before B1800","before"), ("Mean from B1800 to B2000","inside"),
+            ("Mean after B2000","after"), ("True offset with SOFA nutation","true")]
+        for r in [offsets["1",key]]])
 
     sofa = read_sofa(raw / "sofa.dat")
     frame = read_report(raw / "frame.txt")

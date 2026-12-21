@@ -52,7 +52,7 @@ their order and change the count for the rest of that lunation.
 |---|---|
 | Next tropical Moon sign | `mdcNextZodiacIngress` returns the time and the multiple of 30° in radians |
 | A specified apparent longitude | `mdcNextMoonLongitude` or `mdcNextSunLongitude` |
-| A specified sidereal longitude | `mdcNextMoonLongitudeSidereal` or `mdcNextSunLongitudeSidereal` with model 0 Lahiri, 2 Krishnamurti or 3 Raman |
+| A specified sidereal longitude | `mdcNextMoonLongitudeSidereal` or `mdcNextSunLongitudeSidereal` with model 0 Lahiri, 1 Fagan–Bradley, 2 Krishnamurti or 3 Raman |
 | Next constellation sign | `mdcNextMoonZodiacConstellation` or `mdcNextSunZodiacConstellation` |
 | Next tropical planet sign, either direction | `mdcNextPlanetZodiacIngress` |
 

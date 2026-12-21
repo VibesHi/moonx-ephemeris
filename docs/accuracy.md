@@ -317,6 +317,7 @@ from rounding.
 |---|---:|---:|---:|---:|
 | Tropical | 5,001 | 0 | 0.000000 / 0.000000 | 5.13×10⁻¹⁰ / 3.11×10⁻⁹ |
 | Lahiri | 5,001 | 0 | 0.000585 / 0.002217 | 5.22×10⁻¹⁰ / 3.12×10⁻⁹ |
+| Fagan–Bradley | 5,001 | 0 | 0.000585 / 0.002217 | 5.02×10⁻¹⁰ / 3.10×10⁻⁹ |
 | Krishnamurti | 5,001 | 0 | 0.000585 / 0.002217 | 5.21×10⁻¹⁰ / 3.14×10⁻⁹ |
 | Raman | 5,001 | 0 | 0.000585 / 0.002217 | 5.13×10⁻¹⁰ / 3.11×10⁻⁹ |
 | Astronomical | 5,001 | 0 | 0.000585 / 0.002217 | 1.26×10⁻⁹ / 3.41×10⁻⁹ |
@@ -327,6 +328,7 @@ from rounding.
 |---|---:|---:|---:|---:|
 | Tropical | 16,043 | 0.2456 / 1.2308 | 1,200 | 0.2610 / 0.9362 |
 | Lahiri | 16,044 | 0.2456 / 1.1359 | 1,200 | 0.2667 / 1.0585 |
+| Fagan–Bradley | 16,044 | 0.2456 / 1.1592 | 1,200 | 0.2657 / 1.0272 |
 | Krishnamurti | 16,044 | 0.2456 / 1.1331 | 1,200 | 0.2669 / 1.0619 |
 | Raman | 16,043 | 0.2455 / 1.0949 | 1,200 | 0.2676 / 1.0963 |
 | Astronomical | 17,381 | 0.2479 / 1.1952 | 1,300 | 0.2695 / 0.9949 |
@@ -365,16 +367,32 @@ are RMS / worst in seconds. No matching crossing was missed.
 |---|---:|---:|---:|
 | Tropical | 60,001 | 0.2659 / 1.3046 | 0.0000111 / 0.0000763 |
 | Lahiri | 59,999 | 0.2658 / 1.2994 | 0.0000118 / 0.0000805 |
+| Fagan–Bradley | 59,999 | 0.2658 / 1.3054 | 0.0000118 / 0.0000805 |
 | Krishnamurti | 59,999 | 0.2658 / 1.2979 | 0.0000118 / 0.0000805 |
 | Raman | 59,999 | 0.2659 / 1.2679 | 0.0000118 / 0.0000805 |
 | Constellation | 64,999 | 0.2682 / 1.3096 | 0.0000112 / 0.0000763 |
 
 Against the same independent roots the forward differences were
-0.2658 / 1.2979 s for Krishnamurti and 0.2659 / 1.2679 s for Raman.
+0.2658 / 1.3054 s for Fagan–Bradley, 0.2658 / 1.2979 s for
+Krishnamurti and 0.2659 / 1.2679 s for Raman.
 As a separate check, start ten days after each of 1,604 USNO equinoxes
 and solstices in 1700–2100. The RAW backward differences from the
 printed minutes were −3.736 s mean and 25.146 / 110.312 s RMS / worst.
 Rounding first matched 1,342 printed minutes.
+
+### Fagan–Bradley Moon crossings
+
+Use the same full-interval search as for the Sun. For each successive
+30° crossing compare the forward and backward results with the root
+of the DE441 lunar longitude minus common nutation and the independently
+interpolated mean offset. Refine in TT and verify the angular residual
+divided by the relative rate is less than 0.001 s.
+
+| Direction | N | RMS / worst s |
+|---|---:|---:|
+| Next vs DE441 | 802,110 | 0.2615 / 1.7084 |
+| Previous vs DE441 | 802,110 | 0.2615 / 1.7084 |
+| Previous vs next | 802,110 | 0.0000117 / 0.0001006 |
 
 ### Most recent Moon crossings
 
@@ -391,6 +409,7 @@ frame differences and checks the Moon against an independent direction.
 |---|---:|---:|---:|
 | Tropical | 32,244 | 0.000000295 / 0.000001907 | 0.1625 / 0.8128 |
 | Lahiri | 32,244 | 0.000000292 / 0.000001431 | 0.1625 / 0.7905 |
+| Fagan–Bradley | 32,244 | 0.000000296 / 0.000002623 | 0.1625 / 0.7978 |
 | Krishnamurti | 32,244 | 0.000000293 / 0.000001907 | 0.1625 / 0.7897 |
 | Raman | 32,245 | 0.000000293 / 0.000002861 | 0.1625 / 0.7763 |
 | Constellation | 34,931 | 0.000000294 / 0.000001907 | 0.1623 / 0.8126 |
@@ -652,6 +671,7 @@ only matches. Pairs are RMS / worst in TT seconds.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Tropical | 8,672 | 1 | 1 | 0 | 0 | 0.247 / 1.305 | 0.237 / 1.231 | 0.065 / 0.498 | 0.247 / 1.305 |
 | Lahiri | 8,673 | 1 | 1 | 0 | 0 | 0.245 / 1.208 | 0.237 / 1.136 | 0.065 / 1.400 | 0.245 / 1.208 |
+| Fagan–Bradley | 8,673 | 0 | 0 | 0 | 0 | 0.246 / 1.208 | 0.237 / 1.159 | 0.065 / 1.410 | 0.246 / 1.208 |
 | Krishnamurti | 8,673 | 1 | 1 | 0 | 0 | 0.245 / 1.208 | 0.237 / 1.133 | 0.065 / 1.399 | 0.245 / 1.208 |
 | Raman | 8,671 | 0 | 0 | 0 | 0 | 0.246 / 1.208 | 0.237 / 1.095 | 0.065 / 1.382 | 0.246 / 1.208 |
 | Astronomical | 9,398 | 207 | 207 | 0 | 0 | 0.250 / 2.502 | 0.239 / 1.195 | 0.068 / 2.341 | 0.250 / 2.502 |
@@ -663,25 +683,73 @@ or rounding the contacts before selection can lose this interval.
 
 ### Annual ayanamsas
 
-The [annual rows](../tests/goldens/annual_ayanamsa.h) define each model. Subtracting
-position nutation from the public result on 1 January at 00:00 TT checks reproduction
-of the tables. The figures below are RMS / worst in arcseconds. The print column
+The [annual rows](../tests/goldens/annual_ayanamsa.h) define each model.
+Subtract position nutation from the public result at the start of the
+Besselian year for Fagan–Bradley, or on 1 January at 00:00 TT for
+Krishnamurti and Raman. The figures are RMS / worst in arcseconds. The print column
 includes the 1932 Raman misprint of 7′. The resolved column uses 27′, between
 26′51″ and 28′31″ in the adjacent years. At the two worked dates in Raman's *Manual*,
 1912 and 1918, the table is one arcsecond below the approximate rule in each case.
 
 | Model | Rows | Print ″ | Resolved ″ | Searches each | Sun ″ | Moon ″ |
 |---|---:|---:|---:|---:|---:|---:|
+| Fagan–Bradley | 201 | 0.000 / 0.000 | 0.000000 / 0.000000 | 4,998 | 0.0000005 / 0.0000031 | 0.0000054 / 0.0000341 |
 | Krishnamurti | 162 | 0.000 / 0.000 | 0.000000 / 0.000000 | 4,998 | 0.0000005 / 0.0000024 | 0.0000054 / 0.0000317 |
 | Raman | 121 | 109.091 / 1,200.000 | 0 / 0 | 4,998 | 0.0000005 / 0.0000033 | 0.0000055 / 0.0000370 |
 
-Krishnamurti covers 1840–2001 and Raman 1880–2000. Outside those years the
+Fagan–Bradley covers B1800–B2000, Krishnamurti 1840–2001 and Raman
+1880–2000. Outside those years the
 [continuations](conventions.md) join the endpoint values by construction.
 The search columns test consistency over −1999 through 2998. Each 1 January
 starts a search for the next crossing of a target that cycles through multiples
 of 30°. At the returned instant, subtract the true offset and the target from
 the apparent longitude and wrap to the shorter arc. This measures the search
 residual. The author tables supply no independent positions outside their years.
+
+### Fagan–Bradley offsets
+
+The [mean offset check](../tools/accuracy/src/annual_offsets.cpp)
+converts the printed Pisces positions independently using SOFA
+`iauEpb` and `iauEpb2jd` for the epochs. It checks all starts and
+midpoints through the public true offset after subtracting position
+nutation. A second grid covers the full range in steps of 0.1 Julian
+year. Compare the internal mean with the independent interpolation or
+the change in SOFA `iauP06e` precession, then the public true offset
+with that reference plus `iauNut06a` longitude nutation. Outside the
+printed range these are checks of the adopted extension.
+
+| Comparison | N | RMS / worst ″ |
+|---|---:|---:|
+| Besselian starts, public mean | 201 | 1.45×10⁻¹² / 1.46×10⁻¹¹ |
+| Besselian midpoints, public mean | 200 | 9.65×10⁻¹² / 1.46×10⁻¹¹ |
+| Mean before B1800 | 38,001 | 1.14×10⁻¹¹ / 2.91×10⁻¹¹ |
+| Mean from B1800 to B2000 | 1,999 | 1.01×10⁻¹¹ / 2.91×10⁻¹¹ |
+| Mean after B2000 | 10,001 | 9.92×10⁻¹² / 2.91×10⁻¹¹ |
+| True offset with SOFA nutation | 50,001 | 6.08×10⁻⁴ / 2.73×10⁻³ |
+
+The [Primer](../tools/ayanamsa/README.md#faganbradley) gives a
+1950.0 origin on p. 13. The B1950 table offset is 0.04″ higher.
+Advancing that single origin with SOFA precession gives 0.644 / 1.328″
+RMS / worst against the 201 printed means. Table III retains all five
+unusual annual steps, including the 49.3″ step into 1868.
+
+The 15 extra positions on p. 143 for B2001–B2015 differ from the
+precession extension of the last stated mean by 12.940 / 18.731″.
+Adding SOFA longitude nutation once gives 0.820 / 1.273″. The same
+comparison for the 14 annual steps within that extra span gives
+3.871 / 5.712″ without nutation and 0.404 / 0.804″ with it. For the
+200 steps inside the heading the pairs are 0.165 / 1.056″ and
+4.116 / 6.131″. This suggests that the extra rows already include
+nutation. Their convention is unspecified, so the mean model stops
+at B2000 and continues by precession.
+
+On p. 16, subtracting 5°46′49.62″ from 30° gives 24°13′10.38″.
+At 0 h UT on 1963-01-01 the library gives 24°13′10.497945″,
+0.117945″ higher. On p. 138 the 1874-11-30 example starts from
+7°01′08.3″ in Pisces. The first correction rounds to −45.05″.
+Interpolating Table V at 24°21′ gives +6.9445″. The example uses
++9.45″, the value at 34°, and prints 7°00′32.7″. Using its stated
+inputs instead gives 7°00′30.1945″, a difference of 2.5055″.
 
 ### Lunar apogee
 

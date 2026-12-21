@@ -208,6 +208,18 @@ TEST_CASE("characterization_moon_transits", "[char]") {
     }
 }
 
+TEST_CASE("characterization_fagan_bradley", "[char]") {
+    std::array<double, 57> got{};
+    REQUIRE(ComputeFagan(got));
+    static_assert(std::size(kCharFagan) == got.size());
+    for (std::size_t i=0; i<got.size(); ++i) {
+        CAPTURE(i);
+        const auto j=i%19;
+        if (j==1 || j==8 || j==11 || j>=16) CHECK(got[i]==kCharFagan[i]);
+        else CHECK(CharClose(got[i],kCharFagan[i],j<4 ? 1e-12 : 1e-4));
+    }
+}
+
 TEST_CASE("characterization_lot_of_fortune", "[char]") {
     std::array<double, 12> got{};
     REQUIRE(ComputeFortune(got));

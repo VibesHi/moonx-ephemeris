@@ -36,7 +36,7 @@ double Ayanamsa(double t) {
 
 TEST_CASE("equal_signs_are_half_open_in_both_frames", "[astro][zodiac]") {
     for (double t : {Eng(1700,1,1),0.,Eng(2026,1,1)}) {
-        for (int model : {-1,0,2,3}) {
+        for (int model : {-1,0,1,2,3}) {
             double origin=0;
             const int system=model<0 ? MDC_ZODIAC_TROPICAL : MDC_ZODIAC_SIDEREAL;
             if (model>=0) REQUIRE(mdcAyanamsa(t,model,&origin)==0);
@@ -68,7 +68,7 @@ TEST_CASE("zodiac_position_and_bounds_validate_every_input", "[astro][zodiac]") 
     }
     for (int system : {-1,0,1,2,3}) for (int model : {-1,0,1,2,3,4}) {
         const int expected=(((system==0 || system==2) && model==0) ||
-                            (system==1 && (model==0 || model==2 || model==3))) ? 0 : 5;
+                            (system==1 && model>=0 && model<=3)) ? 0 : 5;
         CAPTURE(system,model);
         CHECK(mdcZodiacPosition(0,1,system,model,&s,&x,&y)==expected);
         CHECK(mdcMoonSignBounds(0,system,model,&s,&x,&y)==expected);
@@ -120,7 +120,7 @@ TEST_CASE("astro_sun_crossings_match_usno_seasons", "[astro]") {
 }
 
 TEST_CASE("previous_sun_crossings_skip_equal_targets_and_use_moving_origins", "[astro]") {
-    for (int model : {-1,0,2,3}) {
+    for (int model : {-1,0,1,2,3}) {
         const auto previous = [model](double t,double a) {
             double w;
             const int rc = model<0 ? mdcMostRecentSunLongitude(t,a,&w)
@@ -194,8 +194,8 @@ TEST_CASE("astro_sun_crossings_land_on_their_target_strictly_next", "[astro]") {
 }
 
 TEST_CASE("sidereal_crossings_follow_annual_tables_and_continuations", "[astro][annual]") {
-    for (int model : {2, 3}) {
-        for (int year : {-1999, 1700, 1839, 1840, 1879, 1880, 1912, 1932, 1999, 2000, 2001, 2998}) {
+    for (int model : {1, 2, 3}) {
+        for (int year : {-1999, 1700, 1799, 1800, 1839, 1840, 1879, 1880, 1912, 1932, 1999, 2000, 2001, 2998}) {
             const double from = Eng(year, 12, 31);
             for (double target : {0., 1., 3., 6.}) {
                 double sun, moon, offset;
@@ -283,7 +283,8 @@ TEST_CASE("astro_crossings_api_contract", "[astro]") {
     CHECK(mdcNextSunLongitude(t, 0.0, nullptr) == 5);
     for (auto* f : {&mdcNextSunLongitudeSidereal, &mdcNextMoonLongitudeSidereal}) {
         CHECK(f(nan, 0, 0.0, &w) == 5);
-        CHECK(f(t, 1, 0.0, &w) == 5);
+        CHECK(f(t, 1, 0.0, &w) == 0);
+        CHECK(f(t, 4, 0.0, &w) == 5);
         CHECK(f(t, -1, 0.0, &w) == 5);
         CHECK(f(t, 0, 7.0, &w) == 5);
         CHECK(f(t, 0, 0.0, nullptr) == 5);

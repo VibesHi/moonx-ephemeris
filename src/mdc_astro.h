@@ -83,7 +83,10 @@ extern "C"
 
     /* Ayanamsa, radians (signed, can be negative). model 0 = Lahiri, as the Indian
      * Astronomical Ephemeris defines it: 23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general
-     * precession in longitude. Model 2 Krishnamurti (1840-2001) and 3 Raman (1880-2000)
+     * precession in longitude. Model 1 Fagan-Bradley interpolates the printed means
+     * linearly in Besselian epoch on TT from B1800 to B2000. Beyond either end
+     * apply the change in IAU 2006 precession from that endpoint.
+     * Model 2 Krishnamurti (1840-2001) and 3 Raman (1880-2000)
      * interpolate annual means from January 1 at 00:00 TT. Outside the tables, use
      * 50.2388475 and 50 1/3 arcsec/year respectively, except before 1840 for model 2,
      * which uses IAU 2006 precession. All include the nutation used for positions.
@@ -133,7 +136,7 @@ extern "C"
     /* Next instant strictly after `from` when the Sun's or Moon's apparent longitude minus
      * the moving ayanamsa (mdcAyanamsa) reaches siderealLonRad modulo 2pi.
      * Both searches count a forward gap in [0, 1e-12] rad as a full turn.
-     * Both require model 0, 2 or 3, a finite siderealLonRad in [-pi, 2pi], a valid `from` and a
+     * Both require a model in 0..3, a finite siderealLonRad in [-pi, 2pi], a valid `from` and a
      * non-null `when`. Otherwise they return 5. If either search cannot bracket the crossing,
      * it returns 0 with *when = NaN. */
     MDC_API int mdcNextSunLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
@@ -266,7 +269,8 @@ extern "C"
         MDC_ZODIAC_TROPICAL = 0, MDC_ZODIAC_SIDEREAL = 1, MDC_ZODIAC_ASTRONOMICAL = 2
     };
     enum MdcAyanamsaModel {
-        MDC_AYANAMSA_LAHIRI = 0, MDC_AYANAMSA_KRISHNAMURTI = 2, MDC_AYANAMSA_RAMAN = 3
+        MDC_AYANAMSA_LAHIRI = 0, MDC_AYANAMSA_FAGAN_BRADLEY = 1,
+        MDC_AYANAMSA_KRISHNAMURTI = 2, MDC_AYANAMSA_RAMAN = 3
     };
 
     /* Sign at an apparent geocentric longitude of date in [-pi, 2pi].

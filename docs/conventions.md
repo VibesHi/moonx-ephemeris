@@ -257,6 +257,15 @@ it returns the right endpoint when no representable time remains between the end
   in longitude, in radians. It and the sidereal searches accept the following models
   over the full input range in §1. Other model numbers return 5.
   - **0 Lahiri.** Mean 23°51′25.53″ at J2000 plus IAU 2006 general precession.
+  - **1 Fagan–Bradley.** Use the [Primer's Table III](../tools/ayanamsa/README.md#faganbradley)
+    for B1800 through B2000 inclusive. For each Besselian year start subtract
+    the printed mean longitude within Pisces from 30°. The library interpolates
+    linearly in Besselian epoch on TT, B = 1900 + (JD − 2415020.31352) /
+    365.242198781. Outside the table add the change in IAU 2006 general
+    precession from the nearer endpoint. The additional 2001–2015 rows
+    are outside the stated span and have a different annual pattern.
+    Add position nutation once to the mean. Moving sidereal searches use
+    the mean offset against the longitude before nutation.
   - **2 Krishnamurti.** Annual table for 1840–2001. Before 1840 apply the change in
     IAU 2006 general precession from the first row. After 2001 add 50.2388475″ per year.
   - **3 Raman.** Annual table for 1880–2000. Extend from each endpoint at 50⅓″ per year.
@@ -482,5 +491,5 @@ it returns the right endpoint when no representable time remains between the end
   (§3). Weather, terrain and observer height are not modelled.
 - **Planets are geocentric only**, Mercury–Pluto, Chiron, Ceres, Pallas, Juno and Vesta. Mars–Pluto are
   system barycentres.
-- **Houses:** Placidus, Porphyry and Whole Sign only. **Ayanamsa:** Lahiri, Krishnamurti and Raman.
+- **Houses:** Placidus, Porphyry and Whole Sign only. **Ayanamsa:** Lahiri, Fagan–Bradley, Krishnamurti and Raman.
 - **Solar eclipses** use smooth circular limbs. There is no lunar terrain model or path map.

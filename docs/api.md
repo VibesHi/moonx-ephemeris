@@ -160,7 +160,7 @@ exit. The 60-second step applies to the event searches above.
 | `mdcHouseCusps` | Twelve cusps beginning with house 1, plus system actually used |
 | `mdcHouseOfLongitude(lon, cusps, &house)` | House 1 through 12 containing the longitude. A cusp belongs to the house beginning there. Duplicate or disordered cusps return 5 |
 | `mdcParsFortunae(t, lon, lat, &longitude, &isDay)` | Tropical Lot of Fortune in radians and the day flag. Airless solar centre on or above the local horizon gives 1, below gives 0 |
-| `mdcAyanamsa` | Signed true offset including position Δψ. Model 0 Lahiri, 2 Krishnamurti, 3 Raman. Other values return 5 |
+| `mdcAyanamsa` | Signed true offset including position Δψ. Model 0 Lahiri, 1 Fagan–Bradley, 2 Krishnamurti, 3 Raman. Other values return 5 |
 | `mdcMoonNode` | Ascending node longitude and rate in radians per day. Kind 0 uses the mean-node polynomial plus position Δψ. Kind 1 uses the osculating plane from the apparent Moon vector sampled at the input and ±1 h |
 | `mdcMoonApogee` | Lunar apogee (Lilith) longitude in [0, 2π) and signed rate in radians per TT day. Kind 0 mean, 1 osculating, other values return 5. Both use the element sum on the true equinox of date |
 | `mdcMoonApogeeEcliptic(t, kind, &lon, &lat, &rate)` | Geometric sky direction of the same apogee. Ecliptic longitude and latitude in radians and rate of the projected longitude in radians per TT day. Kind 0 mean, 1 osculating. Undefined apsides give NaNs on success |
@@ -186,7 +186,8 @@ exit. The 60-second step applies to the event searches above.
 **Zodiac selectors.** Choose `MDC_ZODIAC_TROPICAL` (0) or
 `MDC_ZODIAC_ASTRONOMICAL` (2) with model 0. With
 `MDC_ZODIAC_SIDEREAL` (1) choose `MDC_AYANAMSA_LAHIRI` (0),
-`MDC_AYANAMSA_KRISHNAMURTI` (2) or `MDC_AYANAMSA_RAMAN` (3).
+`MDC_AYANAMSA_FAGAN_BRADLEY` (1), `MDC_AYANAMSA_KRISHNAMURTI` (2)
+or `MDC_AYANAMSA_RAMAN` (3).
 Invalid combinations return 5. Aries is zero. Only astronomical
 signs include Ophiuchus, index 8. Use the sign returned with the
 interval. See [covering a civil day](moon-days-and-zodiac.md#covering-a-civil-day).

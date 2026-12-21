@@ -103,6 +103,37 @@ inline bool ComputeMoonTransits(std::array<double, 11>& out) {
     return true;
 }
 
+// One group per epoch. True offset, sign and its offset and width, four
+// crossings, Moon and Sun bounds, and the void in that complete Moon stay.
+inline bool ComputeFagan(std::array<double, 57>& out) {
+    constexpr int model=MDC_AYANAMSA_FAGAN_BRADLEY;
+    constexpr int sid=MDC_ZODIAC_SIDEREAL;
+    const int bodies[]={10,1,2,4,5,6,7,8,9};
+    const double angles[]={0,kPi/3,kPi/2,2*kPi/3,kPi};
+    std::size_t i=0;
+    for (double t : {Eng(1700,1,1),Eng(1963,1,1),Eng(2026,1,1)}) {
+        int sign,moon,sun,has,body,rule;
+        if (mdcAyanamsa(t,model,&out[i]) ||
+            mdcZodiacPosition(t,2.1,sid,model,&sign,&out[i+2],&out[i+3]) ||
+            mdcNextMoonLongitudeSidereal(t,model,0,&out[i+4]) ||
+            mdcMostRecentMoonLongitudeSidereal(t,model,0,&out[i+5]) ||
+            mdcNextSunLongitudeSidereal(t,model,0,&out[i+6]) ||
+            mdcMostRecentSunLongitudeSidereal(t,model,0,&out[i+7]) ||
+            mdcMoonSignBounds(t,sid,model,&moon,&out[i+9],&out[i+10]) ||
+            mdcSunSignBounds(t,sid,model,&sun,&out[i+12],&out[i+13]) ||
+            mdcMoonVoidOfCourseInSign(out[i+9],out[i+10],bodies,9,angles,5,
+                                     &out[i+14],&out[i+15],&has,&body,&rule)) return false;
+        out[i+1]=sign;
+        out[i+8]=moon;
+        out[i+11]=sun;
+        out[i+16]=has;
+        out[i+17]=body;
+        out[i+18]=rule;
+        i+=19;
+    }
+    return i==out.size();
+}
+
 inline bool ComputeFortune(std::array<double, 12>& out) {
     std::size_t i=0;
     for (double t : {Eng(1700,1,1),Eng(2026,6,21),Eng(2026,12,21)}) {

@@ -25,4 +25,5 @@ struct Zodiac {
     }
 };
 
-const Zodiac systems[]={{0,0,"tropical"},{1,0,"lahiri"},{1,2,"kp"},{1,3,"raman"},{2,0,"sky"}};
+const Zodiac systems[]={{0,0,"tropical"},{1,0,"lahiri"},{1,1,"fagan"},
+                        {1,2,"kp"},{1,3,"raman"},{2,0,"sky"}};

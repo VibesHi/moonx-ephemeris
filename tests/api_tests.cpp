@@ -38,7 +38,7 @@ TEST_CASE("calendar_coordinates_and_previous_longitudes_at_horizons_times", "[ap
         double when;
         REQUIRE(mdcMostRecentMoonLongitude(t + 3600, r.lonDeg*kDeg, &when) == 0);
         CHECK(std::abs(t-when) < 1.109);
-        for (int model : {0, 2, 3}) {
+        for (int model : {0, 1, 2, 3}) {
             double offset;
             REQUIRE(mdcAyanamsa(t, model, &offset) == 0);
             REQUIRE(mdcMostRecentMoonLongitudeSidereal(t+3600, model, r.lonDeg*kDeg-offset, &when) == 0);
@@ -74,7 +74,8 @@ TEST_CASE("calendar_backward_searches_and_argument_checks", "[api][calendar]") {
     CHECK(s == -1);
     CHECK(mdcMostRecentMoonLongitude(t, 7, &w) == 5);
     CHECK(mdcMostRecentMoonLongitude(t, 0, nullptr) == 5);
-    CHECK(mdcMostRecentMoonLongitudeSidereal(t, 1, 0, &w) == 5);
+    CHECK(mdcMostRecentMoonLongitudeSidereal(t, MDC_AYANAMSA_FAGAN_BRADLEY, 0, &w) == 0);
+    CHECK(mdcMostRecentMoonLongitudeSidereal(t, 4, 0, &w) == 5);
     CHECK(mdcMostRecentMoonLongitudeSidereal(t, 0, -4, &w) == 5);
     CHECK(mdcMostRecentMoonLongitudeSidereal(t, 0, 0, nullptr) == 5);
     CHECK(mdcMostRecentMoonZodiacConstellation(t, &w, nullptr) == 5);
@@ -103,7 +104,7 @@ TEST_CASE("previous_sun_crossings_validate_times_models_and_storage", "[api][cal
         CHECK(mdcMostRecentSunLongitude(0,a,&w) == 5);
         CHECK(mdcMostRecentSunLongitudeSidereal(0,0,a,&w) == 5);
     }
-    for (int model : {-1,1,4}) CHECK(mdcMostRecentSunLongitudeSidereal(0,model,0,&w) == 5);
+    for (int model : {-1,4}) CHECK(mdcMostRecentSunLongitudeSidereal(0,model,0,&w) == 5);
     CHECK(mdcMostRecentSunLongitude(0,0,nullptr) == 5);
     CHECK(mdcMostRecentSunLongitudeSidereal(0,0,0,nullptr) == 5);
     CHECK(mdcMostRecentSunZodiacConstellation(0,nullptr,&s) == 5);
@@ -112,7 +113,7 @@ TEST_CASE("previous_sun_crossings_validate_times_models_and_storage", "[api][cal
         for (double a : {-kPi,0.,2*kPi}) {
             REQUIRE(mdcMostRecentSunLongitude(t,a,&w) == 0);
             CHECK((t==lo ? std::isnan(w) : w<t && w>t-367*86400));
-            for (int model : {0,2,3}) {
+            for (int model : {0,1,2,3}) {
                 REQUIRE(mdcMostRecentSunLongitudeSidereal(t,model,a,&w) == 0);
                 CHECK((t==lo ? std::isnan(w) : w<t && w>t-367*86400));
             }

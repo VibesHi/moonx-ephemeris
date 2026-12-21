@@ -75,21 +75,22 @@ void Hammer(int seed)
             (void)mdcLunarDayBounds(t, 0, .9, &number, &a, &b);
             (void)mdcLunarDayInterval(t, 0, 1.4, &number, &a, &b);
             (void)mdcMostRecentMoonLongitude(t, 2.1, &a);
-            (void)mdcMostRecentMoonLongitudeSidereal(t, 0, 2.1, &a);
             (void)mdcMostRecentMoonZodiacConstellation(t, &a, &entered);
             (void)mdcMostRecentSunLongitude(t, 2.1, &a);
             (void)mdcMostRecentSunZodiacConstellation(t, &a, &entered);
             for (int system : {0,1,2}) {
-                for (int model : {0,2,3}) {
+                for (int model : {0,1,2,3}) {
                     if (system!=1 && model!=0) continue;
                     (void)mdcZodiacPosition(t,2.1,system,model,&entered,&a,&b);
                     (void)mdcMoonSignBounds(t,system,model,&entered,&a,&b);
                     (void)mdcSunSignBounds(t,system,model,&entered,&a,&b);
                 }
             }
-            for (int model : {0, 2, 3})
+            for (int model : {0, 1, 2, 3}) {
+                (void)mdcMostRecentMoonLongitudeSidereal(t, model, 2.1, &a);
                 (void)mdcMostRecentSunLongitudeSidereal(t, model, 2.1, &a);
-            for (int model : {2, 3}) {
+            }
+            for (int model : {1, 2, 3}) {
                 (void)mdcAyanamsa(t, model, &a);
                 (void)mdcNextSunLongitudeSidereal(t, model, 1.0, &a);
                 (void)mdcNextMoonLongitudeSidereal(t, model, 1.0, &b);

@@ -139,13 +139,16 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   It reports all void start, exit and duration residuals and separates changes
   of winning contact from errors on matching contacts.
   [annual_offsets.cpp](src/annual_offsets.cpp)
-  checks the Krishnamurti and Raman annual offsets against [the transcribed rows](../../tests/goldens/annual_ayanamsa.h)
+  checks the Fagan–Bradley, Krishnamurti and Raman annual offsets against [the transcribed rows](../../tests/goldens/annual_ayanamsa.h)
   and substitutes both sidereal searches back into the longitude functions.
   For previous solar crossings, [crossings](src/crossings.cpp) checks
   tropical and constellation targets in both directions. The
   [sidereal sweep](src/sidereal_signs.cpp) uses SOFA general precession
   for Lahiri and [independent calendar interpolation](src/offset_reference.h)
   of the printed annual offsets for Krishnamurti and Raman.
+  For Fagan–Bradley use SOFA Besselian years and the printed Pisces
+  positions. Check both luminaries against DE441 in both directions.
+  Verify the mean and true extensions separately on a 0.1 Julian year grid.
   [Sign intervals](src/sign_intervals.cpp) compares supplied longitudes
   with an independent classification and scans the Moon and Sun against
   DE441, SOFA and the VI/42 Roman bands. The reference samples every six

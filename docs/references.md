@@ -136,6 +136,13 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   [JPL's longitude of periapsis](https://ssd.jpl.nasa.gov/glossary/pi.html) and the
   [Horizons elements table](https://ssd.jpl.nasa.gov/horizons/manual.html).
 
+- Cyril Fagan and R. C. Firebrace, [*Primer of Sidereal Astrology*](https://books.google.com/books/about/Primer_of_Sidereal_Astrology.html?id=QO4x3xSDfVIC),
+  American Federation of Astrologers, ISBN 9780866904278. The 1950.0 origin is on
+  p. 13 in the [copy identified by digest](../tools/ayanamsa/README.md#faganbradley).
+  See p. 16 for the conversion, pp. 137–138 for the epoch and example,
+  Table III on pp. 142–143 and Tables IV and V on pp. 144–145.
+  SOFA `iauEpb` and `iauEpb2jd` give the conventional Besselian epoch
+  conversion from J. H. Lieske (1979), *Astronomy and Astrophysics* 73, 282.
 - K. S. Krishnamurti, [*Krishnamurti Padhdhati*, vol. I, pp. 139–141](https://archive.org/details/in.ernet.dli.2015.128044/page/n164/mode/2up),
   gives the yearly offsets, a worked example and the rate after 2001.
 - B. V. Raman, [*Hindu Predictive Astrology*, Table IV, p. 287](https://archive.org/details/hindu-predictive-astrology-b.-v.-raman/page/n302/mode/1up),

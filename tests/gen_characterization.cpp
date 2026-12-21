@@ -202,6 +202,17 @@ int main() {
         std::printf("};\n");
     }
     {
+        std::array<double, 57> fagan{};
+        if (!ComputeFagan(fagan)) return 1;
+        std::printf("\ninline const double kCharFagan[] = {\n");
+        for (double v : fagan) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
+    {
         std::array<double, 12> points{};
         if (!ComputeFortune(points)) return 1;
         std::printf("\ninline const double kCharFortune[] = {\n");

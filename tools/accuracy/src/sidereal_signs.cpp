@@ -1,5 +1,5 @@
-// Sidereal (Lahiri) sign changes of the Sun and Moon over the whole interval against roots of the
-// DE441 apparent longitude minus the moving Lahiri origin (23 deg 51 min 25.53 sec + SOFA pA).
+// Sidereal sign changes over the whole interval against roots of the
+// DE441 apparent longitude minus the independently evaluated moving origin.
 // Usage: sidereal_signs <DE441 slice>
 #include "common.h"
 #include "reference.h"
@@ -39,19 +39,22 @@ int main(int,char** argv){
             t=w+60;k=(k+1)%12;
         }
     }
-    // The two annual tables use independent SOFA calendar and
-    // precession conversions. Verify the solar roots on both sides.
-    for (int model : {2,3}) {
+    // Both directions for all annual solar models and the Fagan-Bradley Moon.
+    for (int model : {1,2,3}) for (int id : {10,301}) {
+        if(id==301 && model!=1) continue;
+        const auto next=id==10?mdcNextSunLongitudeSidereal:mdcNextMoonLongitudeSidereal;
+        const auto previous=id==10?mdcMostRecentSunLongitudeSidereal:mdcMostRecentMoonLongitudeSidereal;
+        const string key=id==10?to_string(model):"faganMoon";
         auto pos=[&](double d) {
             const auto e=chain.at(J+d);
-            return iauAnp(e.apparent(10).lon-e.nutationLongitude()-origin_ref::mean(d,model));
+            return iauAnp(e.apparent(id).lon-e.nutationLongitude()-origin_ref::mean(d,model));
         };
         double t=mdc::kMinSupportedTimeSeconds;
         int k=(int(pos(lo)/(30*deg))+1)%12;
         while(t<mdc::kMaxSupportedTimeSeconds) {
             const double target=k*30*deg;
             double w,back;
-            ok(mdcNextSunLongitudeSidereal(t,model,target,&w));
+            ok(next(t,model,target,&w));
             assert(isfinite(w)&&w>t);
             if(w>mdc::kMaxSupportedTimeSeconds) break;
             const double d=tt(w);
@@ -62,11 +65,11 @@ int main(int,char** argv){
             r-=gap(r)/rate;
             assert(abs(gap(r)/rate)*day<.001);
             const double before=min(w+day,mdc::kMaxSupportedTimeSeconds);
-            ok(mdcMostRecentSunLongitudeSidereal(before,model,target,&back));
+            ok(previous(before,model,target,&back));
             assert(isfinite(back)&&back<before&&abs(back-w)<.01);
-            score("forwardAnnual",to_string(model),r,(d-r)*day);
-            score("backAnnual",to_string(model),r,(tt(back)-r)*day);
-            score("directionsAnnual",to_string(model),r,(tt(back)-d)*day);
+            score("forwardAnnual",key,r,(d-r)*day);
+            score("backAnnual",key,r,(tt(back)-r)*day);
+            score("directionsAnnual",key,r,(tt(back)-d)*day);
             t=w+60;
             k=(k+1)%12;
         }

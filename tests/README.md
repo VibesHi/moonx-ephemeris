@@ -46,7 +46,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts, exact joins, complete intervals across polar gaps, short appearances, sign interval ownership, zodiac ingress order and multiple entries in a civil day |
 | `[api]` | [api_tests.cpp](api_tests.cpp) | C API status codes, output pointers, time and location ranges, variable windows, solar equatorial coordinates, lunar day bounds, previous crossings, earthshine, bright limb, octants and semidiameters |
 | `[astro]` | [astro_tests.cpp](astro_tests.cpp) | Nutation and sidereal time against SOFA, Greenwich apparent sidereal time against USNO |
-| `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri against the Indian Astronomical Ephemeris, Krishnamurti and Raman against annual tables, nodes and apogees against SOFA, DE441 and Horizons |
+| `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri against the Indian Astronomical Ephemeris, Fagan–Bradley, Krishnamurti and Raman against annual tables, nodes and apogees against SOFA, DE441 and Horizons |
 | `[astro]` | [astro_chart_tests.cpp](astro_chart_tests.cpp), [astro_aspects_tests.cpp](astro_aspects_tests.cpp) | Chart angles and house cusps from their geometry, polar fallback, house membership at and around cusps, Pars Fortunae at the solar horizon and aspect orbs |
 | `[astro]` | [astro_crossings_tests.cpp](astro_crossings_tests.cpp), [astro_eclipses_tests.cpp](astro_eclipses_tests.cpp) | USNO seasons, forward and backward longitude crossings, NASA eclipse lists, DE441 grazing cases, lunar durations, USNO and Besselian solar contacts and visibility |
 | `[astro]` | [astro_constellations_tests.cpp](astro_constellations_tests.cpp) | [CDS VI/42](../tools/constellations/README.md#inputs) worked examples, J2000 zodiac starts against CDS VI/49, adjacent longitude ownership and previous and next changes against a scan |
@@ -506,12 +506,17 @@ For the osculating apogee the generator takes the opposite of the
 rotated Horizons periapsis vector. Both projected longitudes include
 nutation and their rates use the same flanking epochs as the elements.
 
-### Krishnamurti and Raman
+### Fagan–Bradley, Krishnamurti and Raman
 
-[annual_ayanamsa.h](goldens/annual_ayanamsa.h) contains 1840–2001 for Krishnamurti
+[annual_ayanamsa.h](goldens/annual_ayanamsa.h) contains B1800–B2000 for
+Fagan–Bradley, 1840–2001 for Krishnamurti
 and 1880–2000 for Raman. Follow [the generator recipe](../tools/ayanamsa/README.md)
 to rebuild the library tables and test rows from the pinned double entries.
-The snapshot covers the two offsets and both sidereal searches in 1700, 1912 and 2026.
+The snapshot covers Krishnamurti and Raman in 1700, 1912 and 2026.
+Fagan–Bradley cases in 1700, 1963 and 2026 check the offset, the four
+directional searches, position within sign, both stays and the bounded void.
+Tests also check every annual mean and midpoint, both extensions, the
+1950.0 anchor and the examples on pp. 16 and 138 of the Primer.
 
 ### Indian Astronomical Ephemeris
 

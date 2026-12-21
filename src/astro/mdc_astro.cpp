@@ -127,7 +127,8 @@ double LahiriMeanRad(double t)
 
 bool ValidAyanamsa(int model)
 {
-    return model == 0 || model == 2 || model == 3;
+    return model == MDC_AYANAMSA_LAHIRI || model == MDC_AYANAMSA_FAGAN_BRADLEY ||
+           model == MDC_AYANAMSA_KRISHNAMURTI || model == MDC_AYANAMSA_RAMAN;
 }
 
 double MeanOffsetRad(double t, int model)

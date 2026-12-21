@@ -11,7 +11,7 @@ using Catch::Matchers::WithinAbs;
 TEST_CASE("sign_stays_own_boundaries_and_support_exact_continuation", "[zodiac]") {
     constexpr double lo=mdc::kMinSupportedTimeSeconds, hi=mdc::kMaxSupportedTimeSeconds;
     for (auto bounds : {mdcMoonSignBounds,mdcSunSignBounds}) {
-        for (int system : {0,1,2}) for (int model : {0,2,3}) {
+        for (int system : {0,1,2}) for (int model : {0,1,2,3}) {
             if (model && system!=1) continue;
             const int count=system==2 ? 13 : 12;
             for (double t : {lo,hi,0.,Eng(-1999,2,1),Eng(1840,1,1),Eng(1932,1,1),
@@ -47,7 +47,7 @@ TEST_CASE("sign_intervals_are_stable_across_delta_t_joins", "[zodiac]") {
     for (int year : {-500,500,1600,1700,1800,1860,1900,1920,1941,1961,1986,2005,2050,2150}) {
         const double t=((year-2000)*365.24217+14)*86400+64;
         for (auto call : {mdcMoonSignBounds,mdcSunSignBounds}) {
-            for (int system : {0,1,2}) for (int model : {0,2,3}) {
+            for (int system : {0,1,2}) for (int model : {0,1,2,3}) {
                 if (system!=1 && model!=0) continue;
                 CAPTURE(year,system,model);
                 int k,j;
