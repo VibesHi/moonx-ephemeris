@@ -9,11 +9,108 @@
 #include "../src/math/nutation.h"
 #include "../src/math/nutation2000b.h"
 #include "goldens/swe_houses.h"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <iterator>
 #include <limits>
 #include <string>
+#include <utility>
+
+TEST_CASE("house_assignment_follows_each_cusp_and_the_zero_wrap", "[astro][houses]") {
+    std::array<double,12> c{};
+    int house;
+    for (int shift=0;shift<12;++shift) {
+        for (int i=0;i<12;++i) c[i]=((i+shift)%12)*kPi/6;
+        for (int i=0;i<12;++i) {
+            CAPTURE(shift,i);
+            REQUIRE(mdcHouseOfLongitude(c[i],c.data(),&house)==0);
+            CHECK(house==i+1);
+            REQUIRE(mdcHouseOfLongitude(std::nextafter(c[i],-1.),c.data(),&house)==0);
+            CHECK(house==(i+11)%12+1);
+            REQUIRE(mdcHouseOfLongitude(std::nextafter(c[i],7.),c.data(),&house)==0);
+            CHECK(house==i+1);
+        }
+        REQUIRE(mdcHouseOfLongitude(2*kPi,c.data(),&house)==0);
+        CHECK(house==(12-shift)%12+1);
+        REQUIRE(mdcHouseOfLongitude(-kPi,c.data(),&house)==0);
+        CHECK(house==(18-shift)%12+1);
+    }
+}
+
+TEST_CASE("house_assignment_rejects_bad_arrays_and_accepts_narrow_arcs", "[astro][houses]") {
+    int h;
+    std::array<double,12> c{};
+    for (int i=0;i<12;++i) c[i]=i*kPi/6;
+    CHECK(mdcHouseOfLongitude(0,nullptr,&h)==5);
+    CHECK(mdcHouseOfLongitude(0,c.data(),nullptr)==5);
+    for (double bad : {-4.,7.,std::nan(""),std::numeric_limits<double>::infinity()}) {
+        CHECK(mdcHouseOfLongitude(bad,c.data(),&h)==5);
+        auto copy=c;
+        copy[11]=bad;
+        CHECK(mdcHouseOfLongitude(0,copy.data(),&h)==5);
+    }
+    for (int i=0;i<12;++i) {
+        auto copy=c;
+        copy[i]=copy[(i+1)%12];
+        CHECK(mdcHouseOfLongitude(0,copy.data(),&h)==5);
+        copy=c;
+        std::swap(copy[i],copy[(i+1)%12]);
+        CHECK(mdcHouseOfLongitude(0,copy.data(),&h)==5);
+    }
+    c[11]=2*kPi;
+    CHECK(mdcHouseOfLongitude(.1,c.data(),&h)==5);
+    c[11]=std::nextafter(2*kPi,0.);
+    REQUIRE(mdcHouseOfLongitude(c[11],c.data(),&h)==0);
+    CHECK(h==12);
+    c[11]=-.125;
+    REQUIRE(mdcHouseOfLongitude(-.125,c.data(),&h)==0);
+    CHECK(h==12);
+    REQUIRE(mdcHouseOfLongitude(-.25,c.data(),&h)==0);
+    CHECK(h==11);
+    c[10]=std::nextafter(c[11],-1.);
+    REQUIRE(mdcHouseOfLongitude(c[10],c.data(),&h)==0);
+    CHECK(h==11);
+    REQUIRE(mdcHouseOfLongitude(c[11],c.data(),&h)==0);
+    CHECK(h==12);
+    c[10]=2*kPi-.125;
+    CHECK(mdcHouseOfLongitude(c[11],c.data(),&h)==5);
+}
+
+TEST_CASE("house_assignment_matches_a_signed_longitude_partition", "[astro][houses]") {
+    // Keep an independent cut at -pi. Sort in this frame so the two
+    // sides of a negative cusp never need an added turn for comparison.
+    for (int sys : {0,1,2}) for (double lat : {-1.4,-.1,.9,1.4}) {
+        int used,house;
+        double c[12];
+        REQUIRE(mdcHouseCusps(0,.71,lat,sys,.28,c,&used)==0);
+        std::array<std::pair<double,int>,12> ordered{};
+        for (int i=0;i<12;++i) {
+            if (c[i]>=kPi) c[i]-=2*kPi;
+            ordered[i]={c[i],i+1};
+        }
+        std::sort(ordered.begin(),ordered.end());
+        for (double v : c) for (double x : {std::nextafter(v,-4.),v,std::nextafter(v,4.)}) {
+            int expected=ordered.back().second;
+            for (auto chord : ordered) if (chord.first<=x) expected=chord.second;
+            REQUIRE(mdcHouseOfLongitude(x,c,&house)==0);
+            CHECK(house==expected);
+        }
+    }
+}
+
+TEST_CASE("house_assignment_preserves_the_system_used", "[astro][houses]") {
+    for(int sys : {0,1,2}) for(double lat : {-80*kDeg,0.,51*kDeg,80*kDeg}) {
+        int used,h;
+        double c[12];
+        REQUIRE(mdcHouseCusps(0,.71,lat,sys,.28,c,&used)==0);
+        CHECK(used==(sys==0 && std::abs(lat)>70*kDeg ? 1 : sys));
+        for(int k=0;k<12;++k) {
+            REQUIRE(mdcHouseOfLongitude(c[k],c,&h)==0);
+            CHECK(h==k+1);
+        }
+    }
+}
 
 namespace {
 constexpr double kTwoPi = 2 * kPi; // kPi, kDeg: test_helpers.h

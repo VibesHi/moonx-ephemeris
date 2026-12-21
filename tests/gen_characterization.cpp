@@ -202,6 +202,13 @@ int main() {
         std::printf("};\n");
     }
     {
+        std::array<int, 8> numbers{};
+        if (!ComputeHouseNumbers(numbers)) return 1;
+        std::printf("\ninline const int kCharHouseNumbers[] = {\n");
+        for (int v : numbers) std::printf("    %d,\n",v);
+        std::printf("};\n");
+    }
+    {
         std::array<double, 20> intervals{};
         if (!ComputeVoidIntervals(intervals)) return 1;
         std::printf("\ninline const double kCharVoidIntervals[] = {\n");

@@ -27,7 +27,7 @@ class FingerprintTests(unittest.TestCase):
         group = out / "houses"
         group.mkdir()
         self.addCleanup(group.rmdir)
-        for name in ("sources.tsv", "houses.log", "houses.txt", "times.txt"):
+        for name in ("sources.tsv", "houses.log", "houses.txt", "partition.log", "partition.txt", "times.txt"):
             self.addCleanup((group / name).unlink, missing_ok=True)
         marker = group / "sources.tsv"
         marker.write_text("previous\n")
@@ -57,7 +57,14 @@ class FingerprintTests(unittest.TestCase):
 
     def test_build_change_during_sweep_prevents_publication(self):
         out, marker = self.sweep_directory()
-        # Stand in for the Python sweeps. Replace the build at rendering time.
+        # Stand in for both sweeps. Replace the build at rendering time,
+        # after run.sh has successfully invoked the partition executable.
+        binary = out / "bin" / "houses"
+        binary.parent.mkdir()
+        self.addCleanup(binary.parent.rmdir)
+        binary.write_text('#!/bin/sh\n[ "$1" = partition ] && echo partition\n')
+        self.addCleanup(binary.unlink)
+        binary.chmod(0o700)
         script = """
         python3() {
             if [[ "$3" == */tables.py ]]; then echo replacement > "$OUT/sources.tsv"; fi
@@ -66,6 +73,7 @@ class FingerprintTests(unittest.TestCase):
         """
         result = subprocess.run(["bash", "-c", script, ROOT / "tools/accuracy/run.sh", out, out, "houses"],
                                 text=True, capture_output=True)
+        self.assertEqual((marker.parent / "partition.txt").read_text(), "partition\n")
         self.assertEqual((out / "sources.tsv").read_text(), "replacement\n")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("build changed", result.stderr)

@@ -229,6 +229,17 @@ it returns the right endpoint when no representable time remains between the end
   circles. Near one, and at the poles, rounding can make the difference exactly 0 or π.
 - **Placidus is undefined for |latitude| ≥ 90° − true obliquity.** There `mdcHouseCusps` uses
   Porphyry and reports it in `systemUsed`. It never returns approximate Placidus cusps.
+- **House by longitude.** `mdcHouseOfLongitude` uses the library's
+  convention of measuring eastward in ecliptic longitude from each cusp
+  up to, but excluding, the next. House 1 begins at the first supplied
+  cusp. House 12 ends at that same point after one turn. Supply both
+  the longitude and all twelve cusps in the same angular frame, in
+  radians in [−π, 2π]. Latitude and time play no part in this lookup.
+  The cusps must form exactly one strictly increasing turn after wrapping.
+  A successful polar calculation can have coincident cusps, including
+  with the Porphyry fallback. Such arrays have zero-width houses and
+  cannot be used for assignment. Invalid angles, null pointers, duplicate
+  cusps and arrays out of cyclic order return 5.
 - **Ayanamsa** is the signed angle to subtract from an apparent ecliptic longitude for
   sidereal longitude. `mdcAyanamsa` returns the mean offset plus the position nutation
   in longitude, in radians. It and the sidereal searches accept the following models

@@ -827,6 +827,32 @@ more column. The Ascendant is printed to 1′ and intermediate cusps to 6′.
 Some differences exceed a printed unit. This is a check of agreement
 with that table only.
 
+### House by longitude
+
+The [partition check](../tools/accuracy/src/houses.cpp) sorts the twelve
+cusps with their original house numbers. For each distinct ordered set,
+find the last cusp at or before each query in that sorted list, wrapping
+to the final cusp if needed. Test every cusp, its two adjacent floating-point
+longitudes and the midpoint of the following arc. All 11,335,632 assignments
+agreed, for 0 / 0 RMS / worst in the 0 or 1 error indicator.
+
+The rotating grid covers the full time range at 0.1 Julian year steps,
+advancing longitude by 137.5° with latitudes distributed in sine from
+pole to pole. The polar grid uses both hemispheres at 70°, 80° and 90°
+every ten Julian years. At each latitude it samples the two zeros of
+the eastward projection and offsets of ±10⁻¹⁴ and ±0.0001 rad in local
+rotation. The rejected arrays have coincident cusps. All returned status
+5. Fallback counts include rejected arrays and refer to the cusp calculation.
+
+| Sites | Requested | Charts | Fallback | Rejected | Assignments | Wrong |
+|---|---:|---:|---:|---:|---:|---:|
+| Rotating | Placidus | 50,001 | 4,196 | 0 | 2,400,048 | 0 |
+| Rotating | Porphyry | 50,001 | 0 | 0 | 2,400,048 | 0 |
+| Rotating | Whole Sign | 50,001 | 0 | 0 | 2,400,048 | 0 |
+| Polar | Placidus | 30,060 | 30,060 | 2,012 | 1,346,304 | 0 |
+| Polar | Porphyry | 30,060 | 0 | 2,012 | 1,346,304 | 0 |
+| Polar | Whole Sign | 30,060 | 0 | 0 | 1,442,880 | 0 |
+
 ## Published almanacs
 
 The tables below keep the printed values at their published precision.

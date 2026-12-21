@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
-| Core + astro | 77,908 | 37,128 | 704 | 115,740 | 115,672 |
-| Core + astro + planets | 92,424 | 2,409,416 | 1,600 | 2,503,440 | 2,502,790 |
+| Core + astro | 78,436 | 37,128 | 704 | 116,268 | 116,460 |
+| Core + astro + planets | 92,952 | 2,409,416 | 1,600 | 2,503,968 | 2,503,578 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -81,7 +81,8 @@ particularly when the distance to the next event varies.
 | `mdcGast` | 680.367 ns | 792.004 ns |
 | `mdcLast` | 680.965 ns | 794.415 ns |
 | `mdcChartAngles` | 668.042 ns | 654.542 ns |
-| `mdcHouseCusps` (Placidus) | 3.085 µs | 2.993 µs |
+| `mdcHouseCusps` (Placidus) | 3.085 µs | 3.181 µs |
+| `mdcHouseOfLongitude` | 48.023 ns | 44.429 ns |
 | `mdcHouseCusps` (Placidus, 66 N) | 3.361 µs | 3.317 µs |
 | `mdcAyanamsa` (Lahiri) | 182.140 ns | 162.450 ns |
 | `mdcAyanamsa` (Krishnamurti) | 175.540 ns | 157.777 ns |

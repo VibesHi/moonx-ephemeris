@@ -66,6 +66,12 @@ extern "C"
      * undefined. A valid Placidus request there returns 0 with Porphyry cusps and *systemUsed = 1. */
     MDC_API int mdcHouseCusps(double t, double lonRad, double latRad, int system, double signOriginRad,
                               double* cusps, int* systemUsed);
+    /* Assign an ecliptic longitude to house 1..12 using twelve supplied
+     * cusps, starting at house 1. Same frame, radians in [-pi, 2pi].
+     * A cusp belongs to its own house. Return 5 on a null pointer,
+     * invalid angle, or cusps that do not form one strictly ordered
+     * turn, including coincident polar cusps. No time input. */
+    MDC_API int mdcHouseOfLongitude(double lonRad, const double* cusps, int* house);
 
     /* Ayanamsa, radians (signed, can be negative). model 0 = Lahiri, as the Indian
      * Astronomical Ephemeris defines it: 23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general

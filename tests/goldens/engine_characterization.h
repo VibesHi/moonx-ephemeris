@@ -145,6 +145,17 @@ inline const double kCharMoonTransits[] = {
     NAN,
 };
 
+inline const int kCharHouseNumbers[] = {
+    9,
+    12,
+    9,
+    12,
+    10,
+    12,
+    9,
+    12,
+};
+
 inline const double kCharVoidIntervals[] = {
     81820970.712136909,
     82009694.17514725,

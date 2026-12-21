@@ -158,6 +158,7 @@ exit. The 60-second step applies to the event searches above.
 | `mdcGast`, `mdcLast` | Greenwich and local apparent sidereal seconds in [0, 86400), IAU 2000B nutation |
 | `mdcChartAngles` | Right ascension of the meridian, eastern Ascendant and upper Midheaven. The meridian angle uses position nutation and can differ from `mdcLast` converted to radians |
 | `mdcHouseCusps` | Twelve cusps beginning with house 1, plus system actually used |
+| `mdcHouseOfLongitude(lon, cusps, &house)` | House 1 through 12 containing the longitude. A cusp belongs to the house beginning there. Duplicate or disordered cusps return 5 |
 | `mdcAyanamsa` | Signed true offset including position Δψ. Model 0 Lahiri, 2 Krishnamurti, 3 Raman. Other values return 5 |
 | `mdcMoonNode` | Ascending node longitude and rate in radians per day. Kind 0 uses the mean-node polynomial plus position Δψ. Kind 1 uses the osculating plane from the apparent Moon vector sampled at the input and ±1 h |
 | `mdcMoonApogee` | Lunar apogee (Lilith) longitude in [0, 2π) and signed rate in radians per TT day. Kind 0 mean, 1 osculating, other values return 5. Both use the element sum on the true equinox of date |
@@ -195,6 +196,12 @@ which trisects quadrants in longitude. Check `systemUsed`. System 2, Whole
 Sign, starts at the beginning of the sign containing the Ascendant.
 Use origin 0 for tropical signs or the ayanamsa for sidereal signs. All
 systems require `signOriginRad` in [−π, 2π], even when they ignore it.
+
+For a transit in natal houses, calculate the natal cusps once. Check
+`systemUsed`, then pass the transit longitude and those twelve cusps to
+`mdcHouseOfLongitude` in the same coordinate convention. No additional
+rotation is applied. The call accepts a strictly ordered full turn
+including the last-to-first step, and ignores the body's latitude.
 
 **Aspects.** Supply 0 to 65,536 ecliptic longitudes in [−π, 2π].
 `ruleCount` and `capacity` must be nonnegative. Always supply `found`.

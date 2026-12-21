@@ -583,6 +583,13 @@ def reference(raw, page):
 
 
 def houses(raw, page):
+    results = []
+    for line in (Path(raw) / "partition.txt").read_text().splitlines():
+        group, kind, *data = map(int, line.split())
+        results.append([["Rotating", "Polar"][group], ["Placidus", "Porphyry", "Whole Sign"][kind],
+                        *map(count, data)])
+    page.table("House by longitude", ["Sites", "Requested", "Charts", "Fallback", "Rejected",
+               "Assignments", "Wrong"], results)
     n, mean, rms, worst = (Path(raw) / "houses.txt").read_text().splitlines()[-1].split()
     page.text(f"Dalton's 1900 table: {number(float(rms), 3)}′ RMS and {number(abs(float(worst)), 3)}′ worst "
               f"for {int(n):,} latitude-dependent cusps")

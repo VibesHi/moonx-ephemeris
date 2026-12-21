@@ -621,3 +621,28 @@ Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) f
 | 3.5.0 | 4308 | 7604 | 10204 | 3302 | 9898 | 12085 |
 
 **Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 259, 259 and 259 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 74, 51 and 82 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 284 rows, 165 quoted figures and 25 test pins. No tag.
+
+### 10 · House membership from supplied cusps, parent `4f7080c`
+
+**Method and edge cases.** [The longitude lookup](../src/astro/mdc_astro.cpp) accepts one strictly ordered turn, with the supplied first cusp beginning house 1. It counts the last-to-first wrap and compares the input against half-open arcs. For negative angles it keeps the rounding residual of adding a turn so even adjacent negative longitudes remain distinct. The [tests](../tests/astro_chart_tests.cpp) use a separate signed cut at −π as well as exact cusps, both adjacent doubles, rotations, wrap, invalid arrays and narrow houses. The eight new snapshot integers cover a fixed point and cusp 12 on 2026-01-01 in each system and the fallback. Removing the added block left the parent snapshot byte-identical.
+
+**Evidence.** The [sorted partition sweep](../tools/accuracy/src/houses.cpp) checked 50,001 rotating frames at 0.1 Julian year intervals over the full range and 30,060 frames near polar projection zeros per requested system. [All 11,335,632 assignments](../docs/accuracy.md#house-by-longitude) agreed at cusps, neighboring longitudes and midpoints. The polar grid produced 2,012 coincident-cusp arrays for Porphyry and the same 2,012 under Placidus fallback. All returned 5 under the planned duplicate rule. All Whole Sign arrays were usable. No change to existing cusp generation or fallback. Repeating the separate comparison with 775 cusps at the printed sidereal times in Dalton (1900) gave 3.014′ RMS and 17.106′ worst. No plan deviation.
+
+**Measured cost.** The affected [benchmark cases](../tests/bench/bench.cpp) used the [documented grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the best of seven batches of 20,000 calls. Fixed Greenwich Placidus cusps were computed once. The timed longitude varies as elapsed engine seconds since the first sample divided by 10⁷.
+
+| Workload | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcHouseOfLongitude` | — | — | 48.023 ns | 44.429 ns |
+| `mdcHouseCusps (Placidus)` | 3.171 µs | 3.286 µs | 3.085 µs | 3.181 µs |
+
+Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) for each baseline.
+
+| Against | Core | Core + astro | All | Wasm core | Wasm core + astro | Wasm all |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent | 0 | 528 | 528 | 0 | 788 | 788 |
+| Pre-expansion | 4100 | 10728 | 12696 | 3233 | 9940 | 11686 |
+| 3.5.0 | 4308 | 8132 | 10732 | 3302 | 10686 | 12873 |
+
+**Gate repair.** The offline build-replacement test initially failed before reaching its simulated render. Its fixture supplied only a Python substitute, so the new partition command was absent. The marker remained current rather than changing and the two new files prevented cleanup. The revised fixture also supplies that command, checks the output, and cleans both outputs by name. All ten offline tests passed with the original build-change assertions intact.
+
+**Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 264, 264 and 264 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 75, 51 and 83 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 290 rows, 165 quoted figures and 25 test pins. No tag.

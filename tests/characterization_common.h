@@ -103,6 +103,20 @@ inline bool ComputeMoonTransits(std::array<double, 11>& out) {
     return true;
 }
 
+inline bool ComputeHouseNumbers(std::array<int, 8>& out) {
+    std::size_t i=0;
+    for (int system : {0,1,2,0}) {
+        int used;
+        double cusps[12];
+        const double lat=i==6 ? 80*kDeg : 51*kDeg;
+        if (mdcHouseCusps(Eng(2026,1,1),.71,lat,system,.28,cusps,&used) ||
+            mdcHouseOfLongitude(2.1,cusps,&out[i]) ||
+            mdcHouseOfLongitude(cusps[11],cusps,&out[i+1])) return false;
+        i+=2;
+    }
+    return true;
+}
+
 // Start, exit, presence flag, body index and rule index, using complete
 // stays for the two empty examples and two stays containing contacts.
 inline bool ComputeVoidIntervals(std::array<double, 20>& out) {

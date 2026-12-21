@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <utility>
 #include "../api_common.h"
 #include "../math/deltat.h"
 #include "../math/nutation.h"
@@ -468,6 +469,37 @@ extern "C"
         for (std::size_t i = 0; i < c.size(); ++i)
             cusps[i] = c[i];
         *systemUsed = static_cast<int>(used);
+        return Ok();
+    }
+
+    int mdcHouseOfLongitude(double lonRad, const double* cusps, int* house)
+    {
+        if (!ValidLongitude(lonRad) || !cusps || !house) return Bad();
+        // Retain the rounding residual when lifting a negative angle by
+        // one turn. Otherwise adjacent negative longitudes can coincide.
+        // The turn is larger in magnitude, so the subtraction is exact.
+        const auto key = [](double x) -> std::pair<double, double> {
+            if (x >= 0) return {x == 2*kPi ? 0. : x, 0.};
+            const double sum = 2*kPi+x;
+            return {sum, x-(sum-2*kPi)};
+        };
+        const auto point = key(lonRad);
+        if (!ValidLongitude(cusps[0])) return Bad();
+        const auto first = key(cusps[0]);
+        auto start = first;
+        int wraps = 0, selected = 0;
+        for (int i = 1; i <= 12; ++i)
+        {
+            if (i < 12 && !ValidLongitude(cusps[i])) return Bad();
+            const auto end = i == 12 ? first : key(cusps[i]);
+            if (start == end) return Bad();
+            if (end < start) ++wraps;
+            if (start < end ? (start <= point && point < end) : (start <= point || point < end))
+                selected = i;
+            start = end;
+        }
+        if (wraps != 1 || selected == 0) return Bad();
+        *house = selected;
         return Ok();
     }
 

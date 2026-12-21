@@ -208,6 +208,13 @@ TEST_CASE("characterization_moon_transits", "[char]") {
     }
 }
 
+TEST_CASE("characterization_house_numbers", "[char]") {
+    std::array<int, 8> got{};
+    REQUIRE(ComputeHouseNumbers(got));
+    static_assert(std::size(kCharHouseNumbers) == got.size());
+    for (std::size_t i=0; i<got.size(); ++i) CHECK(got[i]==kCharHouseNumbers[i]);
+}
+
 TEST_CASE("characterization_void_intervals", "[char]") {
     std::array<double, 20> got{};
     REQUIRE(ComputeVoidIntervals(got));

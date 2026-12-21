@@ -40,7 +40,9 @@ void Hammer(int seed)
         (void)mdcLast(t, -1.2916, &a);
         { double n1, n2, n3, n4; (void)mdcNutation(t, &n1, &n2, &n3, &n4); }
         { double r, as, m; (void)mdcChartAngles(t, -1.2916, 0.7106, &r, &as, &m); }
-        { double cu[12]; int used; (void)mdcHouseCusps(t, -1.2916, 0.7106, 0, 0.0, cu, &used); }
+        { double cu[12]; int used, house;
+          if (!mdcHouseCusps(t, -1.2916, 0.7106, 0, 0.0, cu, &used))
+              (void)mdcHouseOfLongitude(2.1, cu, &house); }
         { double ay, nl, nr; (void)mdcAyanamsa(t, 0, &ay); (void)mdcMoonNode(t, 0, &nl, &nr); (void)mdcMoonNode(t, 1, &nl, &nr); }
         {
             double p;

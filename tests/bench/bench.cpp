@@ -135,6 +135,13 @@ int main()
         mdcChartAngles(t, kLon, kLat, &a, &b, &c);
         Sink(b);
     });
+    double natal[12];
+    int houseSystem;
+    mdcHouseCusps(kT0, kLon, kLat, 0, 0.0, natal, &houseSystem);
+    Time("mdcHouseOfLongitude", [&](double t) {
+        int house;
+        mdcHouseOfLongitude(std::fmod((t-kT0)/1e7,2*kPi), natal, &house); Sink(house);
+    });
     Time("mdcHouseCusps (Placidus)", [&](double t) {
         double cusps[12];
         int used = 0;

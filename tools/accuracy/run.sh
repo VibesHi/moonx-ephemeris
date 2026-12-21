@@ -103,6 +103,7 @@ reference)
     ;;
 houses)
     sweep houses python3 -I -B "$HERE/houses.py" "$OUT" > "$R/houses.txt"
+    sweep partition "$B/houses" partition > "$R/partition.txt"
     ;;
 eclipses)
     later sweep census "$B/eclipse_census" "$DE" > "$R/census.txt"

@@ -91,7 +91,7 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
 |---|---:|---|
 | `build.sh`, first build | 22 s | |
 | reference | 8 min 41 s with concurrent checks | Positions, output ranges, local pointing, phase and longitude events, local events and search, complete days at 45° N, planets, stations and cycles, clocks, chart angles, definition checks, ΔT sizes |
-| houses | 1 s | Dalton's table |
+| houses | 1 s | Dalton's table and longitude assignment |
 | eclipses | 45 s | Eclipses |
 | almanacs | 85 s | USNO; sidereal time; NAOJ, IMCCE and NASA phases; Indian Astronomical Ephemeris; model minus observed ΔT |
 | tests | 1 s | the reference values in the tests, below |
@@ -162,6 +162,10 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   sweep measures the Moon's apparent hour angle. The almanac group compares
   the next and windowed searches with the printed USNO upper transits.
 - **houses.** [houses.py](houses.py) compares Placidus cusps with Dalton's printed table.
+  The `partition` mode of [houses](src/houses.cpp) sorts cusps by longitude
+  with the house numbers attached. On rotating and polar grids, check the
+  exact cusps, their adjacent doubles, arc midpoints and rejection of
+  duplicate cusps. Count Placidus fallback separately.
 - **eclipses.** [eclipse_census](src/eclipse_census.cpp) finds every syzygy in DE441 and samples
   the shadow geometry; [eclipses.py](eclipses.py) classifies it with the NASA canon conventions,
   joins the library's enumeration ([eclipses_api](src/eclipses_api.cpp)), NASA and NAOJ by

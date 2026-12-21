@@ -429,6 +429,8 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   The public `mdcLast` uses IAU 2000B nutation (§3.2). Placidus cusps lie where the ecliptic
   meets the lines of equal seasonal hours (Casulleras and Hogendijk, *Suhayl* 11, 2012).
   Porphyry and Whole Sign follow Houlding (*The Houses: Temples of the Sky*, 2006).
+  For house membership the library assigns longitudes eastward from
+  each supplied cusp up to the next, including only the starting cusp.
 - **The sidereal zodiac**: the Lahiri ayanamsa as the
   [Indian Astronomical Ephemeris](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
   defines it: 23°51′25.53″ at 2000 plus IAU 2006 precession, with nutation.
@@ -477,6 +479,10 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 - Against 775 Placidus cusps in J. G. Dalton's *The Spherical Basis of Astrology* (1900), the
   difference is 3.014 / 17.106′ at the printed sidereal times and fixed obliquity 23°27′15″.
   Dalton prints the Ascendant to 1′ and intermediate cusps to 6′.
+- The [independent sorted partition](accuracy.md#house-by-longitude)
+  agreed on all 11,335,632 assignments over the full interval, including
+  longitudes immediately to either side of each cusp. All 4,024 arrays
+  with coincident cusps were rejected on the targeted polar grid.
 - The [Indian Astronomical Ephemeris](accuracy.md#indian-astronomical-ephemeris) prints true
   Lahiri ayanamsa to 0.1″. All 644 entries in the 2024–2027 issues give 0.957 / 5.416″.
   The last 25 entries of the 2026 issue show an offset absent from the overlapping 2027 issue.
@@ -545,7 +551,8 @@ In the [continuous DE441 comparison](accuracy.md#local-events-and-lunar-days)
 at 45° N, 0° longitude, the complete walk matches 1,826,212 boundaries
 at 0.05675 / 1.847 s RMS / worst in TT.
 
-Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcAyanamsa`, `mdcMoonNode`, `mdcMoonApogee`,
+Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcHouseOfLongitude`,
+`mdcAyanamsa`, `mdcMoonNode`, `mdcMoonApogee`,
 `mdcMoonApogeeEcliptic`, `mdcNextZodiacIngress`,
 `mdcMostRecentMoonLongitude`, `mdcMostRecentMoonLongitudeSidereal`, `mdcLunarDayBounds`, `mdcLunarDayInterval`,
 `mdcNextMoonLongitude`, `mdcNextSunLongitudeSidereal`, `mdcMostRecentSunLongitudeSidereal`,
