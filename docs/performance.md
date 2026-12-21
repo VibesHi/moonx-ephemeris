@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
-| Core + astro | 71,856 | 37,064 | 704 | 109,624 | 109,679 |
-| Core + astro + planets | 85,092 | 2,409,352 | 1,600 | 2,496,044 | 2,495,877 |
+| Core + astro | 72,956 | 37,096 | 704 | 110,756 | 110,684 |
+| Core + astro + planets | 86,192 | 2,409,384 | 1,600 | 2,497,176 | 2,496,869 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -86,10 +86,12 @@ particularly when the distance to the next event varies.
 | `mdcAyanamsa` (Lahiri) | 182.140 ns | 162.450 ns |
 | `mdcAyanamsa` (Krishnamurti) | 175.540 ns | 157.777 ns |
 | `mdcAyanamsa` (Raman) | 176.469 ns | 152.527 ns |
-| `mdcMoonNode` (mean) | 511.856 ns | 452.315 ns |
-| `mdcMoonNode` (true) | 2.182 µs | 2.959 µs |
-| `mdcMoonApogee` (mean) | 513.160 ns | 457.569 ns |
-| `mdcMoonApogee` (osculating) | 16.113 µs | 24.661 µs |
+| `mdcMoonNode` (mean) | 502.885 ns | 456.802 ns |
+| `mdcMoonNode` (true) | 2.204 µs | 2.979 µs |
+| `mdcMoonApogee` (mean) | 499.804 ns | 466.158 ns |
+| `mdcMoonApogee` (osculating) | 16.313 µs | 24.722 µs |
+| `mdcMoonApogeeEcliptic` (mean) | 548.077 ns | 513.775 ns |
+| `mdcMoonApogeeEcliptic` (osculating) | 16.178 µs | 24.720 µs |
 | `mdcNextSunLongitude` | 3.295 µs | 3.011 µs |
 | `mdcNextSunLongitudeSidereal` (Lahiri) | 2.290 µs | 2.089 µs |
 | `mdcNextSunLongitudeSidereal` (Krishnamurti) | 2.365 µs | 2.165 µs |

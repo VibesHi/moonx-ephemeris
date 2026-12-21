@@ -33,7 +33,16 @@ Vector3 GeometricMoon(double tt)
     return Precess(EclipticToEquatorial(MeanObliquityDeg(tt), ecl), tt, PrecessDir::Into2000);
 }
 
-double OsculatingPerigee(double tt)
+// Geocentric Moon Keplerian GM in the Horizons element tables, km^3/s^2.
+constexpr double kMoonOrbitGm = 4.0350323562548013e5;
+
+struct LunarState
+{
+    Vector3 position;
+    Vector3 velocity;
+};
+
+LunarState GeometricState(double tt)
 {
     // Fourth-order centred velocity. Rotate both vectors into the same ecliptic of date.
     constexpr double step = 0.1, scale = 1 / (12 * step * 86400);
@@ -46,14 +55,17 @@ double OsculatingPerigee(double tt)
     const auto ofDate = [=](Vector3 q) {
         return EclipticToEquatorial(-eps, Precess(q, tt, PrecessDir::From2000));
     };
-    const auto p = ofDate(GeometricMoon(tt)), v = ofDate(velocity);
+    return {ofDate(GeometricMoon(tt)), ofDate(velocity)};
+}
+
+double OsculatingPerigee(double tt)
+{
+    const auto [p, v] = GeometricState(tt);
     const auto h = Cross({p.x, p.y, p.z}, {v.x, v.y, v.z});
     const double h2 = h[0]*h[0] + h[1]*h[1] + h[2]*h[2], length = std::sqrt(h2);
     const double radius = std::sqrt(p.x*p.x + p.y*p.y + p.z*p.z);
-    // Horizons' geocentric Moon Keplerian GM in km^3/s^2. The eccentricity vector
-    // gives true anomaly f via e sin f and e cos f, both scaled here by GM*r.
-    constexpr double gm = 4.0350323562548013e5;
-    const double f = std::atan2((p.x*v.x + p.y*v.y + p.z*v.z)*length, h2 - gm*radius);
+    // The eccentricity vector gives true anomaly f via e sin f and e cos f, both scaled by GM*r.
+    const double f = std::atan2((p.x*v.x + p.y*v.y + p.z*v.z)*length, h2 - kMoonOrbitGm*radius);
     const double node = std::atan2(h[0], -h[1]);
     const double u = std::atan2(p.z*length, p.y*h[0] - p.x*h[1]); // argument of latitude
     return node + u - f;
@@ -85,6 +97,48 @@ double MeanNodeLongitude(double tt)
                   kArcsecPerTurn);
     const double r = arcsec * kArcsecToRad;
     return r < 0 ? r + kTwoPi : r;
+}
+
+void ApogeeDirection(double tt, int kind, double& longitude, double& latitude)
+{
+    double psi, eps;
+    PositionNutation(tt, psi, eps);
+    if (kind == 0)
+    {
+        // Simon et al. (1994), p. 670, section 3.4(b.2). The node's
+        // linear term is -6962890.2665 instead of the IERS -6962890.5431.
+        const double t = tt / 36525.;
+        const double node = MeanNodeLongitude(tt) + .2766*t*kArcsecToRad;
+        const double inc = 5.15668983*kDegToRad - .00008*t*kArcsecToRad;
+        const double u = MeanPerigee(tt) + kTwoPi/2 - node;
+        longitude = node + std::atan2(std::cos(inc)*std::sin(u), std::cos(u));
+        latitude = std::asin(std::sin(inc)*std::sin(u));
+    }
+    else
+    {
+        const auto [p, v] = GeometricState(tt);
+        const auto h = Cross({p.x, p.y, p.z}, {v.x, v.y, v.z});
+        const auto vh = Cross({v.x, v.y, v.z}, h);
+        // Apogee is opposite the eccentricity vector.
+        const double r = std::sqrt(p.x*p.x + p.y*p.y + p.z*p.z);
+        if (!(r > 0) || (h[0] == 0 && h[1] == 0 && h[2] == 0))
+        {
+            longitude = latitude = std::nan("");
+            return;
+        }
+        const double x = p.x/r - vh[0]/kMoonOrbitGm;
+        const double y = p.y/r - vh[1]/kMoonOrbitGm;
+        const double z = p.z/r - vh[2]/kMoonOrbitGm;
+        const double xy = std::hypot(x,y);
+        if (!(xy > 0))
+        {
+            longitude = latitude = std::nan("");
+            return;
+        }
+        longitude = std::atan2(y,x);
+        latitude = std::atan2(z,xy);
+    }
+    longitude += psi*kArcsecToRad;
 }
 
 double MeanNodeRate(double tt)

@@ -208,6 +208,23 @@ TEST_CASE("characterization_moon_transits", "[char]") {
     }
 }
 
+TEST_CASE("characterization_apogee_directions", "[char]") {
+    std::array<double, 18> got{};
+    REQUIRE(ComputeApogeeDirections(got));
+    static_assert(std::size(kCharApogeeDirections) == got.size());
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        CAPTURE(k);
+        const double want = kCharApogeeDirections[k];
+        REQUIRE(std::isfinite(got[k]));
+        // The osculating state uses a velocity from differenced fitted
+        // positions. Use the same floors as the apogee elements above for
+        // the position and the further centred difference for rate.
+        const double floor = (k % 6 < 3) ? (k % 6 == 2 ? 1e-10 : 0.) :
+                             (k % 6 == 5 ? 1e-6 : 1e-8);
+        CHECK(CharClose(got[k], want, floor));
+    }
+}
+
 TEST_CASE("characterization_moon_phase_angles", "[char]") {
     std::array<double, 4> got{};
     REQUIRE(ComputeMoonPhaseAngles(got));

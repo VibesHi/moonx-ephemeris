@@ -202,6 +202,17 @@ int main() {
         std::printf("};\n");
     }
     {
+        std::array<double, 18> directions{};
+        if (!ComputeApogeeDirections(directions)) return 1;
+        std::printf("\ninline const double kCharApogeeDirections[] = {\n");
+        for (double v : directions) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
+    {
         std::array<double, 4> angles{};
         if (!ComputeMoonPhaseAngles(angles)) return 1;
         std::printf("\ninline const double kCharMoonPhaseAngles[] = {\n");

@@ -484,3 +484,36 @@ Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) f
 | 3.5.0 | 4308 | 1488 | 2808 | 3302 | 3905 | 5172 |
 
 **Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 240, 240 and 240 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 67, 50 and 74 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 258 rows, 147 quoted figures and 25 test pins. No tag.
+
+### 6 · Projected lunar apogee, parent `0403915`
+
+**Mean orbit.** The owner selected the inclination, node and perigee from [Simon et al. (1994), p. 670, §3.4(b.2)](https://articles.adsabs.harvard.edu/pdf/1994A%26A...282..663S#page=8). The inclination is 5.15668983° − 0.00008″ t and the linear coefficient of the ascending node is −6962890.2665″ per century. Add 0.2766″ per century to the existing IERS node polynomial to recover this node. Use TT centuries as the library does for the mean perigee. Rotate the apsis around that node into the ecliptic of date. The [plane comparison](27-probes/apogee-planes.py) keeps the node fixed and substitutes [the general description's 5.145° inclination](https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html) over 50,001 epochs at 0.001 century spacing from −40 through +10. The direction difference was 29.75597532 / 42.08655725″ RMS / worst. The 42.09″ maximum measures only the difference between definitions.
+
+**Geometric state.** Both osculating calls share the original simultaneous state. The new direction is opposite the eccentricity vector. The [Horizons fixture](../tests/goldens/apogee.h) retains the original 1,001 element rows byte for byte. The added SOFA rotations use the same three Horizons tables, DE441 geocentric elements 1600–2500 TDB at the central and ±0.01-day epochs. Their SHA-256 values and the SOFA release checksum are in the generated header. Precession and nutation use TT in place of TDB on these rows. The [compatibility check](27-probes/apogee-compatibility.py) evaluated 50,001 epochs at the same century spacing. All 400,008 previous node and element fields matched the parent bit for bit.
+
+**Instant of reversal.** At JD 2437263.819, one of the 1,001 element epochs, the osculating rate was +5.16338601″/day against −11.5458545″/day from Horizons and −11.5459247″/day from the direct state. The [rate-zero probe](27-probes/apogee-stations.cpp) links like the apogee sweep, takes its DE441 slice and bisects a ±0.2 day bracket to under 0.01 s. The library crossed zero 77.08 s before the epoch and the independent reference 172.44 s after it, a difference of −249.52 s for this case. It remains in the sample and in the sign count.
+
+**Measured direction.** On 365,250 dates spaced five days apart over the full interval, the [independent rotation](../tools/accuracy/src/apogee.cpp) gave 0.0006065 / 0.0032949″ RMS / worst in mean separation. The DE441 state gave 7.9900 / 51.3061″ in osculating separation. The projected longitude differed from the chart element by up to 418.262497″ for kind 0 and 441.702299″ for kind 1. The mean rate was always positive. The osculating and reference rates each changed sign in 114,815 of 365,249 successive pairs, with 50 disagreements at sample instants. All occurred among the 1,197 reference speeds below 60″/day. A 0.001-day half-step changed the osculating rate by 2.941544 / 33.899050″/day and reversed 21 sampled signs relative to 0.01 day. Retain the established 0.01-day rate step.
+
+**Reference rows and builds.** On the 1,001 epochs in 1600–2500 the osculating direction differed by 7.2237 / 30.4182″. The sweep's rate differences were 7.9884 / 38.9296″/day. On that same input, changing only the clock inversion to the native fixture's Julian date round trip gave 7.9883 / 38.8579″/day. With the fixture clock WebAssembly gave 7.9878 / 38.8429″/day. Each initial limit rounds up the larger native and WebAssembly sample result. Over 4,000 daily samples from engine zero the largest absolute daily longitude steps were 0.00195666 and 0.109293 rad. The 18 snapshot fields cover 1700-01-01, engine zero and 2026-01-01 in groups of six. All three mean rates are positive. The osculating rates are negative, positive and negative respectively. Removing those fields recovers every byte of the parent. There are no new ephemeris data or module dependencies.
+
+**Measured cost.** The affected [benchmark cases](../tests/bench/bench.cpp) used the [documented grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the best of seven batches of 20,000 calls.
+
+| Workload | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcMoonNode (mean)` | 521.785 ns | 457.831 ns | 502.885 ns | 456.802 ns |
+| `mdcMoonNode (true)` | 2.141 µs | 2.952 µs | 2.204 µs | 2.979 µs |
+| `mdcMoonApogee (mean)` | 510.142 ns | 461.354 ns | 499.804 ns | 466.158 ns |
+| `mdcMoonApogee (osculating)` | 16.202 µs | 24.690 µs | 16.313 µs | 24.722 µs |
+| `mdcMoonApogeeEcliptic (mean)` | — | — | 548.077 ns | 513.775 ns |
+| `mdcMoonApogeeEcliptic (osculating)` | — | — | 16.178 µs | 24.720 µs |
+
+Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) for each baseline.
+
+| Against | Core | Core + astro | All | Wasm core | Wasm core + astro | Wasm all |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent | 0 | 1132 | 1132 | 0 | 1005 | 992 |
+| Pre-expansion | 4100 | 5216 | 5904 | 3233 | 4164 | 4977 |
+| 3.5.0 | 4308 | 2620 | 3940 | 3302 | 4910 | 6164 |
+
+**Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 244, 244 and 244 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 68, 50 and 75 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 264 rows, 150 quoted figures and 25 test pins. No tag.

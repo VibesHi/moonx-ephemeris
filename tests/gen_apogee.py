@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the apogee longitudes and centred rates from IAU SOFA and JPL Horizons.
+"""Regenerate apogee elements, directions and centred rates from IAU SOFA and JPL Horizons.
 Usage: python3 -I tests/gen_apogee.py CACHE_DIR
 """
 import hashlib
@@ -59,8 +59,14 @@ def main(cache):
                "struct Row { double jd, mean, osculating, meanRate, osculatingRate; };",
                "inline constexpr Row rows[] = {"]
     for i, (left, now, right) in enumerate(zip(*tables, strict=True)):
-        rates = [remainder(b-a, tau)/.02 for a, b in zip(left, right)]
-        header.append("    {%.3f, %.17g, %.17g, %.17g, %.17g}," % (2305447.5+i*328.719, *now, *rates))
+        rates = [remainder(b-a, tau)/.02 for a, b in zip(left[:2], right[:2])]
+        header.append("    {%.3f, %.17g, %.17g, %.17g, %.17g}," % (2305447.5+i*328.719, *now[:2], *rates))
+    header += ["};", "// Sky directions in rows[] order. Longitudes include nutation once.",
+               "struct Direction { double meanLon, meanLat, oscLon, oscLat, meanRate, oscRate; };",
+               "inline constexpr Direction directions[] = {"]
+    for left, now, right in zip(*tables, strict=True):
+        rates = [remainder(right[j]-left[j], tau)/.02 for j in (2, 4)]
+        header.append("    {" + ", ".join("%.17g" % x for x in (*now[2:], *rates)) + "},")
     header += ["};", "} // namespace apogee", ""]
     (HERE/"goldens/apogee.h").write_text("\n".join(header))
     subprocess.run([sys.executable, "-I", HERE/"fingerprints.py", "record", "apogee"], check=True)

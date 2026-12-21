@@ -93,6 +93,16 @@ extern "C"
      * The full time range applies. Invalid time, kind or null pointer returns 5. */
     MDC_API int mdcMoonApogee(double t, int kind, double* lonRad, double* rateRadPerDay);
 
+    /* Geometric geocentric direction to lunar apogee on the true ecliptic
+     * and equinox of date. Radians, longitude [0, 2pi), latitude [-pi/2, pi/2],
+     * signed projected longitude rate in radians per TT day (+/-0.01 day).
+     * Kind 0 is Simon et al.'s mean orbit, kind 1 the osculating orbit.
+     * Full range of engine seconds. If the plane or apogee is undefined,
+     * return 0 with NaNs. Rate alone can be NaN at a singular stencil point.
+     * Invalid time, kind or missing output returns 5. */
+    MDC_API int mdcMoonApogeeEcliptic(double t, int kind, double* lonRad, double* latRad,
+                                      double* rateRadPerDay);
+
     /* Next instant strictly after `from` when the Sun's apparent longitude (mdcSunEcliptic)
      * reaches targetLonRad modulo 2pi. Multiples of 30 deg mark sign changes and multiples
      * of 90 deg mark equinoxes and solstices. If the forward gap to the target is in

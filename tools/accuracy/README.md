@@ -133,6 +133,9 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   and substitutes both sidereal searches back into the longitude functions.
   [apogee.cpp](src/apogee.cpp) compares the mean and osculating lunar apogee with
   SOFA arguments, DE441 state vectors and [Horizons elements](../../tests/goldens/apogee.h).
+  It checks the element sum and sky direction separately, including projected
+  rates, sampled reversals, near-station sign disagreements and sensitivity
+  to the differencing step used for the longitude rate.
   [asteroids.cpp](src/asteroids.cpp) checks the six-hour position grid, station and
   sign-change sequences, and the Moon minus body rate for Ceres through Vesta.
   [calendar](src/calendar.cpp) uses the [observer tables](inputs/observer.tsv)

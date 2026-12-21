@@ -261,6 +261,20 @@ it returns the right endpoint when no representable time remains between the end
   in radians per TT day uses a centred difference at ±0.01 day, unwrapped across zero.
   The full input range in §1 applies, including the endpoints where the rate samples
   extend beyond it. Invalid times, other kinds and null outputs return 5.
+- **Direction of lunar apogee** (`mdcMoonApogeeEcliptic`) is geometric
+  and geocentric, on the true ecliptic and equinox of date. For kind 0
+  the apogee of [Simon et al.'s mean orbit](https://articles.adsabs.harvard.edu/pdf/1994A%26A...282..663S#page=8)
+  (1994, p. 670, §3.4(b.2)) is rotated about its ascending node into
+  the ecliptic of date. The inclination, node and perigee all come
+  from that section. The separate mean-node call retains its IERS
+  convention. Kind 1 points opposite the eccentricity vector of the
+  instantaneous orbit. Both kinds add position nutation once to the
+  projected longitude. Longitude is in [0, 2π) and latitude in [−π/2, π/2],
+  in radians. The rate differentiates the projected longitude with
+  the same units, stencil and clock as the element rate above. The full
+  input range applies. Invalid times, other kinds and null outputs
+  return 5. An undefined orbital plane or apsis gives NaNs on success.
+  If this happens only at a rate sample, only the rate is NaN.
 - **A sidereal crossing** occurs when the Sun's or Moon's apparent longitude minus the moving
   ayanamsa reaches the target. The search subtracts the mean values because the common nutation
   in longitude cancels.

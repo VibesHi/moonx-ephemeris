@@ -1,6 +1,7 @@
 /* Convert the pole and periapsis of a JPL Horizons orbit to the mean ecliptic of date
  * with IAU SOFA. Measure omega from the new ascending node, then add Omega, pi and
- * the nutation in longitude. Input rows: JD TDB, IN, OM, W (degrees). */
+ * the nutation in longitude. Also rotate the two apogee directions.
+ * Input rows: JD TDB, IN, OM, W (degrees). */
 #include "sofa.h"
 #include <math.h>
 #include <stdio.h>
@@ -31,6 +32,21 @@ int main(void)
         iauNut06a(2451545., jd-2451545., &psi, &eps);
         double t = (jd-2451545.)/36525;
         double mean = iauFaf03(t) + iauFaom03(t) - iauFal03(t) + 0.2766*t*rad/3600;
-        printf("%.17g %.17g\n", iauAnp(mean+pi+psi), iauAnp(atan2(n[1], n[0])+w+pi+psi));
+        printf("%.17g %.17g", iauAnp(mean+pi+psi), iauAnp(atan2(n[1], n[0])+w+pi+psi));
+        /* Simon et al. (1994), p. 670, section 3.4(b.2). Rotate a
+         * unit vector in the mean orbit to the ecliptic of date. */
+        double orbit[3][3], a[3], b[3], lon, lat;
+        const double meanNode = iauFaom03(t) + 0.2766*t*rad/3600;
+        iauS2c(mean + pi - meanNode, 0, a);
+        iauIr(orbit);
+        iauRx(-(5.15668983 - .00008*t/3600)*rad, orbit);
+        iauRz(-meanNode, orbit);
+        iauRxp(orbit, a, b);
+        iauC2s(b, &lon, &lat);
+        printf(" %.17g %.17g", iauAnp(lon+psi), lat);
+        /* The Horizons periapsis vector already lies on the axes of date. */
+        iauSxp(-1, e, b);
+        iauC2s(b, &lon, &lat);
+        printf(" %.17g %.17g\n", iauAnp(lon+psi), lat);
     }
 }

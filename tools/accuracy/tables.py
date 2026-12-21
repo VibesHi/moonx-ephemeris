@@ -481,6 +481,23 @@ def reference(raw, page):
         [label, count(apogee[key, "lon"].n), pair(apogee[key, "lon"], digits), pair(apogee[key, "rate"], digits)]
         for key, label, digits in [("mean", "Mean, SOFA full interval", 6), ("osc", "Osculating, DE441 full interval", 3),
                                     ("meanSample", "Mean, SOFA 1600–2500", 6), ("elements", "Osculating, Horizons 1600–2500", 3)]])
+    page.table("Projected apogee directions", ["Direction and reference", "N", "Longitude ″",
+               "Latitude ″", "Separation ″", "Rate ″/day", "Opposite rate signs"], [
+        [label, count(apogee[key, "lon"].n)] +
+        [pair(apogee[key, col], digits) for col in ("lon", "lat", "sep", "rate")] +
+        [count(round(apogee[key, "sign"].total))] for key, label, digits in [
+            ("meanSky", "Mean, SOFA full interval", 7), ("oscSky", "Osculating, DE441 full interval", 4),
+            ("meanSkySample", "Mean, SOFA 1600–2500", 7), ("oscSkySample", "Osculating, Horizons 1600–2500", 4)]])
+    page.table("Projected rates and element differences", ["Kind", "N", "Element difference ″",
+               "Rate difference ″/day", "Smaller step ″/day", "Step sign changes", "Sampled sign changes",
+               "Reference changes"], [
+        [label, count(apogee[key, "lon"].n)] +
+        [pair(apogee[key, col], 6) for col in ("element", "elementRate", "step")] +
+        [count(round(apogee[key, col].total)) for col in ("stepSign", "turns", "referenceTurns")]
+        for key, label in [("meanSky", "Mean"), ("oscSky", "Osculating")]])
+    near = apogee["oscSky", "near"]
+    page.text(f"Osculating near stations: {count(round(near.total))} rate-sign differences in {count(near.n)} "
+              f"samples, {pair(apogee['oscSky', 'nearError'], 4)}″/day RMS / worst")
     page.table("Chart angles", ["Full interval", "N", "RMS / worst ″"], [
         [name, count(s.n), pair(s, *d)] for name, s, d in [
             ("Meridian right ascension vs 06A, five-day grid at Greenwich", frame["RAMC", "06A"], (6, 5)),

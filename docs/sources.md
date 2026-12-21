@@ -46,7 +46,7 @@ such as the default aspect orbs.
 | the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
 | Day names | Rounded illumination at local noon | USNO | [Daily names and percentages](accuracy.md#us-naval-observatory) |
 | Annual sidereal offsets | Interpolation of the printed means | Krishnamurti and Raman | [Tests at the annual epochs](accuracy.md#annual-ayanamsas) |
-| Lunar apogee | Mean and osculating orbital elements | Simon et al., JPL | [SOFA, Horizons and DE441 comparisons](accuracy.md#lunar-apogee) |
+| Lunar apogee | Mean and osculating elements and sky directions | Simon et al., JPL | [SOFA, Horizons and DE441 comparisons](accuracy.md#lunar-apogee) |
 
 ## 2. What "NASA" means here
 
@@ -440,6 +440,11 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   and velocity on the mean ecliptic of date give the node and argument of latitude.
   Subtracting true anomaly gives the argument of perigee. The calculation uses the
   Earth–Moon gravitational parameter in the Horizons element tables.
+  For the projected direction, the mean inclination and node come from
+  the same section as the mean perigee. The node's linear term differs
+  from the IERS node by +0.2766″ per Julian century. The osculating
+  direction is opposite the geometric eccentricity vector. Both
+  longitudes include the position nutation once.
 - **Lunar days**: day 1 begins at the new moon and each later day at local moonrise, until the next
   new moon. This count comes from Russian astrology: P. P. and T. M. Globa, *О чем молчит Луна*
   (1991), p. 7, and P. P. Globa, *Лунная астрология*, 2nd ed. (Мир Урании, 2006,
@@ -488,6 +493,10 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 - [Apogee longitude](accuracy.md#lunar-apogee) on the same full grid gives 0.000608 / 0.003297″
   for the mean against SOFA and 7.989 / 51.309″ for the osculating element against DE441.
   Against 1,001 Horizons element rows in 1600–2500 the latter gives 7.223 / 30.424″.
+- [Projected apogee direction](accuracy.md#projected-apogee-directions)
+  over 365,250 five-day samples gives 0.0006065 / 0.0032949″ in separation
+  for the mean orbit against the independent SOFA construction and
+  7.9900 / 51.3061″ for the osculating orbit against DE441.
 - Against [DE441 crossings at equal TT](accuracy.md#phase-and-longitude-events), tropical sign
   changes give 0.27 / 1.305 s for the Sun (60 001) and 0.26 / 1.632 s for the Moon (802 112).
   Sidereal changes give 0.266 / 1.299 s for the Sun (59 999) and 0.262 / 1.701 s for the Moon
@@ -529,7 +538,8 @@ In the [continuous DE441 comparison](accuracy.md#local-events-and-lunar-days)
 at 45° N, 0° longitude, the complete walk matches 1,826,212 boundaries
 at 0.05675 / 1.847 s RMS / worst in TT.
 
-Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcAyanamsa`, `mdcMoonNode`, `mdcMoonApogee`, `mdcNextZodiacIngress`,
+Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcAyanamsa`, `mdcMoonNode`, `mdcMoonApogee`,
+`mdcMoonApogeeEcliptic`, `mdcNextZodiacIngress`,
 `mdcMostRecentMoonLongitude`, `mdcMostRecentMoonLongitudeSidereal`, `mdcLunarDayBounds`, `mdcLunarDayInterval`,
 `mdcNextMoonLongitude`, `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal`, `mdcAspects`,
 `mdcLunarDayNumber`, `mdcNextLunarDayStart`, `mdcPhaseOctant`, `mdcNextOctantAfter`, `mdcTithi`.

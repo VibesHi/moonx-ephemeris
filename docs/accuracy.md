@@ -559,6 +559,53 @@ at ±0.01 day for rates. Columns show RMS / worst.
 | Mean, SOFA 1600–2500 | 1,001 | 0.000569 / 0.002046 | 0.000247 / 0.001029 |
 | Osculating, Horizons 1600–2500 | 1,001 | 7.223 / 30.424 | 7.986 / 38.987 |
 
+### Projected apogee directions
+
+`mdcMoonApogeeEcliptic` projects the mean or osculating apogee onto the
+sky. On the same five-day grid the mean reference constructs a basis from
+the node and orbital pole, using independent SOFA arguments with the
+precession adjustment above. This checks the rotation of the adopted
+mean orbit. The osculating reference rotates the opposite of the
+instantaneous DE441 eccentricity vector. On the Horizons dates the
+generator rotates the mean orbit with SOFA and takes the opposite of
+the rotated Horizons perigee. Longitude differences wrap at 2π.
+Separation is the angle between sky directions. Rates measure the
+change in projected longitude over ±0.01 TT day. Pairs are RMS / worst.
+
+| Direction and reference | N | Longitude ″ | Latitude ″ | Separation ″ | Rate ″/day | Opposite rate signs |
+|---|---:|---:|---:|---:|---:|---:|
+| Mean, SOFA full interval | 365,250 | 0.0006077 / 0.0032970 | 0.0000002 / 0.0000020 | 0.0006065 / 0.0032949 | 0.0003260 / 0.0021966 | 0 |
+| Osculating, DE441 full interval | 365,250 | 7.9897 / 51.2996 | 0.5183 / 4.5925 | 7.9900 / 51.3061 | 8.3791 / 48.2136 | 50 |
+| Mean, SOFA 1600–2500 | 1,001 | 0.0005694 / 0.0020458 | 0.0000000 / 0.0000001 | 0.0005682 / 0.0020431 | 0.0002470 / 0.0010297 | 0 |
+| Osculating, Horizons 1600–2500 | 1,001 | 7.2226 / 30.3234 | 0.4739 / 2.5487 | 7.2237 / 30.4182 | 7.9884 / 38.9296 | 1 |
+
+#### Projected rates and element differences
+
+| Kind | N | Element difference ″ | Rate difference ″/day | Smaller step ″/day | Step sign changes | Sampled sign changes | Reference changes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Mean | 365,250 | 295.764747 / 418.262497 | 1.696849 / 2.404862 | 0.000029 / 0.000192 | 0 | 0 | 0 |
+| Osculating | 365,250 | 296.056556 / 441.702299 | 25.459678 / 93.786350 | 2.941544 / 33.899050 | 21 | 114,815 | 114,815 |
+
+Element differences compare the projected longitude and rate with
+`mdcMoonApogee` for the same kind. The smaller step uses ±0.001 TT day
+on the same position model. Step sign changes count dates where reducing
+the step changed the rate sign. Sampled sign changes count reversals
+between consecutive samples among 365,249 pairs per kind. Additional
+reversals can fall between samples.
+
+At the 1,197 osculating samples with reference speed below 60″/day,
+the rate errors were 7.4106 / 41.2639″/day RMS / worst. These include
+all 50 rate-sign disagreements on the five-day grid. On the 1,001
+Horizons dates the single disagreement was at JD 2437263.819. Near
+a reversal, use the rate with its uncertainty when indicating the
+direction of motion.
+
+The reference sweep inverts TT directly in days from J2000. The native
+fixture test adds the Julian date origin and subtracts it again in its
+time conversion. The resulting rounding affects the finite differences.
+The native fixture's osculating rate gave 7.9883 / 38.8579″/day on the
+same 1,001 rows.
+
 ## Clocks, chart angles and astrology
 
 SOFA comparisons span the full interval. The daily grid includes both

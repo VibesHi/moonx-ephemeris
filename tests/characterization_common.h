@@ -103,6 +103,18 @@ inline bool ComputeMoonTransits(std::array<double, 11>& out) {
     return true;
 }
 
+// Projected longitude, latitude and longitude rate, both kinds, on three dates.
+inline bool ComputeApogeeDirections(std::array<double, 18>& out) {
+    std::size_t i = 0;
+    for (double t : {Eng(1700,1,1), 0., Eng(2026,1,1)}) {
+        for (int kind : {0,1}) {
+            if (mdcMoonApogeeEcliptic(t,kind,&out[i],&out[i+1],&out[i+2])) return false;
+            i += 3;
+        }
+    }
+    return true;
+}
+
 // Physical phase near the 2024 solar and 2025 lunar eclipses and away from alignment.
 inline bool ComputeMoonPhaseAngles(std::array<double, 4>& out) {
     std::size_t i = 0;

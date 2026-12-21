@@ -500,6 +500,11 @@ SOFA rotates the orbital pole and perigee into the ecliptic of date. The angle
 from the new node to perigee in the orbital plane gives the argument of perigee.
 The mean check combines three SOFA arguments with the precession adjustment in
 [the accuracy guide](../docs/accuracy.md#lunar-apogee).
+The second array gives both projected directions at these same epochs.
+SOFA rotates the mean apogee through Simon's inclination and node.
+For the osculating apogee the generator takes the opposite of the
+rotated Horizons periapsis vector. Both projected longitudes include
+nutation and their rates use the same flanking epochs as the elements.
 
 ### Krishnamurti and Raman
 
@@ -677,6 +682,8 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
   Barcelona in 2026 and a local miss. Calendar calls cover both 2026
   clock changes in New York, including previous Moon crossings.
 - The lunar longitude and zodiac searches start on 2026-02-01 and 2026-03-01 respectively.
+- Projected apogee directions and rates cover both kinds in 1700,
+  at engine zero and in 2026.
 - Physical phase angles include two eclipse dates in 2024 and 2025,
   engine zero and a date in 1700.
 - Geographic subpoints and the Moon's parallactic angle at Greenwich and

@@ -284,6 +284,21 @@ extern "C"
         return Ok();
     }
 
+    int mdcMoonApogeeEcliptic(double t, int kind, double* lonRad, double* latRad, double* rateRadPerDay)
+    {
+        if (!ValidTime(t) || kind < 0 || kind > 1 || !lonRad || !latRad || !rateRadPerDay) return Bad();
+        const double tt = mdc::TerrestrialTimeDays(UtDays(t));
+        constexpr double h = .01;
+        double lon, lat, before, after, unused;
+        mdc::astro::ApogeeDirection(tt, kind, lon, lat);
+        mdc::astro::ApogeeDirection(tt-h, kind, before, unused);
+        mdc::astro::ApogeeDirection(tt+h, kind, after, unused);
+        *lonRad = WrapRad(lon);
+        *latRad = lat;
+        *rateRadPerDay = std::isfinite(lon) ? std::remainder(after-before, 2*kPi)/(2*h) : std::nan("");
+        return Ok();
+    }
+
     int mdcMoonNode(double t, int kind, double* lonRad, double* rateRadPerDay)
     {
         if (!ValidTime(t) || kind < 0 || kind > 1 || !lonRad || !rateRadPerDay) return Bad();

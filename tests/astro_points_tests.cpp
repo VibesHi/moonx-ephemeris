@@ -8,6 +8,7 @@
 #include "../src/astro/lunar_node.h"
 #include "../src/math/deltat.h"
 #include "../src/math/nutation.h"
+#include "../src/math/utils.h"
 #include "goldens/de441_moon_node.h"
 #include "goldens/iae_ayanamsa.h"
 #include "goldens/annual_ayanamsa.h"
@@ -61,6 +62,81 @@ TEST_CASE("lunar_apogee_matches_sofa_and_horizons_elements", "[astro][apogee]") 
         REQUIRE(n == 1001);
         CHECK(std::sqrt(lon2/n) <= (kind ? 7.23 : .00057));
         CHECK(std::sqrt(rate2/n) <= (kind ? 7.99 : .00025));
+    }
+}
+
+TEST_CASE("projected_apogees_match_rotated_mean_orbit_and_horizons", "[astro][apogee]") {
+    static_assert(std::size(apogee::directions) == std::size(apogee::rows));
+    // Longitude, latitude, angular separation and longitude rate, in
+    // arcseconds and arcseconds/day. Bounds round up the measured grid.
+    constexpr double worst[2][4] = {{.0021, .00000016, .0021, .0011}, {30.33, 2.55, 30.42, 38.86}};
+    constexpr double rms[2][4] = {{.00057, .000000031, .00057, .00025}, {7.23, .474, 7.23, 7.99}};
+    for (int kind : {0,1}) {
+        double sums[4] = {};
+        int n = 0, flips = 0;
+        for (const auto& ref : apogee::directions) {
+            const double jd = apogee::rows[n].jd;
+            CAPTURE(jd,kind);
+            double lon, lat, rate;
+            REQUIRE(mdcMoonApogeeEcliptic(EngineOfJdTt(jd),kind,&lon,&lat,&rate) == 0);
+            REQUIRE((lon >= 0 && lon < kTwoPiT));
+            REQUIRE(std::abs(lat) <= kPi/2);
+            const double a = WrapPi(lon - (kind ? ref.oscLon : ref.meanLon));
+            const double b = kind ? ref.oscLat : ref.meanLat;
+            const double r = kind ? ref.oscRate : ref.meanRate;
+            const double sep = 2*std::asin(std::hypot(std::sin((lat-b)/2),
+                std::sqrt(std::cos(lat)*std::cos(b))*std::sin(a/2)));
+            const double errors[] = {a*kAs, (lat-b)*kAs, sep*kAs, (rate-r)*kAs};
+            for (int j=0; j<4; ++j) {
+                CAPTURE(j);
+                CHECK(std::abs(errors[j]) <= worst[kind][j]);
+                sums[j] += errors[j]*errors[j];
+            }
+            flips += (rate<0) != (r<0);
+            ++n;
+        }
+        REQUIRE(n == 1001);
+        CHECK(flips <= (kind ? 1 : 0));
+        for (int j=0; j<4; ++j) CHECK(std::sqrt(sums[j]/n) <= rms[kind][j]);
+    }
+}
+
+TEST_CASE("apogee_directions_validate_kind_storage_and_limits", "[astro][apogee]") {
+    double a,b,c;
+    for (int kind : {0,1}) {
+        for (double t : {mdc::kMinSupportedTimeSeconds, mdc::kMaxSupportedTimeSeconds}) {
+            REQUIRE(mdcMoonApogeeEcliptic(t,kind,&a,&b,&c) == 0);
+            CHECK((a >= 0 && a < kTwoPiT));
+            CHECK(std::abs(b) <= kPi/2);
+            CHECK(std::isfinite(c));
+        }
+    }
+    for (double t : {std::nan(""),mdc::kMinSupportedTimeSeconds-1,mdc::kMaxSupportedTimeSeconds+1})
+        CHECK(mdcMoonApogeeEcliptic(t,0,&a,&b,&c) == 5);
+    for (int kind : {-1,2}) CHECK(mdcMoonApogeeEcliptic(0,kind,&a,&b,&c) == 5);
+    CHECK(mdcMoonApogeeEcliptic(0,1,nullptr,&b,&c) == 5);
+    CHECK(mdcMoonApogeeEcliptic(0,1,&a,nullptr,&c) == 5);
+    CHECK(mdcMoonApogeeEcliptic(0,1,&a,&b,nullptr) == 5);
+}
+
+TEST_CASE("apogee_directions_cross_zero_and_reverse_smoothly", "[astro][apogee]") {
+    for (int kind : {0,1}) {
+        bool wrap=false, reversed=false;
+        double last=0, previous=0;
+        for (int i=0;i<4000;++i) {
+            double lon,lat,rate;
+            REQUIRE(mdcMoonApogeeEcliptic(i*86400.,kind,&lon,&lat,&rate) == 0);
+            if (i>0 && std::abs(lon-last)>kPi) {
+                wrap=true;
+                CHECK(std::abs(WrapPi(lon-last)) < (kind ? .110 : .00196));
+            }
+            if (previous*rate<0) reversed=true;
+            CHECK(std::abs(rate) < (kind ? .111 : .00196));
+            previous=rate;
+            last=lon;
+        }
+        CHECK(wrap);
+        CHECK(reversed == (kind==1));
     }
 }
 

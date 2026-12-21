@@ -8,12 +8,17 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) grows by 4,308, 1,488 and
-2,808 bytes for core, core plus astro and all modules, respectively. WebAssembly
-grows by 3,302, 3,905 and 5,172 bytes in the same order.
+[linked native size](docs/performance.md#linked-size) grows by 4,308, 2,620 and
+3,940 bytes for core, core plus astro and all modules, respectively. WebAssembly
+grows by 3,302, 4,910 and 6,164 bytes in the same order.
 
 ### Added
 
+- `mdcMoonApogeeEcliptic` gives the mean or osculating apogee direction and
+  projected longitude rate. The chart element in `mdcMoonApogee` is unchanged.
+  Builds with astro grow by 1,132 native bytes. WebAssembly grows by 1,005 bytes
+  with astro alone and 992 bytes with both optional modules. Core size is
+  unchanged.
 - `mdcMoonPhaseAngle` gives the physical phase angle in radians as seen from
   Earth centre, following Horizons quantity 43. The cycle, lit fraction and event
   times retain their definitions. The new call adds 812 native bytes per build,

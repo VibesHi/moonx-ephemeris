@@ -15,9 +15,9 @@ accuracy_almanacs	source	src/astro/constellations.h	f3bba64f330a4e50
 accuracy_almanacs	source	src/astro/crossings.h	71b9cfd1c34e958d
 accuracy_almanacs	source	src/astro/eclipses.cpp	2c13cd9b3f21d1da
 accuracy_almanacs	source	src/astro/eclipses.h	bb392148aa126e36
-accuracy_almanacs	source	src/astro/lunar_node.cpp	c4675df9e3c5f5ed
-accuracy_almanacs	source	src/astro/lunar_node.h	381f8cae003e0473
-accuracy_almanacs	source	src/astro/mdc_astro.cpp	04c43ccac8b748df
+accuracy_almanacs	source	src/astro/lunar_node.cpp	8b91f8bb201251b3
+accuracy_almanacs	source	src/astro/lunar_node.h	202d5232b3a320e5
+accuracy_almanacs	source	src/astro/mdc_astro.cpp	b18d8d98eaa5fed7
 accuracy_almanacs	source	src/astro/sidereal.cpp	85835a5080c869a6
 accuracy_almanacs	source	src/astro/sidereal.h	e956a5c45857e63c
 accuracy_almanacs	source	src/core.cpp	e8131da14b7a977e
@@ -39,7 +39,7 @@ accuracy_almanacs	source	src/math/utils.cpp	6de806de7df71e41
 accuracy_almanacs	source	src/math/utils.h	d77baa393150171b
 accuracy_almanacs	source	src/mdc.cpp	fc6bee9d97a0eaa0
 accuracy_almanacs	source	src/mdc.h	b5797f90dcbfb35f
-accuracy_almanacs	source	src/mdc_astro.h	239a6203c625c6da
+accuracy_almanacs	source	src/mdc_astro.h	dd8fb934c55ed9be
 accuracy_almanacs	source	src/mdc_planets.h	49c06f03768d3d9e
 accuracy_almanacs	source	src/moon/lunar_fit.inc	a4a7919df076b48e
 accuracy_almanacs	source	src/moon/lunar_series.cpp	0a479e293af0a9c9
@@ -64,7 +64,7 @@ accuracy_almanacs	source	src/sun/solar_series.h	f96aae9e948a80a5
 accuracy_almanacs	source	src/sun/sunpos.cpp	6908212485957cef
 accuracy_almanacs	source	src/sun/sunpos.h	c9eddd5715da50d8
 accuracy_almanacs	source	tests/goldens/annual_ayanamsa.h	a69a4f19395fda14
-accuracy_almanacs	source	tests/goldens/apogee.h	4e1994ca1a19af2a
+accuracy_almanacs	source	tests/goldens/apogee.h	5ceb8307df1e725e
 accuracy_almanacs	source	tests/goldens/horizons_aspects.h	749f79c66e9eef72
 accuracy_almanacs	source	tests/goldens/horizons_asteroids.h	24f4a70653dbad54
 accuracy_almanacs	source	tests/goldens/iae_tithi.h	b97360214a437211
@@ -95,7 +95,7 @@ accuracy_almanacs	source	tools/accuracy/solar.py	3d5f11c05b337977
 accuracy_almanacs	source	tools/accuracy/solar_inputs.py	f23c4fe3ed4e4666
 accuracy_almanacs	source	tools/accuracy/src/almanac.cpp	a52a5c820f214941
 accuracy_almanacs	source	tools/accuracy/src/annual_offsets.cpp	622d1e731f4ccc8b
-accuracy_almanacs	source	tools/accuracy/src/apogee.cpp	5be2ffca2fc858a8
+accuracy_almanacs	source	tools/accuracy/src/apogee.cpp	45a66fc45f06194d
 accuracy_almanacs	source	tools/accuracy/src/asteroids.cpp	6ec78156e5ac4d2d
 accuracy_almanacs	source	tools/accuracy/src/book.h	e4cb81d5e2fb28c1
 accuracy_almanacs	source	tools/accuracy/src/calendar.cpp	0849102785cee582
@@ -136,7 +136,7 @@ accuracy_almanacs	source	tools/accuracy/src/stations.cpp	51718039bdbd504a
 accuracy_almanacs	source	tools/accuracy/src/stress_roots.cpp	7d2be6c2341ec46d
 accuracy_almanacs	source	tools/accuracy/src/twilight.cpp	deb4e1059f1fdaa3
 accuracy_almanacs	source	tools/accuracy/src/usno_bridge.cpp	b72732a138995b3f
-accuracy_almanacs	source	tools/accuracy/tables.py	b9ca9cd3f15fdca9
+accuracy_almanacs	source	tools/accuracy/tables.py	68463bb94fe14aba
 accuracy_almanacs	source	tools/accuracy/usno.py	024e1f078d463694
 accuracy_almanacs	expect	docs/accuracy.md	| Quarter phases | 19,839 | 25.17 / 113.63 | 25.15 / 113.65 |
 accuracy_almanacs	expect	docs/accuracy.md	| New moons alone | 4,960 | 25.33 / 113.63 | 25.32 / 113.65 |
@@ -259,9 +259,9 @@ accuracy_eclipses	source	src/astro/constellations.h	f3bba64f330a4e50
 accuracy_eclipses	source	src/astro/crossings.h	71b9cfd1c34e958d
 accuracy_eclipses	source	src/astro/eclipses.cpp	2c13cd9b3f21d1da
 accuracy_eclipses	source	src/astro/eclipses.h	bb392148aa126e36
-accuracy_eclipses	source	src/astro/lunar_node.cpp	c4675df9e3c5f5ed
-accuracy_eclipses	source	src/astro/lunar_node.h	381f8cae003e0473
-accuracy_eclipses	source	src/astro/mdc_astro.cpp	04c43ccac8b748df
+accuracy_eclipses	source	src/astro/lunar_node.cpp	8b91f8bb201251b3
+accuracy_eclipses	source	src/astro/lunar_node.h	202d5232b3a320e5
+accuracy_eclipses	source	src/astro/mdc_astro.cpp	b18d8d98eaa5fed7
 accuracy_eclipses	source	src/astro/sidereal.cpp	85835a5080c869a6
 accuracy_eclipses	source	src/astro/sidereal.h	e956a5c45857e63c
 accuracy_eclipses	source	src/core.cpp	e8131da14b7a977e
@@ -283,7 +283,7 @@ accuracy_eclipses	source	src/math/utils.cpp	6de806de7df71e41
 accuracy_eclipses	source	src/math/utils.h	d77baa393150171b
 accuracy_eclipses	source	src/mdc.cpp	fc6bee9d97a0eaa0
 accuracy_eclipses	source	src/mdc.h	b5797f90dcbfb35f
-accuracy_eclipses	source	src/mdc_astro.h	239a6203c625c6da
+accuracy_eclipses	source	src/mdc_astro.h	dd8fb934c55ed9be
 accuracy_eclipses	source	src/mdc_planets.h	49c06f03768d3d9e
 accuracy_eclipses	source	src/moon/lunar_fit.inc	a4a7919df076b48e
 accuracy_eclipses	source	src/moon/lunar_series.cpp	0a479e293af0a9c9
@@ -308,7 +308,7 @@ accuracy_eclipses	source	src/sun/solar_series.h	f96aae9e948a80a5
 accuracy_eclipses	source	src/sun/sunpos.cpp	6908212485957cef
 accuracy_eclipses	source	src/sun/sunpos.h	c9eddd5715da50d8
 accuracy_eclipses	source	tests/goldens/annual_ayanamsa.h	a69a4f19395fda14
-accuracy_eclipses	source	tests/goldens/apogee.h	4e1994ca1a19af2a
+accuracy_eclipses	source	tests/goldens/apogee.h	5ceb8307df1e725e
 accuracy_eclipses	source	tests/goldens/horizons_aspects.h	749f79c66e9eef72
 accuracy_eclipses	source	tests/goldens/horizons_asteroids.h	24f4a70653dbad54
 accuracy_eclipses	source	tests/goldens/iae_tithi.h	b97360214a437211
@@ -339,7 +339,7 @@ accuracy_eclipses	source	tools/accuracy/solar.py	3d5f11c05b337977
 accuracy_eclipses	source	tools/accuracy/solar_inputs.py	f23c4fe3ed4e4666
 accuracy_eclipses	source	tools/accuracy/src/almanac.cpp	a52a5c820f214941
 accuracy_eclipses	source	tools/accuracy/src/annual_offsets.cpp	622d1e731f4ccc8b
-accuracy_eclipses	source	tools/accuracy/src/apogee.cpp	5be2ffca2fc858a8
+accuracy_eclipses	source	tools/accuracy/src/apogee.cpp	45a66fc45f06194d
 accuracy_eclipses	source	tools/accuracy/src/asteroids.cpp	6ec78156e5ac4d2d
 accuracy_eclipses	source	tools/accuracy/src/book.h	e4cb81d5e2fb28c1
 accuracy_eclipses	source	tools/accuracy/src/calendar.cpp	0849102785cee582
@@ -380,7 +380,7 @@ accuracy_eclipses	source	tools/accuracy/src/stations.cpp	51718039bdbd504a
 accuracy_eclipses	source	tools/accuracy/src/stress_roots.cpp	7d2be6c2341ec46d
 accuracy_eclipses	source	tools/accuracy/src/twilight.cpp	deb4e1059f1fdaa3
 accuracy_eclipses	source	tools/accuracy/src/usno_bridge.cpp	b72732a138995b3f
-accuracy_eclipses	source	tools/accuracy/tables.py	b9ca9cd3f15fdca9
+accuracy_eclipses	source	tools/accuracy/tables.py	68463bb94fe14aba
 accuracy_eclipses	source	tools/accuracy/usno.py	024e1f078d463694
 accuracy_eclipses	expect	docs/accuracy.md	| DE solar TT | 11,897 | 0 | 0 | 1 | 0.306 / 1.512 |
 accuracy_eclipses	expect	docs/accuracy.md	| DE lunar TT | 12,067 | 0 | 0 | 1 | 0.295 / 1.606 |
@@ -450,9 +450,9 @@ accuracy_houses	source	src/astro/constellations.h	f3bba64f330a4e50
 accuracy_houses	source	src/astro/crossings.h	71b9cfd1c34e958d
 accuracy_houses	source	src/astro/eclipses.cpp	2c13cd9b3f21d1da
 accuracy_houses	source	src/astro/eclipses.h	bb392148aa126e36
-accuracy_houses	source	src/astro/lunar_node.cpp	c4675df9e3c5f5ed
-accuracy_houses	source	src/astro/lunar_node.h	381f8cae003e0473
-accuracy_houses	source	src/astro/mdc_astro.cpp	04c43ccac8b748df
+accuracy_houses	source	src/astro/lunar_node.cpp	8b91f8bb201251b3
+accuracy_houses	source	src/astro/lunar_node.h	202d5232b3a320e5
+accuracy_houses	source	src/astro/mdc_astro.cpp	b18d8d98eaa5fed7
 accuracy_houses	source	src/astro/sidereal.cpp	85835a5080c869a6
 accuracy_houses	source	src/astro/sidereal.h	e956a5c45857e63c
 accuracy_houses	source	src/core.cpp	e8131da14b7a977e
@@ -474,7 +474,7 @@ accuracy_houses	source	src/math/utils.cpp	6de806de7df71e41
 accuracy_houses	source	src/math/utils.h	d77baa393150171b
 accuracy_houses	source	src/mdc.cpp	fc6bee9d97a0eaa0
 accuracy_houses	source	src/mdc.h	b5797f90dcbfb35f
-accuracy_houses	source	src/mdc_astro.h	239a6203c625c6da
+accuracy_houses	source	src/mdc_astro.h	dd8fb934c55ed9be
 accuracy_houses	source	src/mdc_planets.h	49c06f03768d3d9e
 accuracy_houses	source	src/moon/lunar_fit.inc	a4a7919df076b48e
 accuracy_houses	source	src/moon/lunar_series.cpp	0a479e293af0a9c9
@@ -499,7 +499,7 @@ accuracy_houses	source	src/sun/solar_series.h	f96aae9e948a80a5
 accuracy_houses	source	src/sun/sunpos.cpp	6908212485957cef
 accuracy_houses	source	src/sun/sunpos.h	c9eddd5715da50d8
 accuracy_houses	source	tests/goldens/annual_ayanamsa.h	a69a4f19395fda14
-accuracy_houses	source	tests/goldens/apogee.h	4e1994ca1a19af2a
+accuracy_houses	source	tests/goldens/apogee.h	5ceb8307df1e725e
 accuracy_houses	source	tests/goldens/horizons_aspects.h	749f79c66e9eef72
 accuracy_houses	source	tests/goldens/horizons_asteroids.h	24f4a70653dbad54
 accuracy_houses	source	tests/goldens/iae_tithi.h	b97360214a437211
@@ -530,7 +530,7 @@ accuracy_houses	source	tools/accuracy/solar.py	3d5f11c05b337977
 accuracy_houses	source	tools/accuracy/solar_inputs.py	f23c4fe3ed4e4666
 accuracy_houses	source	tools/accuracy/src/almanac.cpp	a52a5c820f214941
 accuracy_houses	source	tools/accuracy/src/annual_offsets.cpp	622d1e731f4ccc8b
-accuracy_houses	source	tools/accuracy/src/apogee.cpp	5be2ffca2fc858a8
+accuracy_houses	source	tools/accuracy/src/apogee.cpp	45a66fc45f06194d
 accuracy_houses	source	tools/accuracy/src/asteroids.cpp	6ec78156e5ac4d2d
 accuracy_houses	source	tools/accuracy/src/book.h	e4cb81d5e2fb28c1
 accuracy_houses	source	tools/accuracy/src/calendar.cpp	0849102785cee582
@@ -571,7 +571,7 @@ accuracy_houses	source	tools/accuracy/src/stations.cpp	51718039bdbd504a
 accuracy_houses	source	tools/accuracy/src/stress_roots.cpp	7d2be6c2341ec46d
 accuracy_houses	source	tools/accuracy/src/twilight.cpp	deb4e1059f1fdaa3
 accuracy_houses	source	tools/accuracy/src/usno_bridge.cpp	b72732a138995b3f
-accuracy_houses	source	tools/accuracy/tables.py	b9ca9cd3f15fdca9
+accuracy_houses	source	tools/accuracy/tables.py	68463bb94fe14aba
 accuracy_houses	source	tools/accuracy/usno.py	024e1f078d463694
 accuracy_houses	expect	docs/accuracy.md	1900
 accuracy_houses	expect	docs/accuracy.md	3.014
@@ -592,9 +592,9 @@ accuracy_reference	source	src/astro/constellations.h	f3bba64f330a4e50
 accuracy_reference	source	src/astro/crossings.h	71b9cfd1c34e958d
 accuracy_reference	source	src/astro/eclipses.cpp	2c13cd9b3f21d1da
 accuracy_reference	source	src/astro/eclipses.h	bb392148aa126e36
-accuracy_reference	source	src/astro/lunar_node.cpp	c4675df9e3c5f5ed
-accuracy_reference	source	src/astro/lunar_node.h	381f8cae003e0473
-accuracy_reference	source	src/astro/mdc_astro.cpp	04c43ccac8b748df
+accuracy_reference	source	src/astro/lunar_node.cpp	8b91f8bb201251b3
+accuracy_reference	source	src/astro/lunar_node.h	202d5232b3a320e5
+accuracy_reference	source	src/astro/mdc_astro.cpp	b18d8d98eaa5fed7
 accuracy_reference	source	src/astro/sidereal.cpp	85835a5080c869a6
 accuracy_reference	source	src/astro/sidereal.h	e956a5c45857e63c
 accuracy_reference	source	src/core.cpp	e8131da14b7a977e
@@ -616,7 +616,7 @@ accuracy_reference	source	src/math/utils.cpp	6de806de7df71e41
 accuracy_reference	source	src/math/utils.h	d77baa393150171b
 accuracy_reference	source	src/mdc.cpp	fc6bee9d97a0eaa0
 accuracy_reference	source	src/mdc.h	b5797f90dcbfb35f
-accuracy_reference	source	src/mdc_astro.h	239a6203c625c6da
+accuracy_reference	source	src/mdc_astro.h	dd8fb934c55ed9be
 accuracy_reference	source	src/mdc_planets.h	49c06f03768d3d9e
 accuracy_reference	source	src/moon/lunar_fit.inc	a4a7919df076b48e
 accuracy_reference	source	src/moon/lunar_series.cpp	0a479e293af0a9c9
@@ -641,7 +641,7 @@ accuracy_reference	source	src/sun/solar_series.h	f96aae9e948a80a5
 accuracy_reference	source	src/sun/sunpos.cpp	6908212485957cef
 accuracy_reference	source	src/sun/sunpos.h	c9eddd5715da50d8
 accuracy_reference	source	tests/goldens/annual_ayanamsa.h	a69a4f19395fda14
-accuracy_reference	source	tests/goldens/apogee.h	4e1994ca1a19af2a
+accuracy_reference	source	tests/goldens/apogee.h	5ceb8307df1e725e
 accuracy_reference	source	tests/goldens/horizons_aspects.h	749f79c66e9eef72
 accuracy_reference	source	tests/goldens/horizons_asteroids.h	24f4a70653dbad54
 accuracy_reference	source	tests/goldens/iae_tithi.h	b97360214a437211
@@ -672,7 +672,7 @@ accuracy_reference	source	tools/accuracy/solar.py	3d5f11c05b337977
 accuracy_reference	source	tools/accuracy/solar_inputs.py	f23c4fe3ed4e4666
 accuracy_reference	source	tools/accuracy/src/almanac.cpp	a52a5c820f214941
 accuracy_reference	source	tools/accuracy/src/annual_offsets.cpp	622d1e731f4ccc8b
-accuracy_reference	source	tools/accuracy/src/apogee.cpp	5be2ffca2fc858a8
+accuracy_reference	source	tools/accuracy/src/apogee.cpp	45a66fc45f06194d
 accuracy_reference	source	tools/accuracy/src/asteroids.cpp	6ec78156e5ac4d2d
 accuracy_reference	source	tools/accuracy/src/book.h	e4cb81d5e2fb28c1
 accuracy_reference	source	tools/accuracy/src/calendar.cpp	0849102785cee582
@@ -713,7 +713,7 @@ accuracy_reference	source	tools/accuracy/src/stations.cpp	51718039bdbd504a
 accuracy_reference	source	tools/accuracy/src/stress_roots.cpp	7d2be6c2341ec46d
 accuracy_reference	source	tools/accuracy/src/twilight.cpp	deb4e1059f1fdaa3
 accuracy_reference	source	tools/accuracy/src/usno_bridge.cpp	b72732a138995b3f
-accuracy_reference	source	tools/accuracy/tables.py	b9ca9cd3f15fdca9
+accuracy_reference	source	tools/accuracy/tables.py	68463bb94fe14aba
 accuracy_reference	source	tools/accuracy/usno.py	024e1f078d463694
 accuracy_reference	expect	docs/accuracy.md	| Sun | 7,305,001 | 0.01097 / 0.05573 | 0.00394 / 0.02052 | 4.86 / 27.94 |
 accuracy_reference	expect	docs/accuracy.md	| Moon | 7,305,001 | 0.1453 / 1.0973 | 0.0691 / 0.5409 | 0.187 / 1.134 |
@@ -872,6 +872,12 @@ accuracy_reference	expect	docs/accuracy.md	| Mean, SOFA full interval | 365,250 
 accuracy_reference	expect	docs/accuracy.md	| Osculating, DE441 full interval | 365,250 | 7.989 / 51.309 | 8.377 / 48.053 |
 accuracy_reference	expect	docs/accuracy.md	| Mean, SOFA 1600–2500 | 1,001 | 0.000569 / 0.002046 | 0.000247 / 0.001029 |
 accuracy_reference	expect	docs/accuracy.md	| Osculating, Horizons 1600–2500 | 1,001 | 7.223 / 30.424 | 7.986 / 38.987 |
+accuracy_reference	expect	docs/accuracy.md	| Mean, SOFA full interval | 365,250 | 0.0006077 / 0.0032970 | 0.0000002 / 0.0000020 | 0.0006065 / 0.0032949 | 0.0003260 / 0.0021966 | 0 |
+accuracy_reference	expect	docs/accuracy.md	| Osculating, DE441 full interval | 365,250 | 7.9897 / 51.2996 | 0.5183 / 4.5925 | 7.9900 / 51.3061 | 8.3791 / 48.2136 | 50 |
+accuracy_reference	expect	docs/accuracy.md	| Mean, SOFA 1600–2500 | 1,001 | 0.0005694 / 0.0020458 | 0.0000000 / 0.0000001 | 0.0005682 / 0.0020431 | 0.0002470 / 0.0010297 | 0 |
+accuracy_reference	expect	docs/accuracy.md	| Osculating, Horizons 1600–2500 | 1,001 | 7.2226 / 30.3234 | 0.4739 / 2.5487 | 7.2237 / 30.4182 | 7.9884 / 38.9296 | 1 |
+accuracy_reference	expect	docs/accuracy.md	| Mean | 365,250 | 295.764747 / 418.262497 | 1.696849 / 2.404862 | 0.000029 / 0.000192 | 0 | 0 | 0 |
+accuracy_reference	expect	docs/accuracy.md	| Osculating | 365,250 | 296.056556 / 441.702299 | 25.459678 / 93.786350 | 2.941544 / 33.899050 | 21 | 114,815 | 114,815 |
 accuracy_reference	expect	docs/accuracy.md	| Meridian right ascension vs 06A, five-day grid at Greenwich | 365,251 | 0.000546 / 0.00297 |
 accuracy_reference	expect	docs/accuracy.md	| Meridian right ascension vs SOFA 2000B local apparent angle | 21,915,012 | 0.231 / 0.844 |
 accuracy_reference	expect	docs/accuracy.md	| Midheaven vs 06A | 21,915,012 | 0.000554 / 0.00321 |
@@ -949,6 +955,9 @@ accuracy_reference	expect	docs/accuracy.md	2,915,588
 accuracy_reference	expect	docs/accuracy.md	1206
 accuracy_reference	expect	docs/accuracy.md	0.152
 accuracy_reference	expect	docs/accuracy.md	46.9
+accuracy_reference	expect	docs/accuracy.md	1,197
+accuracy_reference	expect	docs/accuracy.md	7.4106
+accuracy_reference	expect	docs/accuracy.md	41.2639
 accuracy_reference	expect	docs/accuracy.md	1,081
 accuracy_reference	expect	docs/accuracy.md	365,250
 accuracy_reference	expect	docs/accuracy.md	6.017
@@ -972,9 +981,9 @@ accuracy_tests	source	src/astro/constellations.h	f3bba64f330a4e50
 accuracy_tests	source	src/astro/crossings.h	71b9cfd1c34e958d
 accuracy_tests	source	src/astro/eclipses.cpp	2c13cd9b3f21d1da
 accuracy_tests	source	src/astro/eclipses.h	bb392148aa126e36
-accuracy_tests	source	src/astro/lunar_node.cpp	c4675df9e3c5f5ed
-accuracy_tests	source	src/astro/lunar_node.h	381f8cae003e0473
-accuracy_tests	source	src/astro/mdc_astro.cpp	04c43ccac8b748df
+accuracy_tests	source	src/astro/lunar_node.cpp	8b91f8bb201251b3
+accuracy_tests	source	src/astro/lunar_node.h	202d5232b3a320e5
+accuracy_tests	source	src/astro/mdc_astro.cpp	b18d8d98eaa5fed7
 accuracy_tests	source	src/astro/sidereal.cpp	85835a5080c869a6
 accuracy_tests	source	src/astro/sidereal.h	e956a5c45857e63c
 accuracy_tests	source	src/core.cpp	e8131da14b7a977e
@@ -996,7 +1005,7 @@ accuracy_tests	source	src/math/utils.cpp	6de806de7df71e41
 accuracy_tests	source	src/math/utils.h	d77baa393150171b
 accuracy_tests	source	src/mdc.cpp	fc6bee9d97a0eaa0
 accuracy_tests	source	src/mdc.h	b5797f90dcbfb35f
-accuracy_tests	source	src/mdc_astro.h	239a6203c625c6da
+accuracy_tests	source	src/mdc_astro.h	dd8fb934c55ed9be
 accuracy_tests	source	src/mdc_planets.h	49c06f03768d3d9e
 accuracy_tests	source	src/moon/lunar_fit.inc	a4a7919df076b48e
 accuracy_tests	source	src/moon/lunar_series.cpp	0a479e293af0a9c9
@@ -1021,7 +1030,7 @@ accuracy_tests	source	src/sun/solar_series.h	f96aae9e948a80a5
 accuracy_tests	source	src/sun/sunpos.cpp	6908212485957cef
 accuracy_tests	source	src/sun/sunpos.h	c9eddd5715da50d8
 accuracy_tests	source	tests/goldens/annual_ayanamsa.h	a69a4f19395fda14
-accuracy_tests	source	tests/goldens/apogee.h	4e1994ca1a19af2a
+accuracy_tests	source	tests/goldens/apogee.h	5ceb8307df1e725e
 accuracy_tests	source	tests/goldens/horizons_aspects.h	749f79c66e9eef72
 accuracy_tests	source	tests/goldens/horizons_asteroids.h	24f4a70653dbad54
 accuracy_tests	source	tests/goldens/iae_tithi.h	b97360214a437211
@@ -1052,7 +1061,7 @@ accuracy_tests	source	tools/accuracy/solar.py	3d5f11c05b337977
 accuracy_tests	source	tools/accuracy/solar_inputs.py	f23c4fe3ed4e4666
 accuracy_tests	source	tools/accuracy/src/almanac.cpp	a52a5c820f214941
 accuracy_tests	source	tools/accuracy/src/annual_offsets.cpp	622d1e731f4ccc8b
-accuracy_tests	source	tools/accuracy/src/apogee.cpp	5be2ffca2fc858a8
+accuracy_tests	source	tools/accuracy/src/apogee.cpp	45a66fc45f06194d
 accuracy_tests	source	tools/accuracy/src/asteroids.cpp	6ec78156e5ac4d2d
 accuracy_tests	source	tools/accuracy/src/book.h	e4cb81d5e2fb28c1
 accuracy_tests	source	tools/accuracy/src/calendar.cpp	0849102785cee582
@@ -1093,7 +1102,7 @@ accuracy_tests	source	tools/accuracy/src/stations.cpp	51718039bdbd504a
 accuracy_tests	source	tools/accuracy/src/stress_roots.cpp	7d2be6c2341ec46d
 accuracy_tests	source	tools/accuracy/src/twilight.cpp	deb4e1059f1fdaa3
 accuracy_tests	source	tools/accuracy/src/usno_bridge.cpp	b72732a138995b3f
-accuracy_tests	source	tools/accuracy/tables.py	b9ca9cd3f15fdca9
+accuracy_tests	source	tools/accuracy/tables.py	68463bb94fe14aba
 accuracy_tests	source	tools/accuracy/usno.py	024e1f078d463694
 accuracy_tests	expect	tests/astro_eclipses_tests.cpp	check(mdcNextSolarEclipse, 1450374.264772264, 2);
 accuracy_tests	expect	tests/astro_eclipses_tests.cpp	check(mdcNextSolarEclipse, 2150515.165111555, 2);
@@ -1127,9 +1136,9 @@ annual_ayanamsa	source	tools/ayanamsa/raman.tsv	4df5b133357e1fa9
 annual_ayanamsa	output	src/astro/ayanamsa_tables.inc	919a9030fdd85bc6
 annual_ayanamsa	output	tests/goldens/annual_ayanamsa.h	3b3613e2e417f39c
 apogee	source	tests/README.md#lunar-apogee	6a679a8ba95aab92
-apogee	source	tests/gen_apogee.c	cb70389e169f733b
-apogee	source	tests/gen_apogee.py	d3c50e9668225e7f
-apogee	output	tests/goldens/apogee.h	d5f012d9225ac4df
+apogee	source	tests/gen_apogee.c	995b2e39b558302a
+apogee	source	tests/gen_apogee.py	c245d5f79628b590
+apogee	output	tests/goldens/apogee.h	e993c0d0e66df8de
 asteroids	source	tools/planets/README.md#four-asteroids	02414bb9f7fa0fc3
 asteroids	source	tools/planets/de441.py	c44a6c4b4e8ce4d8
 asteroids	source	tools/planets/fetch_asteroids.py	9c6fdad5e25a484e
@@ -1154,9 +1163,9 @@ characterization	source	src/astro/constellations.h	f3bba64f330a4e50
 characterization	source	src/astro/crossings.h	71b9cfd1c34e958d
 characterization	source	src/astro/eclipses.cpp	2c13cd9b3f21d1da
 characterization	source	src/astro/eclipses.h	bb392148aa126e36
-characterization	source	src/astro/lunar_node.cpp	c4675df9e3c5f5ed
-characterization	source	src/astro/lunar_node.h	381f8cae003e0473
-characterization	source	src/astro/mdc_astro.cpp	04c43ccac8b748df
+characterization	source	src/astro/lunar_node.cpp	8b91f8bb201251b3
+characterization	source	src/astro/lunar_node.h	202d5232b3a320e5
+characterization	source	src/astro/mdc_astro.cpp	b18d8d98eaa5fed7
 characterization	source	src/astro/sidereal.cpp	85835a5080c869a6
 characterization	source	src/astro/sidereal.h	e956a5c45857e63c
 characterization	source	src/core.cpp	e8131da14b7a977e
@@ -1178,7 +1187,7 @@ characterization	source	src/math/utils.cpp	6de806de7df71e41
 characterization	source	src/math/utils.h	d77baa393150171b
 characterization	source	src/mdc.cpp	fc6bee9d97a0eaa0
 characterization	source	src/mdc.h	b5797f90dcbfb35f
-characterization	source	src/mdc_astro.h	239a6203c625c6da
+characterization	source	src/mdc_astro.h	dd8fb934c55ed9be
 characterization	source	src/mdc_planets.h	49c06f03768d3d9e
 characterization	source	src/moon/lunar_fit.inc	a4a7919df076b48e
 characterization	source	src/moon/lunar_series.cpp	0a479e293af0a9c9
@@ -1203,11 +1212,11 @@ characterization	source	src/sun/solar_series.h	f96aae9e948a80a5
 characterization	source	src/sun/sunpos.cpp	6908212485957cef
 characterization	source	src/sun/sunpos.h	c9eddd5715da50d8
 characterization	source	tests/README.md#characterization	7f2d069b37075303
-characterization	source	tests/characterization_common.h	20de7d19c3f3c4ec
-characterization	source	tests/gen_characterization.cpp	a84650186583c350
+characterization	source	tests/characterization_common.h	c6ffc2306988ae3e
+characterization	source	tests/gen_characterization.cpp	b91f90ea2aef7a52
 characterization	source	tests/regen_characterization.sh	12193ef1c4cc9ed7
 characterization	source	tests/test_helpers.h	52f7e31b5fead981
-characterization	output	tests/goldens/engine_characterization.h	7997d061ebae82bb
+characterization	output	tests/goldens/engine_characterization.h	010678de9cd58ee8
 chiron_data	source	tools/planets/README.md#chiron	0a894013a0070bf3
 chiron_data	source	tools/planets/de441.py	c44a6c4b4e8ce4d8
 chiron_data	source	tools/planets/fetch_horizons_chiron.sh	72936ad9b8706aba
@@ -1371,9 +1380,9 @@ sizes	source	src/astro/constellations.h	f3bba64f330a4e50
 sizes	source	src/astro/crossings.h	71b9cfd1c34e958d
 sizes	source	src/astro/eclipses.cpp	2c13cd9b3f21d1da
 sizes	source	src/astro/eclipses.h	bb392148aa126e36
-sizes	source	src/astro/lunar_node.cpp	c4675df9e3c5f5ed
-sizes	source	src/astro/lunar_node.h	381f8cae003e0473
-sizes	source	src/astro/mdc_astro.cpp	04c43ccac8b748df
+sizes	source	src/astro/lunar_node.cpp	8b91f8bb201251b3
+sizes	source	src/astro/lunar_node.h	202d5232b3a320e5
+sizes	source	src/astro/mdc_astro.cpp	b18d8d98eaa5fed7
 sizes	source	src/astro/sidereal.cpp	85835a5080c869a6
 sizes	source	src/astro/sidereal.h	e956a5c45857e63c
 sizes	source	src/core.cpp	e8131da14b7a977e
@@ -1395,7 +1404,7 @@ sizes	source	src/math/utils.cpp	6de806de7df71e41
 sizes	source	src/math/utils.h	d77baa393150171b
 sizes	source	src/mdc.cpp	fc6bee9d97a0eaa0
 sizes	source	src/mdc.h	b5797f90dcbfb35f
-sizes	source	src/mdc_astro.h	239a6203c625c6da
+sizes	source	src/mdc_astro.h	dd8fb934c55ed9be
 sizes	source	src/mdc_planets.h	49c06f03768d3d9e
 sizes	source	src/moon/lunar_fit.inc	a4a7919df076b48e
 sizes	source	src/moon/lunar_series.cpp	0a479e293af0a9c9
@@ -1421,8 +1430,8 @@ sizes	source	src/sun/sunpos.cpp	6908212485957cef
 sizes	source	src/sun/sunpos.h	c9eddd5715da50d8
 sizes	source	tests/measure_sizes.sh	bc997724e5189cc5
 sizes	expect	docs/performance.md	| Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
-sizes	expect	docs/performance.md	| Core + astro | 71,856 | 37,064 | 704 | 109,624 | 109,679 |
-sizes	expect	docs/performance.md	| Core + astro + planets | 85,092 | 2,409,352 | 1,600 | 2,496,044 | 2,495,877 |
+sizes	expect	docs/performance.md	| Core + astro | 72,956 | 37,096 | 704 | 110,756 | 110,684 |
+sizes	expect	docs/performance.md	| Core + astro + planets | 86,192 | 2,409,384 | 1,600 | 2,497,176 | 2,496,869 |
 sizes	expect	docs/performance.md	Bytes with Apple clang 21.0.0 and Emscripten 6.0.3-git.
 sofa_astro	source	tests/README.md#iau-sofa	63bd4a37ce14b556
 sofa_astro	source	tests/gen_sofa_goldens.c	b1482809b729d41a

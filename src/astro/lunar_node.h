@@ -16,6 +16,8 @@ double MeanNodeRate(double tt);
 
 // Mean (kind 0) or osculating (kind 1) apogee element, radians before wrapping.
 double ApogeeLongitude(double tt, int kind);
+// Geometric direction from the geocentre on true axes of date, before longitude wrapping.
+void ApogeeDirection(double tt, int kind, double& longitude, double& latitude);
 
 // The osculating ascending node of an orbit: where the plane through the origin spanned by the
 // position r and velocity v crosses the reference plane z = 0, as a longitude in [0, 2pi), and the

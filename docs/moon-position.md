@@ -29,6 +29,20 @@ uses the IAU 2006 Fukushima–Williams frame. At run time the library adds
 position nutation in longitude once. See [regenerating the fits](../tools/sunmoon/README.md)
 for the sampling grids, frequency selection, packing and input checksums.
 
+## Lunar apogee on the sky
+
+For a sky view, `mdcMoonApogeeEcliptic` gives the longitude and latitude
+of the direction to the apogee and the signed rate of that longitude.
+Use kind 0 for a mean orbit or kind 1 for the orbit defined by the
+Moon's instantaneous geometric position and velocity. This is a geometric
+point on an orbit. It has no visible disc or light-time shift of its own.
+
+For a chart that uses the element sum Ω + ω + π, use `mdcMoonApogee`.
+That angle adds a turn in the ecliptic to a turn in the orbital plane.
+To plot the actual direction, rotate the point through the inclination
+about the node. Its projected longitude and its rate can both change.
+See the [definitions](conventions.md) and [comparison](accuracy.md#lunar-apogee).
+
 ## Choosing an output
 
 - `mdcMoonEquatorial` rotates by true obliquity, IAU 2006 mean tilt plus
