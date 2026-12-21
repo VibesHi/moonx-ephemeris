@@ -30,6 +30,10 @@ int main() {
             double s, m, a, b, d, lat;
             assert(!mdcNextSunLongitudeSidereal(from, model, target, &s) && s > from);
             assert(!mdcNextMoonLongitudeSidereal(from, model, target, &m) && m > from);
+            double back;
+            assert(!mdcMostRecentSunLongitudeSidereal(s+86400,model,target,&back));
+            assert(std::abs(back-s)<.01);
+            std::printf("%d %d previousSun %.12g\n",model,year,back-s);
             assert(!mdcSunEcliptic(s, &a, &d) && !mdcAyanamsa(s, model, &b));
             std::printf("%d %d sun %.12g\n", model, year, std::remainder(a-b-target,2*kPi)/mdc::kArcsecToRad);
             assert(!mdcMoonEcliptic(m, &a, &lat, &d) && !mdcAyanamsa(m, model, &b));

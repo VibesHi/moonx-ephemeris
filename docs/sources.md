@@ -282,7 +282,7 @@ New York days agree with the daily functions.
 Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`, `mdcPhaseUsno`,
 `mdcSunRiseSetWindow`, `mdcMoonRiseSetWindow`,
 `mdcSunRiseSet`, `mdcMoonRiseSet`, `mdcSunAltitudeCrossings`, `mdcMoonTransit`, `mdcMoonNextRise`,
-`mdcNextMoonTransit`, `mdcMoonTransitsWindow`, `mdcNextSunLongitude`.
+`mdcNextMoonTransit`, `mdcMoonTransitsWindow`, `mdcNextSunLongitude`, `mdcMostRecentSunLongitude`.
 
 ### 3.4 Eclipses
 
@@ -541,7 +541,8 @@ at 0.05675 / 1.847 s RMS / worst in TT.
 Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcAyanamsa`, `mdcMoonNode`, `mdcMoonApogee`,
 `mdcMoonApogeeEcliptic`, `mdcNextZodiacIngress`,
 `mdcMostRecentMoonLongitude`, `mdcMostRecentMoonLongitudeSidereal`, `mdcLunarDayBounds`, `mdcLunarDayInterval`,
-`mdcNextMoonLongitude`, `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal`, `mdcAspects`,
+`mdcNextMoonLongitude`, `mdcNextSunLongitudeSidereal`, `mdcMostRecentSunLongitudeSidereal`,
+`mdcNextMoonLongitudeSidereal`, `mdcAspects`,
 `mdcLunarDayNumber`, `mdcNextLunarDayStart`, `mdcPhaseOctant`, `mdcNextOctantAfter`, `mdcTithi`.
 
 ### 3.7 Constellations and the 13-sign zodiac
@@ -583,9 +584,17 @@ For 34,931 [previous Moon entries](accuracy.md#most-recent-moon-crossings)
 in 1900–2100 the Horizons longitude at the solved time differs from
 the moving boundary by 0.1623 / 0.8126″ RMS / worst.
 
+The [previous Sun searches](accuracy.md#previous-sun-crossings) reverse the
+clock and angular difference in the forward search, including the motion
+of each boundary. In the full-interval comparison the previous tropical
+crossings give 0.2659 / 1.3046 s RMS / worst against DE441 for 60,001
+events. Each of the three sidereal models gives 59,999 events. The
+64,999 constellation crossings give 0.2682 / 1.3096 s against independent
+B1875 roots.
+
 Functions: `mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellationStarts`,
 `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation`,
-`mdcMostRecentMoonZodiacConstellation`.
+`mdcMostRecentMoonZodiacConstellation`, `mdcMostRecentSunZodiacConstellation`.
 
 ## 4. Statements that are accurate, and statements that are not
 

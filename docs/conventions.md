@@ -275,6 +275,17 @@ it returns the right endpoint when no representable time remains between the end
   input range applies. Invalid times, other kinds and null outputs
   return 5. An undefined orbital plane or apsis gives NaNs on success.
   If this happens only at a rate sample, only the rate is NaN.
+- **Previous Sun crossings.** `mdcMostRecentSunLongitude` searches the
+  apparent geocentric tropical longitude and `mdcMostRecentSunLongitudeSidereal`
+  subtracts the moving ayanamsa. Both return the last crossing strictly
+  before the input, using engine seconds over the full interval. A backward
+  gap of at most 10⁻¹² rad selects the preceding revolution.
+  `mdcMostRecentSunZodiacConstellation` uses that same tolerance to step
+  past an entry in the moving 13-sign zodiac and reports the sign entered
+  in forward time. Outside the supported interval or without a bracket
+  the result is NaN on success and the constellation sign is −1. Invalid
+  input times, targets outside [−π, 2π], nonfinite arguments, unsupported
+  ayanamsas or null outputs return 5.
 - **A sidereal crossing** occurs when the Sun's or Moon's apparent longitude minus the moving
   ayanamsa reaches the target. The search subtracts the mean values because the common nutation
   in longitude cancels.

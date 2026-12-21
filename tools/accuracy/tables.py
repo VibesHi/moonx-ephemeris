@@ -180,6 +180,9 @@ def read_walks(raw):
                 field = line.split()
                 family, k, error = int(field[0]), int(field[1]), float(field[5])
                 out[family].add(error)
+                if family in (1, 3):
+                    out[family, "back"].add(float(field[14]))
+                    out[family, "delta"].add(float(field[15]))
                 if family == 1 and k % 3 == 0:
                     out[6].add(error)
     return out
@@ -325,6 +328,15 @@ def reference(raw, page):
     octants = read_report(raw / "definitions.txt")
     n, _ = read_book(raw / "n.stats")
     sidereal = read_report(raw / "sidereal.txt")
+    page.table("Previous Sun crossings", ["Boundary", "N", "Previous vs DE441 s", "Previous vs next s"], [
+        [label, count(ref.n), pair(ref, 4), pair(delta, 7)] for label, ref, delta in [
+            ("Tropical", walks[1,"back"], walks[1,"delta"]),
+            ("Lahiri", sidereal["previous","sun"], sidereal["direction","sun"]),
+            ("Krishnamurti", sidereal["backAnnual","2"], sidereal["directionsAnnual","2"]),
+            ("Raman", sidereal["backAnnual","3"], sidereal["directionsAnnual","3"]),
+            ("Constellation", walks[3,"back"], walks[3,"delta"])]])
+    for model, name in (("2","Krishnamurti"),("3","Raman")):
+        page.text(f"{name} forward solar roots vs DE441: {pair(sidereal['forwardAnnual', model], 4)} s")
     events = [("New, first quarter, full and last quarter", walks[0], 3),
               ("All eight octant boundaries", octants["octant", "all"], 3),
               ("Intermediate 45° + 90° k boundaries", octants["octant", "odd"], 3),

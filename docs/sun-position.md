@@ -50,7 +50,8 @@ finds the nearest point on the ellipsoid in Cartesian coordinates.
 use a fixed 16′ solar radius and 34′ refraction allowance. Pointing uses the
 actual distance for parallax. See [rise and set](rise-set.md).
 
-`mdcNextSunLongitude` solves a moving Sun against a fixed target. The seasonal
+`mdcNextSunLongitude` and `mdcMostRecentSunLongitude` solve the
+moving Sun against a fixed target in either direction. The seasonal
 targets are 0°, 90°, 180° and 270° in March, June, September and December
 order. Sidereal and constellation searches also move the target. All use
 bracketed secant steps with midpoint fallback, apply the last correction and

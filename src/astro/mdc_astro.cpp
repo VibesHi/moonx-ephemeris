@@ -185,11 +185,34 @@ double NextZodiacConstellation(double from, Longitude lonAt, double rateMin, dou
 // Negating both the clock and the moving longitude turns the previous
 // crossing into a forward search with the same positive rate bounds.
 template <typename Longitude>
-double PreviousMoonCrossing(double before, double target, Longitude lonAt)
+double PreviousCrossing(double before, double target, Longitude lonAt, double rateMin, double rateMax)
 {
-    const double t = -mdc::astro::NextLongitudeCrossing(-before, -target, kMoonRateMin, kMoonRateMax,
+    const double t = -mdc::astro::NextLongitudeCrossing(-before, -target, rateMin, rateMax,
                                                        [&](double u) { return -lonAt(-u); });
     return ValidTime(t) ? t : std::nan("");
+}
+
+template <typename Longitude>
+double PreviousMoonCrossing(double before, double target, Longitude lonAt)
+{
+    return PreviousCrossing(before, target, lonAt, kMoonRateMin, kMoonRateMax);
+}
+
+template <typename Longitude>
+double PreviousZodiacConstellation(double before, Longitude lonAt, double rateMin, double rateMax, int* signEntered)
+{
+    constexpr int count = mdc::astro::kZodiacSignCount;
+    const auto frame = [](double t) { return mdc::astro::MeanEclipticToB1875(mdc::TerrestrialTimeDays(UtDays(t))); };
+    std::array<double, count> starts;
+    mdc::astro::ZodiacStartsMean(frame(before), starts);
+    double offset;
+    int sign = mdc::astro::ZodiacSignOf(starts, WrapRad(lonAt(before)), &offset);
+    if (offset <= mdc::astro::kSameLongitudeRad) sign = (sign + count - 1) % count;
+    const double t = PreviousCrossing(before, 0, [&](double u) {
+        return lonAt(u) - mdc::astro::ZodiacStartMean(frame(u), sign);
+    }, rateMin, rateMax);
+    *signEntered = std::isfinite(t) ? sign : -1;
+    return t;
 }
 
 double RadToSeconds(double rad)
@@ -356,6 +379,22 @@ extern "C"
         return Ok();
     }
 
+    int mdcMostRecentSunLongitude(double before, double targetLonRad, double* when)
+    {
+        if (!ValidTime(before) || !ValidLongitude(targetLonRad) || !when) return Bad();
+        *when = PreviousCrossing(before, targetLonRad, SunLongitude, kSunRateMin, kSunRateMax);
+        return Ok();
+    }
+
+    int mdcMostRecentSunLongitudeSidereal(double before, int model, double siderealLonRad, double* when)
+    {
+        if (!ValidTime(before) || !ValidAyanamsa(model) || !ValidLongitude(siderealLonRad) || !when) return Bad();
+        *when = PreviousCrossing(before, siderealLonRad, [model](double t) {
+            return SolarMeanAxes(t) - MeanOffsetRad(t, model);
+        }, kSunRateMin, kSunRateMax);
+        return Ok();
+    }
+
     int mdcMostRecentMoonLongitudeSidereal(double before, int model, double siderealLonRad, double* when)
     {
         if (!ValidTime(before) || !ValidAyanamsa(model) || !ValidLongitude(siderealLonRad) || !when) return Bad();
@@ -367,17 +406,14 @@ extern "C"
     int mdcMostRecentMoonZodiacConstellation(double before, double* when, int* signEntered)
     {
         if (!ValidTime(before) || !when || !signEntered) return Bad();
-        constexpr int count = mdc::astro::kZodiacSignCount;
-        const auto frame = [](double t) { return mdc::astro::MeanEclipticToB1875(mdc::TerrestrialTimeDays(UtDays(t))); };
-        std::array<double, count> starts;
-        mdc::astro::ZodiacStartsMean(frame(before), starts);
-        double offset;
-        int sign = mdc::astro::ZodiacSignOf(starts, WrapRad(MoonLongitude(before)), &offset);
-        if (offset <= mdc::astro::kSameLongitudeRad) sign = (sign + count - 1) % count;
-        *when = PreviousMoonCrossing(before, 0, [&](double t) {
-            return MoonLongitude(t) - mdc::astro::ZodiacStartMean(frame(t), sign);
-        });
-        *signEntered = std::isfinite(*when) ? sign : -1;
+        *when = PreviousZodiacConstellation(before, MoonLongitude, kMoonRateMin, kMoonRateMax, signEntered);
+        return Ok();
+    }
+
+    int mdcMostRecentSunZodiacConstellation(double before, double* when, int* signEntered)
+    {
+        if (!ValidTime(before) || !when || !signEntered) return Bad();
+        *when = PreviousZodiacConstellation(before, SolarMeanAxes, kSunRateMin, kSunRateMax, signEntered);
         return Ok();
     }
 

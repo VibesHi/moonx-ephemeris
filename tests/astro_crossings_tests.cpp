@@ -44,6 +44,10 @@ TEST_CASE("astro_sun_crossings_match_usno_seasons", "[astro]") {
         double when = 0;
         const double printed = EngineOfJdUt(r.jdUt);
         REQUIRE(mdcNextSunLongitude(printed - 10 * 86400.0, r.kind * kTwoPiT / 4, &when) == 0);
+        double previous;
+        REQUIRE(mdcMostRecentSunLongitude(printed+10*86400., r.kind*kTwoPiT/4, &previous) == 0);
+        CHECK(std::abs(previous-when)<.01);
+        CHECK(std::abs(previous-printed)<(r.jdUt<2472000.5 ? 90. : 150.));
         const double rawMin = (when - printed) / 60.0;
         const double roundedMin = std::round((when - 64.0) / 60.0) - std::round((printed - 64.0) / 60.0);
         INFO(Str("%s: ours %+.3f min (RAW)", r.when, rawMin));
@@ -62,6 +66,47 @@ TEST_CASE("astro_sun_crossings_match_usno_seasons", "[astro]") {
     WARN(Str("Sun crossings vs USNO seasons 1700-2100 (n=%d): RAW mean %+.4f min, RMS %.4f, worst %.3f; "
              "ROUNDED minute-exact %.1f %%",
              n, sum / n, std::sqrt(sum2 / n), worst, 100.0 * exact / n));
+}
+
+TEST_CASE("previous_sun_crossings_skip_equal_targets_and_use_moving_origins", "[astro]") {
+    for (int model : {-1,0,2,3}) {
+        const auto previous = [model](double t,double a) {
+            double w;
+            const int rc = model<0 ? mdcMostRecentSunLongitude(t,a,&w)
+                                   : mdcMostRecentSunLongitudeSidereal(t,model,a,&w);
+            REQUIRE(rc == 0);
+            return w;
+        };
+        for (double t : {0.,Eng(1900,5,1),Eng(2026,1,1)}) {
+            double offset=0;
+            if (model>=0) REQUIRE(mdcAyanamsa(t,model,&offset)==0);
+            const double a=WrapPi(SunLon(t)-offset);
+            CAPTURE(model,t,a);
+            for (double gap : {0.,.9e-12}) {
+                const double when=previous(t,a-gap);
+                CHECK((when<t-360*86400 && when>t-367*86400));
+            }
+            const double near=previous(t,a-1.1e-12);
+            CHECK((near<t && near>t-.01));
+            CHECK(std::abs(previous(t,0)-previous(t,kTwoPiT))<.01);
+        }
+        for (int y : {-1999,1700,1839,1840,1879,1880,1932,1999,2000,2001,2998}) {
+            const double from=Eng(y,12,31);
+            for (int k=0;k<12;++k) {
+                const double a=k*30*kDeg;
+                double w;
+                const int rc=model<0 ? mdcNextSunLongitude(from,a,&w)
+                                     : mdcNextSunLongitudeSidereal(from,model,a,&w);
+                REQUIRE(rc==0);
+                const double back=previous(w+86400,a);
+                CAPTURE(model,y,k,w,back);
+                CHECK(std::abs(back-w)<.01);
+                double offset=0;
+                if (model>=0) REQUIRE(mdcAyanamsa(back,model,&offset)==0);
+                CHECK(std::abs(WrapPi(SunLon(back)-offset-a))<1e-9);
+            }
+        }
+    }
 }
 
 TEST_CASE("astro_sun_crossings_land_on_their_target_strictly_next", "[astro]") {

@@ -103,6 +103,20 @@ inline bool ComputeMoonTransits(std::array<double, 11>& out) {
     return true;
 }
 
+// Previous solar roots at engine zero, at a modern date and at the lower cutoff.
+inline bool ComputePreviousSunCrossings(std::array<double, 18>& out) {
+    std::size_t i = 0;
+    for (double t : {0., Eng(2026,1,1), -40.*36525*86400}) {
+        int sign;
+        if (mdcMostRecentSunLongitude(t,0,&out[i++])) return false;
+        for (int model : {0,2,3})
+            if (mdcMostRecentSunLongitudeSidereal(t,model,0,&out[i++])) return false;
+        if (mdcMostRecentSunZodiacConstellation(t,&out[i++],&sign)) return false;
+        out[i++] = sign;
+    }
+    return true;
+}
+
 // Projected longitude, latitude and longitude rate, both kinds, on three dates.
 inline bool ComputeApogeeDirections(std::array<double, 18>& out) {
     std::size_t i = 0;

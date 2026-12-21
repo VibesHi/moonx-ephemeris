@@ -517,3 +517,35 @@ Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) f
 | 3.5.0 | 4308 | 2620 | 3940 | 3302 | 4910 | 6164 |
 
 **Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 244, 244 and 244 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 68, 50 and 75 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 264 rows, 150 quoted figures and 25 test pins. No tag.
+
+### 7 · Previous Sun crossings, parent `eb9bf0e`
+
+**Method.** Reverse both the clock and the moving difference in the existing angular solver. Supply solar rate bounds, keep the 10⁻¹² rad gap test, and reject results outside supported times. For the constellation search, identify the sign in forward time and evaluate its moving start at each trial instant. Both Sun and Moon continue to use their existing rates, with the Moon's previous sidereal helper delegating to the general reverse solver. These are legacy-style angular searches, with the existing 60-second continuation step.
+
+**Reference inputs.** Check the same pinned DE441 slice, SOFA release and CDS VI/42 and VI/49 inputs used for the previous forward sweeps. The [annual comparison](../tools/accuracy/src/offset_reference.h) uses Gregorian year starts from SOFA and the original [Krishnamurti and Raman rows](../tests/goldens/annual_ayanamsa.h), including the documented 1932 resolution, separately from the shipping tables. The [season probe](27-probes/previous-seasons.py) uses the [USNO fixture](../tests/goldens/usno_seasons.h), 401 responses with SHA-256 `285c9a8010428c9c832dcce37d1e16ea3d3257e6482f467927be7af93f64ad58`. At each of the 1,604 printed equinoxes and solstices from 1700–2100 the backward search started ten days later. RAW mean was −3.73627 s and RMS / worst 25.14613 / 110.31249 s. Rounding first recovered 1,342 printed minutes.
+
+**Compatibility.** The [paired searches](27-probes/previous-sun.py) rotate the target by 37° and step by 0.001 Julian century over the full domain. No change in 150,003 earlier lunar fields at 50,001 times. Starting 11 steps inside the domain gives 49,990 usable queries per solar family. A forward search from 60 s before each previous answer recovered the same sign and times within 0.00007630 s tropical and 0.00009156 s for both sidereal and constellation searches. These are comparisons between search directions. The snapshot adds 18 fields and preserves every old byte. At engine zero and 2026-01-01 all five times precede the query and both constellation indices are 9. At the lower limit the five times are NaN and the sign is −1. No core, fitted or planet generator input changed.
+
+**Independent results.** Over the full era, use DE441 and SOFA with each moving origin and the B1875 boundary segments. The [full table](../docs/accuracy.md#previous-sun-crossings) records TT time errors and comparisons with the forward searches. There were 60,001 tropical crossings (0.2659 / 1.3046 s RMS / worst), 64,999 astronomical crossings (0.2682 / 1.3096 s) and 59,999 per sidereal model. Lahiri gave 0.2658 / 1.2994 s, Krishnamurti 0.2658 / 1.2979 s and Raman 0.2659 / 1.2679 s. The previous and forward times differed by at most 0.0000805 s at TT. No crossing was lost. On one rotating annual target per year over −1999 through 2998, the 4,998 round trips per table gave 0.00001211 / 0.00006104 s in engine time for Krishnamurti and 0.00001180 / 0.00006104 s for Raman. The independent offset interpolation went into a shared accuracy header for reuse in interval checks. No change to a fitting input, selector or prior search definition.
+
+**Measured cost.** The affected [benchmark cases](../tests/bench/bench.cpp) used the [documented grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the best of seven batches of 20,000 calls. KP and Raman target the tabulated years one Julian century before the other inputs.
+
+| Workload | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcMostRecentSunLongitude` | — | — | 3.336 µs | 3.130 µs |
+| `mdcMostRecentSunLongitudeSidereal (Lahiri)` | — | — | 2.290 µs | 2.129 µs |
+| `mdcMostRecentSunLongitudeSidereal (KP)` | — | — | 2.387 µs | 2.222 µs |
+| `mdcMostRecentSunLongitudeSidereal (Raman)` | — | — | 2.378 µs | 2.218 µs |
+| `mdcMostRecentSunZodiacConstellation` | — | — | 3.333 µs | 3.246 µs |
+| `mdcMostRecentMoonLongitudeSidereal` | 3.603 µs | 5.428 µs | 3.646 µs | 5.560 µs |
+| `mdcMostRecentMoonZodiacConstellation` | 4.407 µs | 6.268 µs | 4.494 µs | 6.481 µs |
+
+Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) for each baseline.
+
+| Against | Core | Core + astro | All | Wasm core | Wasm core + astro | Wasm all |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent | 0 | 2024 | 2024 | 0 | 1999 | 1999 |
+| Pre-expansion | 4100 | 7240 | 7928 | 3233 | 6163 | 6976 |
+| 3.5.0 | 4308 | 4644 | 5964 | 3302 | 6909 | 8163 |
+
+**Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 248, 248 and 248 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 43, 71, 50 and 78 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 269 rows, 154 quoted figures and 25 test pins. No tag.

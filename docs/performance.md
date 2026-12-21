@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
-| Core + astro | 72,956 | 37,096 | 704 | 110,756 | 110,684 |
-| Core + astro + planets | 86,192 | 2,409,384 | 1,600 | 2,497,176 | 2,496,869 |
+| Core + astro | 74,980 | 37,096 | 704 | 112,780 | 112,683 |
+| Core + astro + planets | 88,216 | 2,409,384 | 1,600 | 2,499,200 | 2,498,868 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -132,8 +132,13 @@ particularly when the distance to the next event varies.
 | `mdcNextOctantAfter` | 8.653 µs | 11.065 µs |
 | `mdcNextZodiacIngress` | 3.345 µs | 4.441 µs |
 | `mdcNextMoonLongitude` | 4.761 µs | 6.446 µs |
-| `mdcMostRecentMoonZodiacConstellation` | 4.390 µs | 6.318 µs |
-| `mdcMostRecentMoonLongitudeSidereal` (Lahiri) | 3.578 µs | 5.439 µs |
+| `mdcMostRecentMoonZodiacConstellation` | 4.494 µs | 6.481 µs |
+| `mdcMostRecentMoonLongitudeSidereal` (Lahiri) | 3.646 µs | 5.560 µs |
+| `mdcMostRecentSunLongitude` | 3.336 µs | 3.130 µs |
+| `mdcMostRecentSunLongitudeSidereal` (Lahiri) | 2.290 µs | 2.129 µs |
+| `mdcMostRecentSunLongitudeSidereal` (KP) | 2.387 µs | 2.222 µs |
+| `mdcMostRecentSunLongitudeSidereal` (Raman) | 2.378 µs | 2.218 µs |
+| `mdcMostRecentSunZodiacConstellation` | 3.333 µs | 3.246 µs |
 | `mdcMostRecentMoonLongitude` | 4.883 µs | 6.637 µs |
 | `mdcPhasesInRange` (one month) | 32.690 µs | 41.973 µs |
 | `mdcMoonRiseSet` | 16.079 µs | 21.925 µs |

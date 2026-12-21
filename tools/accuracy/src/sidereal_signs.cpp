@@ -3,6 +3,7 @@
 // Usage: sidereal_signs <DE441 slice>
 #include "common.h"
 #include "reference.h"
+#include "offset_reference.h"
 int main(int,char** argv){
     reference::Chain chain(argv[1]);
     for(int id:{10,301}){
@@ -27,7 +28,47 @@ int main(int,char** argv){
             r-=gap(r)/rate;
             assert(abs(gap(r)/rate)*day<.001);
             score("sidereal",to_string(id),r,(d-r)*day);
+            if(id==10) {
+                const double before=min(w+day,mdc::kMaxSupportedTimeSeconds);
+                double back;
+                ok(mdcMostRecentSunLongitudeSidereal(before,0,k*30*deg,&back));
+                assert(isfinite(back)&&back<before&&abs(back-w)<.01);
+                score("previous","sun",r,(tt(back)-r)*day);
+                score("direction","sun",r,(tt(back)-d)*day);
+            }
             t=w+60;k=(k+1)%12;
+        }
+    }
+    // The two annual tables use independent SOFA calendar and
+    // precession conversions. Verify the solar roots on both sides.
+    for (int model : {2,3}) {
+        auto pos=[&](double d) {
+            const auto e=chain.at(J+d);
+            return iauAnp(e.apparent(10).lon-e.nutationLongitude()-origin_ref::mean(d,model));
+        };
+        double t=mdc::kMinSupportedTimeSeconds;
+        int k=(int(pos(lo)/(30*deg))+1)%12;
+        while(t<mdc::kMaxSupportedTimeSeconds) {
+            const double target=k*30*deg;
+            double w,back;
+            ok(mdcNextSunLongitudeSidereal(t,model,target,&w));
+            assert(isfinite(w)&&w>t);
+            if(w>mdc::kMaxSupportedTimeSeconds) break;
+            const double d=tt(w);
+            const auto gap=[&](double u){return angle(pos(u)-target);};
+            assert(gap(d-.01)<0 && gap(d+.01)>0);
+            const double rate=(gap(d+.001)-gap(d-.001))/.002;
+            double r=d-gap(d)/rate;
+            r-=gap(r)/rate;
+            assert(abs(gap(r)/rate)*day<.001);
+            const double before=min(w+day,mdc::kMaxSupportedTimeSeconds);
+            ok(mdcMostRecentSunLongitudeSidereal(before,model,target,&back));
+            assert(isfinite(back)&&back<before&&abs(back-w)<.01);
+            score("forwardAnnual",to_string(model),r,(d-r)*day);
+            score("backAnnual",to_string(model),r,(tt(back)-r)*day);
+            score("directionsAnnual",to_string(model),r,(tt(back)-d)*day);
+            t=w+60;
+            k=(k+1)%12;
         }
     }
     report();

@@ -82,6 +82,13 @@ or `mdcMostRecentMoonZodiacConstellation` for the previous 13-sign
 boundary. These calls search strictly backward. The sign index
 describes the sign entered at that crossing in ordinary time order.
 
+For the Sun, `mdcMostRecentSunLongitude` finds the previous seasonal
+or other tropical target. `mdcMostRecentSunLongitudeSidereal` includes
+the motion of the chosen origin, and `mdcMostRecentSunZodiacConstellation`
+finds the last moving constellation boundary. The reverse search uses
+the solar rate limits. Its sign index also describes forward entry.
+Check for NaN at the beginning of the supported era before resuming.
+
 An equal target requests one revolution in the search direction.
 The astro searches allow a rounding margin of 10⁻¹² rad. In the
 forward core search, an extremely close crossing can round to the

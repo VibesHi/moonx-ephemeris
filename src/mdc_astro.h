@@ -111,6 +111,11 @@ extern "C"
      * outside [-pi, 2pi].
      * If the search cannot bracket the crossing, it returns 0 with *when = NaN. */
     MDC_API int mdcNextSunLongitude(double from, double targetLonRad, double* when);
+    /* Previous apparent solar longitude crossing strictly before 'before',
+     * in engine seconds. Backward gap <= 1e-12 rad requests a full turn.
+     * NaN on success if outside the supported range or unbracketed.
+     * Return 5 on invalid time, target outside [-pi, 2pi] or null output. */
+    MDC_API int mdcMostRecentSunLongitude(double before, double targetLonRad, double* when);
     /* Next instant strictly after `from` when the Sun's or Moon's apparent longitude minus
      * the moving ayanamsa (mdcAyanamsa) reaches siderealLonRad modulo 2pi.
      * Both searches count a forward gap in [0, 1e-12] rad as a full turn.
@@ -123,6 +128,10 @@ extern "C"
      * the previous turn. NaN if outside supported times or unbracketed.
      * Return 5 for an invalid time, model or longitude or null output. */
     MDC_API int mdcMostRecentMoonLongitudeSidereal(double before, int model, double siderealLonRad, double* when);
+    /* Previous solar crossing of the same moving sidereal target.
+     * Same models, units, 1e-12 rad gap and absence rule as the lunar call.
+     * Return 5 for invalid time, model or longitude or null output. */
+    MDC_API int mdcMostRecentSunLongitudeSidereal(double before, int model, double siderealLonRad, double* when);
 
     /* Eclipses: the first whose greatest eclipse lies strictly after `from`. kind: 1 penumbral (lunar),
      * 2 partial, 3 annular (solar), 4 total, 5 hybrid (solar). `peak` is greatest eclipse in engine
@@ -247,6 +256,10 @@ extern "C"
      * in forward time. Same 1e-12 rad tolerance. NaN and -1 when outside the
      * supported interval or unbracketed. Return 5 on bad time or null output. */
     MDC_API int mdcMostRecentMoonZodiacConstellation(double before, double* when, int* signEntered);
+    /* Previous solar 13-sign boundary strictly before 'before', with the sign
+     * entered in forward time. Same 1e-12 rad tolerance. NaN and -1 when
+     * outside the supported interval or unbracketed. Invalid arguments return 5. */
+    MDC_API int mdcMostRecentSunZodiacConstellation(double before, double* when, int* signEntered);
 
 #ifdef __cplusplus
 } /* extern "C" */

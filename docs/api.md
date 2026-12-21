@@ -159,8 +159,10 @@ missing ephemeris data or a failed search.
 | `mdcMoonApogee` | Lunar apogee (Lilith) longitude in [0, 2π) and signed rate in radians per TT day. Kind 0 mean, 1 osculating, other values return 5. Both use the element sum on the true equinox of date |
 | `mdcMoonApogeeEcliptic(t, kind, &lon, &lat, &rate)` | Geometric sky direction of the same apogee. Ecliptic longitude and latitude in radians and rate of the projected longitude in radians per TT day. Kind 0 mean, 1 osculating. Undefined apsides give NaNs on success |
 | `mdcNextSunLongitude` | Next apparent solar longitude crossing, including the seasonal targets at multiples of 90° |
+| `mdcMostRecentSunLongitude(before, target, &when)` | Last such crossing strictly before the input. NaN on success if out of range or unbracketed |
 | `mdcNextSunLongitudeSidereal`, `mdcNextMoonLongitudeSidereal` | Next crossing of apparent longitude minus the moving ayanamsa. Same model codes as `mdcAyanamsa` |
 | `mdcMostRecentMoonLongitudeSidereal(before, model, target, &when)` | Previous Moon crossing, same moving target and models |
+| `mdcMostRecentSunLongitudeSidereal(before, model, target, &when)` | Previous Sun crossing, same moving target and models |
 | `mdcNextSolarEclipse`, `mdcNextLunarEclipse` | Greatest eclipse time and kind |
 | `mdcLunarEclipseDetails(peak, &details)` | Gamma, both magnitudes, greatest eclipse and contact times in `MdcLunarEclipse` |
 | `mdcLunarEclipseLocal(peak, lon, lat, &local)` | Moon altitudes and visibility bits in `MdcLunarLocal` |
@@ -171,6 +173,7 @@ missing ephemeris data or a failed search.
 | `mdcZodiacConstellationStarts` | Thirteen start longitudes by sign index at the requested instant |
 | `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation` | Time of the next moving boundary crossing and index of the sign entered |
 | `mdcMostRecentMoonZodiacConstellation(before, &when, &signEntered)` | Previous Moon crossing and the sign entered then in forward time |
+| `mdcMostRecentSunZodiacConstellation(before, &when, &signEntered)` | Previous Sun crossing and the sign entered then in forward time. NaN and −1 on success if out of range or unbracketed |
 
 **Houses.** System 0 is Placidus, which trisects semi-diurnal and semi-nocturnal
 arcs. When |latitude| ≥ π/2 − true obliquity it uses system 1, Porphyry,

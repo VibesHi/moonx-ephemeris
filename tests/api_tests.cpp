@@ -90,6 +90,38 @@ TEST_CASE("calendar_backward_searches_and_argument_checks", "[api][calendar]") {
     }
 }
 
+TEST_CASE("previous_sun_crossings_validate_times_models_and_storage", "[api][calendar]") {
+    constexpr double lo=-40.*36525*86400, hi=10.*36525*86400;
+    double w;
+    int s;
+    for (double t : {lo-1, hi+1, std::nan("")}) {
+        CHECK(mdcMostRecentSunLongitude(t,0,&w) == 5);
+        CHECK(mdcMostRecentSunLongitudeSidereal(t,0,0,&w) == 5);
+        CHECK(mdcMostRecentSunZodiacConstellation(t,&w,&s) == 5);
+    }
+    for (double a : {-4.,7.,std::nan("")}) {
+        CHECK(mdcMostRecentSunLongitude(0,a,&w) == 5);
+        CHECK(mdcMostRecentSunLongitudeSidereal(0,0,a,&w) == 5);
+    }
+    for (int model : {-1,1,4}) CHECK(mdcMostRecentSunLongitudeSidereal(0,model,0,&w) == 5);
+    CHECK(mdcMostRecentSunLongitude(0,0,nullptr) == 5);
+    CHECK(mdcMostRecentSunLongitudeSidereal(0,0,0,nullptr) == 5);
+    CHECK(mdcMostRecentSunZodiacConstellation(0,nullptr,&s) == 5);
+    CHECK(mdcMostRecentSunZodiacConstellation(0,&w,nullptr) == 5);
+    for (double t : {lo,hi}) {
+        for (double a : {-kPi,0.,2*kPi}) {
+            REQUIRE(mdcMostRecentSunLongitude(t,a,&w) == 0);
+            CHECK((t==lo ? std::isnan(w) : w<t && w>t-367*86400));
+            for (int model : {0,2,3}) {
+                REQUIRE(mdcMostRecentSunLongitudeSidereal(t,model,a,&w) == 0);
+                CHECK((t==lo ? std::isnan(w) : w<t && w>t-367*86400));
+            }
+        }
+        REQUIRE(mdcMostRecentSunZodiacConstellation(t,&w,&s) == 0);
+        CHECK((t==lo ? std::isnan(w) && s==-1 : w<t && w>t-50*86400 && s>=0 && s<13));
+    }
+}
+
 TEST_CASE("calendar_rise_set_half_open_windows", "[api][calendar]") {
     const double t = Eng(2026,3,8,5);
     for (auto window : {mdcSunRiseSetWindow, mdcMoonRiseSetWindow}) {

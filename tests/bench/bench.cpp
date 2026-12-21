@@ -327,6 +327,17 @@ int main()
     Time("mdcNextMoonLongitude (search)",
          [&](double t) { mdcNextMoonLongitude(t, 2.1, &a); Sink(a); });
     Time("mdcMostRecentMoonLongitude", [&](double t) { mdcMostRecentMoonLongitude(t, 2.1, &a); Sink(a); });
+    Time("mdcMostRecentSunLongitude", [&](double t) { mdcMostRecentSunLongitude(t, 2.1, &a); Sink(a); });
+    Time("mdcMostRecentSunLongitudeSidereal (Lahiri)", [&](double t) {
+        mdcMostRecentSunLongitudeSidereal(t, 0, 2.1, &a); Sink(a);
+    });
+    for (int model : {2, 3}) {
+        Time(model == 2 ? "mdcMostRecentSunLongitudeSidereal (KP)" : "mdcMostRecentSunLongitudeSidereal (Raman)",
+             [&](double t) { mdcMostRecentSunLongitudeSidereal(t-36525.*86400, model, 2.1, &a); Sink(a); });
+    }
+    Time("mdcMostRecentSunZodiacConstellation", [&](double t) {
+        mdcMostRecentSunZodiacConstellation(t, &a, &n); Sink(a);
+    });
     Time("mdcMostRecentMoonLongitudeSidereal", [&](double t) {
         mdcMostRecentMoonLongitudeSidereal(t, 0, 2.1, &a); Sink(a);
     });

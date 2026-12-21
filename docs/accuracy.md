@@ -271,6 +271,34 @@ moons the inclusive backward lookup returned the same time (RMS and worst
 0 s). Age is discontinuous at the reset. A query between two estimates
 of new moon can differ by a whole lunation.
 
+### Previous Sun crossings
+
+For every forward Sun sign crossing across the supported era, search
+backward from one day later, clipped to the supported end. Match the
+target, date and direction of entry before measuring times in TT. For
+the tropical and constellation rows reuse the independent DE441 and
+B1875 roots above. For sidereal signs use independent apparent solar
+longitude, removing common nutation and a moving mean offset. Lahiri
+uses SOFA general precession. [The other offsets](../tools/accuracy/src/offset_reference.h)
+use the printed annual rows, the documented Raman 1932 resolution,
+SOFA calendar conversion and the specified extensions. All pairs
+are RMS / worst in seconds. No matching crossing was missed.
+
+| Boundary | N | Previous vs DE441 s | Previous vs next s |
+|---|---:|---:|---:|
+| Tropical | 60,001 | 0.2659 / 1.3046 | 0.0000111 / 0.0000763 |
+| Lahiri | 59,999 | 0.2658 / 1.2994 | 0.0000118 / 0.0000805 |
+| Krishnamurti | 59,999 | 0.2658 / 1.2979 | 0.0000118 / 0.0000805 |
+| Raman | 59,999 | 0.2659 / 1.2679 | 0.0000118 / 0.0000805 |
+| Constellation | 64,999 | 0.2682 / 1.3096 | 0.0000112 / 0.0000763 |
+
+Against the same independent roots the forward differences were
+0.2658 / 1.2979 s for Krishnamurti and 0.2659 / 1.2679 s for Raman.
+As a separate check, start ten days after each of 1,604 USNO equinoxes
+and solstices in 1700–2100. The RAW backward differences from the
+printed minutes were −3.736 s mean and 25.146 / 110.312 s RMS / worst.
+Rounding first matched 1,342 printed minutes.
+
 ### Most recent Moon crossings
 
 Walk every sign change from 1900 through 2100. From one hour after

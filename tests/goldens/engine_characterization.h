@@ -145,6 +145,27 @@ inline const double kCharMoonTransits[] = {
     NAN,
 };
 
+inline const double kCharPreviousSunCrossings[] = {
+    -24747186.602571912,
+    -22659148.99214736,
+    -22667288.455357753,
+    -22786464.586135972,
+    -1199076.6136450178,
+    9,
+    795733347.92148352,
+    797853144.21708405,
+    797845374.32534802,
+    797725768.50754333,
+    819313118.27447438,
+    9,
+    NAN,
+    NAN,
+    NAN,
+    NAN,
+    NAN,
+    -1,
+};
+
 inline const double kCharApogeeDirections[] = {
     5.1768368060386258,
     0.069749259802521127,

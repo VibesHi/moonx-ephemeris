@@ -131,6 +131,11 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   before and an hour after and compares both answers in TT. [annual_offsets.cpp](src/annual_offsets.cpp)
   checks the Krishnamurti and Raman annual offsets against [the transcribed rows](../../tests/goldens/annual_ayanamsa.h)
   and substitutes both sidereal searches back into the longitude functions.
+  For previous solar crossings, [crossings](src/crossings.cpp) checks
+  tropical and constellation targets in both directions. The
+  [sidereal sweep](src/sidereal_signs.cpp) uses SOFA general precession
+  for Lahiri and [independent calendar interpolation](src/offset_reference.h)
+  of the printed annual offsets for Krishnamurti and Raman.
   [apogee.cpp](src/apogee.cpp) compares the mean and osculating lunar apogee with
   SOFA arguments, DE441 state vectors and [Horizons elements](../../tests/goldens/apogee.h).
   It checks the element sum and sky direction separately, including projected

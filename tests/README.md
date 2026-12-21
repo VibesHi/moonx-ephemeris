@@ -48,7 +48,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[astro]` | [astro_tests.cpp](astro_tests.cpp) | Nutation and sidereal time against SOFA, Greenwich apparent sidereal time against USNO |
 | `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri against the Indian Astronomical Ephemeris, Krishnamurti and Raman against annual tables, nodes and apogees against SOFA, DE441 and Horizons |
 | `[astro]` | [astro_chart_tests.cpp](astro_chart_tests.cpp), [astro_aspects_tests.cpp](astro_aspects_tests.cpp) | Chart angles and house cusps from their geometry, polar fallback and aspect orbs |
-| `[astro]` | [astro_crossings_tests.cpp](astro_crossings_tests.cpp), [astro_eclipses_tests.cpp](astro_eclipses_tests.cpp) | USNO seasons, first longitude crossing after a start, NASA eclipse lists, DE441 grazing cases, lunar durations, USNO and Besselian solar contacts and visibility |
+| `[astro]` | [astro_crossings_tests.cpp](astro_crossings_tests.cpp), [astro_eclipses_tests.cpp](astro_eclipses_tests.cpp) | USNO seasons, forward and backward longitude crossings, NASA eclipse lists, DE441 grazing cases, lunar durations, USNO and Besselian solar contacts and visibility |
 | `[astro]` | [astro_constellations_tests.cpp](astro_constellations_tests.cpp) | [CDS VI/42](../tools/constellations/README.md#inputs) worked examples, J2000 zodiac starts against CDS VI/49 and next changes against a scan |
 | `[moon][jpl]` | [moon_jpl_tests.cpp](moon_jpl_tests.cpp) | Lunar longitude and latitude against DE441 |
 | `[planets][jpl]` | [sun_jpl_tests.cpp](sun_jpl_tests.cpp) | Direction and distance of the Sun used for light deflection against DE441 |
@@ -682,6 +682,8 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
   Barcelona in 2026 and a local miss. Calendar calls cover both 2026
   clock changes in New York, including previous Moon crossings.
 - The lunar longitude and zodiac searches start on 2026-02-01 and 2026-03-01 respectively.
+- Previous Sun crossings use engine zero, 2026-01-01 and the lower
+  time limit, including each supported sidereal origin.
 - Projected apogee directions and rates cover both kinds in 1700,
   at engine zero and in 2026.
 - Physical phase angles include two eclipse dates in 2024 and 2025,

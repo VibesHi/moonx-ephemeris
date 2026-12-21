@@ -279,6 +279,30 @@ TEST_CASE("astro_zodiac_constellation_searches_land_on_the_next_start", "[astro]
     }
 }
 
+TEST_CASE("previous_solar_constellation_returns_forward_entry_and_partition", "[astro]") {
+    for (int year : {-1998,0,1700,1900,2000,2026,2999}) {
+        double t=Eng(year,6,1);
+        int later=-1;
+        for (int i=0;i<14;++i) {
+            int sign;
+            double w;
+            REQUIRE(mdcMostRecentSunZodiacConstellation(t,&w,&sign)==0);
+            CAPTURE(year,i,w,sign);
+            REQUIRE((w<t && w>t-50*86400));
+            CHECK(SignAt(kBodies[0],w-1)==(sign+12)%13);
+            CHECK(SignAt(kBodies[0],w+1)==sign);
+            if (i) CHECK((sign+1)%13==later);
+            double forward;
+            int entered;
+            REQUIRE(mdcNextSunZodiacConstellation(w-86400,&forward,&entered)==0);
+            CHECK(entered==sign);
+            CHECK(std::abs(forward-w)<.01);
+            later=sign;
+            t=w-60;
+        }
+    }
+}
+
 TEST_CASE("astro_zodiac_constellation_searches_match_a_scan", "[astro]") {
     // In six eras, sample mdcZodiacConstellation at the Sun's longitude every 6 h for two years
     // and at the Moon's every 10 min for 60 days. Search from the first sample, then resume 60 s

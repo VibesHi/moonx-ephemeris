@@ -8,12 +8,16 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) grows by 4,308, 2,620 and
-3,940 bytes for core, core plus astro and all modules, respectively. WebAssembly
-grows by 3,302, 4,910 and 6,164 bytes in the same order.
+[linked native size](docs/performance.md#linked-size) grows by 4,308, 4,644 and
+5,964 bytes for core, core plus astro and all modules, respectively. WebAssembly
+grows by 3,302, 6,909 and 8,163 bytes in the same order.
 
 ### Added
 
+- `mdcMostRecentSunLongitude`, `mdcMostRecentSunLongitudeSidereal` and
+  `mdcMostRecentSunZodiacConstellation` search backward for solar crossings in
+  all three zodiacs. Each build with astro grows by 2,024 native bytes and 1,999
+  WebAssembly bytes. The core is unchanged.
 - `mdcMoonApogeeEcliptic` gives the mean or osculating apogee direction and
   projected longitude rate. The chart element in `mdcMoonApogee` is unchanged.
   Builds with astro grow by 1,132 native bytes. WebAssembly grows by 1,005 bytes

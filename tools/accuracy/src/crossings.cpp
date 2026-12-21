@@ -7,7 +7,8 @@
 // Output, one row per event: family (0 phase, 1 Sun 30 deg, 2 Moon 30 deg, 3 Sun 13 signs,
 // 4 Moon 13 signs, 5 planet), k, index, library time, reference TT JD, library minus reference
 // seconds, body and target differences in arcseconds, rate in degrees per day, solver miss and
-// reference residual in seconds, 0/1 hidden behind the Sun, library UT seconds, control.
+// reference residual in seconds, 0/1 hidden behind the Sun, library UT seconds, control,
+// previous solar crossing error and previous minus forward (TT seconds, zero for other bodies).
 // Times are seconds since J2000 noon on the indicated scale. Every sign bracket is checked.
 #include "reference.h"
 #include "mdc.h"
@@ -174,9 +175,23 @@ struct Event {
             control=(lib(u+60).f()-lib(u-60).f())*DR2D*day/120;
         // One row per event. Store the library time at full precision, the
         // solved TT JD, signed errors in seconds, and diagnostics in arcsec.
-        std::printf("%d %d %d %.17g %.17g %.9f %.9f %.9f %.9f %.9f %.9f %d %.17g %.9f\n",
+        double back=0,delta=0;
+        if (family==Sun || family==Sun13) {
+            double w;
+            const double before=std::min(t+day,mdc::kMaxSupportedTimeSeconds);
+            if(family==Sun) check(mdcMostRecentSunLongitude(before,k*30*DD2R,&w));
+            else {
+                int entered;
+                check(mdcMostRecentSunZodiacConstellation(before,&w,&entered));
+                assert(entered==k);
+            }
+            assert(std::isfinite(w) && w<before && std::abs(w-t)<.01);
+            back=tt(w)-r;
+            delta=tt(w)-s;
+        }
+        std::printf("%d %d %d %.17g %.17g %.9f %.9f %.9f %.9f %.9f %.9f %d %.17g %.9f %.9f %.9f\n",
             family,k,index,t,jd,s-r,body/DAS2R,target/DAS2R,rate*day*DR2D,
-            miss,p.f()/rate,p.hidden,u-64,control);
+            miss,p.f()/rate,p.hidden,u-64,control,back,delta);
         return r;
     }
 };
