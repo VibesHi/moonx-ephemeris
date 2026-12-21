@@ -349,6 +349,20 @@ int main()
         mdcSunAltitudeCrossings(t, kLon, kLat, -kPi / 30, &a, &b); Sink(a);
     });
     Time("mdcMoonTransit", [&](double t) { mdcMoonTransit(t, kLon, kLat, &a, &b); Sink(a); });
+    Time("mdcNextMoonTransit (upper)", [&](double t) {
+        mdcNextMoonTransit(t, kLon, kLat, 0, &a);
+        Sink(a);
+    });
+    Time("mdcNextMoonTransit (lower)", [&](double t) {
+        mdcNextMoonTransit(t, kLon, kLat, 1, &a);
+        Sink(a);
+    });
+    Time("mdcMoonTransitsWindow (25 h)", [&](double t) {
+        MdcMoonTransitEvent events[4];
+        mdcMoonTransitsWindow(t, t+90000, kLon, kLat, events, 4, &n);
+        Sink(n);
+        if (n) Sink(events[0].when);
+    });
     Time("mdcMoonNextRise (scan)", [&](double t) { mdcMoonNextRise(t, kLon, kLat, &a); Sink(a); });
     Time("mdcNextLunarDayStart (scan)",
          [&](double t) { mdcNextLunarDayStart(t, kLon, kLat, &a); Sink(a); });

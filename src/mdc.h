@@ -136,6 +136,27 @@ extern "C"
      * Upper transit can differ from the instant of highest altitude. Longitude defines the
      * meridian at either pole. Same window, missing events and argument checks as above. */
     MDC_API int mdcMoonTransit(double dayStart, double lonRad, double latRad, double* upper, double* lower);
+    /* A meridian passage at an engine time. kind 0 is upper (hour angle
+     * zero), 1 lower (pi). A passage below the horizon still counts. */
+    typedef struct MdcMoonTransitEvent /* NOLINT(modernize-use-using) -- public C type */
+    {
+        double when;
+        int kind;
+    } MdcMoonTransitEvent;
+    /* First passage of the requested kind strictly after from. Resume
+     * at the exact returned time. NaN on success if the supported upper
+     * limit comes first. Longitude defines the meridian at either pole.
+     * Both calls validate latitude but the time depends on longitude
+     * alone. Return 5 on invalid time, location, kind, null output or
+     * failure to find a passage with a full search interval available. */
+    MDC_API int mdcNextMoonTransit(double from, double lonRad, double latRad, int kind, double* when);
+    /* All passages in [from, to), 0 < to-from <= 172800 engine seconds.
+     * Both times must be supported. Write the earliest events that fit
+     * in chronological order. Set count to the total even at capacity 0.
+     * Both out and count are required. Return 5 for invalid times, span,
+     * location, negative capacity or either null pointer. */
+    MDC_API int mdcMoonTransitsWindow(double from, double to, double lonRad, double latRad,
+                                      MdcMoonTransitEvent* out, int capacity, int* count);
     /* First moonrise strictly after `from`, through 30 h later or the supported upper
      * limit, whichever comes first. NaN when none. Resume at the returned time. */
     MDC_API int mdcMoonNextRise(double from, double lonRad, double latRad, double* rise);

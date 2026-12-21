@@ -230,6 +230,10 @@ def reference(raw, page):
                                    ("complete", "Complete day end vs walk", 12)]])
     page.text(f"Both sources report {calendar['absent']} absent events")
     page.text(f"The 30-hour limit leaves {count(calendar['missing'])} ends unavailable")
+    page.table("Meridian passages", ["Moon transits", "N", "RMS / worst s"], [
+        [label, count(calendar[tag].n), pair(calendar[tag], digits)]
+        for tag, label, digits in [("upper", "Upper vs DE441", 6), ("lower", "Lower vs DE441", 6),
+                                   ("transitDaily", "Window vs daily call", 9)]])
 
     ranges = read_ranges(raw / "ranges.txt")
 
@@ -245,6 +249,8 @@ def reference(raw, page):
         ["Hourly motion, degrees per day", span("moonDegDay", 3), span("sunDegDay", 4)]])
     page.text(f"{count(ranges['moonKm'][0])} hourly samples, "
               f"{count(ranges['moonDegDay'][0])} consecutive longitude differences")
+    page.text(f"Hour angle of the Moon, {count(ranges['moonHourAngle'][0])} changes in one hour, "
+              f"{span('moonHourAngle', 6)} degrees")
 
     r, _ = read_book(raw / "r.stats")
     h, h_era = read_book(raw / "h.stats")
@@ -597,8 +603,11 @@ def almanacs(raw, page):
     for line in (Path(raw) / "usno.txt").read_text().splitlines():
         if line.startswith("Transit "):
             errors["Moon"].append(float(line.split()[-1]))
+        elif line.startswith("WindowTransit "):
+            errors["Window"].append(float(line.split()[-1]))
     rows = []
-    for key, name in [("-6", "Civil"), ("-12", "Nautical"), ("-18", "Astronomical"), ("Moon", "Moon upper transit")]:
+    for key, name in [("-6", "Civil"), ("-12", "Nautical"), ("-18", "Astronomical"), ("Moon", "Moon upper transit"),
+                      ("Window", "Upper transit, window and next")]:
         stat = Stat()
         for error in errors[key]:
             stat.add(error)

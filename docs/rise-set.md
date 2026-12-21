@@ -63,6 +63,20 @@ The reverse gives lower transit. The site lies in that plane, so subtracting the
 vector leaves the east component unchanged. Transit times depend on longitude alone.
 Use the altitude at the event to decide whether to display a transit below the horizon.
 
+For a calendar use `mdcMoonTransitsWindow` with the actual midnight
+instants. In Paris the local day 2012-10-28 ran from 22:00 UTC on the
+27th to 23:00 UTC on the 28th. It contained two upper passages with
+a lower one between them. The daily call covers only the first 24 hours.
+The window call includes a passage at the start and leaves one at the
+end to the next window. Its count includes records that did not fit.
+
+If only one kind matters, `mdcNextMoonTransit` searches strictly after
+the input. Pass 0 for upper or 1 for lower. Reuse its exact time for
+the following event. A successful NaN means the supported time range
+ended first. Both searches refine whole six-hour cells and then apply
+the requested time limits. The [hour-angle sweep](accuracy.md#meridian-passages)
+checks the step and the 27-hour search horizon.
+
 ## How the scanner finds short intervals
 
 [The shared scanner](../src/core.cpp) works chronologically. Base steps

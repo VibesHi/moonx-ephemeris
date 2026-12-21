@@ -133,6 +133,18 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   defines the meridian even at a pole.
   Both calls use engine seconds and the same clipped, half-open day as rise and set. Each
   absent event is NaN on success. Invalid times, locations, altitudes or null outputs return 5.
+- **Next and windowed transits.** `mdcNextMoonTransit` excludes the
+  query instant. Pass kind 0 for upper or 1 for lower. Reuse an exact
+  finite result to advance. The result is NaN on success if the supported
+  time range ends first. `mdcMoonTransitsWindow` includes the start and
+  excludes the end. Both must be supported and separated by more than
+  zero and at most 172,800 engine seconds. It returns the total count and
+  writes at most the capacity, in time order, even when a kind occurs
+  twice. These are the same apparent meridian passages, at any altitude.
+  Latitude is checked but does not affect the time. Invalid times, spans,
+  locations, kinds, negative capacity or missing storage return 5.
+  A next search that fails to find a passage with a complete search
+  interval available also returns 5.
 - **Next moonrise** (`mdcMoonNextRise`): the first moonrise strictly after `from`, through 30 hours
   later or the domain end, whichever comes first; NaN when there is none. Resume at the returned
   time to get the next one.

@@ -3,6 +3,7 @@
 #include <cmath>
 #include "api_common.h"
 #include "core.h"
+#include "math/utils.h"
 #include "status.h"
 
 namespace
@@ -203,6 +204,37 @@ extern "C"
     {
         if (!ValidTime(dayStart) || !ValidLocation(lonRad, latRad) || !upper || !lower) return Bad();
         mdc::core::MoonTransit(dayStart, lonRad, *upper, *lower);
+        return Ok();
+    }
+
+    int mdcNextMoonTransit(double from, double lonRad, double latRad, int kind, double* when)
+    {
+        if (!ValidTime(from) || !ValidLocation(lonRad, latRad) || kind < 0 || kind > 1 || !when) return Bad();
+        const double end = mdc::kMaxSupportedTimeSeconds;
+        // Even at 14 degrees per hour, 27 hours covers more than one revolution.
+        const double limit = from + 27 * 3600;
+        *when = from == end ? std::nan("") :
+            mdc::core::MoonTransitBetween(std::nextafter(from, end), std::fmin(limit, end), lonRad, kind);
+        return std::isfinite(*when) || limit > end ? Ok() : Bad();
+    }
+
+    int mdcMoonTransitsWindow(double from, double to, double lonRad, double latRad,
+                              MdcMoonTransitEvent* out, int capacity, int* count)
+    {
+        if (!ValidTime(from) || !ValidTime(to) || to <= from || to-from > 172800 ||
+            !ValidLocation(lonRad, latRad) || !out || capacity < 0 || !count) return Bad();
+        const double last = std::nextafter(to, from);
+        int n = 0;
+        while (from <= last)
+        {
+            int kind = -1;
+            const double t = mdc::core::MoonTransitBetween(from, last, lonRad, kind);
+            if (std::isnan(t)) break;
+            if (n < capacity) out[n] = {t, kind};
+            ++n;
+            from = std::nextafter(t, to);
+        }
+        *count = n;
         return Ok();
     }
 

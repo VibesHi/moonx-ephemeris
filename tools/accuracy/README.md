@@ -129,7 +129,11 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   [calendar](src/calendar.cpp) uses the [observer tables](inputs/observer.tsv)
   for solar equatorial coordinates and previous Moon crossings. It also walks
   lunar days at 17 latitudes and checks variable windows against USNO and
-  pairs of daily calls on days with clock changes.
+  pairs of daily calls on days with clock changes. The same program takes
+  the DE441 slice as its second argument and independently bisects upper
+  and lower Moon passages in 5,000 two-day windows. The hourly range
+  sweep measures the Moon's apparent hour angle. The almanac group compares
+  the next and windowed searches with the printed USNO upper transits.
 - **houses.** [houses.py](houses.py) compares Placidus cusps with Dalton's printed table.
 - **eclipses.** [eclipse_census](src/eclipse_census.cpp) finds every syzygy in DE441 and samples
   the shadow geometry; [eclipses.py](eclipses.py) classifies it with the NASA canon conventions,

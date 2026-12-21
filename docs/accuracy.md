@@ -259,6 +259,30 @@ extra or missed events. The day numbers agreed at every match.
 | Lunar-day start, rise or reset | 1,826,221 | 0.05675 | 1.847 |
 | Complete day boundary | 1,826,212 | 0.05675 | 1.847 |
 
+### Meridian passages
+
+The Moon's apparent hour angle advanced 14.312029–14.611030 degrees
+per hour across 43,830,000 consecutive one-hour steps over the full
+supported interval. These are grid extrema. Even 14° per hour gives
+378° in 27 hours, while 15° per hour gives only 90° in a six-hour
+cell. The next search allows 27 hours for a full turn. Both new searches
+use six-hour cells to separate the two kinds of passage.
+
+For an independent check take one 48-hour window per Julian year over
+the full interval, rotating the date and longitude across 5,000 windows.
+Use DE441 apparent right ascension and SOFA apparent sidereal time on
+the same clock. Bracket zeros of the sine of the hour angle every four
+hours and bisect to a width below 0.0001 s. The returned kinds and order
+matched, with no missing or extra events. The next search gave the same
+times as the window. The last row compares each window with two
+successive 24-hour calls on the same inputs.
+
+| Moon transits | N | RMS / worst s |
+|---|---:|---:|
+| Upper vs DE441 | 9,656 | 0.010118 / 0.055527 |
+| Lower vs DE441 | 9,666 | 0.010089 / 0.055923 |
+| Window vs daily call | 19,322 | 0 / 0 |
+
 ### Civil windows and lunar days
 
 For 24-hour windows compare raw times against USNO's printed UT
@@ -549,7 +573,8 @@ Noon-to-noon searches keep short nights together. For Moon transit the one-day s
 covers 81 dates at seven sites in 1700–2100. Shifting the start back 30 s assigns events
 to the printed date. Screening for the upper limb above the horizon (airless topocentric
 altitude plus semidiameter and 34′) reproduces the listing on all 567 site-days.
-`mdcMoonTransit` itself has no visibility filter. USNO lists only upper transits.
+The transit calls have no visibility filter. USNO lists only upper transits.
+The next and windowed searches agree exactly on every listed passage.
 The tests also check lower transits against upper ones at the opposite longitude.
 
 The differences are unrounded library time minus the printed UT minute, RMS / worst.
@@ -561,6 +586,7 @@ The last column counts matches after rounding to the nearest minute.
 | Nautical | 17,622 | 17.33 / 32.03 | 17,363 |
 | Astronomical | 15,870 | 17.35 / 32.78 | 15,632 |
 | Moon upper transit | 549 | 17.23 / 31.86 | 545 |
+| Upper transit, window and next | 549 | 17.23 / 31.86 | 545 |
 
 USNO's one-day service names each civil day and prints its lit percent. The table compares
 `mdcPhaseUsno` at local noon with 1,694 such answers: every day of 2026 at UTC, February to May

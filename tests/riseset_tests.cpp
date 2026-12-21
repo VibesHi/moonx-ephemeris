@@ -2,7 +2,9 @@
 // Upper-limb crossings include a standard 34' refraction allowance.
 // See "The crossing condition" in docs/rise-set.md.
 #include "testing.h"
+#include "../src/core.h"
 #include "../src/mdc.h"
+#include "../src/math/utils.h"
 #include "goldens/usno_riseset.h"
 #include "twilight_grid.h"
 #include <cmath>
@@ -33,6 +35,18 @@ TEST_CASE("civil_twilight_and_moon_transits_on_usno_days", "[riseset]") {
         REQUIRE(mdcSunAltitudeCrossings(start, x, y, -6*kDeg, &begin, &end) == 0);
         REQUIRE(mdcMoonTransit(start, x, y, &upper, &lower) == 0);
         REQUIRE(mdcMoonTransit(start, x+kPi, y, &oppositeUpper, &oppositeLower) == 0);
+        MdcMoonTransitEvent events[4];
+        int count;
+        REQUIRE(mdcMoonTransitsWindow(start, start+86400, x, y, events, 4, &count) == 0);
+        REQUIRE(count == int(std::isfinite(upper)) + int(std::isfinite(lower)));
+        for (int i=0; i<count; ++i) {
+            double next;
+            REQUIRE(mdcNextMoonTransit(start, x, y, events[i].kind, &next) == 0);
+            CHECK(next == events[i].when);
+            CHECK_THAT(next, WithinAbs(events[i].kind ? lower : upper, 0.0001));
+            if (!events[i].kind && r.upperTransit >= 0)
+                CHECK_THAT(next, WithinAbs(start + r.upperTransit*60, 30));
+        }
         auto check = [&](double t, int minutes) {
             if (minutes < 0) CHECK(std::isnan(t));
             else CHECK_THAT(t, WithinAbs(start + minutes*60, 30));
@@ -52,6 +66,136 @@ TEST_CASE("civil_twilight_and_moon_transits_on_usno_days", "[riseset]") {
         if (std::isfinite(lower)) CHECK_THAT(oppositeUpper, WithinAbs(lower, 0.0001));
         else CHECK(std::isnan(oppositeUpper));
     }
+}
+
+TEST_CASE("transits_follow_both_clock_changes_and_report_total_capacity", "[riseset]") {
+    // Paris, 2012-10-28. Two upper passages on a 25-hour civil day.
+    const double from = Eng(2012,10,27,22), to = Eng(2012,10,28,23);
+    const double x = 2.3522*kDeg, y = 48.8566*kDeg;
+    MdcMoonTransitEvent full[4];
+    int total;
+    REQUIRE(mdcMoonTransitsWindow(from,to,x,y,full,4,&total) == 0);
+    REQUIRE(total == 3);
+    CHECK(full[0].kind == 0);
+    CHECK(full[1].kind == 1);
+    CHECK(full[2].kind == 0);
+    CHECK(full[0].when < from+3600);
+    CHECK(full[2].when > from+86400);
+    for (int capacity = 0; capacity <= 3; ++capacity) {
+        MdcMoonTransitEvent out[5]{};
+        int n;
+        REQUIRE(mdcMoonTransitsWindow(from,to,x,y,out+1,capacity,&n) == 0);
+        CHECK(n == total);
+        CHECK(out[0].when == 0);
+        CHECK(out[capacity+1].when == 0);
+        for (int i=0; i<capacity; ++i) {
+            CHECK(out[i+1].when == full[i].when);
+            CHECK(out[i+1].kind == full[i].kind);
+        }
+    }
+
+    // New York, 2004-04-04. The upper transit belongs to the next date.
+    const double a = Eng(2004,4,4,5), b = Eng(2004,4,5,4);
+    double upper, lower;
+    REQUIRE(mdcMoonTransit(a,-74*kDeg,40.71*kDeg,&upper,&lower) == 0);
+    REQUIRE(upper >= b);
+    REQUIRE(mdcMoonTransitsWindow(a,b,-74*kDeg,40.71*kDeg,full,4,&total) == 0);
+    REQUIRE(total == 1);
+    CHECK(full[0].kind == 1);
+    CHECK_THAT(full[0].when, WithinAbs(lower, 0.0001));
+}
+
+TEST_CASE("transit_queries_partition_time_and_resume_strictly", "[riseset]") {
+    for (double t : {Eng(-1999,1,1), -86400., Eng(2026,1,1), Eng(2999,6,1)}) {
+        const double x = .4, stop = t+172800;
+        MdcMoonTransitEvent events[5], part[5];
+        int n, count;
+        REQUIRE(mdcMoonTransitsWindow(t,stop,x,0,events,5,&n) == 0);
+        REQUIRE((n >= 3 && n <= 4));
+        double cursor[2] = {t,t};
+        for (int i=0; i<n; ++i) {
+            const auto [when,kind] = events[i];
+            CAPTURE(t,i,when,kind);
+            REQUIRE((kind == 0 || kind == 1));
+            REQUIRE((t <= when && when < stop));
+            if (i) {
+                CHECK(when > events[i-1].when);
+                CHECK(kind != events[i-1].kind);
+            }
+            double next;
+            REQUIRE(mdcNextMoonTransit(cursor[kind],x,kPi/2,kind,&next) == 0);
+            CHECK(next == when);
+            cursor[kind] = next;
+            const double before = std::nextafter(when,when-1), after = std::nextafter(when,when+1);
+            REQUIRE(mdcNextMoonTransit(before,x,-kPi/2,kind,&next) == 0);
+            CHECK(next == when);
+            REQUIRE(mdcMoonTransitsWindow(before,when,x,0,part,5,&count) == 0);
+            CHECK(count == 0);
+            REQUIRE(mdcMoonTransitsWindow(when,after,x,0,part,5,&count) == 0);
+            REQUIRE(count == 1);
+            CHECK(part[0].when == when);
+            CHECK(part[0].kind == kind);
+            REQUIRE(mdcMoonTransitsWindow(when,stop,x,0,part,5,&count) == 0);
+            REQUIRE(count == n-i);
+            for (int j=0; j<count; ++j) {
+                CHECK(part[j].when == events[i+j].when);
+                CHECK(part[j].kind == events[i+j].kind);
+            }
+        }
+    }
+}
+
+TEST_CASE("moon_transits_count_once_at_clock_joins_and_engine_zero", "[riseset]") {
+    // Select a meridian that puts an upper passage at or near each join.
+    // Rotation uses UT even where the model gives a TT twice.
+    for (int year : {-500,500,1600,1700,1800,1860,1900,1920,1941,1961,1986,2000,2005,2050,2150}) {
+        const double t = year == 2000 ? 0. : ((year-2000)*365.24217+14)*86400 + mdc::kEngineEpochToUtSeconds;
+        double ra, dec, r;
+        REQUIRE(mdcMoonEquatorial(t,&ra,&dec,&r) == 0);
+        const double lon = std::remainder(ra-mdc::core::LocalMeridian(t,0),2*kPi);
+        CAPTURE(year, t, lon);
+        MdcMoonTransitEvent events[2];
+        int n;
+        REQUIRE(mdcMoonTransitsWindow(t-2,t+2,lon,0,events,2,&n) == 0);
+        REQUIRE(n == 1);
+        REQUIRE(events[0].kind == 0);
+        double first, second;
+        REQUIRE(mdcNextMoonTransit(t-2,lon,0,0,&first) == 0);
+        CHECK(first == events[0].when);
+        REQUIRE(mdcNextMoonTransit(first,lon,0,0,&second) == 0);
+        CHECK(second > t+86400);
+    }
+}
+
+TEST_CASE("moon_transit_checks_arguments_and_domain_cutoff", "[riseset]") {
+    MdcMoonTransitEvent e[4];
+    int n;
+    double w;
+    const double end = mdc::kMaxSupportedTimeSeconds;
+    for (int kind : {0,1}) {
+        REQUIRE(mdcNextMoonTransit(end,0,0,kind,&w) == 0);
+        CHECK_THAT(w, IsNaN());
+        REQUIRE(mdcNextMoonTransit(end-1,0,0,kind,&w) == 0);
+        CHECK_THAT(w, IsNaN());
+        REQUIRE(mdcNextMoonTransit(mdc::kMinSupportedTimeSeconds,0,0,kind,&w) == 0);
+        CHECK(w > mdc::kMinSupportedTimeSeconds);
+    }
+    for (double bad : {std::nan(""), end+1}) {
+        CHECK(mdcMoonTransitsWindow(bad,0,0,0,e,4,&n) == 5);
+        CHECK(mdcMoonTransitsWindow(0,bad,0,0,e,4,&n) == 5);
+        CHECK(mdcNextMoonTransit(bad,0,0,0,&w) == 5);
+    }
+    CHECK(mdcNextMoonTransit(0,0,0,2,&w) == 5);
+    CHECK(mdcNextMoonTransit(0,0,0,-1,&w) == 5);
+    CHECK(mdcNextMoonTransit(0,0,0,0,nullptr) == 5);
+    CHECK(mdcNextMoonTransit(0,0,2,0,&w) == 5);
+    CHECK(mdcNextMoonTransit(0,7,0,0,&w) == 5);
+    CHECK(mdcMoonTransitsWindow(0,1,7,0,e,4,&n) == 5);
+    CHECK(mdcMoonTransitsWindow(0,1,0,2,e,4,&n) == 5);
+    CHECK(mdcMoonTransitsWindow(0,1,0,0,e,-1,&n) == 5);
+    CHECK(mdcMoonTransitsWindow(0,1,0,0,nullptr,0,&n) == 5);
+    CHECK(mdcMoonTransitsWindow(0,1,0,0,e,4,nullptr) == 5);
+    for (double to : {-1.,0.,172801.}) CHECK(mdcMoonTransitsWindow(0,to,0,0,e,4,&n) == 5);
 }
 
 TEST_CASE("centre_crossings_and_meridian_window_edges", "[riseset]") {

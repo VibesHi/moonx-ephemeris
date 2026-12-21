@@ -84,6 +84,25 @@ inline void ComputeAstroCrossings(double from, std::array<double, 16>& out) {
     (void)mdcNextMoonLongitudeSidereal(from, 0, 120.0 * kDegRad, &out[15]);
 }
 
+// Both kinds from midnight, total and three records on the long Paris day.
+// The final two next searches have no remaining time in the domain.
+inline bool ComputeMoonTransits(std::array<double, 11>& out) {
+    const double from = Eng(2012,10,27,22), lon = 2.3522*kDeg, lat = 48.8566*kDeg;
+    MdcMoonTransitEvent events[3];
+    int n;
+    if (mdcMoonTransitsWindow(from,from+90000,lon,lat,events,3,&n) || n != 3) return false;
+    out[2] = n;
+    for (int i=0; i<3; ++i) {
+        out[3+2*i] = events[i].when;
+        out[4+2*i] = events[i].kind;
+    }
+    for (int k=0; k<=1; ++k) {
+        if (mdcNextMoonTransit(from,lon,lat,k,&out[k]) ||
+            mdcNextMoonTransit(10.*36525*86400,lon,lat,k,&out[9+k])) return false;
+    }
+    return true;
+}
+
 // Number, start and complete end at a short appearance and at both poles.
 inline bool ComputeLunarIntervals(std::array<double, 9>& out) {
     std::size_t i = 0;

@@ -576,19 +576,56 @@ void SunAltitudeCrossings(double start, double lon, double lat, double altitude,
     DailyZeros(start, step, .12 * std::fabs(cos(lat)) + .003, height, rising, setting);
 }
 
-void MoonTransit(double start, double lon, double& upper, double& lower)
+namespace
+{
+
+double MoonMeridianSine(double t, double lon)
 {
     // The observer lies in the meridian plane. Subtracting the station leaves
     // the east component unchanged. sin(hour angle) rises through zero at upper
     // transit and falls through zero at lower transit, independent of latitude.
-    auto meridian = [=](double t) {
-        const auto f = HorizonFrame(t, lon);
-        const auto m = MoonBeforeNutation(f.tt);
-        double ra, dec;
-        e2q(m.lonRad + f.tilt.dpsi * kArcsecToRad, m.latRad, f.tilt.tobl * kDegToRad, ra, dec);
-        return sin(f.local - ra);
-    };
+    const auto f = HorizonFrame(t, lon);
+    const auto m = MoonBeforeNutation(f.tt);
+    double ra, dec;
+    e2q(m.lonRad + f.tilt.dpsi * kArcsecToRad, m.latRad, f.tilt.tobl * kDegToRad, ra, dec);
+    return sin(f.local - ra);
+}
+
+} // namespace
+
+void MoonTransit(double start, double lon, double& upper, double& lower)
+{
+    auto meridian = [lon](double t) { return MoonMeridianSine(t, lon); };
     DailyZeros(start, 6 * 3600, .12, meridian, upper, lower);
+}
+
+double MoonTransitBetween(double first, double last, double lon, int& kind)
+{
+    // At 14–15 degrees per hour a six-hour cell contains at most one
+    // passage. Keep the cell whole for a reproducible refinement even
+    // when the query starts or ends exactly at the event.
+    constexpr double step = 6 * 3600;
+    const auto meridian = [lon](double t) { return MoonMeridianSine(t, lon); };
+    double a = std::floor(first / step) * step;
+    if (a >= first) a -= step;
+    double fa = meridian(a);
+    while (a < last)
+    {
+        const double b = a + step, fb = meridian(b);
+        const int passage = fa < 0 ? 0 : 1;
+        if ((fa < 0) != (fb < 0) && (kind < 0 || kind == passage))
+        {
+            const double t = RefineCrossing(a, fa, b, fb, meridian, true);
+            if (first <= t && t <= last)
+            {
+                kind = passage;
+                return t;
+            }
+        }
+        a = b;
+        fa = fb;
+    }
+    return std::nan("");
 }
 
 double MoonNextRise(double fromSec, double lonRad, double latRad)

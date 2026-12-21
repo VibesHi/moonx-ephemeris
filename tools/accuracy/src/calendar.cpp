@@ -2,6 +2,9 @@
 // The event walk also checks the previous crossing from one hour after each forward root.
 #include "mdc_astro.h"
 #include "math/deltat.h"
+#include "math/utils.h"
+#include "reference.h"
+#include <sofa.h>
 #include "tests/test_helpers.h"
 #include "tests/goldens/usno_riseset.h"
 #include <algorithm>
@@ -166,6 +169,62 @@ void windows() {
     std::printf("absent %d\n",absent);
 }
 
+// Compare ordered passages with a four-hour scan of the independent
+// apparent direction. Bisect each sign change to a bracket below 0.1 ms.
+void transits(const char* slice) {
+    reference::Chain de(slice);
+    Errors residual[2], legacy;
+    for (int i=0; i<5000; ++i) {
+        const double start=mdc::kMinSupportedTimeSeconds + day*(std::floor(365.25*i+(i*137)%355)+3.5);
+        const double lon=((i*73)%360-180)*kDeg;
+        const auto sine=[&](double t) {
+            const double ut=(t-64)/day, tt=mdc::TerrestrialTimeDays(ut);
+            return std::sin(iauGst06a(2451545,ut,2451545,tt)+lon-de.at(2451545+tt).apparent(301).ra);
+        };
+        MdcMoonTransitEvent events[8];
+        int n, matched=0;
+        assert(!mdcMoonTransitsWindow(start,start+2*day,lon,0,events,8,&n));
+        assert(n<=8);
+        double v=sine(start), cursor[]={start,start};
+        for (int j=1; j<=12; ++j) {
+            double hi=start+j*14400, lo=hi-14400;
+            const double w=sine(hi);
+            if ((w<0)!=(v<0)) {
+                while (hi-lo>.0001) {
+                    const double mid=(lo+hi)/2;
+                    if ((sine(mid)<0)==(v<0)) lo=mid;
+                    else hi=mid;
+                }
+                const int k=v<0?0:1;
+                assert(matched<n && events[matched].kind==k);
+                double next;
+                assert(!mdcNextMoonTransit(cursor[k],lon,0,k,&next));
+                assert(next==events[matched].when && next>cursor[k]);
+                cursor[k]=next;
+                residual[k].add(next-(lo+hi)/2);
+                ++matched;
+            }
+            v=w;
+        }
+        assert(matched==n);
+        for (double t : {start,start+day}) {
+            double old[2];
+            assert(!mdcMoonTransit(t,lon,0,&old[0],&old[1]));
+            for (int j=0; j<n; ++j) {
+                const auto& e=events[j];
+                if (e.when>=t && e.when<t+day) {
+                    legacy.add(old[e.kind]-e.when);
+                    old[e.kind]=NAN;
+                }
+            }
+            assert(std::isnan(old[0]) && std::isnan(old[1]));
+        }
+    }
+    residual[0].show("upper");
+    residual[1].show("lower");
+    legacy.show("transitDaily");
+}
+
 void bounds() {
     Errors start,end,complete;
     int missing=0;
@@ -206,7 +265,8 @@ void bounds() {
 }
 }
 int main(int argc,char** argv) {
-    assert(argc==2);
+    assert(argc==3);
+    transits(argv[2]);
     solar(argv[1]);
     Grid grid(argv[1]);
     signs(grid,-1,"tropical"); signs(grid,0,"lahiri"); signs(grid,2,"kp");

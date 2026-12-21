@@ -216,6 +216,11 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
 - Against [USNO's printed minutes](accuracy.md#us-naval-observatory), the 15,870 astronomical
   twilight crossings in 1700, 2026 and 2100 give 17.35 / 32.78 s. The 549 upper Moon transits
   sampled across 1700–2100 give 17.23 / 31.86 s.
+- For the [next and windowed Moon transit searches](accuracy.md#meridian-passages),
+  the library refines the apparent meridian crossing on a fixed grid.
+  An independent DE441 and SOFA search over 5,000 two-day windows
+  across the full interval gives 0.010118 / 0.055527 s for 9,656
+  upper passages and 0.010089 / 0.055923 s for 9,666 lower ones.
 - The [rise and set checks](accuracy.md#local-events-and-lunar-days) use DE441 with the same
   limb definitions, TT and UT1. One rotating seven-day window per Julian year, with changing
   longitude, gives 665 000 site-days across the latitude groups. At 0°, ±35° and ±55° the RMS
@@ -255,7 +260,7 @@ New York days agree with the daily functions.
 Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`, `mdcPhaseUsno`,
 `mdcSunRiseSetWindow`, `mdcMoonRiseSetWindow`,
 `mdcSunRiseSet`, `mdcMoonRiseSet`, `mdcSunAltitudeCrossings`, `mdcMoonTransit`, `mdcMoonNextRise`,
-`mdcNextSunLongitude`.
+`mdcNextMoonTransit`, `mdcMoonTransitsWindow`, `mdcNextSunLongitude`.
 
 ### 3.4 Eclipses
 

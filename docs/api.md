@@ -54,6 +54,8 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcMoonRiseSetWindow`, `mdcSunRiseSetWindow` | Pass `from, to, lon, lat, &rise, &set` for the first events in [from, to). Both endpoints must be supported. A length outside (0, 172800] seconds returns 5 |
 | `mdcSunAltitudeCrossings` | In 86,400 seconds, first upward and downward crossings of `altRad` by the centre as in `mdcSunHorizontal`. Outside [−π/2, π/2] returns 5 |
 | `mdcMoonTransit` | Upper and lower meridian transit in 86,400 seconds, including passages below the horizon |
+| `mdcNextMoonTransit(from, lon, lat, kind, &when)` | First upper (0) or lower (1) passage strictly after the input. NaN if the supported range ends first |
+| `mdcMoonTransitsWindow(from, to, lon, lat, out, capacity, &count)` | Earliest `MdcMoonTransitEvent` records that fit, in time order, and the total number of both kinds in [from, to) |
 | `mdcMoonNextRise` | First rise strictly after the input, through 30 h later |
 | `mdcLunarDayNumber` | One plus the number of rises after the latest new moon through the input |
 | `mdcLunarDayBounds(t, lon, lat, &number, &start, &end)` | Same number, most recent start at or before t, and the result of `mdcNextLunarDayStart`. A start outside the range or an end beyond the search window is NaN |
@@ -78,6 +80,15 @@ first instant of interest and then at each finite `end`. Stop at
 the desired cutoff or a missing end. A new moon starts day 1 even
 if it falls between two rises on the same civil date. A search failure
 within a supported lunation returns 5.
+
+**Moon transits.** For a civil day pass the two local midnights converted
+to engine seconds. A window must be longer than zero and at most 48 hours.
+Provide storage for both outputs, even at zero capacity. A successful
+empty window gives zero. Read only the first `min(count, capacity)`
+records. If `count` exceeds capacity, retry with that much storage.
+Each record contains `when` and `kind`. For one kind at a time, resume
+`mdcNextMoonTransit` at the exact returned instant. All these calls
+include meridian passages below the horizon.
 
 **Keeping a search position.** Convert an external timestamp to engine
 seconds once. Keep the returned `double` alongside the date you display.

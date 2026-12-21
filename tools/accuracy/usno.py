@@ -67,12 +67,18 @@ class Phase(C.Structure):
     _fields_ = [("when", D), ("kind", I)]
 
 
+class Transit(C.Structure):
+    _fields_ = [("when", D), ("kind", I)]
+
+
 def library(path):
     lib = C.CDLL(str(Path(path).resolve()))
     lib.mdcPhasesInRange.argtypes = [D, D, C.POINTER(Phase), I, C.POINTER(I)]
     lib.mdcNextSunLongitude.argtypes = [D, D, C.POINTER(D)]
     lib.mdcGmst.argtypes = [D, C.POINTER(D)]
     lib.mdcMoonSemidiameter.argtypes = [D, C.POINTER(D)]
+    lib.mdcNextMoonTransit.argtypes = [D, D, D, I, C.POINTER(D)]
+    lib.mdcMoonTransitsWindow.argtypes = [D, D, D, D, C.POINTER(Transit), I, C.POINTER(I)]
     for fn in (lib.mdcMoonRiseSet, lib.mdcSunRiseSet, lib.mdcMoonTransit, lib.mdcMoonHorizontal):
         fn.argtypes = [D, D, D, C.POINTER(D), C.POINTER(D)]
     lib.modelDeltaT.argtypes = [D]
@@ -160,6 +166,15 @@ def measure(root, lib, output):
             upper, lower, alt, az, radius = D(), D(), D(), D(), D()
             place = math.radians(lon), math.radians(lat)
             assert lib.mdcMoonTransit(start-30, *place, upper, lower) == 0
+            events, count = (Transit * 4)(), I()
+            assert lib.mdcMoonTransitsWindow(start-30, start+86400-30, *place, events, 4, count) == 0
+            assert count.value <= 4
+            for event in events[:count.value]:
+                nxt = D()
+                assert lib.mdcNextMoonTransit(start-30, *place, event.kind, nxt) == 0
+                assert nxt.value == event.when
+            uppers = [e.when for e in events[:count.value] if e.kind == 0]
+            assert len(uppers) == int(math.isfinite(upper.value))
             listed = [e for e in d["moondata"] if e["phen"] == "Upper Transit"]
             if math.isfinite(upper.value):
                 assert lib.mdcMoonHorizontal(upper, *place, alt, az) == 0
@@ -168,6 +183,7 @@ def measure(root, lib, output):
             assert len(listed) == int(visible), (site, day, listed, upper.value-start, alt.value)
             if listed:
                 print("Transit", site, day, upper.value-seconds(parse(listed[0], day)))
+                print("WindowTransit", site, day, uppers[0]-seconds(parse(listed[0], day)))
 
             # Sensitivity only. Sample positions 90 s earlier while keeping
             # the rotation angle at the original UT. Check at each event.

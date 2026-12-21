@@ -191,6 +191,17 @@ int main() {
         std::printf("};\n");
     }
     {
+        std::array<double, 11> transits{};
+        if (!ComputeMoonTransits(transits)) return 1;
+        std::printf("\ninline const double kCharMoonTransits[] = {\n");
+        for (double v : transits) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
+    {
         std::array<double, 9> intervals{};
         if (!ComputeLunarIntervals(intervals)) return 1;
         std::printf("\ninline const double kCharLunarIntervals[] = {\n");

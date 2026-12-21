@@ -372,3 +372,36 @@ The 210,000 regular day numbers all matched. Two of 17,648 boundary numbers move
 | `mdcLunarDayNumber` | 101.361 | 139.299 | 101.519 | 138.381 |
 
 The linked native totals for core, core plus astro and all modules rose by 1,152 bytes each relative to the parent. WebAssembly increased by 743, 751 and 751 bytes. Relative to the pre-expansion build the increases were 1,152, 1,152 and 1,840 native bytes and 743, 751 and 1,577 WebAssembly bytes. The five rebuilt accuracy groups matched 221 rows, 139 quoted figures and 25 pinned test values. All ten gates passed, including 227 cases each natively, with sanitizers and in WebAssembly. Both Android library targets and the test link were cross-builds. The four C linkage checks found 38, 62, 45 and 69 symbols for core, core plus astro, core plus planets and all three. No release tag.
+
+### 3 · Lunar meridian passages, parent `99d57a0`
+
+**Definition.** Retain the daily call's apparent meridian and daily window. The [USNO definition](https://aa.usno.navy.mil/faq/RST_defs) concerns passage of the centre through the meridian. The opposite passage, strict resumption and total count on short buffers are library conventions. The new searches use complete six-hour cells anchored on engine zero, then clip refined instants to the requested limits. Both kinds include passages below the horizon. No additional client decision was needed.
+
+**Search bound.** Subtract the apparent right ascension from the local meridian, then take wrapped differences one hour apart. The [range sweep](../tools/accuracy/src/ranges.cpp) measured 14.31202938–14.61102978° over 43,830,000 consecutive hours across the supported era. Even rounding the lower rate down to 14° gives 378° in 27 hours, with more than 360° in the 26 whole grid hours within any such window. Six whole hours at 15° give 90°, half the separation of successive kinds. These are sample bounds. Targeted tests at all polynomial joins and engine zero check that an exact passage is counted once.
+
+**Independent check.** The [calendar sweep](../tools/accuracy/src/calendar.cpp) uses the same pinned DE441 slice and SOFA release as step 2. At 5,000 rotating dates and longitudes over the full era, bracket the sine of the apparent hour angle every four hours for two days, then bisect to under 0.0001 s. The 9,656 upper passages gave +0.000188 s mean and 0.010118 / 0.055527 s RMS / worst. The 9,666 lower passages gave +0.000204 s mean and 0.010089 / 0.055923 s. No extra or missing events. Strict continuation, both halves of each window and the full window agreed. The two directions of passage were tested separately.
+
+**Compatibility.** The [civil-date probe](27-probes/transits.py) takes the parent and candidate shared objects in that order. The daily call preserved all 20,000 fields across the two-day sample. On the 250 short and 250 long days in 2000–2049 in New York, London, Sydney, Los Angeles and Paris, all 971 returned events matched the ordered concatenation of the two parts of each window. A fixed 24-hour query included tomorrow's upper transit on 12 short days. Two long Paris dates had two upper passages. The snapshot adds 11 fields. On 2012-10-28 in Paris the first upper and lower match the first two of the three window records, upper, lower, upper. Both strict searches at the upper time limit return NaN. Removing only this array recovers the parent byte for byte. The lunar and planetary generators reproduced the previous data exactly.
+
+**Published checks and regeneration.** The next and windowed calls agreed on 549 listed USNO upper passages at seven sites on 81 dates from 1700–2100. Raw differences from the published minutes gave −0.316 s mean and 17.23 / 31.86 s RMS / worst. Rounding first matched 545 minutes. The original [40 site-day fixture](../tests/goldens/usno_riseset.h) records the source digest `ecb6d65c2c84fc5f82454154e6e652376560f22986fdda1e7b67ae64e13f8d56`. The two below-horizon cases remain in the search results. The legacy, next and windowed calls all use the same physical meridian. The one-day call keeps its original window-dependent brackets.
+
+**Measured cost.** The affected [benchmark cases](../tests/bench/bench.cpp) used the [documented grid](../docs/performance.md#native-calls) from 2025-12-31, 2,000 warm-up calls and the best of seven batches of 20,000 calls.
+
+| Workload | Parent -O2 | Parent -Os | New -O2 | New -Os |
+|---|---:|---:|---:|---:|
+| `mdcMoonTransit` | 11.692 µs | 15.968 µs | 12.373 µs | 16.839 µs |
+| `mdcNextMoonTransit (upper)` | — | — | 7.711 µs | 10.678 µs |
+| `mdcNextMoonTransit (lower)` | — | — | 7.735 µs | 10.593 µs |
+| `mdcMoonTransitsWindow (25 h)` | — | — | 26.733 µs | 36.630 µs |
+
+Changes in linked bytes from the [size measurement](../tests/measure_sizes.sh) for each baseline.
+
+| Against | Core | Core + astro | All | Wasm core | Wasm core + astro | Wasm all |
+|---|---:|---:|---:|---:|---:|---:|
+| Parent | 1072 | 1072 | 1072 | 907 | 907 | 907 |
+| Pre-expansion | 2224 | 2224 | 2912 | 1650 | 1658 | 2484 |
+| 3.5.0 | 2432 | -372 | 948 | 1719 | 2404 | 3671 |
+
+**Build review.** The first lint run flagged a transitive include for the supported time limit. After including its defining header directly, the repeat of all five comparisons printed identical reports. Both linked sizes and the snapshot were unchanged by the include. A C11 caller read the four passages in the 48 hours from engine zero and matched each one to the strict search. The native event record was 16 bytes with time and kind at offsets 0 and 8.
+
+**Verification.** All ten gates passed. The native, WebAssembly and sanitizer suites passed 232, 232 and 232 cases respectively. The two Android library targets and the test link were cross-builds. There was no device run. The C linkage checks found 40, 64, 47 and 71 symbols for core, core plus astro, core plus planets and all three. The five rebuilt accuracy groups matched 225 rows, 142 quoted figures and 25 test pins. No tag.

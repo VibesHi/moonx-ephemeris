@@ -8,9 +8,9 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) increases by 1,360 bytes
-for the core and decreases by 1,444 bytes for core plus astro and 124
-bytes for all three modules. WebAssembly grows by 812, 1,497 and 2,764
+[linked native size](docs/performance.md#linked-size) increases by 2,432 bytes
+for the core, decreases by 372 bytes for core plus astro and increases by
+948 bytes for all three modules. WebAssembly grows by 1,719, 2,404 and 3,671
 bytes respectively.
 
 ### Added
@@ -21,6 +21,11 @@ bytes respectively.
   1,110 ends beyond the existing 30-hour limit. The addition and shared
   rise change together add 1,152 native bytes to each build and 743,
   751 and 751 WebAssembly bytes to the three selections in order.
+- `mdcNextMoonTransit` finds the next upper or lower meridian passage.
+  `mdcMoonTransitsWindow` lists both kinds between supplied times,
+  including repeated passages on a long civil day. On 2012-10-28
+  in Paris it finds two upper passages and one lower. The two calls
+  add 1,072 native and 907 WebAssembly bytes to each selection.
 
 ### Changed
 

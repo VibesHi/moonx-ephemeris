@@ -53,6 +53,8 @@ void SunRiseSetInWindow(double windowStart, double lonRad, double latRad, double
 void RiseSetInWindow(double start, double end, double lon, double lat, bool moon, double& rise, double& set);
 void SunAltitudeCrossings(double start, double lon, double lat, double altitude, double& rising, double& setting);
 void MoonTransit(double start, double lon, double& upper, double& lower);
+// First passage in [first,last]. Kind -1 accepts either and receives the kind found.
+[[nodiscard]] double MoonTransitBetween(double first, double last, double lon, int& kind);
 [[nodiscard]] double MoonNextRise(double fromSec, double lonRad, double latRad);   // NaN if none within 30 h
 [[nodiscard]] double MostRecentNewMoon(double tSec);
 void NextPhaseAfter(double fromSec, double& when, int& kind);

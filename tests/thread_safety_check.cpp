@@ -92,6 +92,9 @@ void Hammer(int seed)
             (void)mdcSunRiseSet(t, -1.2916, 0.7106, &a, &b);
             (void)mdcSunAltitudeCrossings(t, -1.2916, 0.7106, -0.1, &a, &b);
             (void)mdcMoonTransit(t, -1.2916, 0.7106, &a, &b);
+            (void)mdcNextMoonTransit(t, -1.2916, 0.7106, seed % 2, &a);
+            MdcMoonTransitEvent transits[4];
+            (void)mdcMoonTransitsWindow(t, t+90000, -1.2916, 0.7106, transits, 4, &number);
             (void)mdcMoonNextRise(t, -1.2916, 0.7106, &a);
             int day;
             (void)mdcLunarDayNumber(t, -1.2916, 0.7106, &day);
