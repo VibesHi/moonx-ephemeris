@@ -8,9 +8,9 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) grows by 4,308, 9,676 and
-12,276 bytes for core, core plus astro and all modules, respectively. WebAssembly
-grows by 3,302, 12,053 and 14,239 bytes in the same order.
+[linked native size](docs/performance.md#linked-size) grows by 4,308, 9,660 and
+12,260 bytes for core, core plus astro and all modules, respectively. WebAssembly
+grows by 3,302, 12,030 and 14,216 bytes in the same order.
 
 ### Added
 
@@ -41,7 +41,7 @@ grows by 3,302, 12,053 and 14,239 bytes in the same order.
   all three zodiacs. Each build with astro grows by 2,024 native bytes and 1,999
   WebAssembly bytes. The core is unchanged.
 - `mdcMoonApogeeEcliptic` gives the mean or osculating apogee direction and
-  projected longitude rate. The chart element in `mdcMoonApogee` is unchanged.
+  projected longitude rate.
   Builds with astro grow by 1,132 native bytes. WebAssembly grows by 1,005 bytes
   with astro alone and 992 bytes with both optional modules. Core size is
   unchanged.
@@ -67,6 +67,12 @@ grows by 3,302, 12,053 and 14,239 bytes in the same order.
 
 ### Changed
 
+- The mean lunar apogee (`mdcMoonApogee`, kind 0) uses the elements that Simon et al.
+  (1994) print for a precession rate of 5028.8200″ per century, §3.4(b.3), in place of
+  those for 5029.0966″, §3.4(b.2). They fit the library's IAU 2006 precession and share
+  the node of `mdcMoonNode`. The longitude moves by 0.2766″ per century from 2000: by
+  at most 0.28″ in 1900–2100 and 11.06″ at the earliest supported date. The rate moves
+  by 0.000008″ per day. The osculating apogee (kind 1) is unchanged.
 - `mdcZodiacConstellation` compares directly with the published starts,
   which are unchanged. Each exact start has offset zero. In a targeted
   grid of 14,861,862 queries across the supported era, 1,441,346 signs

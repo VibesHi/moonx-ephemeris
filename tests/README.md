@@ -498,10 +498,10 @@ The tables give geocentric osculating elements for the Moon in the J2000 eclipti
 at 1,001 equally spaced TDB dates from 1600 to 2500 and at ±0.01 day for rates.
 SOFA rotates the orbital pole and perigee into the ecliptic of date. The angle
 from the new node to perigee in the orbital plane gives the argument of perigee.
-The mean check combines three SOFA arguments with the precession adjustment in
+The mean check is the sum of three SOFA arguments, F + Ω − l, described in
 [the accuracy guide](../docs/accuracy.md#lunar-apogee).
 The second array gives both projected directions at these same epochs.
-SOFA rotates the mean apogee through Simon's inclination and node.
+SOFA rotates the mean apogee through its node and Simon's mean inclination.
 For the osculating apogee the generator takes the opposite of the
 rotated Horizons periapsis vector. Both projected longitudes include
 nutation and their rates use the same flanking epochs as the elements.

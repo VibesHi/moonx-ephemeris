@@ -73,10 +73,13 @@ double OsculatingPerigee(double tt)
 
 double MeanPerigee(double tt)
 {
-    // Simon et al. (1994), p. 670, section 3.4(b.2), mean equinox of date.
+    // Simon et al. (1994), p. 670, section 3.4(b.3), on the mean ecliptic and equinox of date.
+    // Section (b.2) gives the same elements for a precession rate of 5029.0966" per century. (b.3)
+    // uses 5028.8200", the closer to the 5028.796195" of the IAU 2006 precession used here, and its
+    // node is the polynomial of MeanNodeLongitude.
     const double t = tt / 36525.;
     return 83.35324312 * kDegToRad +
-           t * (14648449.3635 + t * (-37.1582 + t * (-0.044970 + t * 0.00018948))) * kArcsecToRad;
+           t * (14648449.0869 + t * (-37.1582 + t * (-0.044970 + t * 0.00018948))) * kArcsecToRad;
 }
 
 } // namespace
@@ -105,10 +108,9 @@ void ApogeeDirection(double tt, int kind, double& longitude, double& latitude)
     PositionNutation(tt, psi, eps);
     if (kind == 0)
     {
-        // Simon et al. (1994), p. 670, section 3.4(b.2). The node's
-        // linear term is -6962890.2665 instead of the IERS -6962890.5431.
+        // Inclination, node and perigee from Simon et al. (1994), p. 670, section 3.4(b.3).
         const double t = tt / 36525.;
-        const double node = MeanNodeLongitude(tt) + .2766*t*kArcsecToRad;
+        const double node = MeanNodeLongitude(tt);
         const double inc = 5.15668983*kDegToRad - .00008*t*kArcsecToRad;
         const double u = MeanPerigee(tt) + kTwoPi/2 - node;
         longitude = node + std::atan2(std::cos(inc)*std::sin(u), std::cos(u));

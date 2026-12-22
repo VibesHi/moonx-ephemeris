@@ -451,8 +451,12 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   Both use the same position nutation as Lahiri.
 - **The Moon's node** uses the IERS Conventions 2010 formula plus position nutation for the
   mean node and the Moon's instantaneous orbital plane for the true node.
-- **The Moon's apogee** uses [Simon et al. §3.4(b.2)](references.md#charts-constellations-and-counting-conventions)
-  for mean perigee. For the osculating element the library estimates the geometric direction
+- **The Moon's apogee** uses [Simon et al. §3.4(b.3)](references.md#charts-constellations-and-counting-conventions)
+  for the mean perigee. The paper prints the mean elements twice, for two values of the precession
+  rate. Section (b.3) uses 5028.8200″ per century, the closer to the 5028.796195″ of the IAU 2006
+  precession in this library, and its node is the IERS polynomial of the mean node above. Section
+  (b.2) is for 5029.0966″.
+  For the osculating element the library estimates the geometric direction
   by advancing the apparent Moon by one lunar light time, keeping the reception range.
   At first order annual aberration cancels the effect of Earth moving during light travel.
   A fourth-order velocity difference at ±0.1 and ±0.2 day uses fixed axes. The position
@@ -460,8 +464,7 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   Subtracting true anomaly gives the argument of perigee. The calculation uses the
   Earth–Moon gravitational parameter in the Horizons element tables.
   For the projected direction, the mean inclination and node come from
-  the same section as the mean perigee. The node's linear term differs
-  from the IERS node by +0.2766″ per Julian century. The osculating
+  the same section as the mean perigee. The osculating
   direction is opposite the geometric eccentricity vector. Both
   longitudes include the position nutation once.
 - **Lunar days**: day 1 begins at the new moon and each later day at local moonrise, until the next
@@ -528,7 +531,7 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   for the mean against SOFA and 7.989 / 51.309″ for the osculating element against DE441.
   Against 1,001 Horizons element rows in 1600–2500 the latter gives 7.223 / 30.424″.
 - [Projected apogee direction](accuracy.md#projected-apogee-directions)
-  over 365,250 five-day samples gives 0.0006065 / 0.0032949″ in separation
+  over 365,250 five-day samples gives 0.0006065 / 0.0032948″ in separation
   for the mean orbit against the independent SOFA construction and
   7.9900 / 51.3061″ for the osculating orbit against DE441.
 - Against [DE441 crossings at equal TT](accuracy.md#phase-and-longitude-events), tropical sign

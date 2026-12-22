@@ -287,7 +287,7 @@ it returns the right endpoint when no representable time remains between the end
   differences of the Moon's apparent geocentric position at `t` and `t ± 3600` engine seconds.
 - **Lunar apogee** (`mdcMoonApogee`, also called Lilith) is the longitude of perigee plus π
   on the true equinox of date, in [0, 2π). Kind 0 uses the mean element of Simon et al.
-  (1994), §3.4(b.2). Kind 1 uses Ω + ω from the instantaneous geometric geocentric orbit.
+  (1994), §3.4(b.3). Kind 1 uses Ω + ω from the instantaneous geometric geocentric orbit.
   This element sum differs from the longitude of the direction to the apogee point on an
   inclined orbit. Both include position nutation. TT stands in for TDB. The signed rate
   in radians per TT day uses a centred difference at ±0.01 day, unwrapped across zero.
@@ -296,10 +296,10 @@ it returns the right endpoint when no representable time remains between the end
 - **Direction of lunar apogee** (`mdcMoonApogeeEcliptic`) is geometric
   and geocentric, on the true ecliptic and equinox of date. For kind 0
   the apogee of [Simon et al.'s mean orbit](https://articles.adsabs.harvard.edu/pdf/1994A%26A...282..663S#page=8)
-  (1994, p. 670, §3.4(b.2)) is rotated about its ascending node into
+  (1994, p. 670, §3.4(b.3)) is rotated about its ascending node into
   the ecliptic of date. The inclination, node and perigee all come
-  from that section. The separate mean-node call retains its IERS
-  convention. Kind 1 points opposite the eccentricity vector of the
+  from that section, and the node is the one `mdcMoonNode` returns
+  for kind 0. Kind 1 points opposite the eccentricity vector of the
   instantaneous orbit. Both kinds add position nutation once to the
   projected longitude. Longitude is in [0, 2π) and latitude in [−π/2, π/2],
   in radians. The rate differentiates the projected longitude with

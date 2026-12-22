@@ -31,12 +31,12 @@ int main(void)
         double w = atan2(iauPdp(e, tangent), iauPdp(e, n));
         iauNut06a(2451545., jd-2451545., &psi, &eps);
         double t = (jd-2451545.)/36525;
-        double mean = iauFaf03(t) + iauFaom03(t) - iauFal03(t) + 0.2766*t*rad/3600;
+        double mean = iauFaf03(t) + iauFaom03(t) - iauFal03(t);
         printf("%.17g %.17g", iauAnp(mean+pi+psi), iauAnp(atan2(n[1], n[0])+w+pi+psi));
-        /* Simon et al. (1994), p. 670, section 3.4(b.2). Rotate a
-         * unit vector in the mean orbit to the ecliptic of date. */
+        /* The inclination is from Simon et al. (1994), p. 670, section 3.4(b.3).
+         * Rotate a unit vector in the mean orbit to the ecliptic of date. */
         double orbit[3][3], a[3], b[3], lon, lat;
-        const double meanNode = iauFaom03(t) + 0.2766*t*rad/3600;
+        const double meanNode = iauFaom03(t);
         iauS2c(mean + pi - meanNode, 0, a);
         iauIr(orbit);
         iauRx(-(5.15668983 - .00008*t/3600)*rad, orbit);

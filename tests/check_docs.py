@@ -151,6 +151,8 @@ for home, exempt in homes.items():
 CONSTANTS = {
     "64.184", "0.184",  # TT - UTC at the epoch, and the epoch's offset
     "1737.4", "695700",  # lunar and solar radii (NASA, IAU 2015 B3)
+    # General precession per century: Simon et al. (1994), 3.4(b.2) and (b.3), and IAU 2006 (P03).
+    "5029.0966", "5028.8200", "5028.796195",
 }
 # A symbol unit may touch the number (0.957″); a letter unit follows a space (6.16 s), so that
 # "Table 5.2d" is not read as days.

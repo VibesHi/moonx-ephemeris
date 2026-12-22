@@ -22,7 +22,7 @@ double element(double d) {
 
 double meanApogee(double d) {
     double t = d / 36525;
-    return iauFaf03(t)+iauFaom03(t)-iauFal03(t)+.2766*t*sec+M_PI+nut(d,true);
+    return iauFaf03(t)+iauFaom03(t)-iauFal03(t)+M_PI+nut(d,true);
 }
 
 void compare(const char* label, int kind, double d, double ref, double rate) {
@@ -32,9 +32,9 @@ void compare(const char* label, int kind, double d, double ref, double rate) {
     score(label, "rate", d, (r-rate)/sec);
 }
 
-// Rotate Simon's apogee in a circular basis built from the ascending node
-// and its in-plane perpendicular. SOFA's IERS node needs the same change
-// of precession constant as the mean perigee.
+// Rotate the mean apogee in a circular basis built from the ascending node
+// and its in-plane perpendicular. The angles are SOFA's IERS arguments. The
+// inclination is from Simon et al. (1994), p. 670, section 3.4(b.3).
 Vec skyDirection(double d, int kind) {
     if (kind) {
         Vec v,h,e;
@@ -48,7 +48,7 @@ Vec skyDirection(double d, int kind) {
         return mul(axes,q);
     }
     const double t=d/36525;
-    const double node=iauFaom03(t)+.2766*sec*t;
+    const double node=iauFaom03(t);
     const double inclination=5.15668983*deg-.00008*sec*t;
     Vec n=xyz(node,0), pole=xyz(node-M_PI/2,M_PI/2-inclination), tangent;
     iauPxp(pole.data(),n.data(),tangent.data());

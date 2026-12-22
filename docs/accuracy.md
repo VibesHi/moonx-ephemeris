@@ -753,9 +753,9 @@ inputs instead gives 7°00′30.1945″, a difference of 2.5055″.
 
 ### Lunar apogee
 
-The full-interval grid samples every five days. For the mean element, the reference
-combines SOFA's F + Ω − l with 0.2766″ per Julian century to use the precession
-constant of Simon et al. §3.4(b.2). For the osculating element the reference uses
+The full-interval grid samples every five days. For the mean element the reference is
+the sum of SOFA's lunar arguments F + Ω − l, which is the longitude of the mean perigee,
+plus 180°. For the osculating element the reference uses
 the eccentricity vector and orbit normal from DE441's geometric lunar state. Both
 use SOFA IAU 2006/2000A nutation. A separate [Horizons sample](../tests/goldens/apogee.h)
 uses 1,001 equally spaced TDB epochs across 1600–2500, treating TDB as TT. It rotates
@@ -765,18 +765,18 @@ at ±0.01 day for rates. Columns show RMS / worst.
 
 | Elements and reference | N | Longitude ″ | Rate ″/day |
 |---|---:|---:|---:|
-| Mean, SOFA full interval | 365,250 | 0.000608 / 0.003297 | 0.000326 / 0.002196 |
+| Mean, SOFA full interval | 365,250 | 0.000608 / 0.003297 | 0.000326 / 0.002194 |
 | Osculating, DE441 full interval | 365,250 | 7.989 / 51.309 | 8.377 / 48.053 |
-| Mean, SOFA 1600–2500 | 1,001 | 0.000569 / 0.002046 | 0.000247 / 0.001029 |
+| Mean, SOFA 1600–2500 | 1,001 | 0.000569 / 0.002046 | 0.000247 / 0.001030 |
 | Osculating, Horizons 1600–2500 | 1,001 | 7.223 / 30.424 | 7.986 / 38.987 |
 
 ### Projected apogee directions
 
 `mdcMoonApogeeEcliptic` projects the mean or osculating apogee onto the
 sky. On the same five-day grid the mean reference constructs a basis from
-the node and orbital pole, using independent SOFA arguments with the
-precession adjustment above. This checks the rotation of the adopted
-mean orbit. The osculating reference rotates the opposite of the
+the node and orbital pole, using the same SOFA arguments and the mean
+inclination of Simon et al. (1994). This checks the rotation of the mean
+orbit into the ecliptic. The osculating reference rotates the opposite of the
 instantaneous DE441 eccentricity vector. On the Horizons dates the
 generator rotates the mean orbit with SOFA and takes the opposite of
 the rotated Horizons perigee. Longitude differences wrap at 2π.
@@ -785,16 +785,16 @@ change in projected longitude over ±0.01 TT day. Pairs are RMS / worst.
 
 | Direction and reference | N | Longitude ″ | Latitude ″ | Separation ″ | Rate ″/day | Opposite rate signs |
 |---|---:|---:|---:|---:|---:|---:|
-| Mean, SOFA full interval | 365,250 | 0.0006077 / 0.0032970 | 0.0000002 / 0.0000020 | 0.0006065 / 0.0032949 | 0.0003260 / 0.0021966 | 0 |
+| Mean, SOFA full interval | 365,250 | 0.0006077 / 0.0032969 | 0.0000002 / 0.0000020 | 0.0006065 / 0.0032948 | 0.0003260 / 0.0021919 | 0 |
 | Osculating, DE441 full interval | 365,250 | 7.9897 / 51.2996 | 0.5183 / 4.5925 | 7.9900 / 51.3061 | 8.3791 / 48.2136 | 50 |
-| Mean, SOFA 1600–2500 | 1,001 | 0.0005694 / 0.0020458 | 0.0000000 / 0.0000001 | 0.0005682 / 0.0020431 | 0.0002470 / 0.0010297 | 0 |
+| Mean, SOFA 1600–2500 | 1,001 | 0.0005694 / 0.0020458 | 0.0000000 / 0.0000001 | 0.0005682 / 0.0020431 | 0.0002470 / 0.0010300 | 0 |
 | Osculating, Horizons 1600–2500 | 1,001 | 7.2226 / 30.3234 | 0.4739 / 2.5487 | 7.2237 / 30.4182 | 7.9884 / 38.9296 | 1 |
 
 #### Projected rates and element differences
 
 | Kind | N | Element difference ″ | Rate difference ″/day | Smaller step ″/day | Step sign changes | Sampled sign changes | Reference changes |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Mean | 365,250 | 295.764747 / 418.262497 | 1.696849 / 2.404862 | 0.000029 / 0.000192 | 0 | 0 | 0 |
+| Mean | 365,250 | 295.764747 / 418.262497 | 1.696849 / 2.404863 | 0.000029 / 0.000182 | 0 | 0 | 0 |
 | Osculating | 365,250 | 296.056556 / 441.702299 | 25.459678 / 93.786350 | 2.941544 / 33.899050 | 21 | 114,815 | 114,815 |
 
 Element differences compare the projected longitude and rate with
