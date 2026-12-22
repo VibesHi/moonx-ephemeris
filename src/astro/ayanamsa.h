@@ -17,8 +17,14 @@ double GeneralPrecessionArcsec(double tt);
 // at J2000.0 (23 deg 51' 25.53") plus p_A. The true ayanamsa adds the nutation in longitude.
 double LahiriMeanArcsec(double tt);
 
-// Annual mean offsets at tt (days from J2000 TT) for model 1 Fagan-Bradley,
-// 2 Krishnamurti or 3 Raman. Other selectors return NaN.
+// Fagan-Bradley mean ayanamsa in arcseconds at `tt`. Fagan & Firebrace, Primer of Sidereal
+// Astrology, p. 13, put the mean vernal point at sidereal longitude 335 deg 57' 28.64" at 1950.0,
+// which is an ayanamsa of 24 deg 2' 31.36". The library adds p_A from that epoch. It reads 1950.0
+// as the Besselian epoch, because p. 137 gives the book's yearly positions for Besselian years.
+double FaganBradleyMeanArcsec(double tt);
+
+// Mean offsets from the annual tables of model 2 Krishnamurti or 3 Raman, in arcseconds at `tt`.
+// Other selectors return NaN.
 double AnnualMeanArcsec(double tt, int model);
 
 } // namespace mdc::astro

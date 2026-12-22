@@ -137,10 +137,10 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   [Horizons elements table](https://ssd.jpl.nasa.gov/horizons/manual.html).
 
 - Cyril Fagan and R. C. Firebrace, [*Primer of Sidereal Astrology*](https://books.google.com/books/about/Primer_of_Sidereal_Astrology.html?id=QO4x3xSDfVIC),
-  American Federation of Astrologers, ISBN 9780866904278. The 1950.0 origin is on
-  p. 13 in the [copy identified by digest](../tools/ayanamsa/README.md#faganbradley).
-  See p. 16 for the conversion, pp. 137–138 for the epoch and example,
-  Table III on pp. 142–143 and Tables IV and V on pp. 144–145.
+  American Federation of Astrologers, ISBN 9780866904278, defines the Fagan–Bradley
+  ayanamsa by the 1950.0 position on p. 13. The tests also use the conversion on p. 16,
+  the epochs and the example on pp. 137–138 and Table III on pp. 142–143. The
+  [transcription notes](../tools/ayanamsa/README.md#faganbradley) identify the copy by digest.
   SOFA `iauEpb` and `iauEpb2jd` give the conventional Besselian epoch
   conversion from J. H. Lieske (1979), *Astronomy and Astrophysics* 73, 282.
 - K. S. Krishnamurti, [*Krishnamurti Padhdhati*, vol. I, pp. 139–141](https://archive.org/details/in.ernet.dli.2015.128044/page/n164/mode/2up),

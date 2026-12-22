@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
-| Core + astro | 79,132 | 37,960 | 704 | 117,796 | 117,804 |
-| Core + astro + planets | 93,648 | 2,410,248 | 1,600 | 2,505,496 | 2,504,921 |
+| Core + astro | 79,128 | 37,128 | 704 | 116,960 | 116,720 |
+| Core + astro + planets | 93,644 | 2,409,416 | 1,600 | 2,504,660 | 2,503,838 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -87,7 +87,6 @@ particularly when the distance to the next event varies.
 | `mdcHouseCusps` (Placidus, 66 N) | 3.361 µs | 3.317 µs |
 | `mdcAyanamsa` (Lahiri) | 238.575 ns | 165.662 ns |
 | `mdcAyanamsa` (Fagan–Bradley) | 170.838 ns | 157.525 ns |
-| `mdcAyanamsa` (Fagan–Bradley extension) | 183.808 ns | 165.527 ns |
 | `mdcAyanamsa` (Krishnamurti) | 178.394 ns | 161.079 ns |
 | `mdcAyanamsa` (Raman) | 178.892 ns | 159.142 ns |
 | `mdcMoonNode` (mean) | 502.885 ns | 456.802 ns |
@@ -187,8 +186,8 @@ particularly when the distance to the next event varies.
 | `mdcLunarDayInterval` (North Pole) | 80.644 µs | 107.351 µs |
 
 The Fagan–Bradley, Krishnamurti (KP) and Raman offset and longitude search
-cases shift the timing grid back 36,525 days for interpolation inside the
-tables. The Fagan–Bradley extension case, sign lookups and sign bounds
+cases run 36,525 days earlier than the others, so that the Krishnamurti and Raman
+cases fall inside their yearly tables. Sign lookups and sign bounds
 use the ordinary grid. The Moon aspect cases use the Sun and Mercury through Pluto excluding Earth, with
 angles of 0°, 60°, 90°, 120° and 180°.
 

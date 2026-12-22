@@ -508,15 +508,20 @@ nutation and their rates use the same flanking epochs as the elements.
 
 ### Fagan–Bradley, Krishnamurti and Raman
 
-[annual_ayanamsa.h](goldens/annual_ayanamsa.h) contains B1800–B2000 for
-Fagan–Bradley, 1840–2001 for Krishnamurti
-and 1880–2000 for Raman. Follow [the generator recipe](../tools/ayanamsa/README.md)
-to rebuild the library tables and test rows from the pinned double entries.
-The snapshot covers Krishnamurti and Raman in 1700, 1912 and 2026.
-Fagan–Bradley cases in 1700, 1963 and 2026 check the offset, the four
-directional searches, position within sign, both stays and the bounded void.
-Tests also check every annual mean and midpoint, both extensions, the
-1950.0 anchor and the examples on pp. 16 and 138 of the Primer.
+[annual_ayanamsa.h](goldens/annual_ayanamsa.h) holds the printed yearly values: 1840–2001 for
+Krishnamurti, 1880–2000 for Raman and the Besselian years 1800–2000 for Fagan–Bradley.
+[The generator](../tools/ayanamsa/README.md) writes this file and the library's Krishnamurti
+and Raman tables from the same checked transcriptions.
+
+- For Krishnamurti and Raman the tests check every yearly value, every midpoint and the
+  continuation on both sides of the table.
+- For Fagan–Bradley the library does not use the yearly table. The tests check the 1950.0 value
+  from p. 13 of the *Primer*, SOFA's IAU 2006 precession from that epoch at every date of
+  [sofa_astro.h](goldens/sofa_astro.h), the difference from all 201 printed rows, and the worked
+  examples on pp. 16 and 138.
+- The snapshot stores Krishnamurti and Raman offsets in 1700, 1912 and 2026. For Fagan–Bradley in
+  1700, 1963 and 2026 it stores the offset, the four crossing searches, a position within a sign,
+  both sign stays and the void-of-course interval.
 
 ### Indian Astronomical Ephemeris
 

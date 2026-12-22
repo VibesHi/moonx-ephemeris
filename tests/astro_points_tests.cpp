@@ -140,55 +140,81 @@ TEST_CASE("apogee_directions_cross_zero_and_reverse_smoothly", "[astro][apogee]"
     }
 }
 
-TEST_CASE("fagan_bradley_mean_positions_midpoints_and_extensions", "[astro][annual]") {
-    constexpr int model=MDC_AYANAMSA_FAGAN_BRADLEY;
-    static_assert(model==1 && std::size(annual_ayanamsa::fagan)==201);
-    auto epoch=[](double year){return (year-1900)*365.242198781-36524.68648;};
-    auto mean=[](double tt) {
-        double rad,psi,eps;
-        const double t=EngineOfJdTt(2451545.0+tt);
-        REQUIRE(mdcAyanamsa(t,model,&rad)==0);
-        mdc::PositionNutation(mdc::TerrestrialTimeDays((t-64)/86400),psi,eps);
-        return rad*kAs-psi;
-    };
-    double previous=0;
-    for (const auto& r : annual_ayanamsa::fagan) {
-        CAPTURE(r.year);
-        const int angle=36000*r.degrees+600*r.minutes+r.tenthsOfSecond;
-        const double seconds=(1080000-angle)/10.;
-        const double value=mean(epoch(r.year));
-        CHECK(std::abs(value-seconds)<1e-6);
-        CHECK(std::llround(10*(108000-value))==angle);
-        if (r.year>1800) CHECK(std::abs(mean(epoch(r.year-.5))-(previous+seconds)/2)<1e-6);
-        previous=seconds;
-    }
-    for (double y : {-1999.,1700.,1799.9999,2000.0001,2026.,2999.}) {
-        const double edge=epoch(y<1800 ? 1800 : 2000);
-        const auto p=mdc::astro::GeneralPrecessionArcsec;
-        CHECK(std::abs(mean(epoch(y))-mean(edge)-(p(epoch(y))-p(edge)))<1e-6);
-    }
-    CHECK(std::isnan(mdc::astro::AnnualMeanArcsec(0,4)));
+namespace {
+// TT days from J2000.0 at the start of a Besselian year: B1900 = JD 2415020.31352, tropical year
+// 365.242198781 days (Lieske 1979, as in SOFA iauEpb2jd).
+double BesselianTt(double year) {
+    return (year - 1900) * 365.242198781 - 36524.68648;
+}
+// The public Fagan-Bradley offset less the position nutation, in arcseconds.
+double FaganMean(double tt) {
+    double rad, psi, eps;
+    const double t = EngineOfJdTt(2451545.0 + tt);
+    REQUIRE(mdcAyanamsa(t, MDC_AYANAMSA_FAGAN_BRADLEY, &rad) == 0);
+    mdc::PositionNutation(mdc::TerrestrialTimeDays((t - 64) / 86400), psi, eps);
+    return rad * kAs - psi;
+}
+} // namespace
+
+TEST_CASE("fagan_bradley_is_the_primer_origin_plus_iau2006_precession", "[astro][annual]") {
+    // Primer p. 13: the mean vernal point lies at 335 deg 57 min 28.64 s at 1950.0.
+    const double anchor = 360 * 3600 - (335 * 3600 + 57 * 60 + 28.64);
+    CHECK(std::abs(anchor - (24 * 3600 + 2 * 60 + 31.36)) < 1e-9);
+    CHECK(std::abs(FaganMean(BesselianTt(1950)) - anchor) < 1e-6);
+    // SOFA's p_A, on the whole domain. p06ePa(B1950) follows from the same polynomial, which
+    // astro_general_precession_is_sofa_p06e_over_the_whole_domain checks.
+    const double origin = mdc::astro::GeneralPrecessionArcsec(BesselianTt(1950));
+    double worst = 0;
+    for (const auto& r : sofa_astro::kRows)
+        worst = std::fmax(worst, std::abs(FaganMean(r.tt) - anchor - (r.p06ePa * kAs - origin)));
+    INFO(Str("worst %.3e arcsec", worst));
+    CHECK(worst < 1e-6);
+    CHECK(std::isnan(mdc::astro::AnnualMeanArcsec(0, 1)));
+    CHECK(std::isnan(mdc::astro::AnnualMeanArcsec(0, 4)));
 }
 
-TEST_CASE("primer_anchors_and_example_arithmetic", "[astro][annual]") {
-    // pp. 13, 142-143. Table III gives a tenth of an arcsecond.
-    const double b1950=50*365.242198781-36524.68648;
-    const double anchor=360*3600-(335*3600+57*60+28.64);
-    CHECK(std::abs(mdc::astro::AnnualMeanArcsec(b1950,1)-anchor-.04)<1e-9);
+TEST_CASE("fagan_bradley_against_the_printed_table", "[astro][annual]") {
+    // Primer Table III, pp. 142-143: the mean vernal point at 201 Besselian year starts, to 0.1".
+    // Printed offset minus the library's. The limits are the measured values rounded up.
+    static_assert(std::size(annual_ayanamsa::fagan) == 201);
+    double sum = 0, worst = 0, last = 0, previous = 0, step = 0;
+    for (const auto& r : annual_ayanamsa::fagan) {
+        CAPTURE(r.year);
+        const double printed = 108000 - (3600 * r.degrees + 60 * r.minutes + r.tenthsOfSecond / 10.);
+        last = printed - FaganMean(BesselianTt(r.year));
+        sum += last * last;
+        if (r.year < 2000) worst = std::fmax(worst, std::abs(last));
+        step = printed - previous;
+        previous = printed;
+    }
+    WARN(Str("Table III minus library: RMS %.3f\", worst to 1999 %.3f\", 2000 %.3f\"", std::sqrt(sum / 201), worst, last));
+    CHECK(std::sqrt(sum / 201) <= .645);
+    CHECK(worst <= 1.287);
+    // The last row is 49.4" after the one before it, where its neighbours are 50.2" or 50.3" apart.
+    CHECK(std::abs(step - 49.4) < 1e-6);
+    CHECK_THAT(last, InRange(-1.329, -1.327));
+}
+
+TEST_CASE("primer_example_arithmetic", "[astro][annual]") {
     // p. 16 uses the true vernal point at 1963-01-01 0 h UT.
-    const double book=30*3600-(5*3600+46*60+49.62);
-    CHECK(std::abs(book-(24*3600+13*60+10.38))<1e-9);
+    const double book = 30 * 3600 - (5 * 3600 + 46 * 60 + 49.62);
+    CHECK(std::abs(book - (24 * 3600 + 13 * 60 + 10.38)) < 1e-9);
     double got;
-    REQUIRE(mdcAyanamsa(Eng(1963,1,1),1,&got)==0);
-    CHECK(std::abs(got*kAs-book)<.12);
-    // p. 138 interpolates Table IV correctly but prints the 34-degree
+    REQUIRE(mdcAyanamsa(Eng(1963, 1, 1), 1, &got) == 0);
+    WARN(Str("Primer p. 16: library minus book %+.4f\"", got * kAs - book));
+    // The library adds IAU 2006 precession to the 1950.0 value, which makes its mean 0.065" more than
+    // Table III for 1963. The rest is nutation: the book does not say which series it used.
+    CHECK(std::abs(got * kAs - book) < .183);
+    // p. 138 starts from the 1874 row, interpolates Table IV correctly but prints the 34-degree
     // Table V correction at 24 degrees 21 minutes.
-    const double iv=std::round(100*(-44.72+(-45.15+44.72)*460/600))/100;
-    const double v=6.85+(7.12-6.85)*21/60;
-    const double start=108000-mdc::astro::AnnualMeanArcsec(-26*365.242198781-36524.68648,1);
-    CHECK(std::abs(start-(7*3600+60+8.3))<1e-9);
-    CHECK(std::abs(start+iv+9.45-(7*3600+32.7))<1e-9);
-    CHECK(std::abs(start+iv+v-(7*3600+30.1945))<1e-9);
+    const auto& r = annual_ayanamsa::fagan[74];
+    REQUIRE(r.year == 1874);
+    const double start = 3600 * r.degrees + 60 * r.minutes + r.tenthsOfSecond / 10.;
+    const double iv = std::round(100 * (-44.72 + (-45.15 + 44.72) * 460 / 600)) / 100;
+    const double v = 6.85 + (7.12 - 6.85) * 21 / 60;
+    CHECK(std::abs(start - (7 * 3600 + 60 + 8.3)) < 1e-9);
+    CHECK(std::abs(start + iv + 9.45 - (7 * 3600 + 32.7)) < 1e-9);
+    CHECK(std::abs(start + iv + v - (7 * 3600 + 30.1945)) < 1e-9);
 }
 
 TEST_CASE("annual_ayanamsa_printed_years_and_interpolation", "[astro][annual]") {

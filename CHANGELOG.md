@@ -8,17 +8,16 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) grows by 4,308, 9,660 and
-12,260 bytes for core, core plus astro and all modules, respectively. WebAssembly
-grows by 3,302, 12,030 and 14,216 bytes in the same order.
+[linked native size](docs/performance.md#linked-size) grows by 4,308, 8,824 and
+11,424 bytes for core, core plus astro and all modules, respectively. WebAssembly
+grows by 3,302, 10,946 and 13,133 bytes in the same order.
 
 ### Added
 
-- Fagan–Bradley (model 1) is available for `mdcAyanamsa`, forward and backward
-  sidereal Sun and Moon crossings, zodiac lookup and complete sign intervals. It
-  uses 201 printed means from B1800 to B2000 and extends them by precession. Each
-  build with astro grows by 1,120 native bytes. WebAssembly grows by 1,116 bytes
-  with core and astro, or 1,115 with all modules.
+- The Fagan–Bradley ayanamsa is model 1 of `mdcAyanamsa`, of the sidereal Sun and Moon
+  searches in both directions, and of the sign lookup and sign intervals. In 3.5.0 model 1
+  returned 5. It is the mean ayanamsa of 24°02′31.36″ that Fagan and Firebrace print for
+  1950.0, plus IAU 2006 precession, the same form as Lahiri.
 - `mdcParsFortunae` returns the Lot of Fortune and its day flag. It reverses the
   Sun-to-Moon arc at night, using the airless topocentric solar centre for the
   horizon decision. Builds with astro grow by 424 native bytes and 251

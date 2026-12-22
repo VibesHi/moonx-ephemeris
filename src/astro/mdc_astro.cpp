@@ -86,15 +86,6 @@ constexpr double kNodeStepSeconds = 3600.0;
 // Half-step for the nutation's rate in the mean node's, TT days.
 constexpr double kNutationStepDays = 1.0 / 24.0;
 
-// Sidereal searches subtract the two mean longitudes directly.
-double LahiriTrueRad(double t)
-{
-    const double tt = mdc::TerrestrialTimeDays(UtDays(t));
-    double dpsi, deps;
-    mdc::PositionNutation(tt, dpsi, deps);
-    return (mdc::astro::LahiriMeanArcsec(tt) + dpsi) * kArcsecToRad;
-}
-
 double SunLongitude(double t)
 {
     double lon, au;
@@ -120,21 +111,23 @@ double MoonLongitude(double t)
     return mdc::MoonBeforeNutation(PositionTime(t)).lonRad;
 }
 
-double LahiriMeanRad(double t)
-{
-    return mdc::astro::LahiriMeanArcsec(mdc::TerrestrialTimeDays(UtDays(t))) * kArcsecToRad;
-}
-
 bool ValidAyanamsa(int model)
 {
     return model == MDC_AYANAMSA_LAHIRI || model == MDC_AYANAMSA_FAGAN_BRADLEY ||
            model == MDC_AYANAMSA_KRISHNAMURTI || model == MDC_AYANAMSA_RAMAN;
 }
 
+double MeanOffsetArcsec(double tt, int model)
+{
+    if (model == MDC_AYANAMSA_LAHIRI) return mdc::astro::LahiriMeanArcsec(tt);
+    if (model == MDC_AYANAMSA_FAGAN_BRADLEY) return mdc::astro::FaganBradleyMeanArcsec(tt);
+    return mdc::astro::AnnualMeanArcsec(tt, model);
+}
+
+// Sidereal searches subtract this from a longitude before nutation: the nutation is common to both.
 double MeanOffsetRad(double t, int model)
 {
-    if (model == 0) return LahiriMeanRad(t);
-    return mdc::astro::AnnualMeanArcsec(mdc::TerrestrialTimeDays(UtDays(t)), model) * kArcsecToRad;
+    return MeanOffsetArcsec(mdc::TerrestrialTimeDays(UtDays(t)), model) * kArcsecToRad;
 }
 
 // Longitude rate limits for NextLongitudeCrossing, in degrees per day. For rates measured
@@ -518,14 +511,10 @@ extern "C"
     int mdcAyanamsa(double t, int model, double* rad)
     {
         if (!ValidTime(t) || !ValidAyanamsa(model) || !rad) return Bad();
-        if (model == 0) *rad = LahiriTrueRad(t);
-        else
-        {
-            const double tt = mdc::TerrestrialTimeDays(UtDays(t));
-            double dpsi, deps;
-            mdc::PositionNutation(tt, dpsi, deps);
-            *rad = (mdc::astro::AnnualMeanArcsec(tt, model) + dpsi) * kArcsecToRad;
-        }
+        const double tt = mdc::TerrestrialTimeDays(UtDays(t));
+        double dpsi, deps;
+        mdc::PositionNutation(tt, dpsi, deps);
+        *rad = (MeanOffsetArcsec(tt, model) + dpsi) * kArcsecToRad;
         return Ok();
     }
 

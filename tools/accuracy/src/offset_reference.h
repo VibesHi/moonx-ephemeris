@@ -1,5 +1,4 @@
-// Independent moving mean origins for DE441 sign searches. Use the
-// printed rows with the documented misprint resolved, and SOFA for
+// The mean ayanamsas computed without the library: the published value of each model, SOFA for
 // calendar conversion and general precession. d is in TT days from J2000.
 #pragma once
 #include "tests/goldens/annual_ayanamsa.h"
@@ -34,23 +33,10 @@ inline double besselian(double year) {
     iauEpb2jd(year,&a,&b);
     return (a-DJ00)+b;
 }
-inline double fagan(int y) {
-    const auto& row=annual_ayanamsa::fagan[y-1800];
-    assert(row.year==y);
-    return (108000.-(3600*row.degrees+60*row.minutes+row.tenthsOfSecond/10.))*DAS2R;
-}
 inline double mean(double d,int model) {
     if(model==0) return 85885.53*DAS2R+precession(d);
-    if(model==1) {
-        const double epoch=iauEpb(DJ00,d);
-        if(epoch<1800 || epoch>=2000) {
-            const int edge=epoch<1800?1800:2000;
-            return fagan(edge)+precession(d)-precession(besselian(edge));
-        }
-        const int y=int(epoch);
-        const double a=besselian(y),b=besselian(y+1);
-        return ((b-d)*fagan(y)+(d-a)*fagan(y+1))/(b-a);
-    }
+    // Primer of Sidereal Astrology, p. 13: the mean vernal point at 1950.0 is at 335 deg 57' 28.64".
+    if(model==1) return (1296000-(335*3600+57*60+28.64))*DAS2R+precession(d)-precession(besselian(1950));
     assert(model==2 || model==3);
     const int first=model==2?1840:1880,last=model==2?2001:2000;
     if(model==2 && d<january(first))

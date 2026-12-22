@@ -5,11 +5,6 @@
 // The transcription keeps the misprint. The library uses 27 minutes.
 // kp.tsv SHA-256 1e0c8f0952108a3f05924e123ba2ca215435d2f4fba5c9cab628c56b67bfd84a
 // raman.tsv SHA-256 cd72edab0a7612b208e458c0cd70ed2be700d57adb6f4ec398d332b318678ad2
-// Fagan and Firebrace, Primer of Sidereal Astrology, Table III, pp. 142-143.
-// B1800-B2000 only. Unusual steps ending in 1859, 1860, 1868, 1870 and 2000
-// are preserved. No confirmed misprint in these entries. The worked example
-// on p. 138 uses the 34-degree correction instead of interpolating at 24 deg 21 min.
-// fagan.tsv SHA-256 504f1a8691a799348666cb5ac2893d608723e318a51bf1cc70424dd819b7058e
 #pragma once
 namespace annual_ayanamsa {
 struct Row { int model, year, degrees, minutes, seconds; };
@@ -298,6 +293,10 @@ inline constexpr Row rows[] = {
     {3, 1999, 22, 23, 53},
     {3, 2000, 22, 24, 44},
 };
+// Fagan and Firebrace, Primer of Sidereal Astrology, Table III, pp. 142-143: the mean
+// vernal point in Pisces at the start of the Besselian years 1800-2000, as printed. The
+// yearly steps ending in 1859, 1860, 1868, 1870 and 2000 are out of line with the rest.
+// fagan.tsv SHA-256 504f1a8691a799348666cb5ac2893d608723e318a51bf1cc70424dd819b7058e
 struct Pisces { int year, degrees, minutes, tenthsOfSecond; };
 inline constexpr Pisces fagan[] = {
     {1800, 8, 3, 63},

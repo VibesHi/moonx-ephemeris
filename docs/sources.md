@@ -45,7 +45,8 @@ such as the default aspect orbs.
 | tithis | twelve-degree steps of the apparent elongation | Positional Astronomy Centre, India | 1,415 printed ends in the 2024–2027 issues give −4.70 s mean and 5.75 / 20.40 s |
 | the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
 | Day names | Rounded illumination at local noon | USNO | [Daily names and percentages](accuracy.md#us-naval-observatory) |
-| Annual sidereal offsets | Interpolation of the printed means | Fagan–Bradley, Krishnamurti and Raman | [Tests at the annual epochs](accuracy.md#annual-ayanamsas) |
+| Sidereal zodiac (Fagan–Bradley) | The 1950.0 value in the *Primer of Sidereal Astrology*, p. 13, plus IAU 2006 precession | Fagan and Firebrace | [Within 1.328″ of the book's 201 yearly positions](accuracy.md#faganbradley-offsets) |
+| Sidereal zodiac (Krishnamurti, Raman) | Interpolation of their yearly tables | Krishnamurti, Raman | [Every yearly value reproduced](accuracy.md#annual-ayanamsas) |
 | Lunar apogee | Mean and osculating elements and sky directions | Simon et al., JPL | [SOFA, Horizons and DE441 comparisons](accuracy.md#lunar-apogee) |
 
 ## 2. What "NASA" means here
@@ -439,11 +440,9 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 - **The sidereal zodiac**: the Lahiri ayanamsa as the
   [Indian Astronomical Ephemeris](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
   defines it: 23°51′25.53″ at 2000 plus IAU 2006 precession, with nutation.
-  For Fagan–Bradley, subtract the mean longitude within Pisces in
-  [Fagan and Firebrace, Table III](../tools/ayanamsa/README.md#faganbradley)
-  from 30°. The table heading and p. 137 both specify B1800–B2000.
-  The library uses Besselian epochs on TT, extends from the nearest
-  endpoint using IAU 2006 precession, and adds position nutation once.
+  Fagan–Bradley has the same form, with the origin that
+  [Fagan and Firebrace](references.md#charts-constellations-and-counting-conventions) print on
+  p. 13 for 1950.0: a mean ayanamsa of 24°02′31.36″.
   The [Krishnamurti and Raman tables](references.md#charts-constellations-and-counting-conventions)
   define the other two origins. Their annual values take precedence over approximate
   rates. Krishnamurti supplies a rate after 2001. Before his first row the library
@@ -504,13 +503,12 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   Lahiri ayanamsa to 0.1″. All 644 entries in the 2024–2027 issues give 0.957 / 5.416″.
   The last 25 entries of the 2026 issue show an offset absent from the overlapping 2027 issue.
   Excluding this block leaves 619 entries at 0.0295 / 0.0527″.
-- The [Fagan–Bradley checks](accuracy.md#faganbradley-offsets)
-  reproduced every printed mean from B1800 to B2000. Across 201
-  starts and 200 midpoints the largest numerical difference was
-  1.46×10⁻¹¹″. The true offset differs from the independent SOFA
-  calculation by 6.08×10⁻⁴ / 2.73×10⁻³″ RMS / worst on 50,001
-  samples over the full interval. This tests the model and rotation,
-  with printed evidence confined to the stated years.
+- [Fagan–Bradley](accuracy.md#faganbradley-offsets): the 201 yearly positions printed in the
+  *Primer* for 1800–2000 differ from the library's mean offset by 0.644 / 1.328″. Most of that
+  grows steadily away from 1950, because the book's positions move about 0.008″ a year less than
+  IAU 2006 precession.
+  The offset with nutation differs from the same calculation in SOFA by 6.08×10⁻⁴ / 2.73×10⁻³″
+  on 50,001 dates over the full interval.
 - [At the annual epochs](accuracy.md#annual-ayanamsas), all 162 Krishnamurti means
   (1840–2001) reproduce the printed values within 0.000001″. So do all 121 Raman means
   (1880–2000) after resolving a missing tens digit in 1932. Including that misprint

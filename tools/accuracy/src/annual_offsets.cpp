@@ -26,15 +26,13 @@ int main() {
         std::printf("%d %d annual %.12g\n", r.model, r.year, resolved);
         std::printf("%d %d printed %.12g\n", r.model, r.year, raw);
     }
-    for (int y=1800; y<=2000; ++y) {
-        double d=origin_ref::besselian(y);
-        double residual=mean(1,d)-origin_ref::fagan(y)/DAS2R;
-        std::printf("1 %d annual %.12g\n",y,residual);
-        std::printf("1 %d printed %.12g\n",y,residual);
-        if (y<2000) {
-            double midpoint=origin_ref::besselian(y+.5);
-            std::printf("1 %d midpoint %.12g\n",y,mean(1,midpoint)-origin_ref::mean(midpoint,1)/DAS2R);
-        }
+    // Primer Table III: the printed offset minus the library's, and the printed yearly steps.
+    double previous=0;
+    for (const auto& r : annual_ayanamsa::fagan) {
+        const double printed=108000-(3600*r.degrees+60*r.minutes+r.tenthsOfSecond/10.);
+        std::printf("1 %d table %.12g\n",r.year,printed-mean(1,origin_ref::besselian(r.year)));
+        if (r.year>1800) std::printf("1 %d step %.12g\n",r.year,printed-previous);
+        previous=printed;
     }
     for (int i=0; i<=50000; ++i) {
         const double t=(i-40000)*3155760.;
@@ -43,9 +41,7 @@ int main() {
         double lon,psi,eps;
         assert(!mdcAyanamsa(t,1,&lon));
         iauNut06a(DJ00,d,&psi,&eps);
-        const double epoch=iauEpb(DJ00,d);
-        const char* segment=epoch<1800?"before":epoch>2000?"after":"inside";
-        std::printf("1 %d %s %.12g\n",i,segment,mdc::astro::AnnualMeanArcsec(d,1)-ref/DAS2R);
+        std::printf("1 %d mean %.12g\n",i,mdc::astro::FaganBradleyMeanArcsec(d)-ref/DAS2R);
         std::printf("1 %d true %.12g\n",i,(lon-ref-psi)/DAS2R);
     }
     for (int model : {1, 2, 3}) {

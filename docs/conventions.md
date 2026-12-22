@@ -257,15 +257,15 @@ it returns the right endpoint when no representable time remains between the end
   in longitude, in radians. It and the sidereal searches accept the following models
   over the full input range in §1. Other model numbers return 5.
   - **0 Lahiri.** Mean 23°51′25.53″ at J2000 plus IAU 2006 general precession.
-  - **1 Fagan–Bradley.** Use the [Primer's Table III](../tools/ayanamsa/README.md#faganbradley)
-    for B1800 through B2000 inclusive. For each Besselian year start subtract
-    the printed mean longitude within Pisces from 30°. The library interpolates
-    linearly in Besselian epoch on TT, B = 1900 + (JD − 2415020.31352) /
-    365.242198781. Outside the table add the change in IAU 2006 general
-    precession from the nearer endpoint. The additional 2001–2015 rows
-    are outside the stated span and have a different annual pattern.
-    Add position nutation once to the mean. Moving sidereal searches use
-    the mean offset against the longitude before nutation.
+  - **1 Fagan–Bradley.** Mean 24°02′31.36″ at 1950.0 plus IAU 2006 general precession from
+    that epoch. Fagan and Firebrace's
+    [*Primer of Sidereal Astrology*](references.md#charts-constellations-and-counting-conventions),
+    p. 13, places the mean vernal point at sidereal longitude 335°57′28.64″ at 1950.0, and the
+    ayanamsa is what remains to 360°. The library reads 1950.0 as the Besselian epoch,
+    JD 2433282.42346 on TT, because p. 137 states that the book's yearly positions are for
+    Besselian years. Reading it as 1 January 1950 instead would change the offset by 0.01″.
+    The book's own yearly table for 1800–2000 stays
+    [within 1.328″](accuracy.md#faganbradley-offsets) of this definition.
   - **2 Krishnamurti.** Annual table for 1840–2001. Before 1840 apply the change in
     IAU 2006 general precession from the first row. After 2001 add 50.2388475″ per year.
   - **3 Raman.** Annual table for 1880–2000. Extend from each endpoint at 50⅓″ per year.

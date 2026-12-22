@@ -179,7 +179,6 @@ int main()
             mdcMostRecentSunLongitudeSidereal(t-century, model, 2.1, &a); Sink(a);
         });
     }
-    Time("mdcAyanamsa (Fagan-Bradley extension)", [&](double t) { mdcAyanamsa(t,1,&a); Sink(a); });
     Time("mdcMoonNode (mean)", [&](double t) { mdcMoonNode(t, 0, &a, &b); Sink(a); });
     Time("mdcMoonNode (true)", [&](double t) { mdcMoonNode(t, 1, &a, &b); Sink(a); });
     Time("mdcMoonApogee (mean)", [&](double t) { mdcMoonApogee(t, 0, &a, &b); Sink(a); });

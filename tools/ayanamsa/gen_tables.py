@@ -16,31 +16,26 @@ TABLES = (
 FAGAN = "504f1a8691a799348666cb5ac2893d608723e318a51bf1cc70424dd819b7058e"
 
 
-def fagan(note, data, golden):
+def fagan(golden):
+    """Test rows only: the library defines this model by the 1950.0 value on p. 13."""
     raw = (HERE / "fagan.tsv").read_bytes()
     assert hashlib.sha256(raw).hexdigest() == FAGAN
-    note.extend(["// Fagan and Firebrace, Primer of Sidereal Astrology, Table III, pp. 142-143.",
-                 "// B1800-B2000 only. Unusual steps ending in 1859, 1860, 1868, 1870 and 2000",
-                 "// are preserved. No confirmed misprint in these entries. The worked example",
-                 "// on p. 138 uses the 34-degree correction instead of interpolating at 24 deg 21 min.",
-                 f"// fagan.tsv SHA-256 {FAGAN}"])
     rows = [list(map(int, line.split())) for line in raw.splitlines()]
     assert [row[0] for row in rows] == list(range(1800, 2001))
-    data.extend(["// Mean offsets in tenths of an arcsecond from B1800 through B2000.",
-                 "constexpr FaganTable kFaganBradley = {"])
-    golden += ["struct Pisces { int year, degrees, minutes, tenthsOfSecond; };",
+    golden += ["// Fagan and Firebrace, Primer of Sidereal Astrology, Table III, pp. 142-143: the mean",
+               "// vernal point in Pisces at the start of the Besselian years 1800-2000, as printed. The",
+               "// yearly steps ending in 1859, 1860, 1868, 1870 and 2000 are out of line with the rest.",
+               f"// fagan.tsv SHA-256 {FAGAN}",
+               "struct Pisces { int year, degrees, minutes, tenthsOfSecond; };",
                "inline constexpr Pisces fagan[] = {"]
-    offsets = []
+    last = 30 * 36000
     for year, page, column, row, deg, minute, tenths in rows:
         assert page in (142, 143) and 1 <= column <= 3 and 1 <= row <= (35 if page == 142 else 37)
         assert 0 <= deg < 30 and 0 <= minute < 60 and 0 <= tenths < 600
+        position = deg*36000 + minute*600 + tenths
+        assert position < last
+        last = position
         golden.append(f"    {{{year}, {deg}, {minute}, {tenths}}},")
-        offset = (30 - deg)*36000 - minute*600 - tenths
-        assert 0 < offset < 2**31 and (not offsets or offset > offsets[-1])
-        offsets.append(offset)
-    for i in range(0, len(offsets), 10):
-        data.append("    " + ", ".join(map(str, offsets[i:i+10])) + ",")
-    data.append("};")
     golden.append("};")
 
 
@@ -74,7 +69,7 @@ def main():
             data.append("    " + ", ".join(map(str, offsets[i:i+12])) + ",")
         data.append("};")
     golden.append("};")
-    fagan(note, data, golden)
+    fagan(golden)
     golden.append("} // namespace annual_ayanamsa")
     (ROOT/"src/astro/ayanamsa_tables.inc").write_text("\n".join(note + data) + "\n")
     (ROOT/"tests/goldens/annual_ayanamsa.h").write_text("\n".join(note + golden) + "\n")

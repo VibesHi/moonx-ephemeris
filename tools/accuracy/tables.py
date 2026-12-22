@@ -492,21 +492,30 @@ def reference(raw, page):
     page.text(f"Bounded signed roots: {count(direct.n)}, {pair(direct, 3)} s RMS / worst")
 
     offsets = defaultdict(Stat)
+    primer = {}
     for line in (raw / "annual_offsets.txt").read_text().splitlines():
         model, year, kind, value = line.split()
         offsets[model, kind].add(float(value))
-    table = []
-    for model, name in [("1", "Fagan–Bradley"), ("2", "Krishnamurti"), ("3", "Raman")]:
-        table.append([name, count(offsets[model, "annual"].n), pair(offsets[model, "printed"], 3),
-                      pair(offsets[model, "annual"], 6), count(offsets[model, "sun"].n),
-                      pair(offsets[model, "sun"], 7), pair(offsets[model, "moon"], 7)])
-    page.table("Annual ayanamsas", ["Model", "Rows", "Print ″", "Resolved ″", "Searches each", "Sun ″", "Moon ″"], table)
+        if kind == "table" and int(year) < 2000:
+            offsets[model, "to1999"].add(float(value))
+        if kind in ("table", "step"):
+            primer[kind, int(year)] = float(value)
+    page.table("Annual ayanamsas", ["Model", "Rows", "Print ″", "Resolved ″"], [
+        [name, count(offsets[model, "annual"].n), pair(offsets[model, "printed"], 3),
+         pair(offsets[model, "annual"], 6)] for model, name in [("2", "Krishnamurti"), ("3", "Raman")]])
+    page.table("Sidereal search residuals", ["Model", "Searches each", "Sun ″", "Moon ″"], [
+        [name, count(offsets[model, "sun"].n), pair(offsets[model, "sun"], 7), pair(offsets[model, "moon"], 7)]
+        for model, name in [("1", "Fagan–Bradley"), ("2", "Krishnamurti"), ("3", "Raman")]])
     page.table("Fagan–Bradley offsets", ["Comparison", "N", "RMS / worst ″"], [
-        [label,count(r.n),pair(r,"e")] for label,key in [
-            ("Besselian starts, public mean","annual"), ("Besselian midpoints, public mean","midpoint"),
-            ("Mean before B1800","before"), ("Mean from B1800 to B2000","inside"),
-            ("Mean after B2000","after"), ("True offset with SOFA nutation","true")]
-        for r in [offsets["1",key]]])
+        ["Table III minus the library, 1800–1999", count(offsets["1", "to1999"].n), pair(offsets["1", "to1999"], 3)],
+        ["Table III minus the library, all rows", count(offsets["1", "table"].n), pair(offsets["1", "table"], 3)],
+        ["Mean offset minus SOFA", count(offsets["1", "mean"].n), pair(offsets["1", "mean"], "e")],
+        ["Offset with nutation minus SOFA", count(offsets["1", "true"].n), pair(offsets["1", "true"], "e")]])
+    page.text("Table III minus the library: " + ", ".join(
+        f"{signed(primer['table', year], 3)}″ in {year}" for year in (1800, 1900, 1950, 1999, 2000)))
+    page.text("Steps in Table III: " + ", ".join(
+        f"{number(primer['step', year], 1)}″ into {year}" for year in range(1801, 2001)
+        if not 50.15 < primer["step", year] < 50.35))
 
     sofa = read_sofa(raw / "sofa.dat")
     frame = read_report(raw / "frame.txt")

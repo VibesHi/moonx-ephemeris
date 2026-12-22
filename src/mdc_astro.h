@@ -81,16 +81,32 @@ extern "C"
      * Return 5 on invalid time, invalid site or missing output. */
     MDC_API int mdcParsFortunae(double t, double lonRad, double latRad, double* longitudeRad, int* isDay);
 
-    /* Ayanamsa, radians (signed, can be negative). model 0 = Lahiri, as the Indian
-     * Astronomical Ephemeris defines it: 23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general
-     * precession in longitude. Model 1 Fagan-Bradley interpolates the printed means
-     * linearly in Besselian epoch on TT from B1800 to B2000. Beyond either end
-     * apply the change in IAU 2006 precession from that endpoint.
-     * Model 2 Krishnamurti (1840-2001) and 3 Raman (1880-2000)
-     * interpolate annual means from January 1 at 00:00 TT. Outside the tables, use
-     * 50.2388475 and 50 1/3 arcsec/year respectively, except before 1840 for model 2,
-     * which uses IAU 2006 precession. All include the nutation used for positions.
-     * Subtract from a true longitude for sidereal longitude. Other models return 5. */
+    /* The zodiacs and ayanamsas that the calls below accept. The sidereal zodiac takes one of the
+     * ayanamsa models. The tropical and astronomical zodiacs require model 0. */
+    enum MdcZodiacSystem
+    {
+        MDC_ZODIAC_TROPICAL = 0,
+        MDC_ZODIAC_SIDEREAL = 1,
+        MDC_ZODIAC_ASTRONOMICAL = 2
+    };
+    enum MdcAyanamsaModel
+    {
+        MDC_AYANAMSA_LAHIRI = 0,
+        MDC_AYANAMSA_FAGAN_BRADLEY = 1,
+        MDC_AYANAMSA_KRISHNAMURTI = 2,
+        MDC_AYANAMSA_RAMAN = 3
+    };
+
+    /* Ayanamsa in radians: the angle to subtract from a true longitude of date to get a sidereal
+     * longitude. It is signed and can be negative. Each model is a mean value plus the nutation
+     * in longitude used for positions.
+     *   0 Lahiri          23 deg 51' 25.53" at J2000.0 plus the IAU 2006 general precession, as
+     *                     the Indian Astronomical Ephemeris defines it
+     *   1 Fagan-Bradley   24 deg 2' 31.36" at B1950.0 plus the same precession
+     *   2 Krishnamurti    his yearly table for 1840-2001, read at January 1, 00:00 TT and
+     *                     interpolated. Earlier the same precession, later 50.2388475" a year
+     *   3 Raman           his yearly table for 1880-2000, read the same way. Outside it 50 1/3" a year
+     * Other models return 5. */
     MDC_API int mdcAyanamsa(double t, int model, double* rad);
 
     /* Ecliptic longitude of the Moon's ascending node and its rate in radians per day.
@@ -263,16 +279,6 @@ extern "C"
      * where the ecliptic enters sign k (numbered as mdcZodiacConstellation). In zodiac order, so
      * ascending except for one wrap through 0. */
     MDC_API int mdcZodiacConstellationStarts(double t, double* starts);
-
-    /* Selectors for zodiac lookups and intervals. For tropical or
-     * astronomical signs set model to zero. */
-    enum MdcZodiacSystem {
-        MDC_ZODIAC_TROPICAL = 0, MDC_ZODIAC_SIDEREAL = 1, MDC_ZODIAC_ASTRONOMICAL = 2
-    };
-    enum MdcAyanamsaModel {
-        MDC_AYANAMSA_LAHIRI = 0, MDC_AYANAMSA_FAGAN_BRADLEY = 1,
-        MDC_AYANAMSA_KRISHNAMURTI = 2, MDC_AYANAMSA_RAMAN = 3
-    };
 
     /* Sign at an apparent geocentric longitude of date in [-pi, 2pi].
      * Tropical and sidereal signs are 0 Aries through 11 Pisces.

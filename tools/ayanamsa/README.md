@@ -1,8 +1,10 @@
 # Annual ayanamsa tables
 
-Run from the repository root with Python 3. The three fixed inputs are the numerical
-transcriptions in this directory. The generator verifies their SHA-256 digests and
-writes the [offsets](../../src/astro/ayanamsa_tables.inc) and the [test rows](../../tests/goldens/annual_ayanamsa.h).
+Three books print the ayanamsa for each year. This directory holds those numbers as transcribed
+from the page images. The generator checks the SHA-256 digest of each transcription and writes
+two files: the [Krishnamurti and Raman tables](../../src/astro/ayanamsa_tables.inc) that the
+library interpolates, and the [printed rows of all three books](../../tests/goldens/annual_ayanamsa.h)
+for the tests. Run it from the repository root with Python 3.
 
 ```bash
 python3 -I tools/ayanamsa/gen_tables.py
@@ -15,29 +17,29 @@ the page images and compared by year. The library stores successive offsets abov
 
 ## Fagan–Bradley
 
-[fagan.tsv](fagan.tsv) provides the complete public numerical input.
-The SHA-256 is `504f1a8691a799348666cb5ac2893d608723e318a51bf1cc70424dd819b7058e`.
-Columns are Besselian year, printed page, column and row (one-based),
-then degrees, minutes and tenths of a second of arc within Pisces. For
-example, 63 in the final column denotes 6.3″. For the library subtract
-the angle from 30° in integer tenths of an arcsecond. Keep the three
-printed angle fields separately in the test data.
+The library does not use this table. It takes the 1950.0 position on p. 13 of the
+same book and adds IAU 2006 precession, as
+[the conventions](../../docs/conventions.md) describe. The table is test data: it shows
+[how far that definition is from the book's yearly positions](../../docs/accuracy.md#faganbradley-offsets).
 
-To check the digits, use Fagan and Firebrace, [*Primer of Sidereal
-Astrology*](https://books.google.com/books/about/Primer_of_Sidereal_Astrology.html?id=QO4x3xSDfVIC),
-ISBN 9780866904278. The printing is uncertain. The digest identifies
-the 149-page copy used. Read Table III down each column, taking care
-with 1902, 1940 and 1978 at the foot of p. 142. A second reading used
-separately rendered rows in shuffled order. The same reader obtained
-identical digits for all 216 entries. Use only the 201 mean positions
-in the B1800–B2000 span on p. 137 and in the table heading. See
-[the comparison](../../docs/accuracy.md#faganbradley-offsets) for the later rows.
+[fagan.tsv](fagan.tsv) transcribes Table III, pp. 142–143, of Fagan and Firebrace,
+[*Primer of Sidereal Astrology*](https://books.google.com/books/about/Primer_of_Sidereal_Astrology.html?id=QO4x3xSDfVIC),
+ISBN 9780866904278. Its SHA-256 is
+`504f1a8691a799348666cb5ac2893d608723e318a51bf1cc70424dd819b7058e`. The columns are the
+Besselian year, the printed page, the column and row on that page counted from one, then the
+degrees, minutes and tenths of an arcsecond of the mean vernal point within Pisces. For
+example, 63 in the last column means 6.3″.
 
-The steps ending in 1859, 1860, 1868, 1870 and 2000 are 49.2″, 51.3″,
-49.3″, 51.3″ and 49.4″. All are preserved as printed. No replacement
-digits have been established. The 1868 row reads 7°06′10.8″. On p. 138
-the example uses the Table V value for 34° in place of the interpolation
-at 24°21′. This does not affect a Table III entry.
+The table heading and p. 137 give the span as 1800–2000, which is the 201 rows kept here. The
+book also prints 15 later rows, for 2001–2015, whose yearly steps follow a different pattern.
+To check the digits, read Table III down each column and take care with 1902, 1940 and 1978 at
+the foot of p. 142. The rows were read twice, the second time in shuffled order from separate
+images of each row, and the two readings agree.
+
+The steps into 1859, 1860, 1868, 1870 and 2000 are 49.2″, 51.3″, 49.3″, 51.3″ and 49.4″, where
+the other steps are 50.2″ or 50.3″. The test rows keep them as printed. The example on
+p. 138 uses the Table V correction for 34° where its own rule gives the one for 24°21′. That
+does not affect Table III.
 
 The hashes below identify the source PDF and the 300 dpi PNG images
 used to check it. Regeneration needs only the TSV files above.

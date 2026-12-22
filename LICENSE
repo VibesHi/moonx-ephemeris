@@ -165,11 +165,12 @@ SOFTWARE.
   names Umair Mirza and lists [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
   The repository retains numerical values and implements the calculation independently.
   It distributes no page images. The 1932 discrepancy is documented in the data headers.
-  The Fagan–Bradley input gives numerical positions with locators from Cyril Fagan
-  and R. C. Firebrace, *Primer of Sidereal Astrology*, American Federation of
-  Astrologers, ISBN 9780866904278, Table III, pp. 142–143. No open licence for the
-  book was identified. Only the numerical facts needed for the calculation are
-  used. No text, artwork or page layout of the book is distributed or licensed here.
+  The Fagan–Bradley test rows are numerical positions from Cyril Fagan and
+  R. C. Firebrace, *Primer of Sidereal Astrology*, American Federation of
+  Astrologers, ISBN 9780866904278, Table III, pp. 142–143. The library itself uses
+  one number from the book, the 1950.0 position on p. 13. No open licence for the
+  book was identified. No text, artwork or page layout of the book is distributed
+  or licensed here.
 
 - `tests/goldens/iae_ayanamsa.h` and `tests/goldens/iae_tithi.h` — selected true-ayanamsa rows and
   mean values from page 419 of the **Indian Astronomical Ephemeris 2026**, and the tithi end times
