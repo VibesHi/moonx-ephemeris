@@ -5,6 +5,7 @@
 #include "../src/mdc_astro.h"
 #include "../src/mdc_planets.h"
 #include <cstdio>
+#include <initializer_list>
 #include <thread>
 
 namespace
