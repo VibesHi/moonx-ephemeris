@@ -1,0 +1,20 @@
+tithi: N 1854538, 20.0239 to 26.8141 h
+mdcNextMoonLongitude                         N 500, repeats at the time 249, 60 s past it 0
+mdcNextSunLongitude                          N 500, repeats at the time 4, 60 s past it 0
+mdcNextMoonLongitudeSidereal                 N 500, repeats at the time 0, 60 s past it 0
+mdcNextZodiacIngress                         N 500, repeats at the time 245, 60 s past it 0
+mdcNextMoonZodiacConstellation               N 500, repeats at the time 1, 60 s past it 0
+mdcNextPhaseAfter                            N 500, repeats at the time 0, 60 s past it 0
+mdcNextOctantAfter                           N 500, repeats at the time 0, 60 s past it 0
+mdcNextSolarEclipse                          N 500, repeats at the time 0, 60 s past it 0
+mdcMostRecentMoonLongitude                   N 500, repeats at the time 244, 60 s past it 0
+mdcMostRecentSunLongitude                    N 500, repeats at the time 11, 60 s past it 0
+mdcMostRecentMoonLongitudeSidereal           N 500, repeats at the time 1, 60 s past it 0
+mdcMostRecentSunLongitudeSidereal            N 500, repeats at the time 6, 60 s past it 0
+mdcMostRecentMoonZodiacConstellation         N 500, repeats at the time 1, 60 s past it 0
+mdcMostRecentSunZodiacConstellation          N 500, repeats at the time 0, 60 s past it 0
+mdcMostRecentNewMoon                         N 500, repeats at the time 500, 60 s past it 0
+Moon sign changes: N 8022, old sign at the time 4066, 60 s later 0
+Sun sign changes: N 601, old sign at the time 294, 60 s later 0
+Moon, forward minus backward: 0.251120 s at a formula change (year 1600), 0.000015 s elsewhere
+Sun, forward minus backward: 0.000031 s at a formula change (year -500), 0.000015 s elsewhere

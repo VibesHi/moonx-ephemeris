@@ -73,6 +73,9 @@ planet, station and ingress references produced identical files.
 
 ## 2. Grazes
 
+> **2026-12-22.** The depth rule described here was replaced. The maximum is the least separation, kept
+> between the innermost contacts. See [note 28](28-release-3.6.0-review.md#local-solar-maximum).
+
 The apparent radii change during a local eclipse. At a graze the
 closest approach of the centres can occur outside the interval when
 the limbs satisfy the contact condition. The owner chose the deepest

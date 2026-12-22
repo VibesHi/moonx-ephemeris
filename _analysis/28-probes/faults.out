@@ -1,0 +1,101 @@
+Faults put into a scratch copy of the library, one at a time, and the tests that failed.
+The characterization snapshot was left out. 'before' is the suite of commit 4c31943, 'after' the
+suite with the new tests. The number is that of the review's finding.
+
+11 Sun stays are the Moon's
+  src/astro/mdc_astro.cpp
+    from: return SignBounds(t, false,
+    to:   return SignBounds(t, true,
+  before: no test failed
+  after:  previous_constellation_search_skips_a_boundary_just_reached, sign_stays_end_where_the_crossing_searches_do, tropical_sun_signs_begin_at_the_usno_seasons
+
+11 stays only, model ignored
+  src/astro/mdc_astro.cpp
+    from: if (system == MDC_ZODIAC_SIDEREAL) mdcAyanamsa(t, model, &origin);
+    to:   if (system == MDC_ZODIAC_SIDEREAL) mdcAyanamsa(t, 0*model, &origin);   // in the function that gives the sign stays
+  before: no test failed
+  after:  sign_stays_end_where_the_crossing_searches_do
+
+11 stays only, models swapped
+  src/astro/mdc_astro.cpp
+    from: if (system == MDC_ZODIAC_SIDEREAL) mdcAyanamsa(t, model, &origin);
+    to:   if (system == MDC_ZODIAC_SIDEREAL) mdcAyanamsa(t, model == 2 ? 3 : model == 3 ? 2 : model, &origin);   // in the function that gives the sign stays
+  before: no test failed
+  after:  sign_stays_end_where_the_crossing_searches_do
+
+12 void call only, first aspect
+  src/planets/mdc_planets.cpp
+    from: (index < 0 || root > best)
+    to:   (index < 0 || root < best)
+  before: no test failed
+  after:  void_starts_at_the_last_of_all_contacts_in_a_stay
+
+13 latitude 1.5 arcsec
+  src/planets/apparent.cpp
+    from: out.latRad = ect.elat * kDegToRad;
+    to:   out.latRad = (ect.elat + (index == kCeres || index == kPallas || index == kJuno ? 1.5/3600 : 0)) * kDegToRad;
+  before: no test failed
+  after:  asteroid_positions_and_searches_against_horizons
+
+14 no 1e-12 rule
+  src/astro/mdc_astro.cpp
+    from: if (offset <= mdc::astro::kSameLongitudeRad) sign =
+    to:   if (offset <= 0) sign =
+  before: no test failed
+  after:  previous_constellation_search_skips_a_boundary_just_reached
+
+14 full turn
+  src/astro/mdc_astro.cpp
+    from: const double x = lon == 2*kPi ? 0 : lon;
+    to:   const double x = lon;
+  before: no test failed
+  after:  zodiac_position_and_bounds_validate_every_input
+
+14 coverage of the other bodies
+  src/planets/mdc_planets.cpp
+    from: if (bodies[i] >= 2000000 && !MoonMinusBody(best,
+    to:   if (bodies[i] >= 999999999 && !MoonMinusBody(best,
+  before: no test failed
+  after:  moon_aspect_search_stops_at_the_end_of_small_body_data
+
+14 first cusp unchecked
+  src/astro/mdc_astro.cpp
+    from: if (!ValidLongitude(cusps[0])) return Bad();
+    to:   
+  before: no test failed
+  after:  house_assignment_rejects_bad_arrays_and_accepts_narrow_arcs
+
+14 last second, zeros
+  src/core.cpp
+    from: std::nextafter(start + 86400, start)
+    to:   std::nextafter(start + 86399, start)
+  before: no test failed
+  after:  riseset_windows_include_their_last_half_second
+
+14 last second, rise and set
+  src/core.cpp
+    from: RiseSetInWindow(start, start + 86400,
+    to:   RiseSetInWindow(start, start + 86399,
+  before: no test failed
+  after:  riseset_windows_include_their_last_half_second
+
+14 last second, windows
+  src/core.cpp
+    from: const double b = std::nextafter(end, start);
+    to:   const double b = std::nextafter(end - 1, start);
+  before: a_short_appearance_has_one_rise_time_for_every_lunar_day_call
+  after:  a_short_appearance_has_one_rise_time_for_every_lunar_day_call, riseset_windows_include_their_last_half_second
+
+14 lit percent without latitude
+  src/core.cpp
+    from: illuminatedFraction = (1 + cos(PhaseAngleFrom(moonLam, moonBeta,
+    to:   illuminatedFraction = (1 + cos(PhaseAngleFrom(moonLam, 0*moonBeta,
+  before: api_earthshine_truths, api_phase_scalars_are_true_geometry, phase_usno_day_names_match_usno
+  after:  api_earthshine_truths, api_phase_scalars_are_true_geometry, phase_usno_day_names_match_usno, physical_phase_uses_horizons_43_at_earth_centre
+
+15 tithi half a second late
+  src/core.cpp
+    from: * kSynodicMonthSec, step(i) * 12 * Deg());
+    to:   * kSynodicMonthSec, step(i) * 12 * Deg()) + .5;
+  before: new_and_full_moons_begin_the_next_tithi, phase_tithi_turns_at_new_and_full_moon, tithi_matches_archive_second_ends_and_panchang
+  after:  new_and_full_moons_begin_the_next_tithi, phase_tithi_matches_iae_ends, phase_tithi_turns_at_new_and_full_moon, tithi_matches_archive_second_ends_and_panchang

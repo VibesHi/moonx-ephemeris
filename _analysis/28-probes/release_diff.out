@@ -1,0 +1,10 @@
+3.5.0 forward, repeated events: 6
+3.5.0 backward, repeated events: 10
+3.6.0 forward, repeated events: 0
+3.6.0 backward, repeated events: 0
+3.5.0 forward against backward: 46656 and 46656 events, 462 times differ, by up to 7.272 us, 0 in another order
+3.6.0 forward against backward: 46656 and 46656 events, 0 times differ, by up to 0.000 us, 0 in another order
+forward, 3.5.0 against 3.6.0: 46656 and 46656 events, 437 times differ, by up to 7.629 us, 0 in another order
+backward, 3.5.0 against 3.6.0: 46656 and 46656 events, 412 times differ, by up to 7.629 us, 0 in another order
+tithis 1855276: 3.5.0 asked at an end repeats 207903
+bounds at 4000000 random times differ by up to 626.564 us

@@ -192,6 +192,9 @@ the proposed interface, the test data, the accuracy check and the cost. What eve
   model but 0; they accept 0–3.
 - **Definitions, from the original publications** (research report §1; every value read on a scan or page):
 
+  > **2026-12-22.** Fagan–Bradley is now defined by the 1950.0 value of p. 13 and IAU 2006 precession,
+  > not by Table III. See [note 28](28-release-3.6.0-review.md#faganbradley).
+
   | Model | Printed definition | Data to embed | Outside the printed years |
   |---|---|---|---|
   | Fagan–Bradley | Mean vernal point 335°57′28.64″ at 1950.0, i.e. ayanamsa 24°02′31.36″ (Fagan & Firebrace, *Primer of Sidereal Astrology*, p. 14, 16); Table III pp. 142–143: annual mean positions 1800–2000 at 0.1″. | 201 rows | IAU 2006 precession from the nearest row |
@@ -608,6 +611,9 @@ Raman on the grid beginning 36,525 days before 2025-12-31. On the unshifted
 grid Lahiri took 181.771 / 167.015 ns before and 179.037 / 158.200 ns after.
 
 ### Commit 7. Mean and osculating lunar apogee
+
+> **2026-12-22.** The mean apogee now uses §3.4(b.3) of Simon et al., and the comparison with SOFA
+> needs no added term. See [note 28](28-release-3.6.0-review.md#mean-lunar-apogee).
 
 The mean uses the polynomial on p. 670, §3.4(b.2) of Simon et al. directly. The
 independent SOFA check uses F + Ω − l plus 0.2766″ per century to match that
