@@ -132,5 +132,10 @@ int stage_bounds(double t, int* stage, double* start, double* end)
 }
 ```
 
+For the stage of a date (`mdcDayPhase`, system 1), call it with the last instant of the day,
+`nextafter(to, -INFINITY)`. It then finds the same stage as `mdcDayPhase`. Do not use local noon here: on
+about 13 % of [days](accuracy.md#us-naval-observatory) the new stage begins later than noon, and noon gives the
+stage before it.
+
 The method behind the phases is in [Phases and new moon](phases-and-new-moon.md), and the exact
 contract of each call in [Conventions](conventions.md#3-core-results-mdch).
