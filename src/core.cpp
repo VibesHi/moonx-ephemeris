@@ -823,6 +823,28 @@ void NextOctantAfter(double fromSec, double& when, int& octant)
     octant = octantOdd;
 }
 
+int DayPhase(double from, double to, bool sectors)
+{
+    // The searches look strictly after their start, so start one double before `from` to include
+    // a boundary at `from` itself. The time of a boundary does not depend on where its search
+    // starts, so consecutive days share every boundary out exactly once.
+    const double before = std::nextafter(from, -HUGE_VAL);
+    double when;
+    int entered;
+    if (sectors)
+        NextOctantAfter(before, when, entered);
+    else
+    {
+        int kind;
+        NextPhaseAfter(before, when, kind);
+        entered = 2 * kind;
+    }
+    if (std::isnan(when)) return -1;
+    // A window of at most 48 hours holds one boundary at most: main phases are more than 6 days
+    // apart and sectors last more than 3. Without one, the day lies in the part before the next.
+    return when < to ? entered : (entered + 7) % 8;
+}
+
 void TithiAt(double tSec, int& tithi, double& start, double& end)
 {
     // Subtract the observed fraction of a turn to identify the mean lunation.

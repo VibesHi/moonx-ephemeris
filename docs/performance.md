@@ -14,9 +14,9 @@ the complete `.wasm` file, excluding JavaScript.
 
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
-| Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
-| Core + astro | 81,872 | 37,112 | 704 | 119,688 | 115,998 |
-| Core + astro + planets | 96,388 | 2,409,400 | 1,600 | 2,507,388 | 2,503,116 |
+| Core | 45,296 | 27,024 | 0 | 72,320 | 71,892 |
+| Core + astro | 82,180 | 37,112 | 704 | 119,996 | 116,272 |
+| Core + astro + planets | 96,696 | 2,409,400 | 1,600 | 2,507,696 | 2,503,390 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -68,6 +68,8 @@ particularly when the distance to the next event varies.
 | `mdcSunSemidiameter` | 523.504 ns | 461.242 ns |
 | `mdcPhaseOctant` | 866.519 ns | 1.090 µs |
 | `mdcPhaseUsno` | 938.933 ns | 1.160 µs |
+| `mdcDayPhase` (astronomical) | 4.207 µs | 5.406 µs |
+| `mdcDayPhase` (astrological) | 8.560 µs | 10.940 µs |
 | `mdcTithi` | 8.056 µs | 10.172 µs |
 | `mdcPhaseInfo` | 930.094 ns | 1.149 µs |
 | `mdcEarthshine` | 922.765 ns | 1.157 µs |

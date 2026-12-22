@@ -138,6 +138,8 @@ void Hammer(int seed)
             (void)mdcPhaseOctant(t, &kind);
             int dayName, percent;
             (void)mdcPhaseUsno(t, &dayName, &percent);
+            (void)mdcDayPhase(t, t + 90000, MDC_DAY_PHASE_ASTRONOMICAL, &dayName);
+            (void)mdcDayPhase(t, t + 90000, MDC_DAY_PHASE_ASTROLOGICAL, &dayName);
             int tithi;
             double tithiStart, tithiEnd;
             (void)mdcTithi(t, &tithi, &tithiStart, &tithiEnd);

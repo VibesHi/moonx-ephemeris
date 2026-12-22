@@ -188,7 +188,8 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   (1991), p. 7, and P. Globa, *Лунная астрология*, 2nd ed., Мир Урании
   (2006), ISBN 5-900191-81-8. D. Rudhyar, [*A New Type of Lunation Guidance*](https://www.khaldea.com/rudhyar/astroarticles/lunationguidance.php),
   *Horoscope* (November 1951), describes the eight equal lunation sectors.
-  The library assigns the integer labels.
+  The library assigns the integer labels. Astrodienst's
+  [*Lunation Cycle*](https://www.astro.com/astrowiki/en/Lunation_Cycle) summarises his system.
 
 ## Implementation credits
 

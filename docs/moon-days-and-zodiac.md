@@ -14,7 +14,7 @@ and has no fixed daily duration. It follows the moonrise convention
 described by Globa in the [references](references.md).
 
 For the thirty divisions of the Moon–Sun elongation use
-[`mdcTithi`](phases-and-new-moon.md#6-tithis) instead. These divisions are
+[`mdcTithi`](phases-and-new-moon.md#7-tithis) instead. These divisions are
 independent of the observer and the choice of sidereal offset. Keep
 the exact engine seconds for each boundary. Rounding a start to the
 nearest minute can put it in the preceding day.

@@ -81,9 +81,24 @@ The name belongs to a day, so it differs from a phase event and from the 45° se
   elongation and the name uses the percent.
 
 The counts for 1950–2050 are in [accuracy.md](accuracy.md#us-naval-observatory), with the comparison
-against USNO's answers.
+against USNO's answers. For the phase name of a calendar day, use the next section: this
+rule leaves most days with a quarter without its name.
 
-## 6. Tithis
+## 6. The phase of a day
+
+`mdcDayPhase` names a whole day. It searches for the first phase at or after the start of the day,
+or for the first sector boundary in the astrological system. If that instant comes before the end
+of the day, the day takes its name. Otherwise the day lies entirely in the part of the cycle
+before it, and takes that name.
+
+The time of a phase does not depend on where the search began. The search starts one
+representable number before the day, so that it includes a phase at midnight itself. The next
+day starts from the same number, so each phase falls in exactly one day, whether the
+day has 23, 24 or 25 hours.
+
+[Choosing a phase name](choosing-a-phase.md) shows the two systems side by side and says which to use where.
+
+## 7. Tithis
 
 A tithi is a unit of the Indian lunar calendar: the time in which the Moon gains 12° on the Sun.
 There are thirty from one new moon to the next. Tithi 1 begins at the new moon and tithi 16 at the
@@ -99,7 +114,7 @@ for a new or full moon also start tithis 1 and 16 exactly.
 A tithi is the same everywhere on the Earth. For a day that changes at the local moonrise, use
 [lunar days](moon-days-and-zodiac.md#local-lunar-days).
 
-## 7. Display quantities
+## 8. Display quantities
 
 `mdcPhaseInfo` returns `E / 2π` and the illuminated fraction. For the latter,
 let ψ be the angular separation, D the lunar distance and R the solar

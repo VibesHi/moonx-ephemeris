@@ -47,6 +47,7 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcEarthshine` | Complement of lit fraction, an approximation to Earth's phase |
 | `mdcPhaseOctant` | Sector 0–7 in 45° steps beginning at new moon |
 | `mdcPhaseUsno` | USNO's day name 0–7 and the rounded lit percent it rests on, at the instant the caller gives |
+| `mdcDayPhase(from, to, system, &phase)` | The one name 0–7 of the day [from, to). System 0 (`MDC_DAY_PHASE_ASTRONOMICAL`) uses the main phases, system 1 (`MDC_DAY_PHASE_ASTROLOGICAL`) the 45° sectors. [Which to use where](choosing-a-phase.md). A length outside (0, 172800] seconds or another system returns 5 |
 | `mdcTithi` | Tithi 1–30, a 12° step of the elongation numbered from new moon, and the instants it starts and ends |
 | `mdcMoonAge` | Elapsed days since the most recent new moon |
 | `mdcMostRecentNewMoon` | New moon at or before the input, including a returned event exactly |

@@ -62,6 +62,8 @@ void MoonTransit(double start, double lon, double& upper, double& lower);
 [[nodiscard]] double MostRecentNewMoon(double tSec);
 void NextPhaseAfter(double fromSec, double& when, int& kind);
 void NextOctantAfter(double fromSec, double& when, int& octant);
+// Name of the day [from, to), 0..7, from the main phases or from the sectors; -1 if none is found.
+[[nodiscard]] int DayPhase(double from, double to, bool sectors);
 [[nodiscard]] double NextZodiacIngress(double fromSec, double& boundaryRad);
 [[nodiscard]] double NextMoonLongitudeAfter(double fromSec, double targetLonRad);
 [[nodiscard]] double PreviousMoonLongitude(double before, double targetLonRad);

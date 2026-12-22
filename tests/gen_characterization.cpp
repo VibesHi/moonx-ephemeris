@@ -68,7 +68,8 @@ int main() {
             P(v);
             std::printf(", ");
         }
-        std::printf("%d, %d, %d, %d, %d, ", s.lunarDay, s.octant, s.usnoName, s.usnoPercent, s.tithi);
+        std::printf("%d, %d, %d, %d, %d, %d, %d, ", s.lunarDay, s.octant, s.usnoName, s.usnoPercent, s.tithi,
+                    s.dayAstronomical, s.dayAstrological);
         P(s.tithiStart);
         std::printf(", ");
         P(s.tithiEnd);

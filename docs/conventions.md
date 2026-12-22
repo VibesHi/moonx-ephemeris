@@ -104,6 +104,16 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   names follow from that rule, so a phase can have more or fewer than one day of its own name: in
   1950–2050 about one full moon in six has two days named Full Moon and a few have none. The counts
   are in [accuracy.md](accuracy.md#us-naval-observatory).
+- **The phase of a day** (`mdcDayPhase`): one of the eight values of `mdcPhaseOctant` for a whole day
+  [from, to), given as two instants, normally two local midnights. System 0, astronomical: a day that
+  contains one of the four phase instants has its value, 0, 2, 4 or 6, and any other day has the odd
+  value between its neighbouring phases. System 1, astrological: the 45° sector that begins in the
+  day, or else the sector the day lies in. The instants are those of `mdcNextPhaseAfter` and
+  `mdcNextOctantAfter`. An instant equal to `from` belongs to the day and one equal to `to` to the
+  next day, so consecutive days count each instant once. A day can last up to 48 hours, which is less
+  than any sector, so it never contains two. On a day with a phase instant both systems give the same
+  value. USNO defines the phases as instants; giving a day the name of the instant in it is a
+  convention that this library fixes. [Choosing a phase name](choosing-a-phase.md) gives the default for each use.
 - **Tithi** (`mdcTithi`): one of the thirty 12° steps of the Moon's elongation from the Sun, numbered
   from the new moon. Tithis 1–15 are the waxing half and end at the full moon; 16–30 are the waning
   half and 30 ends at the new moon. A tithi ends when the apparent elongation gains another 12°, so

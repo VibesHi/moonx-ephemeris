@@ -25,13 +25,16 @@ compile() { # label, clang++ arguments...
 
 compile demo demo.cpp
 compile benchmark tests/bench/bench.cpp
-# The C example in README.md, compiled as C against the public header.
-awk '/^```c$/ {f = 1; next} /^```/ {f = 0} f' README.md > tests/.build/readme_example.c
-if ! clang -std=c11 -fsyntax-only -Wall -I. tests/.build/readme_example.c > "$LOG" 2>&1; then
-    echo "check_side_builds: the C example in README.md does not compile:"
-    cat "$LOG"
-    FAILED=1
-fi
+# The C examples in these pages, compiled as C against the public header.
+for page in README.md docs/choosing-a-phase.md; do
+    awk '/^```c$/ {f = 1; next} /^```/ {f = 0} f' "$page" > tests/.build/page_example.c
+    if [ ! -s tests/.build/page_example.c ] ||
+        ! clang -std=c11 -fsyntax-only -Wall -I. tests/.build/page_example.c > "$LOG" 2>&1; then
+        echo "check_side_builds: the C example in $page is missing or does not compile:"
+        cat "$LOG"
+        FAILED=1
+    fi
+done
 for f in tests/horizons/*.cpp; do compile "$f" "$f"; done
 compile tests/gen_characterization.cpp tests/gen_characterization.cpp
 compile tests/gen_de441_moon.cpp tests/gen_de441_moon.cpp

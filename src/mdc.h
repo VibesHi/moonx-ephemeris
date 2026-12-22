@@ -16,8 +16,8 @@
  * Provide writable storage for every output, even the phase buffer at zero capacity.
  * Read outputs only on status 0 (Success). An absent rise or set is NaN on success.
  * Status 5 (ArgumentRange) means a null output pointer, a non-finite input, an argument outside
- * its range (time, place, target longitude, altitude, window length, kind or capacity), or a
- * search that should have found an event and did not.
+ * its range (time, place, target longitude, altitude, window length, kind, system or capacity),
+ * or a search that should have found an event and did not.
  * Only mdcPhasesInRange returns 3 (InvalidDate), for otherwise valid inputs with t1 <= t0.
  *
  * To get the event after the one returned, call a next search again at `when + 60` and a previous
@@ -102,6 +102,24 @@ extern "C"
      * phase can give its name to no day or to two (docs/phases-and-new-moon.md).
      * Both pointers are required. */
     MDC_API int mdcPhaseUsno(double t, int* phase, int* percent);
+    /* The ways mdcDayPhase can name a day. */
+    enum MdcDayPhaseSystem
+    {
+        MDC_DAY_PHASE_ASTRONOMICAL = 0,
+        MDC_DAY_PHASE_ASTROLOGICAL = 1
+    };
+    /* The one phase that names a whole day [from, to), normally from one local midnight to the
+     * next. The values are those of mdcPhaseOctant.
+     * System 0 (astronomical): a day that contains a new moon, first quarter, full moon or last
+     * quarter takes its name (0, 2, 4 or 6). Any other day is the crescent or gibbous between them
+     * (1, 3, 5 or 7).
+     * System 1 (astrological): the 45-degree sector that begins in the day, or else the sector the
+     * whole day lies in.
+     * An event at `from` belongs to this day and an event at `to` to the next. For a moment, such
+     * as a birth, use mdcPhaseOctant. docs/choosing-a-phase.md tells which to use where.
+     * Both times must be supported and 0 < to - from <= 172800. Returns 5 for an invalid time,
+     * length or system, or a null output. */
+    MDC_API int mdcDayPhase(double from, double to, int system, int* phase);
     /* The tithi containing t: one of the thirty 12-degree steps of mdcElongation, numbered from
      * the new moon. *tithi is 1 to 30: 1-15 waxing (15 ends at the full moon), 16-30 waning (30
      * ends at the new moon). *start and *end are the instants at which mdcElongation reaches

@@ -21,8 +21,8 @@ struct CharScenario {
     // The UTC offset `tz` (hours) only selects the local civil day for rise and set.
     // CivilDayStart in test_helpers.h finds the start of that day.
     double t, lonDeg, latDeg, tz;
-    // Outputs are doubles except for the integers `lunarDay`, `octant`, `usnoName`, `usnoPercent`
-    // and `tithi`.
+    // Outputs are doubles except for the integers `lunarDay`, `octant`, `usnoName`, `usnoPercent`,
+    // `tithi` and the two names of the local civil day.
     double moonLon, moonLat, moonDistKm;
     double moonRa, moonDec;
     double sunLon, sunDistKm;
@@ -40,6 +40,7 @@ struct CharScenario {
     int octant;
     int usnoName, usnoPercent;
     int tithi;
+    int dayAstronomical, dayAstrological;
     double tithiStart, tithiEnd;
     double civilBegin, civilEnd, upperTransit, lowerTransit;
 };
@@ -488,6 +489,8 @@ inline void ComputeScenario(CharScenario& s) {
     (void)mdcPhaseOctant(s.t, &s.octant);
     (void)mdcPhaseUsno(s.t, &s.usnoName, &s.usnoPercent);
     (void)mdcTithi(s.t, &s.tithi, &s.tithiStart, &s.tithiEnd);
+    (void)mdcDayPhase(dayStart, dayStart + 86400, MDC_DAY_PHASE_ASTRONOMICAL, &s.dayAstronomical);
+    (void)mdcDayPhase(dayStart, dayStart + 86400, MDC_DAY_PHASE_ASTROLOGICAL, &s.dayAstrological);
     (void)mdcSunAltitudeCrossings(dayStart, lon, lat, -6 * kDeg, &s.civilBegin, &s.civilEnd);
     (void)mdcMoonTransit(dayStart, lon, lat, &s.upperTransit, &s.lowerTransit);
 }

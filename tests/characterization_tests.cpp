@@ -83,6 +83,10 @@ TEST_CASE("characterization_scenarios_match_snapshot", "[char]") {
         CHECK(got.usnoPercent == want.usnoPercent);
         INFO(Str("%s.tithi: got %d want %d", want.name, got.tithi, want.tithi));
         CHECK(got.tithi == want.tithi);
+        INFO(Str("%s.dayAstronomical: got %d want %d", want.name, got.dayAstronomical, want.dayAstronomical));
+        CHECK(got.dayAstronomical == want.dayAstronomical);
+        INFO(Str("%s.dayAstrological: got %d want %d", want.name, got.dayAstrological, want.dayAstrological));
+        CHECK(got.dayAstrological == want.dayAstrological);
     }
 }
 

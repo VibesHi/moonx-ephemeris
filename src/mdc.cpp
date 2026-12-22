@@ -126,6 +126,16 @@ extern "C"
         return Ok();
     }
 
+    int mdcDayPhase(double from, double to, int system, int* phase)
+    {
+        if (!ValidTime(from) || !ValidTime(to) || to <= from || to - from > 172800 ||
+            (system != MDC_DAY_PHASE_ASTRONOMICAL && system != MDC_DAY_PHASE_ASTROLOGICAL) || !phase) return Bad();
+        const int name = mdc::core::DayPhase(from, to, system == MDC_DAY_PHASE_ASTROLOGICAL);
+        if (name < 0) return Bad();
+        *phase = name;
+        return Ok();
+    }
+
     int mdcTithi(double t, int* tithi, double* start, double* end)
     {
         if (!ValidTime(t) || !tithi || !start || !end) return Bad();

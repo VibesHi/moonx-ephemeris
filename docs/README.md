@@ -11,6 +11,7 @@ meaning, origin and accuracy of a result.
 | Check data provenance or find a publication | [Sources](sources.md) and [references](references.md) |
 | Convert Unix time or choose a coordinate frame | [Time and coordinates](time-and-coordinates.md) |
 | Understand the fitted positions | [Sun](sun-position.md) and [Moon](moon-position.md) |
+| Decide which phase name to show, for a day, a birth or a text | [Choosing a phase name](choosing-a-phase.md) |
 | Compute phase events, day names, tithis, illumination or age | [Phases and new moon](phases-and-new-moon.md) |
 | Interpret eclipse contacts and visibility | [Eclipse calls](api.md#astro-module) and [comparisons](accuracy.md#eclipses) |
 | Build a local calendar | [Rise and set](rise-set.md) and [lunar days and zodiac](moon-days-and-zodiac.md) |

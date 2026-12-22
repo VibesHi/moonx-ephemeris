@@ -103,6 +103,16 @@ int main()
         mdcPhaseUsno(t, &o, &p);
         Sink((double)(o + p));
     });
+    Time("mdcDayPhase (astronomical)", [&](double t) {
+        int p = 0;
+        mdcDayPhase(t, t + kDay, MDC_DAY_PHASE_ASTRONOMICAL, &p);
+        Sink((double)p);
+    });
+    Time("mdcDayPhase (astrological)", [&](double t) {
+        int p = 0;
+        mdcDayPhase(t, t + kDay, MDC_DAY_PHASE_ASTROLOGICAL, &p);
+        Sink((double)p);
+    });
     Time("mdcTithi", [&](double t) {
         int n = 0;
         double s = 0, e = 0;

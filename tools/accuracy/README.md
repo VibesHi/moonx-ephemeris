@@ -193,7 +193,8 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   eclipse and of the central path for the eclipses of 2010–2029.
 - **almanacs.** [usno.py](usno.py) pairs the library with every USNO phase and season in
   1700–2100 and with rise and set tables at seven sites; [daynames.py](daynames.py) compares
-  the library's day names with 1,694 USNO one-day answers and counts the days named for each phase;
+  the library's day names with 1,694 USNO one-day answers and with every phase USNO lists in
+  1700–2100, and counts the days named for each phase and the differences between the naming systems;
   [almanac](src/almanac.cpp) solves the
   same rises and sets in DE441. [naoj_events](src/naoj_events.cpp), [relative](src/relative.cpp)
   and [right_ascension](src/right_ascension.cpp) enumerate the events of NAOJ's tables and

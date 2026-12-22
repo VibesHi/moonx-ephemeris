@@ -234,7 +234,7 @@ quantity 10 by 0.001591 / 0.002507 percentage points RMS / worst.
 
 #### Velocity sampling
 
-The [approximation](phases-and-new-moon.md#7-display-quantities) uses
+The [approximation](phases-and-new-moon.md#8-display-quantities) uses
 a velocity on each leg. Varying the TT half-step at 50,001 evenly
 spaced TT epochs over the full interval gives the changes below. The
 stencil is clipped at both limits. These are differences from the
@@ -989,6 +989,28 @@ for a new moon, 100 for a full moon and 50 for a quarter, within three days of e
 | First quarter (1,249 events) | 1,113 / 136 / 0 | 1,138 / 111 / 0 |
 | Full moon (1,250 events) | 6 / 1,041 / 203 | 8 / 1,013 / 229 |
 | Last quarter (1,249 events) | 1,109 / 140 / 0 | 1,138 / 111 / 0 |
+
+For `mdcDayPhase` the reference is USNO's list of phases, with every phase of 1700–2100 to the minute.
+In the astronomical system a day on which USNO lists a phase must carry its name, and any other day the
+crescent or gibbous that follows the last listed phase. The library's names are those on 146,450 of
+146,462 UT days, and 19,833 of the 19,839 phases fall on the listed day. The six others are printed at 00:00. The
+library puts them 4 to 81 seconds earlier, on the day before, so two days differ for each.
+
+The library's own counts compare its two systems of day names, and both with the 45° sector at local
+noon, over the civil days of 1950–2050.
+
+| Names of days, 1950–2050 | UTC | UTC−5 |
+|---|---:|---:|
+| All days | 36,890 | 36,890 |
+| Days with a principal phase | 4,997 | 4,997 |
+| Named differently by the two systems | 13,445 | 13,519 |
+| Named differently, with a principal phase | 0 | 0 |
+| A 45° sector begins | 9,993 | 9,994 |
+| Octant at local noon differs from the astronomical name | 18,358 | 18,724 |
+| Octant at local noon differs from the astrological name | 4,913 | 5,205 |
+
+A 45° sector lasts 76.16 to 100.16 hours, measured on the 494,741 complete ones in the supported
+times. A day of at most 48 hours therefore contains the start of one sector at most.
 
 The USNO sidereal service covers 1800–2050. Probes include every date at
 two longitudes and additional hourly series. For four inconsistent date

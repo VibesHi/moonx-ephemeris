@@ -7,19 +7,26 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 
 ## 3.6.0
 
-This release adds 16 functions and one ayanamsa. Every existing function keeps its arguments, units
+This release adds 17 functions and one ayanamsa. Every existing function keeps its arguments, units
 and return codes. The size and speed figures compare it with 3.5.0.
 
 | [Linked modules](docs/performance.md#linked-size) | Native 3.5.0 | Native 3.6.0 | Change | WebAssembly 3.5.0 | WebAssembly 3.6.0 | Change |
 |---|---:|---:|---:|---:|---:|---:|
-| Core | 67,704 | 72,012 | +4,308 | 68,312 | 71,614 | +3,302 |
-| Core + astro | 108,136 | 119,688 | +11,552 | 105,774 | 115,998 | +10,224 |
-| Core + astro + planets | 2,493,236 | 2,507,388 | +14,152 | 2,490,705 | 2,503,116 | +12,411 |
+| Core | 67,704 | 72,320 | +4,616 | 68,312 | 71,892 | +3,580 |
+| Core + astro | 108,136 | 119,996 | +11,860 | 105,774 | 116,272 | +10,498 |
+| Core + astro + planets | 2,493,236 | 2,507,696 | +14,460 | 2,490,705 | 2,503,390 | +12,685 |
 
 ### Added
 
 In the core (`mdc.h`):
 
+- `mdcDayPhase`: the one phase that names a whole calendar day, from the day's start and end. In the
+  astronomical system the day of a new moon, quarter or full moon takes its name, as in almanacs
+  and weather services, and every other day is a crescent or gibbous. In the astrological
+  system the day takes one of Rudhyar's eight equal stages. [Choosing a phase name](docs/choosing-a-phase.md)
+  says which call to use for a date, a birth or a text. On all but 12 of the 146,462 days of
+  1700–2100 the astronomical names follow USNO's list of phases. The 12 surround six phases that
+  USNO prints at midnight.
 - `mdcMoonPhaseAngle`: the angle Sun–Moon–observer in radians, from 0 for a fully lit Moon to π for
   a dark one, as JPL Horizons defines its quantity 43.
 - `mdcMoonParallacticAngle`: the direction of the zenith at the Moon for an observer on the ground.

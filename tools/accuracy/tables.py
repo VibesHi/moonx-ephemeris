@@ -793,6 +793,19 @@ def almanacs(raw, page):
                     + [" / ".join(count(v) for v in days[offset, kind][1:4]) for offset in (0, -5)])
     page.table("Days named for each phase", ["Days named for the phase, 1950–2050", "UTC: none / one / two",
                                              "UTC−5: none / one / two"], rows)
+    n, phase_days, same, same_phase = map(int, next(row[1:] for row in daynames if row[0] == "Listed"))
+    page.text(f"The astronomical name of mdcDayPhase follows USNO's list on {count(same)} of {count(n)} UT days, "
+              f"with {count(same_phase)} of {count(phase_days)} phases on the listed day")
+    systems = {int(row[1]): [int(v) for v in row[2:]] for row in daynames if row[0] == "Systems"}
+    labels = ["All days", "Days with a principal phase", "Named differently by the two systems",
+              "Named differently, with a principal phase", "A 45° sector begins",
+              "Octant at local noon differs from the astronomical name",
+              "Octant at local noon differs from the astrological name"]
+    page.table("Two systems of day names", ["Names of days, 1950–2050", "UTC", "UTC−5"],
+               [[label, *(count(systems[offset][i]) for offset in (0, -5))] for i, label in enumerate(labels)])
+    n, shortest, longest = next(row[1:] for row in daynames if row[0] == "Sectors")
+    page.text(f"The {count(int(n))} complete 45° sectors in the supported times last {float(shortest):.2f} to "
+              f"{float(longest):.2f} hours")
 
     gm, ga = get("GMST"), get("GAST")
     assert (gm.n, gm.rms, gm.worst) == (get("LMST").n, get("LMST").rms, get("LMST").worst)

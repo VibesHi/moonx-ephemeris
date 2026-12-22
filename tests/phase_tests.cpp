@@ -1,8 +1,9 @@
 // Check phase enumeration and compare event times with USNO's published UT minutes.
 // For 2020–2030, check individual raw errors, their mean and RMS, and the outlier count.
 // See “US Naval Observatory” in docs/accuracy.md for the full almanac comparison.
-// Also check mdcPhaseUsno, USNO's day name, against USNO's one-day answers, and mdcTithi against
-// the tithi ends printed in the Indian Astronomical Ephemeris 2024-2027.
+// Also check mdcPhaseUsno, USNO's day name, against USNO's one-day answers, mdcDayPhase against
+// USNO's list of phases, and mdcTithi against the tithi ends printed in the Indian Astronomical
+// Ephemeris 2024-2027.
 #include "testing.h"
 #include "../src/mdc.h"
 #include "../src/math/utils.h"
@@ -442,6 +443,155 @@ TEST_CASE("phase_usno_name_at_principal_phases", "[phase]") {
             else CHECK((phase >= 5 && phase <= 7));
         }
     }
+}
+
+static int DayPhase(double from, double to, int system) {
+    int phase = -1;
+    REQUIRE(mdcDayPhase(from, to, system, &phase) == 0);
+    return phase;
+}
+
+// Local calendar days around the phases of December 2026: first quarter 17 Dec 05:42 UTC, full
+// moon 24 Dec 01:28 UTC and last quarter 30 Dec 18:59 UTC. The last column is mdcPhaseOctant at
+// local noon, the phase of a moment, which can differ from both names of the day.
+TEST_CASE("day_phase_names_local_days", "[phase]") {
+    struct Row {
+        const char* place;
+        int utcOffset, year, month, day, astronomical, astrological, octantAtNoon;
+    };
+    const Row rows[] = {
+        {"Los Angeles", -8, 2026, 12, 16, 2, 2, 1}, {"New York", -5, 2026, 12, 17, 2, 2, 2},
+        {"London", 0, 2026, 12, 20, 3, 3, 2},       {"New York", -5, 2026, 12, 23, 4, 4, 3},
+        {"London", 0, 2026, 12, 23, 3, 3, 3},       {"London", 0, 2026, 12, 24, 4, 4, 4},
+        {"London", 0, 2026, 12, 26, 5, 4, 4},       {"London", 0, 2026, 12, 28, 5, 5, 5},
+        {"Tokyo", 9, 2026, 12, 31, 6, 6, 6},        {"London", 0, 2027, 1, 5, 7, 7, 7},
+    };
+    for (const Row& r : rows) {
+        const double from = Eng(r.year, r.month, r.day) - r.utcOffset * 3600.0, to = from + 86400;
+        int octant = -1;
+        REQUIRE(mdcPhaseOctant(from + 43200, &octant) == 0);
+        INFO(Str("%s %04d-%02d-%02d", r.place, r.year, r.month, r.day));
+        CHECK(DayPhase(from, to, MDC_DAY_PHASE_ASTRONOMICAL) == r.astronomical);
+        CHECK(DayPhase(from, to, MDC_DAY_PHASE_ASTROLOGICAL) == r.astrological);
+        CHECK(octant == r.octantAtNoon);
+    }
+}
+
+// Every UT day of 2020-2030 against USNO's list of phases: the day of a printed phase has its
+// name in both systems, and in the astronomical one every other day is the crescent or gibbous
+// before the next printed phase.
+TEST_CASE("day_phase_follows_usno_phase_list", "[phase]") {
+    int next = 0, eventDays = 0, days = 0;
+    while (kUsnoPhases[next].year < 2020) ++next;
+    for (double from = Eng(2020, 1, 1); next < kUsnoPhaseCount; from += 86400) {
+        const UsnoPhase& p = kUsnoPhases[next];
+        const bool eventDay = from == Eng(p.year, p.month, p.day);
+        INFO(Str("%s, next USNO phase %04d-%02d-%02d kind %d", FmtUtc(from).c_str(), p.year, p.month, p.day, p.kind));
+        REQUIRE(from <= Eng(p.year, p.month, p.day));
+        const int astronomical = DayPhase(from, from + 86400, 0), astrological = DayPhase(from, from + 86400, 1);
+        REQUIRE(astronomical == (2 * p.kind + (eventDay ? 0 : 7)) % 8);
+        if (eventDay) {
+            REQUIRE(astrological == 2 * p.kind);
+            ++eventDays;
+            ++next;
+        }
+        ++days;
+    }
+    CHECK(eventDays == 545);
+    CHECK(days > 4000);
+}
+
+// A phase or sector that begins exactly at midnight belongs to the day it starts, whatever the
+// day's length, and one in the extra hour of a 25-hour day still names that day.
+TEST_CASE("day_phase_counts_each_start_in_one_day", "[phase]") {
+    int starts = 0;
+    for (double from = Eng(2026, 1, 1); from < Eng(2036, 1, 1);) {
+        double when = 0;
+        int octant = -1;
+        REQUIRE(mdcNextOctantAfter(from, &when, &octant) == 0);
+        const int before = (octant + 7) % 8;
+        const bool mainPhase = octant % 2 == 0;
+        INFO(Str("octant %d begins %s", octant, FmtUtc(when).c_str()));
+        for (double length : {1.0, 82800.0, 86400.0, 90000.0, 172800.0}) {
+            REQUIRE(DayPhase(when - length, when, 1) == before);
+            REQUIRE(DayPhase(when, when + length, 1) == octant);
+            REQUIRE(DayPhase(when - length / 2, std::nextafter(when, INFINITY), 1) == octant);
+            if (!mainPhase) continue;
+            REQUIRE(DayPhase(when - length, when, 0) == before);
+            REQUIRE(DayPhase(when, when + length, 0) == octant);
+            REQUIRE(DayPhase(when - length / 2, std::nextafter(when, INFINITY), 0) == octant);
+            REQUIRE(DayPhase(std::nextafter(when, INFINITY), when + length, 0) == octant + 1);
+        }
+        if (mainPhase) {
+            const double midnight = when - 88200;   // 24.5 hours before
+            for (int system : {0, 1}) {
+                REQUIRE(DayPhase(midnight, midnight + 90000, system) == octant);
+                REQUIRE(DayPhase(midnight + 90000, midnight + 176400, 0) == octant + 1);
+            }
+        }
+        ++starts;
+        from = when + 60;
+    }
+    CHECK(starts > 980);
+}
+
+// 20,000 windows of 1 second to 48 hours over all supported times. The expected names come from
+// other calls: the phases listed in and around the window with the quarter of the cycle at its
+// middle, and the sector in which the window ends.
+TEST_CASE("day_phase_agrees_with_phase_calls_over_supported_times", "[phase]") {
+    const double first = mdc::kMinSupportedTimeSeconds, last = mdc::kMaxSupportedTimeSeconds;
+    int withPhase = 0, edge = 0;
+    for (int i = 0; i < 20000; ++i) {
+        const double length = 1 + std::fmod(i * 7919.0, 172800.0);
+        const double from = first + 120 + (last - first - 172800 - 240) * (i + 0.5) / 20000, to = from + length;
+        int expected = -1;
+        for (const MdcPhaseEvent& e : PhasesInRange(from - 60, to + 60))
+            if (e.when >= from && e.when < to) expected = 2 * e.kind;
+        const bool mainPhase = expected >= 0;
+        if (!mainPhase) {
+            double turn = 0, lit = 0;
+            REQUIRE(mdcPhaseInfo(from + length / 2, &turn, &lit) == 0);
+            expected = 2 * (int)(turn * 4) + 1;
+        }
+        withPhase += mainPhase;
+        INFO(Str("window %.3f + %.0f s", from, length));
+        REQUIRE(DayPhase(from, to, 0) == expected);
+        if (mainPhase) REQUIRE(DayPhase(from, to, 1) == expected);
+        int atEnd = -1, after = -1;
+        REQUIRE(mdcPhaseOctant(to - 0.3, &atEnd) == 0);
+        REQUIRE(mdcPhaseOctant(to + 0.3, &after) == 0);
+        if (atEnd != after) {   // the end of the window falls on the boundary itself
+            ++edge;
+            continue;
+        }
+        REQUIRE(DayPhase(from, to, 1) == atEnd);
+    }
+    CHECK(withPhase > 2000);
+    CHECK(edge <= 1);
+}
+
+TEST_CASE("day_phase_accepts_days_at_the_limits_and_checks_arguments", "[phase]") {
+    const double first = mdc::kMinSupportedTimeSeconds, last = mdc::kMaxSupportedTimeSeconds;
+    int phase = -1;
+    for (int system : {0, 1}) {
+        for (double length : {1.0, 86400.0, 172800.0}) {
+            REQUIRE(mdcDayPhase(first, first + length, system, &phase) == 0);
+            CHECK((phase >= 0 && phase <= 7));
+            REQUIRE(mdcDayPhase(last - length, last, system, &phase) == 0);
+            CHECK((phase >= 0 && phase <= 7));
+        }
+        phase = 99;
+        CHECK(mdcDayPhase(0, 0, system, &phase) == 5);
+        CHECK(mdcDayPhase(86400, 0, system, &phase) == 5);
+        CHECK(mdcDayPhase(0, 172801, system, &phase) == 5);
+        CHECK(mdcDayPhase(0, 86400, system, nullptr) == 5);
+        for (double bad : {std::nan(""), (double)INFINITY, -(double)INFINITY, first - 1, last + 1}) {
+            CHECK(mdcDayPhase(bad, 86400, system, &phase) == 5);
+            CHECK(mdcDayPhase(0, bad, system, &phase) == 5);
+        }
+    }
+    for (int system : {-1, 2}) CHECK(mdcDayPhase(0, 86400, system, &phase) == 5);
+    CHECK(phase == 99);   // a rejected call writes nothing
 }
 
 // The Indian Astronomical Ephemeris prints, for each day, the tithi that ends in it and the end in

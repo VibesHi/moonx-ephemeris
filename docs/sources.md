@@ -46,7 +46,8 @@ such as the default aspect orbs.
 | lunar days | Globa's moonrise count | see §3.6 | 1 826 221 day starts against DE441 at 45° N, 0° longitude, RMS 0.05675 s |
 | tithis | twelve-degree steps of the apparent elongation | Positional Astronomy Centre, India | 1,415 printed ends in the 2024–2027 issues give −4.70 s mean and 5.75 / 20.40 s |
 | the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
-| day names | rounded illumination at local noon | USNO | [1,694 answers of USNO's service](accuracy.md#us-naval-observatory): every name the same |
+| USNO's day names | rounded illumination at local noon | USNO | [1,694 answers of USNO's service](accuracy.md#us-naval-observatory): every name the same |
+| the phase of a day | the principal phase in the day, or Rudhyar's sector | USNO for the phases, Rudhyar for the sectors | [USNO's list for 1700–2100](accuracy.md#us-naval-observatory): 19,833 of 19,839 phases on the listed day, the others printed at midnight |
 | lunar apogee | mean and osculating elements and sky directions | Simon et al., JPL | [SOFA, Horizons and DE441 comparisons](accuracy.md#lunar-apogee) |
 
 ## 2. What "NASA" means here
@@ -265,6 +266,9 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
   functions.
 - [USNO's one-day service](accuracy.md#us-naval-observatory) printed 1,694 day names for dates in
   1700–2100. The library gives the same name every time, and the same percent on all but one day.
+- `mdcDayPhase` in its astronomical system [follows USNO's list of phases](accuracy.md#us-naval-observatory)
+  on 146,450 of the 146,462 UT days of 1700–2100. The 12 others surround six phases that USNO prints
+  at 00:00 and the library puts 4 to 81 seconds earlier.
 
 **The library's own choices.** Phases are taken as seen from the Earth's centre, so a phase instant
 is the same everywhere; USNO says phases are location-independent *"for practical purposes"*. The
@@ -272,11 +276,15 @@ daily rise and set functions return the first rise and the first set of each day
 polar days with two of the same kind, the second is not returned. The day name is the library's
 reading of USNO's answers: the lit percent at local noon, rounded to a whole number, with 0 new,
 100 full, 50 a quarter, otherwise a crescent or a gibbous by whether the Moon is waxing.
+`mdcDayPhase` instead gives a day the name of the principal phase it contains. USNO defines those
+phases as instants and calls the crescents and gibbouses intermediate; naming the whole day after
+the instant is a convention. [Choosing a phase name](choosing-a-phase.md) lists almanacs and
+weather services that use it.
 
 **Not claimed.** Not exact to the second in clock time (§5.3). Rise and set assume standard
 refraction and a sea-level horizon; weather and terrain can move the observed instant by more.
 
-Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`, `mdcPhaseUsno`,
+Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`, `mdcPhaseUsno`, `mdcDayPhase`,
 `mdcSunRiseSetWindow`, `mdcMoonRiseSetWindow`,
 `mdcSunRiseSet`, `mdcMoonRiseSet`, `mdcSunAltitudeCrossings`, `mdcMoonTransit`, `mdcMoonNextRise`,
 `mdcNextMoonTransit`, `mdcMoonTransitsWindow`, `mdcNextSunLongitude`, `mdcMostRecentSunLongitude`.
@@ -476,7 +484,8 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   end would move by the 40 s or so that the Moon needs to cover it.
 - **The eight phases** use [Rudhyar's eight 45° sectors](https://www.khaldea.com/rudhyar/astroarticles/lunationguidance.php)
   with [USNO's](https://aa.usno.navy.mil/faq/moon_phases) phase names. The first sector starts
-  at new moon. The four principal phases mark alternate boundaries.
+  at new moon. The four principal phases mark alternate boundaries. In its astrological system
+  `mdcDayPhase` gives a day the sector that begins in it.
 
 **Checked.**
 - The [Lot of Fortune comparison](accuracy.md#lot-of-fortune)
