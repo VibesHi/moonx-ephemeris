@@ -48,11 +48,11 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[astro]` | [astro_tests.cpp](astro_tests.cpp) | Nutation and sidereal time against SOFA, Greenwich apparent sidereal time against USNO |
 | `[astro]` | [astro_points_tests.cpp](astro_points_tests.cpp) | Lahiri against the Indian Astronomical Ephemeris, Fagan–Bradley, Krishnamurti and Raman against annual tables, nodes and apogees against SOFA, DE441 and Horizons |
 | `[astro]` | [astro_chart_tests.cpp](astro_chart_tests.cpp), [astro_aspects_tests.cpp](astro_aspects_tests.cpp) | Chart angles and house cusps from their geometry, polar fallback, house membership at and around cusps, Pars Fortunae at the solar horizon and aspect orbs |
-| `[astro]` | [astro_crossings_tests.cpp](astro_crossings_tests.cpp), [astro_eclipses_tests.cpp](astro_eclipses_tests.cpp) | USNO seasons, forward and backward longitude crossings, NASA eclipse lists, DE441 grazing cases, lunar durations, USNO and Besselian solar contacts and visibility |
+| `[astro]` | [astro_crossings_tests.cpp](astro_crossings_tests.cpp), [astro_eclipses_tests.cpp](astro_eclipses_tests.cpp) | USNO seasons, forward and backward longitude crossings, sign stays against the crossing searches and the USNO seasons, NASA eclipse lists, DE441 grazing cases, lunar durations, USNO and Besselian solar contacts and visibility |
 | `[astro]` | [astro_constellations_tests.cpp](astro_constellations_tests.cpp) | [CDS VI/42](../tools/constellations/README.md#inputs) worked examples, J2000 zodiac starts against CDS VI/49, adjacent longitude ownership and previous and next changes against a scan |
 | `[moon][jpl]` | [moon_jpl_tests.cpp](moon_jpl_tests.cpp) | Lunar longitude and latitude against DE441 |
 | `[planets][jpl]` | [sun_jpl_tests.cpp](sun_jpl_tests.cpp) | Direction and distance of the Sun used for light deflection against DE441 |
-| `[planets]` | [planets_tests.cpp](planets_tests.cpp) | Packed data, places, stations, cycles, sign changes and exact Moon aspects against DE441 and Horizons, bidirectional aspect continuation, bounded void-of-course intervals, Mercury's right ascension stations against NAOJ's UT minutes, and Chiron's domain edges |
+| `[planets]` | [planets_tests.cpp](planets_tests.cpp) | Packed data, places, stations, cycles, sign changes and exact Moon aspects against DE441 and Horizons, bidirectional aspect continuation, the last of all contacts before a void-of-course interval, the end of the small bodies' data, Mercury's right ascension stations against NAOJ's UT minutes, and Chiron's domain edges |
 | `[oracle]` | [oracle_tests.cpp](oracle_tests.cpp) | Compatibility with Astronomy Engine at matched TT and nutation |
 | `[char]` | [characterization_tests.cpp](characterization_tests.cpp) | [Regression snapshot](#characterization) across all three modules |
 
@@ -378,7 +378,8 @@ The [asteroid recipe](../tools/planets/README.md#four-asteroids) produces
 every 1,461st six-hour observation of each body. The event lists keep all stations
 and sign changes found from the six-hour tables, with a zero longitude increment
 counted as direct to avoid duplicating a turn. The [tests](planets_tests.cpp) also
-check cycles, Moon aspects and the integration limits. The snapshot exercises all
+check cycles, Moon aspects and the integration limits. The largest differences occur on a few dates only, so
+the RMS of each body's longitude, latitude and distance is limited too. The snapshot exercises all
 four bodies from 2026-01-01.
 
 ### Exact Moon aspects from Horizons

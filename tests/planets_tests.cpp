@@ -352,6 +352,41 @@ TEST_CASE("void_intervals_use_only_contacts_inside_the_selected_stay", "[planets
     }
 }
 
+TEST_CASE("void_starts_at_the_last_of_all_contacts_in_a_stay", "[planets][void]") {
+    // With nine angles a stay usually has many contacts. Walk them one by one with the forward
+    // aspect search, and compare the last with the start of the void interval.
+    const int bodies[]={10,1,2,4,5,6,7,8,9};
+    double angles[9];
+    const int degrees[]={0,30,45,60,90,120,135,150,180};
+    for (int i=0;i<9;++i) angles[i]=degrees[i]*kDeg;
+    int several=0, contacts=0;
+    double t=Eng(2026,1,1);
+    for (int stay=0;stay<40;++stay) {
+        int k,has,i,j,count=0,lastBody=-1,lastAngle=-1;
+        double entry,exit,start,end,last=0;
+        REQUIRE(mdcMoonSignBounds(t,MDC_ZODIAC_TROPICAL,0,&k,&entry,&exit)==0);
+        for (double w=entry;;) {
+            REQUIRE(mdcNextMoonAspect(w,bodies,9,angles,9,&w,&i,&j)==0);
+            if (w>=exit) break;
+            last=w;
+            lastBody=i;
+            lastAngle=j;
+            ++count;
+        }
+        CAPTURE(k,entry,exit,count);
+        REQUIRE(mdcMoonVoidOfCourseInSign(entry,exit,bodies,9,angles,9,&start,&end,&has,&i,&j)==0);
+        CHECK(end==exit);
+        CHECK(has==(count>0));
+        CHECK(start==(count ? last : entry));
+        CHECK((i==lastBody && j==lastAngle));
+        several+=count>1;
+        contacts+=count;
+        t=exit;
+    }
+    INFO(contacts);
+    CHECK(several==40);
+}
+
 TEST_CASE("void_bounds_include_entry_exclude_exit_and_preserve_ties", "[planets][void]") {
     const int bodies[]={10,10};
     for (double target : {0.,.37,kPi}) {
@@ -621,14 +656,29 @@ TEST_CASE("asteroid_positions_and_searches_against_horizons", "[planets][asteroi
         {2.94, 1.98, 69, 32, 787}, {2.07, 1.68, 66, 28, 698},
         {3.10, 2.05, 72, 30, 1546}, {3.53, 2.14, 64, 21, 1492}
     };
+    // The largest differences occur at a few dates only, so the RMS of each body is limited too, at
+    // the value measured on these 900 dates rounded up.
+    constexpr double rms[4][3] = {{.739, .033, 10.8}, {.737, .034, 10.2}, {.739, .033, 11.0}, {.745, .070, 10.8}};
+    double squares[4][3] = {};
+    int count[4] = {};
     for (const auto& r : asteroids::positions) {
         CAPTURE(r.body, r.jd);
-        const auto& limit = limits[r.body-2000001];
+        const int k = r.body-2000001;
         double l, b, d;
         REQUIRE(mdcPlanetEcliptic(EngineOfTt(r.jd-2451545), r.body, &l, &b, &d) == 0);
-        CHECK(std::abs(std::remainder(l-r.lon*kDeg, 2*kPi))*kArcsecPerRad < limit[0]);
-        CHECK(std::abs(b-r.lat*kDeg)*kArcsecPerRad < limit[1]);
-        CHECK(std::abs(d-r.au*kAuKm) < limit[2]);
+        const double error[3] = {std::remainder(l-r.lon*kDeg, 2*kPi)*kArcsecPerRad, (b-r.lat*kDeg)*kArcsecPerRad,
+                                 d-r.au*kAuKm};
+        for (int j = 0; j < 3; ++j) {
+            CHECK(std::abs(error[j]) < limits[k][j]);
+            squares[k][j] += error[j]*error[j];
+        }
+        ++count[k];
+    }
+    for (int k = 0; k < 4; ++k) {
+        const auto root = [&](int j) { return std::sqrt(squares[k][j]/count[k]); };
+        WARN(Str("%d: n %d, RMS longitude %.3f\", latitude %.3f\", distance %.1f km", 2000001+k, count[k], root(0),
+                 root(1), root(2)));
+        for (int j = 0; j < 3; ++j) CHECK(root(j) < rms[k][j]);
     }
     // Start once and enumerate the full lists, including the final partial scan
     // step of Ceres and Juno in 2499. A missed or duplicate event shifts the list.
@@ -686,6 +736,28 @@ TEST_CASE("asteroid_cycles_aspects_and_limits", "[planets][asteroids]") {
         REQUIRE(mdcMoonEcliptic(a, &b, &c, &d) == 0);
         REQUIRE(mdcPlanetEcliptic(a, body, &l, &c, &d) == 0);
         CHECK(std::abs(std::remainder(l-b, 2*kPi)) < 1e-9);
+    }
+}
+
+TEST_CASE("moon_aspect_search_stops_at_the_end_of_small_body_data", "[planets][asteroids][moon-aspects]") {
+    // Inside the data the search succeeds. When the next aspect would lie beyond them it returns 5,
+    // also when the list contains the Sun, whose data go on.
+    const double end = EngineOfTt(2634166.5-2451545);
+    const double angles[] = {0, kPi/3, kPi/2, 2*kPi/3, kPi};
+    for (int body : {2000001, 2000002, 2000003, 2000004, 2002060}) {
+        CAPTURE(body);
+        const int both[] = {10, body};
+        double t = end-15*86400, w;
+        int i, j, found = 0;
+        while (mdcNextMoonAspect(t, &body, 1, angles, 5, &w, &i, &j) == 0) {
+            REQUIRE((w > t && w <= end));
+            t = w;
+            ++found;
+        }
+        CHECK(found > 0);
+        CHECK(mdcNextMoonAspect(t, &body, 1, angles, 5, &w, &i, &j) == 5);
+        CHECK(mdcNextMoonAspect(end-60, both, 2, angles, 5, &w, &i, &j) == 5);
+        CHECK(mdcNextMoonAspect(end-60, both, 1, angles, 5, &w, &i, &j) == 0);
     }
 }
 

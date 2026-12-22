@@ -20,7 +20,7 @@ TEST_CASE("physical_phase_uses_horizons_43_at_earth_centre", "[phase]") {
     // TT is printed in the observer table. Recover the library input clock.
     // Both limits round the measured native and WebAssembly differences
     // on this direct sample up to the next thousandth of an arcsecond.
-    double sum = 0;
+    double sum = 0, worstLit = 0;
     int n = 0;
     bool full = false, dark = false, quarter = false;
     for (const auto& row : phase_angle::kRows) {
@@ -34,6 +34,10 @@ TEST_CASE("physical_phase_uses_horizons_43_at_earth_centre", "[phase]") {
         REQUIRE((angle >= 0 && angle <= kPi));
         const double error = (angle/kDeg - row.phiDeg)*3600;
         CHECK(std::abs(error) < .668);
+        // mdcPhaseInfo's lit fraction against the percent Horizons prints beside the angle.
+        double turn, lit;
+        REQUIRE(mdcPhaseInfo(ut*86400 + mdc::kEngineEpochToUtSeconds, &turn, &lit) == 0);
+        worstLit = std::fmax(worstLit, std::abs(100*lit - row.percent));
         sum += error * error;
         ++n;
         full |= angle < kDeg;
@@ -42,6 +46,8 @@ TEST_CASE("physical_phase_uses_horizons_43_at_earth_centre", "[phase]") {
     }
     CHECK((full && dark && quarter));
     CHECK(std::sqrt(sum/n) < .195);
+    WARN(Str("lit percent against Horizons: worst %.5f points", worstLit));
+    CHECK(worstLit < .0025);
 }
 
 TEST_CASE("physical_phase_covers_both_ends_and_checks_arguments", "[phase]") {
@@ -468,7 +474,7 @@ TEST_CASE("phase_tithi_matches_iae_ends", "[phase]") {
             continue;
         }
         CHECK(start <= printed - 3600.0);
-        CHECK(std::fabs(end - printed) < 30.0);
+        CHECK(std::fabs(end - printed) < 20.41);
         diffs.push_back(end - printed);
     }
     CHECK(misprint != nullptr);
@@ -476,8 +482,7 @@ TEST_CASE("phase_tithi_matches_iae_ends", "[phase]") {
     double mean = 0;
     for (double d : diffs) mean += d;
     mean /= (double)diffs.size();
-    CHECK(mean > -6.0);
-    CHECK(mean < -3.5);
+    CHECK_THAT(mean, WithinAbs(-4.70, .01));
 }
 
 TEST_CASE("tithi_matches_archive_second_ends_and_panchang", "[phase]") {

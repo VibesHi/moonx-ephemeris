@@ -116,9 +116,11 @@ TEST_CASE("house_assignment_rejects_bad_arrays_and_accepts_narrow_arcs", "[astro
     CHECK(mdcHouseOfLongitude(0,c.data(),nullptr)==5);
     for (double bad : {-4.,7.,std::nan(""),std::numeric_limits<double>::infinity()}) {
         CHECK(mdcHouseOfLongitude(bad,c.data(),&h)==5);
-        auto copy=c;
-        copy[11]=bad;
-        CHECK(mdcHouseOfLongitude(0,copy.data(),&h)==5);
+        for (int i : {0,5,11}) {
+            auto copy=c;
+            copy[i]=bad;
+            CHECK(mdcHouseOfLongitude(0,copy.data(),&h)==5);
+        }
     }
     for (int i=0;i<12;++i) {
         auto copy=c;

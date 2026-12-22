@@ -387,6 +387,42 @@ TEST_CASE("riseset_continue_from_first_of_two_moonrises", "[riseset]") {
     CHECK(at == before + 1);
 }
 
+TEST_CASE("riseset_windows_include_their_last_half_second", "[riseset]") {
+    // Ask for windows that end half a second after an event and half a second before it. In
+    // September the Sun rises later each day and in March it sets later, so a 24-hour window that
+    // ends at such an event does not contain the one of the day before.
+    const double lat = 50*kDeg;
+    const auto near = [](double got, double want) { return std::abs(got-want) < .001; };
+    double rise, set, a, b;
+    for (const double day : {Eng(2026,9,10), Eng(2026,3,10)}) {
+        const bool autumn = day == Eng(2026,9,10);
+        REQUIRE(mdcSunRiseSet(day, 0, lat, &rise, &set) == 0);
+        REQUIRE(mdcSunRiseSet((autumn ? rise : set)-86399.5, 0, lat, &a, &b) == 0);
+        CHECK(near(autumn ? a : b, autumn ? rise : set));
+        REQUIRE(mdcSunAltitudeCrossings(day, 0, lat, -.1, &rise, &set) == 0);
+        REQUIRE(mdcSunAltitudeCrossings((autumn ? rise : set)-86399.5, 0, lat, -.1, &a, &b) == 0);
+        CHECK(near(autumn ? a : b, autumn ? rise : set));
+        for (const bool upward : {true, false}) {
+            REQUIRE(mdcMoonRiseSet(day, 0, lat, &rise, &set) == 0);
+            const double event = upward ? rise : set;
+            REQUIRE(mdcMoonRiseSet(event-86399.5, 0, lat, &a, &b) == 0);
+            CHECK(near(upward ? a : b, event));
+            REQUIRE(mdcMoonTransit(day, 0, lat, &rise, &set) == 0);
+            const double transit = upward ? rise : set;
+            REQUIRE(mdcMoonTransit(transit-86399.5, 0, lat, &a, &b) == 0);
+            CHECK(near(upward ? a : b, transit));
+            for (const auto window : {mdcMoonRiseSetWindow, mdcSunRiseSetWindow}) {
+                REQUIRE(window(day, day+86400, 0, lat, &rise, &set) == 0);
+                const double e = upward ? rise : set;
+                REQUIRE(window(e-3600, e+.5, 0, lat, &a, &b) == 0);
+                CHECK(near(upward ? a : b, e));
+                REQUIRE(window(e-3600, e-.5, 0, lat, &a, &b) == 0);
+                CHECK(std::isnan(upward ? a : b));
+            }
+        }
+    }
+}
+
 TEST_CASE("riseset_windows_end_at_supported_limit", "[riseset]") {
     const double from = 10 * 36525 * 86400.0 - 1;
     double rise, set;

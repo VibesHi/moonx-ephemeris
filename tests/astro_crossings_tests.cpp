@@ -80,6 +80,14 @@ TEST_CASE("zodiac_position_and_bounds_validate_every_input", "[astro][zodiac]") 
         CHECK(mdcMoonSignBounds(bad,0,0,&s,&x,&y)==5);
         CHECK(mdcSunSignBounds(bad,0,0,&s,&x,&y)==5);
     }
+    // A full turn is the same longitude as zero.
+    for (int system : {0,1,2}) {
+        int zero;
+        double u,v;
+        REQUIRE(mdcZodiacPosition(0,0,system,0,&zero,&u,&v)==0);
+        REQUIRE(mdcZodiacPosition(0,2*kPi,system,0,&s,&x,&y)==0);
+        CHECK((s==zero && x==u && y==v));
+    }
     CHECK(mdcZodiacPosition(0,0,0,0,nullptr,&x,&y)==5);
     CHECK(mdcZodiacPosition(0,0,0,0,&s,nullptr,&y)==5);
     CHECK(mdcZodiacPosition(0,0,0,0,&s,&x,nullptr)==5);
@@ -117,6 +125,58 @@ TEST_CASE("astro_sun_crossings_match_usno_seasons", "[astro]") {
     WARN(Str("Sun crossings vs USNO seasons 1700-2100 (n=%d): RAW mean %+.4f min, RMS %.4f, worst %.3f; "
              "ROUNDED minute-exact %.1f %%",
              n, sum / n, std::sqrt(sum2 / n), worst, 100.0 * exact / n));
+}
+
+TEST_CASE("sign_stays_end_where_the_crossing_searches_do", "[astro][zodiac]") {
+    // The two kinds of call share no search code. Each stay of the Moon and of the Sun must end when
+    // that body, and not the other, reaches the next sign of the same zodiac.
+    struct Zodiac { int system, model; };
+    const Zodiac zodiacs[] = {{MDC_ZODIAC_TROPICAL, 0},
+                              {MDC_ZODIAC_SIDEREAL, MDC_AYANAMSA_LAHIRI},
+                              {MDC_ZODIAC_SIDEREAL, MDC_AYANAMSA_FAGAN_BRADLEY},
+                              {MDC_ZODIAC_SIDEREAL, MDC_AYANAMSA_KRISHNAMURTI},
+                              {MDC_ZODIAC_SIDEREAL, MDC_AYANAMSA_RAMAN},
+                              {MDC_ZODIAC_ASTRONOMICAL, 0}};
+    double worst = 0;
+    for (const auto z : zodiacs) for (const bool moon : {true, false}) for (double t : {Eng(1700,6,1), Eng(2026,1,1)}) {
+        for (int i = 0; i < 14; ++i) {
+            CAPTURE(z.system, z.model, moon, t);
+            int sign, next;
+            double entry, exit, when;
+            REQUIRE((moon ? mdcMoonSignBounds : mdcSunSignBounds)(t, z.system, z.model, &sign, &entry, &exit) == 0);
+            const double from = entry + 3600, target = (sign + 1) % 12 * kPi / 6;
+            next = (sign + 1) % 12;
+            if (z.system == MDC_ZODIAC_TROPICAL)
+                REQUIRE((moon ? mdcNextMoonLongitude : mdcNextSunLongitude)(from, target, &when) == 0);
+            else if (z.system == MDC_ZODIAC_SIDEREAL)
+                REQUIRE((moon ? mdcNextMoonLongitudeSidereal : mdcNextSunLongitudeSidereal)(from, z.model, target,
+                                                                                            &when) == 0);
+            else {
+                REQUIRE((moon ? mdcNextMoonZodiacConstellation : mdcNextSunZodiacConstellation)(from, &when, &next) == 0);
+                CHECK(next == (sign + 1) % 13);
+            }
+            worst = std::fmax(worst, std::abs(exit - when));
+            CHECK(std::abs(exit - when) < .0001);
+            t = exit;
+        }
+    }
+    WARN(Str("sign stays against crossing searches: worst %.2e s", worst));
+}
+
+TEST_CASE("tropical_sun_signs_begin_at_the_usno_seasons", "[astro][zodiac]") {
+    // The equinoxes and solstices are the starts of signs 0, 3, 6 and 9. Same limits as above.
+    for (const auto& r : usno_seasons::kRows) {
+        CAPTURE(r.when);
+        const double printed = EngineOfJdUt(r.jdUt);
+        int before, after;
+        double a, b, entry, exit;
+        REQUIRE(mdcSunSignBounds(printed - 3600, MDC_ZODIAC_TROPICAL, 0, &before, &a, &b) == 0);
+        REQUIRE(mdcSunSignBounds(printed + 3600, MDC_ZODIAC_TROPICAL, 0, &after, &entry, &exit) == 0);
+        CHECK(after == 3 * r.kind);
+        CHECK(before == (3 * r.kind + 11) % 12);
+        CHECK(b == entry);
+        CHECK(std::abs(entry - printed) < (r.jdUt < 2472000.5 ? 90. : 150.));
+    }
 }
 
 TEST_CASE("previous_sun_crossings_skip_equal_targets_and_use_moving_origins", "[astro]") {

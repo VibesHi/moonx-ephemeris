@@ -91,6 +91,36 @@ TEST_CASE("calendar_backward_searches_and_argument_checks", "[api][calendar]") {
     }
 }
 
+TEST_CASE("previous_constellation_search_skips_a_boundary_just_reached", "[api][calendar]") {
+    // At the entry of a stay the body is usually less than 1e-12 rad past the boundary. The search
+    // must then return the entry before this one. When rounding puts it further past, it returns
+    // this one.
+    int skipped = 0;
+    for (const bool moon : {true, false}) {
+        const auto bounds = moon ? mdcMoonSignBounds : mdcSunSignBounds;
+        const auto previous = moon ? mdcMostRecentMoonZodiacConstellation : mdcMostRecentSunZodiacConstellation;
+        double t = Eng(2026,1,1);
+        for (int i = 0; i < 26; ++i) {
+            int sign, last, entered;
+            double entry, exit, before, w;
+            REQUIRE(bounds(t, MDC_ZODIAC_ASTRONOMICAL, 0, &sign, &entry, &exit) == 0);
+            REQUIRE(bounds(entry-3600, MDC_ZODIAC_ASTRONOMICAL, 0, &last, &before, &w) == 0);
+            double lon, lat, km, past;
+            REQUIRE((moon ? mdcMoonEcliptic(entry, &lon, &lat, &km) : mdcSunEcliptic(entry, &lon, &km)) == 0);
+            REQUIRE(mdcZodiacConstellation(entry, lon, &entered, &past) == 0);
+            t = exit;
+            if (entered != sign || std::abs(past-1e-12) < 1e-13) continue;   // too close to call
+            const bool skip = past < 1e-12;
+            CAPTURE(moon, sign, entry, past);
+            REQUIRE(previous(entry, &w, &entered) == 0);
+            CHECK(entered == (skip ? last : sign));
+            CHECK(std::abs(w-(skip ? before : entry)) < .0001);
+            skipped += skip;
+        }
+    }
+    CHECK(skipped > 30);
+}
+
 TEST_CASE("previous_sun_crossings_validate_times_models_and_storage", "[api][calendar]") {
     constexpr double lo=-40.*36525*86400, hi=10.*36525*86400;
     double w;
