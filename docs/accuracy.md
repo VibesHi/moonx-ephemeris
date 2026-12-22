@@ -685,10 +685,12 @@ or rounding the contacts before selection can lose this interval.
 
 Krishnamurti and Raman define their ayanamsas by [yearly tables](../tests/goldens/annual_ayanamsa.h),
 1840–2001 and 1880–2000. The library's mean offset, without nutation, is compared with every
-printed value on 1 January at 00:00 TT. The figures are RMS / worst in arcseconds. Raman's 1932
-row prints 7′ between 26′51″ and 28′31″ in the adjacent years. The print column takes it as
-printed. The resolved column reads it as 27′, as the library does. At the two worked dates in Raman's
-*Manual*, 1912 and 1918, his table is one arcsecond below his approximate rule.
+transcribed row on 1 January at 00:00 TT. The library's table comes from the same transcription, so
+this checks the interpolation and not the reading of the books. Krishnamurti prints whole
+arcminutes: his own values are uncertain by about 30″. The figures are RMS / worst in arcseconds.
+Raman's 1932 row prints 7′ between 26′51″ and 28′31″ in the adjacent years. The print column takes
+it as printed. The resolved column reads it as 27′, as the library does. At the two worked dates in
+Raman's *Manual*, 1912 and 1918, his table is one arcsecond below his approximate rule.
 
 | Model | Rows | Print ″ | Resolved ″ |
 |---|---:|---:|---:|

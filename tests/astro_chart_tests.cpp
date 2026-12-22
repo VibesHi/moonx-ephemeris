@@ -29,6 +29,18 @@ TEST_CASE("lot_of_fortune_owns_zero_altitude_and_reverses_at_night", "[astro][fo
     }
 }
 
+TEST_CASE("fortune_reproduces_the_example_of_paulus", "[astro][fortune]") {
+    // Chapter 23, a day birth: Sun 28 Pisces, Moon 28 Aquarius, Ascendant 11 Leo. The arc from the
+    // Sun to the Moon is 330 degrees and the lot is 11 Cancer. The arc the other way, which he uses
+    // at night and for the second lot, gives 11 Virgo.
+    const double sun = (330+28)*kDeg, moon = (300+28)*kDeg, ascendant = (120+11)*kDeg;
+    int day;
+    CHECK(std::abs(mdc::astro::LotOfFortune(ascendant, moon, sun, .1, day)/kDeg - (90+11)) < 1e-12);
+    CHECK(day == 1);
+    CHECK(std::abs(mdc::astro::LotOfFortune(ascendant, moon, sun, -.1, day)/kDeg - (150+11)) < 1e-12);
+    CHECK(day == 0);
+}
+
 TEST_CASE("fortune_uses_airless_solar_centre_and_eastern_chart_axis", "[astro][fortune]") {
     bool daylight=false,night=false;
     const auto check=[&](double t,double lon,double lat) {

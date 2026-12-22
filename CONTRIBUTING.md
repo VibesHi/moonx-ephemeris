@@ -37,9 +37,13 @@ about the library. Skip only the steps that do not apply.
      and when a golden, a file marked as generated, a generator or a fetch script has no entry
      there. Give each new generator an entry; the generator, or its README recipe, records it.
      State in a generated file's first lines which generator wrote it and that it must not be
-     edited. Every input is public and each recipe downloads it, so anyone can rerun what the
-     check names. Two exceptions: the size table needs the toolchain it names (Apple clang on
-     macOS and Emscripten), and `chiron_data.cpp` cannot be reproduced exactly
+     edited. Every input is public, and each recipe downloads it or reads a file in the
+     repository, so anyone can rerun what the check names. A few inputs were typed from printed
+     pages, such as the [ayanamsa tables](tools/ayanamsa/README.md) and Dalton's
+     [table of houses](tools/accuracy/README.md). They are kept in the repository, and the README
+     beside each names the pages to check it against. Three outputs can differ for someone else. The size table needs the toolchain it
+     names (Apple clang on macOS and Emscripten). `chiron_data.cpp` and `asteroid_data.cpp` come
+     from JPL Horizons, which answers with its current orbit solution
      ([tools/planets](tools/planets/README.md#chiron)). Leave those failing and say so in the pull
      request; a maintainer reruns them.
    - Add each new library source to its module's list in [tests/sources.sh](tests/sources.sh), and

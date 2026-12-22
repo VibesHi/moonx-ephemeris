@@ -46,7 +46,7 @@ such as the default aspect orbs.
 | the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
 | Day names | Rounded illumination at local noon | USNO | [Daily names and percentages](accuracy.md#us-naval-observatory) |
 | Sidereal zodiac (Fagan–Bradley) | The 1950.0 value in the *Primer of Sidereal Astrology*, p. 13, plus IAU 2006 precession | Fagan and Firebrace | [Within 1.328″ of the book's 201 yearly positions](accuracy.md#faganbradley-offsets) |
-| Sidereal zodiac (Krishnamurti, Raman) | Interpolation of their yearly tables | Krishnamurti, Raman | [Every yearly value reproduced](accuracy.md#annual-ayanamsas) |
+| Sidereal zodiac (Krishnamurti, Raman) | Interpolation of their yearly tables | Krishnamurti, Raman | [Every transcribed row returned](accuracy.md#annual-ayanamsas) |
 | Lunar apogee | Mean and osculating elements and sky directions | Simon et al., JPL | [SOFA, Horizons and DE441 comparisons](accuracy.md#lunar-apogee) |
 
 ## 2. What "NASA" means here
@@ -431,11 +431,11 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   Porphyry and Whole Sign follow Houlding (*The Houses: Temples of the Sky*, 2006).
   For house membership the library assigns longitudes eastward from
   each supplied cusp up to the next, including only the starting cusp.
-- **Pars Fortunae** follows the first lot in
+- **The Lot of Fortune**, or Pars Fortunae, follows
   [Paulus Alexandrinus, chapter 23](references.md#charts-constellations-and-counting-conventions).
-  The day arc runs from the Sun to the Moon and the night arc reverses
-  it. Apply that arc to the eastern Ascendant. The library uses the
-  topocentric solar centre at or above the airless horizon to define day.
+  By day the arc from the Sun to the Moon is added to the Ascendant, and by night the arc from the
+  Moon to the Sun. His example has the Sun at 28° Pisces, the Moon at 28° Aquarius and the
+  Ascendant at 11° Leo, and gives 11° Cancer for a day birth. The library gives the same.
 - **The sidereal zodiac**: the Lahiri ayanamsa as the
   [Indian Astronomical Ephemeris](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
   defines it: 23°51′25.53″ at 2000 plus IAU 2006 precession, with nutation.
@@ -508,10 +508,11 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   IAU 2006 precession.
   The offset with nutation differs from the same calculation in SOFA by 6.08×10⁻⁴ / 2.73×10⁻³″
   on 50,001 dates over the full interval.
-- [At the annual epochs](accuracy.md#annual-ayanamsas), all 162 Krishnamurti means
-  (1840–2001) reproduce the printed values within 0.000001″. So do all 121 Raman means
-  (1880–2000) after resolving a missing tens digit in 1932. Including that misprint
-  gives 109.091 / 1,200.000″ against the printed table.
+- [At the annual epochs](accuracy.md#annual-ayanamsas) the library returns the transcribed rows
+  of both books to 0.000001″: 162 of Krishnamurti (1840–2001) and 121 of Raman (1880–2000). This
+  checks the interpolation, not the tables themselves. Krishnamurti prints whole arcminutes, so his
+  values are uncertain by about 30″. Raman's 1932 row lacks a tens digit, which the library
+  restores. With the misprint kept, the difference is 109.091 / 1,200.000″.
 - Against the same issues' sign-entry times printed to 0.1 minute, 60 Sun entries give
   6.16 / 10.88 s and all 800 timed Moon entries give 4 386 / 52 706 s. The 789 Moon entries
   within one minute of DE441 give 5.67 / 14.06 s. The other eleven differ by hours from DE441 too.

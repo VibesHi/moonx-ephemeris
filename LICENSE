@@ -161,10 +161,11 @@ SOFTWARE.
   `tests/goldens/annual_ayanamsa.h` use numerical entries from K. S. Krishnamurti,
   *Krishnamurti Padhdhati* I, pp. 140–141, and B. V. Raman, *Hindu Predictive Astrology*,
   Table IV, p. 287. The [Digital Library of India record](https://archive.org/details/in.ernet.dli.2015.128044)
-  marks its scan out of copyright. The [Raman scan record](https://archive.org/metadata/hindu-predictive-astrology-b.-v.-raman)
-  names Umair Mirza and lists [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
-  The repository retains numerical values and implements the calculation independently.
-  It distributes no page images. The 1932 discrepancy is documented in the data headers.
+  marks the scan of the first book as out of copyright. The second book, copyright Dr. B. V. Raman,
+  states that all rights are reserved. The Creative Commons tag on
+  [its scan](https://archive.org/details/hindu-predictive-astrology-b.-v.-raman) was set by the
+  person who uploaded it, and no open licence for the book was identified. Only numbers were taken
+  from either book. No text, artwork or page layout is distributed or licensed here.
   The Fagan–Bradley test rows are numerical positions from Cyril Fagan and
   R. C. Firebrace, *Primer of Sidereal Astrology*, American Federation of
   Astrologers, ISBN 9780866904278, Table III, pp. 142–143. The library itself uses

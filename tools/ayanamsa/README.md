@@ -68,7 +68,7 @@ JPEG page used. The repository contains no page images.
 | K. S. Krishnamurti, *Krishnamurti Padhdhati* I, [p. 140](https://archive.org/details/in.ernet.dli.2015.128044/page/n164/mode/1up) | `3fba6cbbd94f1d680dfd700d4ddf7db106ebc662a896b45a32208d04639c8862` |
 | [p. 141](https://archive.org/details/in.ernet.dli.2015.128044/page/n165/mode/1up), including the continuation rule | `a5ae4cc47e5313aff0ea1765eefb9043e7edadebdcaecf8aca0b582409ddd60c` |
 | B. V. Raman, *Hindu Predictive Astrology*, Table IV, [p. 287](https://archive.org/details/hindu-predictive-astrology-b.-v.-raman/page/n302/mode/1up) | `9c5cec6ee02c5208f7a23a7cff446e068b37b4a5d0b25a9ef35c12ea4017f262` |
-| B. V. Raman, *A Manual of Hindu Astrology*, 1972, [p. 54](https://archive.org/details/ISVP_a-manual-of-hindu-astrology-by-venkat-raman-english-raman-publications-banglore/page/n56/mode/2up) | `66efa82ac1698c956198ffa341804b8d5b30cefec0fa143b2e9582e8183fb0d7` |
+| B. V. Raman, *A Manual of Hindu Astrology*, 1972, [p. 54](https://archive.org/details/ISVP_a-manual-of-hindu-astrology-by-venkat-raman-english-raman-publications-banglore/page/n56/mode/2up) | `333fa01f6d67d2e65e5a479afbd64a7ae2b2f8c8db463116bfcbaaea1d58ee18` |
 
 Krishnamurti's damaged digits read 21° in 1854 and 22° in 1934. The 1948 and 1955
 minutes read 02 and 08. In each case the adjacent rows and steps of zero or one

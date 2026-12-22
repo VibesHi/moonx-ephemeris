@@ -247,9 +247,12 @@ the latest. Moonrise, moonset and the next and windowed transits have no such li
     Besselian years. Reading it as 1 January 1950 instead would change the offset by 0.01″.
     The book's own yearly table for 1800–2000 stays
     [within 1.328″](accuracy.md#faganbradley-offsets) of this definition.
-  - **2 Krishnamurti.** Annual table for 1840–2001. Before 1840 apply the change in
-    IAU 2006 general precession from the first row. After 2001 add 50.2388475″ per year.
-  - **3 Raman.** Annual table for 1880–2000. Extend from each endpoint at 50⅓″ per year.
+  - **2 Krishnamurti.** His annual table for 1840–2001. It prints whole arcminutes, so each value
+    is uncertain by about 30″ and neighbouring years differ by 0′ or 1′. Before 1840 the library
+    continues the first row with IAU 2006 general precession, and after 2001 the last row with his
+    50.2388475″ per year.
+  - **3 Raman.** His annual table for 1880–2000, printed to 1″. Outside it the library continues
+    the first and the last row with his 50⅓″ per year.
 
   For models 2 and 3 the library treats the printed values as mean offsets on 1 January
   at 00:00 TT, interpolating linearly between successive Gregorian year starts. A fraction

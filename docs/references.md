@@ -144,7 +144,7 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   SOFA `iauEpb` and `iauEpb2jd` give the conventional Besselian epoch
   conversion from J. H. Lieske (1979), *Astronomy and Astrophysics* 73, 282.
 - K. S. Krishnamurti, [*Krishnamurti Padhdhati*, vol. I, pp. 139–141](https://archive.org/details/in.ernet.dli.2015.128044/page/n164/mode/2up),
-  gives the yearly offsets, a worked example and the rate after 2001.
+  gives the yearly offsets in whole arcminutes, a worked example and the rate after 2001.
 - B. V. Raman, [*Hindu Predictive Astrology*, Table IV, p. 287](https://archive.org/details/hindu-predictive-astrology-b.-v.-raman/page/n302/mode/1up),
   20th edition, 1996 reprint. See also [*A Manual of Hindu Astrology*, 1972, p. 54](https://archive.org/details/ISVP_a-manual-of-hindu-astrology-by-venkat-raman-english-raman-publications-banglore/page/n56/mode/2up)
   for the approximate rate, fractional years and worked examples. The [transcription notes](../tools/ayanamsa/README.md)
@@ -175,9 +175,11 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   2nd ed. (1900), supplies a printed Placidus comparison. See
   [chart.cpp](../src/astro/chart.cpp) for the spherical definitions and
   [API guide](api.md) for the library's aspect rules.
-- Paulus Alexandrinus, *Introduction to Astrology*, [chapter 23, first lot](https://zodiac.stream/library/paulus/23-23-on-the-seven-lots-in-the-panaretos/).
-  The solar-to-lunar arc from the Ascendant reverses at night. The
-  altitude criterion in [conventions](conventions.md) is the library's choice.
+- Paulus Alexandrinus (4th century), *Elementa apotelesmatica*, ed. Æ. Boer (Leipzig: Teubner,
+  1958), chapter 23, defines the Lot of Fortune and works an example.
+  [An English translation of the chapter](https://zodiac.stream/library/paulus/23-23-on-the-seven-lots-in-the-panaretos/)
+  follows that edition. The test uses the example. How the library tells day from night is its own
+  [convention](conventions.md).
 - Ptolemy, *Tetrabiblos*, tr. F. E. Robbins, Loeb Classical Library (1940),
   [Book I](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/1B*.html):
   chapter 13 names the four aspects (opposition, trine, quartile, sextile) and
