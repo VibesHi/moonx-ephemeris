@@ -62,7 +62,7 @@ and reference tables. [Accuracy](accuracy.md) reports the comparisons.
 |---|---|
 | IAU [Resolution B1.6 (2000)](https://www.iau.org/common/Uploaded%20files/IB88.pdf#page=19) and [Resolution B1 (2006)](https://www.iau.org/common/Uploaded%20files/IB99.pdf#page=12) | IAU 2000A and its abridged 2000B model, adoption of P03 precession and definition of the ecliptic |
 | N. Capitaine, P. T. Wallace and J. Chapront (2003), [*Expressions for IAU 2000 precession quantities*](https://doi.org/10.1051/0004-6361:20031539), *A&A* **412**, 567–586 (P03 expressions on p. 581) | P03 solution, mean obliquity and general precession in longitude. For the latter the implementation uses the coefficients of SOFA `iauP06e` |
-| G. Petit and B. Luzum, eds. (2010), [*IERS Conventions*, Technical Note 36, chapter 5](https://iers-conventions.obspm.fr/content/chapter5/icc5.pdf) | Eq. 5.15 gives the Earth rotation angle. Eq. 5.40 gives the Fukushima–Williams angles referred to the GCRS. Eq. 5.43 gives polynomial lunisolar arguments. [Table 5.2d](https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2d.txt) gives the CIO locator series |
+| G. Petit and B. Luzum, eds. (2010), [*IERS Conventions*, Technical Note 36](https://www.iers.org/iers/en/publications/technicalnotes/tn36), [chapter 5](https://www.iers.org/fileadmin/SharedDocs/Publikationen/EN/IERS/Publications/tn/TechnNote36/tn36_043.pdf) | Eq. 5.15 gives the Earth rotation angle. Eq. 5.40 gives the Fukushima–Williams angles referred to the GCRS. Eq. 5.43 gives polynomial lunisolar arguments. Table 5.2d, complete in the file `tab5.2d.txt` ([archived copy](https://web.archive.org/web/20240920231636/https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2d.txt)), gives the CIO locator series |
 | P. T. Wallace and N. Capitaine (2006), [*Precession-nutation procedures consistent with IAU 2006 resolutions*](https://syrte.obspm.fr/iau2006/aa06_459.IAU06prec.pdf), *A&A* **459**, 981–985 | [Bias and precession matrix](../src/math/frames.cpp), equation of the origins and [apparent sidereal time](../src/astro/sidereal.cpp) |
 | [IAU SOFA, ANSI C issue 2023-10-11](https://www.iausofa.org/2023-10-11c) | Reference routines `iauPfw06`, `iauEcm06`, `iauNut00b`, `iauNut06a`, `iauPn06a`, `iauGst06`, `iauGst06a`, `iauGmst82` and `iauObl06`. The apparent-place reference uses `iauDtdb`, `iauLd` and `iauAb` |
 | S. Aoki, B. Guinot, G. H. Kaplan, H. Kinoshita, D. D. McCarthy and P. K. Seidelmann (1982), *The new definition of universal time*, *A&A* **105**, 359–361 | The IAU 1982 mean sidereal time of `mdcGmst` and `mdcLmst` |
@@ -181,7 +181,7 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   follows that edition. The test uses the example. How the library tells day from night is its own
   [convention](conventions.md).
 - Ptolemy, *Tetrabiblos*, tr. F. E. Robbins, Loeb Classical Library (1940),
-  [Book I](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/1B*.html):
+  [Book I](http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/1B*.html):
   chapter 13 names the four aspects (opposition, trine, quartile, sextile) and
   chapter 22 reckons the signs from the equinoxes and solstices.
 - The moonrise count is described by P. and T. Globa, *О чем молчит Луна*
