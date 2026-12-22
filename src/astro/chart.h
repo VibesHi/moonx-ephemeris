@@ -28,6 +28,11 @@ double MidheavenLongitude(double ramc, double eps);
 // instant at |lat| = pi/2 - eps) the Ascendant is taken as Midheaven + pi/2.
 double AscendantLongitude(double ramc, double eps, double lat);
 
+// Where sign k (0..11) of an equal zodiac starts when its first sign starts at `origin`. The Whole
+// Sign cusps and the sign lookups both take it from here: a cusp computed any other way can differ
+// in its last bit and fall in the sign before.
+double SignStartLongitude(double origin, int k);
+
 enum class HouseSystem : int
 {
     Placidus = 0,

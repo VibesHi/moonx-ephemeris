@@ -229,6 +229,10 @@ it returns the right endpoint when no representable time remains between the end
   circles. Near one, and at the poles, rounding can make the difference exactly 0 or π.
 - **Placidus is undefined for |latitude| ≥ 90° − true obliquity.** There `mdcHouseCusps` uses
   Porphyry and reports it in `systemUsed`. It never returns approximate Placidus cusps.
+- **Whole Sign cusps are the starts of the signs.** They are exactly the values at which
+  `mdcZodiacPosition` begins each sign, so it places a cusp in its own sign at offset 0. This
+  holds for the tropical zodiac with `signOriginRad` 0, and for a sidereal zodiac with the value
+  that `mdcAyanamsa` returns at the same time.
 - **House by longitude.** `mdcHouseOfLongitude` uses the library's
   convention of measuring eastward in ecliptic longitude from each cusp
   up to, but excluding, the next. House 1 begins at the first supplied

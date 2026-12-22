@@ -230,7 +230,7 @@ double SignStart(double t, int system, int model, int k)
     }
     double origin = 0;
     if (system == MDC_ZODIAC_SIDEREAL) mdcAyanamsa(t, model, &origin);
-    return WrapRad(origin + k*kPi/6);
+    return mdc::astro::SignStartLongitude(origin, k);
 }
 
 struct ZodiacPlace
@@ -257,7 +257,7 @@ ZodiacPlace LocateSign(double t, double lon, int system, int model)
     {
         double origin = 0;
         if (system == MDC_ZODIAC_SIDEREAL) mdcAyanamsa(t, model, &origin);
-        for (int k = 0; k < count; ++k) starts[k] = WrapRad(origin + k*kPi/6);
+        for (int k = 0; k < count; ++k) starts[k] = mdc::astro::SignStartLongitude(origin, k);
     }
     // Compare on the input turn. Adding a full turn to a negative
     // longitude just below zero can round it up to zero.

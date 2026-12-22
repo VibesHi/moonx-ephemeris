@@ -865,7 +865,7 @@ independently computed shortest arcs of supplied Sun and Moon longitudes.
 |---|---:|---:|
 | Placidus meridian residual ″ | 929,736 | 2.12×10⁻¹⁰ / 3.43×10⁻⁹ |
 | Porphyry intermediate cusps ″ | 1,461,000 | 8.62×10⁻¹¹ / 3.66×10⁻¹⁰ |
-| Whole Sign cusps with Lahiri origin ″ | 4,383,000 | 9.63×10⁻¹¹ / 3.88×10⁻¹⁰ |
+| Whole Sign cusps with Lahiri origin ″ | 4,383,000 | 8.09×10⁻¹¹ / 3.88×10⁻¹⁰ |
 | Incorrect polar fallback, 0/1 | 132,816 | 0 / 0 |
 | Incorrect default aspect decision, 0/1 | 365,251 | 0 / 0 |
 | Signed orb among matches ″ | 121,995 | 3.70×10⁻¹¹ / 9.16×10⁻¹¹ |

@@ -410,6 +410,33 @@ TEST_CASE("astro_whole_sign_houses_are_the_signs_from_the_rising_one", "[astro]"
     CHECK(rule.violations == 0);
 }
 
+TEST_CASE("astro_whole_sign_cusps_are_the_exact_starts_of_the_twelve_signs", "[astro]") {
+    // mdcZodiacPosition must place every cusp at the very start of its own sign, not at the end of
+    // the sign before. The last bit of the longitude decides this.
+    struct Zodiac { int system, model; };
+    long wrong = 0, cusps = 0;
+    for (const Zodiac z : {Zodiac{MDC_ZODIAC_TROPICAL, 0}, Zodiac{MDC_ZODIAC_SIDEREAL, MDC_AYANAMSA_LAHIRI},
+                           Zodiac{MDC_ZODIAC_SIDEREAL, MDC_AYANAMSA_FAGAN_BRADLEY},
+                           Zodiac{MDC_ZODIAC_SIDEREAL, MDC_AYANAMSA_KRISHNAMURTI},
+                           Zodiac{MDC_ZODIAC_SIDEREAL, MDC_AYANAMSA_RAMAN}}) {
+        for (int i = 0; i < 1000; ++i) {
+            const double t = (i - 800) * 157766399.7, lat = std::remainder(i * 0.7, 3.0);
+            double origin = 0, ramc, asc, mc, c[12], offset, width;
+            int used, rising, sign;
+            if (z.system == MDC_ZODIAC_SIDEREAL) REQUIRE(mdcAyanamsa(t, z.model, &origin) == 0);
+            REQUIRE(mdcChartAngles(t, 0.3, lat, &ramc, &asc, &mc) == 0);
+            REQUIRE(mdcZodiacPosition(t, asc, z.system, z.model, &rising, &offset, &width) == 0);
+            REQUIRE(mdcHouseCusps(t, 0.3, lat, 2, origin, c, &used) == 0);
+            for (int k = 0; k < 12; ++k, ++cusps) {
+                REQUIRE(mdcZodiacPosition(t, c[k], z.system, z.model, &sign, &offset, &width) == 0);
+                wrong += sign != (rising + k) % 12 || offset != 0;
+            }
+        }
+    }
+    INFO(wrong << " of " << cusps << " cusps");
+    CHECK(wrong == 0);
+}
+
 TEST_CASE("astro_placidus_falls_back_to_porphyry_where_it_is_undefined", "[astro]") {
     // At |lat| >= pi/2 - eps some ecliptic points never rise or set, so Placidus
     // falls back to Porphyry.

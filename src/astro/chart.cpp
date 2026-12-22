@@ -11,7 +11,6 @@ namespace
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kTwoPi = 6.283185307179586476925287;
-constexpr double kSign = kPi / 6; // 30 deg
 
 // The Placidus search stops at an exact root, when the bracket width or step size is at most
 // kTolerance radians of longitude, or after kMaxIterations iterations.
@@ -104,17 +103,19 @@ double AscendantLongitude(double ramc, double eps, double lat)
     return east >= 0.0 ? Wrap(std::atan2(y, x)) : Wrap(std::atan2(-y, -x));
 }
 
+double SignStartLongitude(double origin, int k)
+{
+    return Wrap(origin + k * kPi / 6);
+}
+
 HouseSystem HouseCusps(HouseSystem system, double ramc, double eps, double lat, double signOrigin,
                        std::array<double, 12>& cusps)
 {
     const double asc = AscendantLongitude(ramc, eps, lat);
     if (system == HouseSystem::WholeSign)
     {
-        // Signs indexed mod 12 from the origin, so a tropical chart's cusps are exact multiples of
-        // 30 deg (summing 30 deg steps past 360 would leave cusps at 2pi - 1 ulp).
-        const double rising = std::floor(Wrap(asc - signOrigin) / kSign); // 0..11
-        for (std::size_t i = 0; i < cusps.size(); ++i)
-            cusps[i] = Wrap(signOrigin + kSign * std::fmod(rising + static_cast<double>(i), 12.0));
+        const int rising = static_cast<int>(Wrap(asc - signOrigin) / (kPi / 6)); // 0..11, or 12 by rounding
+        for (int i = 0; i < 12; ++i) cusps[i] = SignStartLongitude(signOrigin, (rising + i) % 12);
         return system;
     }
 

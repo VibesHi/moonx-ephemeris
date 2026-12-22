@@ -8,9 +8,9 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) grows by 4,308, 11,696 and
-14,296 bytes for core, core plus astro and all modules, respectively. WebAssembly
-grows by 3,302, 10,373 and 12,560 bytes in the same order.
+[linked native size](docs/performance.md#linked-size) grows by 4,308, 11,552 and
+14,152 bytes for core, core plus astro and all modules, respectively. WebAssembly
+grows by 3,302, 10,224 and 12,411 bytes in the same order.
 
 ### Added
 
@@ -109,6 +109,9 @@ grows by 3,302, 10,373 and 12,560 bytes in the same order.
   0.012 µs. One daily window gained a rise. One 23-hour window gained
   a rise and two lost one. No grid window changed event presence.
 
+- The Whole Sign cusps of `mdcHouseCusps` are exactly the starts of the signs that the new
+  `mdcZodiacPosition` uses, so each cusp lies in its own sign. A cusp can differ from 3.5.0 in
+  its last bit, by up to 8.9×10⁻¹⁶ rad.
 - `mdcSolarEclipseLocal` keeps `maximum` between C2 and C3 when they exist. 3.5.0 kept it only
   between C1 and C4, so at the very edge of a central path it could fall outside the central
   phase. Along 592 path edges of the 46 solar eclipses of 2010–2029 this moves `maximum` by up to
