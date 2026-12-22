@@ -52,22 +52,23 @@ double AnnualMeanArcsec(double tt, int model)
     double rate;
     switch (model)
     {
-        case 2:
-            if (tt < JanuaryFirst(1840))
-                return base + kKrishnamurti[0] +
-                       (GeneralPrecessionArcsec(tt) - GeneralPrecessionArcsec(JanuaryFirst(1840)));
-            rows = kKrishnamurti;
-            start = 1840;
-            last = 2001 - start;
-            rate = 50.2388475;
-            break;
-        case 3:
-            rows = kRaman;
-            start = 1880;
-            last = 2000 - start;
-            rate = 151.0 / 3;
-            break;
-        default: return std::numeric_limits<double>::quiet_NaN();
+    case 2:
+        if (tt < JanuaryFirst(1840))
+            return base + kKrishnamurti[0] +
+                   (GeneralPrecessionArcsec(tt) - GeneralPrecessionArcsec(JanuaryFirst(1840)));
+        rows = kKrishnamurti;
+        start = 1840;
+        last = 2001 - start;
+        rate = 50.2388475;
+        break;
+    case 3:
+        rows = kRaman;
+        start = 1880;
+        last = 2000 - start;
+        rate = 151.0 / 3;
+        break;
+    default:
+        return std::numeric_limits<double>::quiet_NaN();
     }
     const double years = CalendarYear(tt) - start;
     if (years < 0) return base + rows[0] + years * rate;

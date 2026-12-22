@@ -273,7 +273,8 @@ the latest. Moonrise, moonset and the next and windowed transits have no such li
   on the true equinox of date, in [0, 2π). Kind 0 uses the mean element of Simon et al.
   (1994), §3.4(b.3). Kind 1 uses Ω + ω from the instantaneous geometric geocentric orbit.
   This element sum differs from the longitude of the direction to the apogee point on an
-  inclined orbit. Both include position nutation. TT stands in for TDB. The signed rate
+  inclined orbit. Both include position nutation. TT stands in for TDB
+  (Barycentric Dynamical Time, which stays within 2 ms of TT). The signed rate
   in radians per TT day uses a centred difference at ±0.01 day, unwrapped across zero.
   The full input range in §1 applies, including the endpoints where the rate samples
   extend beyond it. Invalid times, other kinds and null outputs return 5.

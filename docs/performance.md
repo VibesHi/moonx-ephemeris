@@ -82,56 +82,56 @@ particularly when the distance to the next event varies.
 | `mdcLast` | 680.965 ns | 794.415 ns |
 | `mdcChartAngles` | 626.617 ns | 650.819 ns |
 | `mdcParsFortunae` | 2.421 µs | 2.683 µs |
-| `mdcHouseCusps` (Placidus) | 3.085 µs | 3.181 µs |
-| `mdcHouseOfLongitude` | 48.023 ns | 44.429 ns |
-| `mdcHouseCusps` (Placidus, 66 N) | 3.361 µs | 3.317 µs |
+| `mdcHouseCusps` (Placidus) | 3.169 µs | 3.313 µs |
+| `mdcHouseOfLongitude` | 25.244 ns | 25.181 ns |
+| `mdcHouseCusps` (Placidus, 66 N) | 3.465 µs | 3.639 µs |
 | `mdcAyanamsa` (Lahiri) | 238.575 ns | 165.662 ns |
-| `mdcAyanamsa` (Fagan–Bradley) | 170.838 ns | 157.525 ns |
+| `mdcAyanamsa` (Fagan–Bradley) | 180.762 ns | 160.021 ns |
 | `mdcAyanamsa` (Krishnamurti) | 178.394 ns | 161.079 ns |
 | `mdcAyanamsa` (Raman) | 178.892 ns | 159.142 ns |
 | `mdcMoonNode` (mean) | 502.885 ns | 456.802 ns |
 | `mdcMoonNode` (true) | 2.204 µs | 2.979 µs |
-| `mdcMoonApogee` (mean) | 499.804 ns | 466.158 ns |
-| `mdcMoonApogee` (osculating) | 16.313 µs | 24.722 µs |
-| `mdcMoonApogeeEcliptic` (mean) | 548.077 ns | 513.775 ns |
-| `mdcMoonApogeeEcliptic` (osculating) | 16.178 µs | 24.720 µs |
+| `mdcMoonApogee` (mean) | 524.438 ns | 453.075 ns |
+| `mdcMoonApogee` (osculating) | 16.501 µs | 24.857 µs |
+| `mdcMoonApogeeEcliptic` (mean) | 570.383 ns | 494.871 ns |
+| `mdcMoonApogeeEcliptic` (osculating) | 16.392 µs | 24.771 µs |
 | `mdcNextSunLongitude` | 3.295 µs | 3.011 µs |
 | `mdcNextSunLongitudeSidereal` (Lahiri) | 2.274 µs | 2.105 µs |
-| `mdcNextSunLongitudeSidereal` (Fagan–Bradley) | 2.300 µs | 2.138 µs |
+| `mdcNextSunLongitudeSidereal` (Fagan–Bradley) | 2.339 µs | 2.139 µs |
 | `mdcNextSunLongitudeSidereal` (Krishnamurti) | 2.382 µs | 2.204 µs |
 | `mdcNextSunLongitudeSidereal` (Raman) | 2.397 µs | 2.187 µs |
 | `mdcNextMoonLongitudeSidereal` (Lahiri) | 3.447 µs | 5.403 µs |
-| `mdcNextMoonLongitudeSidereal` (Fagan–Bradley) | 3.664 µs | 5.595 µs |
+| `mdcNextMoonLongitudeSidereal` (Fagan–Bradley) | 3.620 µs | 5.607 µs |
 | `mdcNextMoonLongitudeSidereal` (Krishnamurti) | 3.673 µs | 5.655 µs |
 | `mdcNextMoonLongitudeSidereal` (Raman) | 3.684 µs | 5.639 µs |
 | `mdcConstellation` | 359.300 ns | 404.702 ns |
 | `mdcZodiacConstellation` | 527.933 ns | 516.013 ns |
 | `mdcZodiacConstellationStarts` | 513.842 ns | 511.277 ns |
-| `mdcZodiacPosition` (tropical) | 25.363 ns | 30.154 ns |
-| `mdcZodiacPosition` (Lahiri) | 206.496 ns | 190.373 ns |
-| `mdcZodiacPosition` (Fagan–Bradley) | 206.240 ns | 198.571 ns |
-| `mdcZodiacPosition` (KP) | 209.762 ns | 200.817 ns |
-| `mdcZodiacPosition` (Raman) | 212.973 ns | 196.217 ns |
-| `mdcZodiacPosition` (astronomical) | 521.656 ns | 520.623 ns |
-| `mdcMoonSignBounds` (tropical) | 33.333 µs | 45.653 µs |
-| `mdcMoonSignBounds` (Lahiri) | 40.329 µs | 52.020 µs |
-| `mdcMoonSignBounds` (Fagan–Bradley) | 43.314 µs | 55.737 µs |
-| `mdcMoonSignBounds` (KP) | 40.404 µs | 51.990 µs |
-| `mdcMoonSignBounds` (Raman) | 43.834 µs | 55.802 µs |
-| `mdcMoonSignBounds` (astronomical) | 48.301 µs | 59.590 µs |
-| `mdcSunSignBounds` (tropical) | 30.675 µs | 28.064 µs |
-| `mdcSunSignBounds` (Lahiri) | 27.071 µs | 26.645 µs |
-| `mdcSunSignBounds` (Fagan–Bradley) | 28.353 µs | 27.513 µs |
-| `mdcSunSignBounds` (KP) | 28.365 µs | 26.836 µs |
-| `mdcSunSignBounds` (Raman) | 42.052 µs | 40.028 µs |
-| `mdcSunSignBounds` (astronomical) | 37.421 µs | 36.961 µs |
+| `mdcZodiacPosition` (tropical) | 37.240 ns | 37.554 ns |
+| `mdcZodiacPosition` (Lahiri) | 227.602 ns | 192.946 ns |
+| `mdcZodiacPosition` (Fagan–Bradley) | 222.804 ns | 195.829 ns |
+| `mdcZodiacPosition` (KP) | 231.298 ns | 222.800 ns |
+| `mdcZodiacPosition` (Raman) | 223.885 ns | 215.198 ns |
+| `mdcZodiacPosition` (astronomical) | 549.423 ns | 502.352 ns |
+| `mdcMoonSignBounds` (tropical) | 33.803 µs | 45.714 µs |
+| `mdcMoonSignBounds` (Lahiri) | 42.123 µs | 50.701 µs |
+| `mdcMoonSignBounds` (Fagan–Bradley) | 44.143 µs | 53.107 µs |
+| `mdcMoonSignBounds` (KP) | 42.325 µs | 50.551 µs |
+| `mdcMoonSignBounds` (Raman) | 44.141 µs | 53.245 µs |
+| `mdcMoonSignBounds` (astronomical) | 48.565 µs | 58.945 µs |
+| `mdcSunSignBounds` (tropical) | 31.749 µs | 27.944 µs |
+| `mdcSunSignBounds` (Lahiri) | 28.586 µs | 25.252 µs |
+| `mdcSunSignBounds` (Fagan–Bradley) | 29.470 µs | 26.504 µs |
+| `mdcSunSignBounds` (KP) | 28.634 µs | 25.850 µs |
+| `mdcSunSignBounds` (Raman) | 42.745 µs | 38.033 µs |
+| `mdcSunSignBounds` (astronomical) | 38.085 µs | 35.411 µs |
 | `mdcNextSunZodiacConstellation` | 3.326 µs | 3.177 µs |
 | `mdcNextMoonZodiacConstellation` | 4.412 µs | 6.366 µs |
 | `mdcNextLunarEclipse` | 37.219 µs | 48.088 µs |
 | `mdcLunarEclipseDetails` | 123.692 µs | 156.515 µs |
-| `mdcLunarEclipseLocal` | 131.354 µs | 166.627 µs |
+| `mdcLunarEclipseLocal` | 134.459 µs | 166.515 µs |
 | `mdcNextSolarEclipse` | 84.977 µs | 105.580 µs |
-| `mdcSolarEclipseLocal` | 133.233 µs | 157.409 µs |
+| `mdcSolarEclipseLocal` | 135.534 µs | 157.606 µs |
 | `mdcPlanetEcliptic` (Mercury) | 2.400 µs | 3.288 µs |
 | `mdcPlanetEcliptic` (Jupiter) | 1.820 µs | 2.734 µs |
 | `mdcPlanetLongitudeRate` (Venus) | 4.762 µs | 6.506 µs |
@@ -145,11 +145,11 @@ particularly when the distance to the next event varies.
 | `mdcNextPlanetStation` (Chiron) | 42.820 µs | 64.411 µs |
 | `mdcNextPlanetZodiacIngress` (Mercury) | 76.303 µs | 105.221 µs |
 | `mdcNextPlanetZodiacIngress` (Pluto) | 333.461 µs | 500.594 µs |
-| `mdcMostRecentMoonAspect` (9 bodies, 5 angles) | 89.723 µs | 125.807 µs |
-| `mdcNextMoonAspect` (9 bodies, 5 angles) | 90.623 µs | 126.879 µs |
-| `mdcMoonVoidOfCourseInSign` (9 bodies, 5 angles, 48 h) | 424.642 µs | 595.517 µs |
+| `mdcMostRecentMoonAspect` (9 bodies, 5 angles) | 92.143 µs | 124.301 µs |
+| `mdcNextMoonAspect` (9 bodies, 5 angles) | 91.835 µs | 124.402 µs |
+| `mdcMoonVoidOfCourseInSign` (9 bodies, 5 angles, 48 h) | 435.081 µs | 608.980 µs |
 | `mdcAspects` (12 points, default set) | 463.677 ns | 537.135 ns |
-| `mdcHouseCusps` (Porphyry) | 688.698 ns | 719.340 ns |
+| `mdcHouseCusps` (Porphyry) | 697.617 ns | 792.754 ns |
 | `mdcMoonAge` | 3.710 µs | 4.715 µs |
 | `mdcMostRecentNewMoon` | 3.746 µs | 4.712 µs |
 | `mdcNextPhaseAfter` | 4.311 µs | 5.467 µs |
@@ -158,12 +158,12 @@ particularly when the distance to the next event varies.
 | `mdcNextMoonLongitude` | 4.761 µs | 6.446 µs |
 | `mdcMostRecentMoonZodiacConstellation` | 4.494 µs | 6.481 µs |
 | `mdcMostRecentMoonLongitudeSidereal` (Lahiri) | 3.666 µs | 5.588 µs |
-| `mdcMostRecentMoonLongitudeSidereal` (Fagan–Bradley) | 3.572 µs | 5.461 µs |
+| `mdcMostRecentMoonLongitudeSidereal` (Fagan–Bradley) | 3.559 µs | 5.526 µs |
 | `mdcMostRecentMoonLongitudeSidereal` (KP) | 3.602 µs | 5.492 µs |
 | `mdcMostRecentMoonLongitudeSidereal` (Raman) | 3.632 µs | 5.560 µs |
 | `mdcMostRecentSunLongitude` | 3.336 µs | 3.130 µs |
 | `mdcMostRecentSunLongitudeSidereal` (Lahiri) | 2.342 µs | 2.086 µs |
-| `mdcMostRecentSunLongitudeSidereal` (Fagan–Bradley) | 2.349 µs | 2.135 µs |
+| `mdcMostRecentSunLongitudeSidereal` (Fagan–Bradley) | 2.341 µs | 2.138 µs |
 | `mdcMostRecentSunLongitudeSidereal` (KP) | 2.410 µs | 2.212 µs |
 | `mdcMostRecentSunLongitudeSidereal` (Raman) | 2.368 µs | 2.228 µs |
 | `mdcMostRecentSunZodiacConstellation` | 3.333 µs | 3.246 µs |

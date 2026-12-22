@@ -73,9 +73,8 @@ double EngineOfTt(double tt)
 // second is far smaller than half a millisecond.
 double LastBeforeStep(double t)
 {
-    const auto delta = [](double u) {
-        return mdc::DeltaTSeconds((u - mdc::kEngineEpochToUtSeconds) / 86400.);
-    };
+    const auto delta = [](double u)
+    { return mdc::DeltaTSeconds((u - mdc::kEngineEpochToUtSeconds) / 86400.); };
     double a = t - 1, b = t;
     const double before = delta(a), after = delta(b);
     if (before - after < .0005) return std::nan("");
@@ -144,14 +143,22 @@ double AspectInSecond(double lo, double hi, int body, double target)
     if (fa >= 0 || fb < 0) return missing;
     for (int i = 0; std::nextafter(lo, hi) != hi; ++i)
     {
-        double t = i < 6 ? lo - fa * (hi-lo) / (fb-fa) : (lo+hi) / 2;
+        double t = i < 6 ? lo - fa * (hi - lo) / (fb - fa) : (lo + hi) / 2;
         if (t <= lo) t = std::nextafter(lo, hi);
         if (t >= hi) t = std::nextafter(hi, lo);
         double phase;
         if (!MoonMinusBody(t, body, phase)) return missing;
         const double f = std::remainder(phase - target, kTurn);
-        if (f < 0) { lo = t; fa = f; }
-        else { hi = t; fb = f; }
+        if (f < 0)
+        {
+            lo = t;
+            fa = f;
+        }
+        else
+        {
+            hi = t;
+            fb = f;
+        }
     }
     return hi;
 }
@@ -167,12 +174,11 @@ double AspectRoot(double start, int direction, int body, double target, double g
     double fa = -gap, fb = 0;
     bool bracketed = false;
     double t = start + direction * gap / (13 * kDailyDegree);
-    for (int i = 0; std::abs(b-a) > 1; ++i)
+    for (int i = 0; std::abs(b - a) > 1; ++i)
     {
         t = std::round(t);
         if (direction * (t-b) > 0) t = b;
-        if (i >= 12 || direction * (t-a) <= 0 || (bracketed && t == b))
-            t = std::round((a+b) / 2);
+        if (i >= 12 || direction * (t - a) <= 0 || (bracketed && t == b)) t = std::round((a + b) / 2);
         double phase;
         if (!MoonMinusBody(t, body, phase))
         {
@@ -202,7 +208,7 @@ double AspectRoot(double start, int direction, int body, double target, double g
         {
             t = a - fa * (b-a) / (fb-fa);
             if (std::round(t) == a) t = a + direction;
-            if (std::round(t) == b && std::abs(b-a) > 1) t = b - direction;
+            if (std::round(t) == b && std::abs(b - a) > 1) t = b - direction;
         }
         else
         {
@@ -221,26 +227,28 @@ double BoundedAspectRoot(double lo, double hi, int body, double target)
 {
     for (;;)
     {
-        double m = std::floor((lo+hi)/2);
-        if (m <= lo) m = std::floor(lo)+1;
+        double m = std::floor((lo + hi) / 2);
+        if (m <= lo) m = std::floor(lo) + 1;
         if (m >= hi) return AspectInSecond(lo, hi, body, target);
         double phase;
         if (!MoonMinusBody(m, body, phase)) return std::nan("");
-        if (std::remainder(phase-target, kTurn) < 0) lo = m;
-        else hi = m;
+        if (std::remainder(phase - target, kTurn) < 0)
+            lo = m;
+        else
+            hi = m;
     }
 }
 
 // Inspect the whole seconds touching the requested interval, clipping
 // to available data. Only roots in [entry, exit) qualify. Eight days
 // at the upper relative speed bound advances less than half a turn.
-bool LastInWindow(double entry, double exit, int body, const double* angles, int count,
-                  double& best, int& index)
+bool LastInWindow(double entry, double exit, int body, const double* angles, int count, double& best,
+                  int& index)
 {
     const double last = std::nextafter(exit, entry);
     double startPhase, endPhase;
     if (!MoonMinusBody(entry, body, startPhase) || !MoonMinusBody(last, body, endPhase)) return false;
-    double first = std::fmax(mdc::kMinSupportedTimeSeconds, std::ceil(entry)-1);
+    double first = std::fmax(mdc::kMinSupportedTimeSeconds, std::ceil(entry) - 1);
     double hi = std::ceil(last);
     double left, right;
     if (!MoonMinusBody(first, body, left)) first = CoveredEdge(entry, first, body);
@@ -252,14 +260,14 @@ bool LastInWindow(double entry, double exit, int body, const double* angles, int
     index = -1;
     for (;;)
     {
-        const double lo = std::fmax(first, std::floor(hi)-8*86400.);
+        const double lo = std::fmax(first, std::floor(hi) - 8 * 86400.);
         if (!MoonMinusBody(lo, body, left)) return false;
         for (int j = 0; j < count; ++j)
         {
             for (const double target : {angles[j], -angles[j]})
             {
-                const double a = std::remainder(left-target, kTurn);
-                const double b = std::remainder(right-target, kTurn);
+                const double a = std::remainder(left - target, kTurn);
+                const double b = std::remainder(right - target, kTurn);
                 if ((a < 0 && b >= 0) || (lo == entry && a == 0))
                 {
                     const double root = a == 0 ? lo : BoundedAspectRoot(lo, hi, body, target);
@@ -304,9 +312,10 @@ int MoonAspect(double from, int direction, const int* bodies, int bodyCount, con
             start = CoveredEdge(from, start, bodies[i]);
             if (!MoonMinusBody(start, bodies[i], phase)) return Bad();
         }
-        const auto consider = [&](double t, int j) {
-            if (ValidTime(t) && direction * (t-from) > 0 &&
-                (bi < 0 || direction * (t-best) < 0 || (t == best && i == bi && j < ai)))
+        const auto consider = [&](double t, int j)
+        {
+            if (ValidTime(t) && direction * (t - from) > 0 &&
+                (bi < 0 || direction * (t - best) < 0 || (t == best && i == bi && j < ai)))
             {
                 best = t;
                 bi = i;
@@ -326,9 +335,9 @@ int MoonAspect(double from, int direction, const int* bodies, int bodyCount, con
                 if (d < 2 * 18 * kDailyDegree)
                 {
                     // More than one requested target can fall in this second.
-                    const double other = direction > 0 ? std::floor(start)+1 : std::ceil(start)-1;
-                    const double t = AspectInSecond(std::fmin(start, other), std::fmax(start, other),
-                                                    bodies[i], angle);
+                    const double other = direction > 0 ? std::floor(start) + 1 : std::ceil(start) - 1;
+                    const double t =
+                        AspectInSecond(std::fmin(start, other), std::fmax(start, other), bodies[i], angle);
                     if (ValidTime(t))
                     {
                         consider(t, j);
@@ -346,7 +355,7 @@ int MoonAspect(double from, int direction, const int* bodies, int bodyCount, con
                 if (angle == mdc::api::kPi || angle == 0) break;
             }
         }
-        const double limit = direction * ((direction > 0 ? std::ceil(best) : std::floor(best))-start);
+        const double limit = direction * ((direction > 0 ? std::ceil(best) : std::floor(best)) - start);
         // Allow for rounding at adjacent times and a forward clock step.
         if (gap > (limit + 1) * 18 * kDailyDegree) continue;
         consider(AspectRoot(start, direction, bodies[i], target, gap, limit), index);
@@ -435,8 +444,8 @@ extern "C"
     }
 
     int mdcMoonVoidOfCourseInSign(double entry, double exit, const int* bodies, int bodyCount,
-                                   const double* anglesRad, int angleCount, double* start, double* end,
-                                   int* hasAspect, int* bodyIndex, int* angleIndex)
+                                  const double* anglesRad, int angleCount, double* start, double* end,
+                                  int* hasAspect, int* bodyIndex, int* angleIndex)
     {
         if (!ValidTime(entry) || !ValidTime(exit) || !(entry < exit) || !bodies || !anglesRad ||
             bodyCount <= 0 || angleCount <= 0 || !start || !end || !hasAspect || !bodyIndex || !angleIndex)

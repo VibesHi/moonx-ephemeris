@@ -28,7 +28,7 @@ reasons. Neither figure is a guarantee for a particular civil date.
   year numbers. The [exact limits](#limits) matter near the endpoints.
   The five small bodies use JPL's 1600–2500 integration span throughout.
 - **DE** means JPL DE441 evaluated independently with IAU SOFA. At reception
-  TT, convert to TDB, recover Earth from the Earth–Moon barycentre and Moon,
+  TT, convert to TDB (Barycentric Dynamical Time, the time scale of DE441), recover Earth from the Earth–Moon barycentre and Moon,
   iterate light time, apply aberration and rotate into IAU 2006/2000A of date.
   Planet comparisons retain solar deflection through the disc unless stated.
   The Moon's direction is apparent and its range geometric at reception.
@@ -79,16 +79,18 @@ The extrema describe that grid only.
 
 ### Solar equatorial coordinates
 
-Compare directly with Horizons quantities 2 and 20 at the geocentre,
-every 755 TT hours across the supported era. The raw direction comparison
-includes the difference between Horizons' IAU 1976/1980 axes of date and
-the library's IAU 2006 axes. The range is the retarded distance.
+`mdcSunEquatorial` is compared at the Earth's centre every 755 TT hours across the supported era.
+The first reference is DE441 with SOFA, on the IAU 2006 axes of date that the library uses. The
+second is Horizons, quantities 2 and 20. Horizons measures right ascension and declination from the
+older IAU 1976/1980 equator and equinox of date. The difference between the two sets of axes grows
+to a few arcseconds far from the present, and it makes up nearly all of the second column. The
+range is the retarded distance. Pairs are RMS / worst.
 
-| Horizons | N | RMS / worst |
-|---|---:|---:|
-| Right ascension ″ | 58,053 | 2.6424 / 3.8297 |
-| Declination ″ | 58,053 | 0.8659 / 2.4773 |
-| Range km | 58,053 | 4.8607 / 24.2350 |
+| Coordinate | N | DE441 and SOFA | Horizons |
+|---|---:|---:|---:|
+| Right ascension ″ | 58,053 | 0.0110 / 0.0533 | 2.6424 / 3.8297 |
+| Declination ″ | 58,053 | 0.0049 / 0.0275 | 0.8659 / 2.4773 |
+| Range km | 58,053 | 4.8607 / 24.2350 | 4.8607 / 24.2350 |
 
 ### Local pointing and appearance
 
@@ -159,6 +161,10 @@ calling the horizontal functions at the returned sites.
 | Within 2° of nadir | 836 | 17.0845 / 434.4011 |
 | Outside both caps | 1,824,628 | 0.2265 / 11.8695 |
 | Parallactic angle, Horizons Q4 | 151,887 | 25.212 / 4,655.834 |
+| Q4 within 2° of zenith | 111 | 362.506 / 1,709.617 |
+| Q4 within 2° of nadir | 102 | 594.600 / 4,655.834 |
+| Q4 outside both caps | 151,674 | 17.396 / 927.529 |
+| Q4, 1900–2100 subset | 6,106 | 0.852 / 37.375 |
 | Sublunar longitude | 1,826,251 | 0.1472 / 1.1371 |
 | Sublunar latitude | 1,826,251 | 0.0781 / 0.6549 |
 | Sublunar normal separation | 1,826,251 | 0.1606 / 1.1094 |
@@ -172,13 +178,11 @@ No angle was undefined among the 1,826,251 DE441 or 151,887 Horizons
 site-times. The separate check at every returned lunar subpoint gave
 NaN for all 1,826,251 angles, as required at zenith.
 
-The worst DE441 angle occurred at −89.9544° altitude. The worst Horizons
-angle occurred at −89.5784°. On the Horizons grid, the 111 directions
-within 2° of the zenith gave 362.506 / 1,709.617″ RMS / worst, the 102
-near the nadir gave 594.600 / 4,655.834″ and the remaining 151,674 gave
-17.396 / 927.529″. The 6,106 site-times in 1900–2100 gave 0.852 / 37.375″.
-Both comparisons measure the angle of a direction in the tangent plane,
-which becomes sensitive to small pointing differences near either vertical.
+The parallactic angle says which way is up at the Moon. Close to the zenith or the nadir a tiny
+change in the Moon's direction turns it a long way, so the worst cases of both comparisons are
+there. Far from the present Horizons also places the horizon differently from the DE441
+calculation, as the [pointing table](#local-pointing-and-appearance) shows. In 1900–2100 the two
+agree much better.
 
 ### Physical lunar phase angle
 
@@ -230,7 +234,7 @@ quantity 10 by 0.001591 / 0.002507 percentage points RMS / worst.
 
 #### Velocity sampling
 
-The [approximation](phases-and-new-moon.md#6-display-quantities) uses
+The [approximation](phases-and-new-moon.md#7-display-quantities) uses
 a velocity on each leg. Varying the TT half-step at 50,001 evenly
 spaced TT epochs over the full interval gives the changes below. The
 stencil is clipped at both limits. These are differences from the
@@ -271,47 +275,15 @@ moons the inclusive backward lookup returned the same time (RMS and worst
 0 s). Age is discontinuous at the reset. A query between two estimates
 of new moon can differ by a whole lunation.
 
-### Constellation boundary ownership
-
-On 50,001 dates spaced 0.001 Julian century apart across the supported
-era, compare `mdcZodiacConstellation` with the previous implementation.
-All 650,013 returned starts stayed identical. The inputs below include
-each exact start, adjacent longitudes on both sides, the negative-turn
-representation where supported, and broader controls. Each start now
-selects its own sign at offset zero. The next lower longitude selects
-the previous sign. These counts describe a targeted floating-point test.
-
-| Queries | N | Sign changed | Offset changed |
-|---|---:|---:|---:|
-| Exact published starts | 650,013 | 0 | 23 |
-| One step below | 650,013 | 403,311 | 403,311 |
-| One step above | 650,013 | 0 | 62 |
-| Two, four and eight steps on both sides | 3,900,078 | 332,011 | 332,974 |
-| Negative-turn equivalents through eight steps | 3,236,184 | 616,969 | 1,235,671 |
-| Larger powers of two on both turns | 5,125,548 | 89,055 | 128,681 |
-| Half-degree grid controls | 650,013 | 0 | 0 |
-| All | 14,861,862 | 1,441,346 | 2,100,722 |
-
-The wider tests doubled the step count from 16 through the first
-distance over 10⁻¹⁴ rad or 2²⁴ steps, within the accepted input range.
-The farthest affected input was 8.8817842×10⁻¹⁶ rad from a start.
-Spacing shrinks near zero, so the largest affected step count was
-524,288. Offset changes reached 0.769811705 rad where the sign changed
-and at most 8.8817842×10⁻¹⁶ rad where it did not. The old subtraction
-of nutation followed by angular wrapping could round a point immediately
-below a start into the sign beginning there. Comparisons now use the
-same true longitudes as `mdcZodiacConstellationStarts`.
-
 ### Zodiac position
 
-At 5,001 annual samples spaced 365.25 days apart from the lower to
-the upper limit, supply independent DE441 longitudes in rotation for
-the Sun, Moon and Mercury through Pluto excluding Earth. At this
-same input longitude, use SOFA for the time-dependent origins and
-Roman's VI/42 bands in B1875 for astronomical membership. Bisect
-membership on either side to measure offset and width independently.
-Pairs are RMS / worst on matching signs. A displayed zero can result
-from rounding.
+`mdcZodiacPosition` is given 5,001 longitudes, one per 365.25 days from the lower to the upper
+limit. They are DE441 longitudes of the Sun, the Moon and the planets Mercury to Pluto in turn. The
+reference finds the sign of the same longitude on its own. The start of the zodiac comes from SOFA.
+For the astronomical system the sign comes from the bands of Roman's catalogue VI/42 on the sky of
+B1875, and its edges are found by bisection. The library's constellation data come from the same
+catalogue, so this row checks the rotation and the lookup, not Delporte's boundaries. Pairs are
+RMS / worst where the signs match. A displayed zero can result from rounding.
 
 | System | N | Different signs | Offset ″ | Width ″ |
 |---|---:|---:|---:|---:|
@@ -375,10 +347,9 @@ are RMS / worst in seconds. No matching crossing was missed.
 Against the same independent roots the forward differences were
 0.2658 / 1.3054 s for Fagan–Bradley, 0.2658 / 1.2979 s for
 Krishnamurti and 0.2659 / 1.2679 s for Raman.
-As a separate check, start ten days after each of 1,604 USNO equinoxes
-and solstices in 1700–2100. The RAW backward differences from the
-printed minutes were −3.736 s mean and 25.146 / 110.312 s RMS / worst.
-Rounding first matched 1,342 printed minutes.
+The test suite also starts a previous search ten days after each of the 1,604 equinoxes and
+solstices that USNO prints for 1700–2100. Each result is within 0.01 s of the next search's, so the
+[comparison with USNO](#us-naval-observatory) holds for both directions.
 
 ### Fagan–Bradley Moon crossings
 
@@ -579,25 +550,21 @@ table includes Chiron and excludes cycles cut by a domain edge.
 
 ### Four asteroids
 
-The source comparison evaluated SB441-N16 type 2 Chebyshev records and Horizons
-geometric Sun-centred ICRF vectors at the same 901 equally spaced TDB epochs per
-body from 1600-01-01 to 2500-01-01. The largest Euclidean difference was 0.00002935 au
-for Ceres. The fitted data use the individual Horizons solutions.
-
 The [Horizons observer tables](../tools/accuracy/inputs/asteroids.tsv) give apparent
 geocentric longitude, latitude and range every six hours from 1600-01-02 through
 2499-12-31 at 00:00 TT. This omits a day at either end for emission and search
-samples. Differences are raw RMS / worst, including the difference between
-Horizons' IAU 1976/1980 frame of date and the library's IAU 2006 frame, and
-including passages behind the Sun. The separate [fit errors](../src/planets/asteroid_data.cpp)
-measure only compression of the daily barycentric vectors.
+samples. Horizons measures longitude and latitude from the older IAU 1976/1980 ecliptic and equinox
+of date, and the library from the IAU 2006 ones. The first pair of columns compares the published
+numbers as they are. For the second pair the library's place is first turned to the older axes with
+SOFA. What remains, about a tenth of an arcsecond, is the difference that belongs to the asteroids.
+The largest values occur when a body passes behind the Sun. Pairs are RMS / worst.
 
-| Body | N | Longitude ″ | Latitude ″ | Range km |
-|---|---:|---:|---:|---:|
-| Ceres | 1,314,869 | 0.739 / 2.931 | 0.033 / 1.970 | 9.85 / 68.41 |
-| Pallas | 1,314,869 | 0.736 / 2.063 | 0.032 / 1.677 | 9.28 / 65.88 |
-| Juno | 1,314,869 | 0.738 / 3.090 | 0.032 / 2.043 | 9.96 / 71.72 |
-| Vesta | 1,314,869 | 0.739 / 3.523 | 0.033 / 2.137 | 9.98 / 63.94 |
+| Body | N | Longitude ″ | Latitude ″ | Longitude ″, same axes | Latitude ″, same axes | Range km |
+|---|---:|---:|---:|---:|---:|---:|
+| Ceres | 1,314,869 | 0.739 / 2.931 | 0.033 / 1.970 | 0.095 / 2.277 | 0.023 / 1.919 | 9.85 / 68.41 |
+| Pallas | 1,314,869 | 0.736 / 2.063 | 0.032 / 1.677 | 0.095 / 2.225 | 0.022 / 1.703 | 9.28 / 65.88 |
+| Juno | 1,314,869 | 0.738 / 3.090 | 0.032 / 2.043 | 0.094 / 2.318 | 0.023 / 2.072 | 9.96 / 71.72 |
+| Vesta | 1,314,869 | 0.739 / 3.523 | 0.033 / 2.137 | 0.094 / 2.272 | 0.024 / 2.103 | 9.98 / 63.94 |
 
 [Local quartics](../tools/planets/gen_asteroids.py) in unwrapped longitude give
 station times from five neighbouring observations and sign changes from six.
@@ -613,10 +580,10 @@ longitude difference can move a sign change by many minutes.
 | Juno | 1,386 | 3.91 / 29.24 | 3,155 | 90.99 / 1,545.52 |
 | Vesta | 1,304 | 3.40 / 20.10 | 3,606 | 72.42 / 1,491.86 |
 
-Across all four bodies the 5,259,476 longitudes give 0.738 / 3.523″, the
-5,510 stations 3.66 / 31.76 s and the 12,957 sign changes 77.67 / 1,545.52 s.
-The same six-hour samples, with the Moon minus body rate calculated at ±60 s,
-give 11.170–15.723° per day. All relative rates were positive.
+Across all four bodies the 5,259,476 longitudes give 0.738 / 3.523″, and 0.095 / 2.318″ on the
+same axes. The 5,510 stations give 3.66 / 31.76 s and the 12,957 sign changes 77.67 / 1,545.52 s.
+At every six-hour sample the Moon moved eastward relative to the asteroid, which the
+[aspect search](#exact-moon-aspects) relies on.
 
 ### Exact Moon aspects
 
@@ -638,9 +605,8 @@ comparison with Horizons.
 | January samples | 440 | 0.241 / 0.656 | 0.241 / 0.656 |
 | All | 2,516 | 0.265 / 3.061 | 0.265 / 3.061 |
 
-The largest difference is an opposition to Chiron at JD 2461516.41883 TT.
-For Chiron alone the 258 events give 0.311 / 3.061 s. The remaining
-2,258 events give 0.260 / 0.964 s.
+The largest difference is an opposition to Chiron. The 258 aspects to Chiron
+give 0.311 / 3.061 s and the 2,258 to the other bodies 0.260 / 0.964 s.
 
 ### Void-of-course intervals
 
@@ -676,10 +642,9 @@ only matches. Pairs are RMS / worst in TT seconds.
 | Raman | 8,671 | 0 | 0 | 0 | 0 | 0.246 / 1.208 | 0.237 / 1.095 | 0.065 / 1.382 | 0.246 / 1.208 |
 | Astronomical | 9,398 | 207 | 207 | 0 | 0 | 0.250 / 2.502 | 0.239 / 1.195 | 0.068 / 2.341 | 0.250 / 2.502 |
 
-Timing accuracy can matter even for a very short interval. On
-2032-06-27 the library gives 0.3604 s between the final selected
-contact in Capricornus and the Moon's entry into Aquarius. Filtering
-or rounding the contacts before selection can lose this interval.
+A void interval can be very short. In the 13-sign zodiac on 2032-06-27 the last aspect in
+Capricornus comes less than a second before the Moon enters Aquarius. Rounding the times first would
+lose this interval.
 
 ### Annual ayanamsas
 
@@ -731,10 +696,8 @@ The table minus the library is +1.229″ in 1800, +0.455″ in 1900, +0.040″ i
 usual step is 50.2″ or 50.3″. The steps into 1859 (49.2″), 1860 (51.3″), 1868 (49.3″) and 1870
 (51.3″) are irregular as well.
 
-The book works two examples. On p. 16 the ayanamsa for 0 h UT on 1963-01-01 is 24°13′10.38″, and
-the library gives 0.182″ more. On p. 138 the example for 1874-11-30 uses a correction of +9.45″,
-which is its Table V entry for 34°, where the ayanamsa of 24°21′ gives +6.94″. The printed result
-is 2.51″ too large for that reason.
+On p. 16 the book works out the ayanamsa for 0 h UT on 1963-01-01, 24°13′10.38″. The library gives
+0.182″ more.
 
 ### Lunar apogee
 
@@ -792,15 +755,8 @@ reversals can fall between samples.
 At the 1,197 osculating samples with reference speed below 60″/day,
 the rate errors were 7.4106 / 41.2639″/day RMS / worst. These include
 all 50 rate-sign disagreements on the five-day grid. On the 1,001
-Horizons dates the single disagreement was at JD 2437263.819. Near
-a reversal, use the rate with its uncertainty when indicating the
-direction of motion.
-
-The reference sweep inverts TT directly in days from J2000. The native
-fixture test adds the Julian date origin and subtracts it again in its
-time conversion. The resulting rounding affects the finite differences.
-The native fixture's osculating rate gave 7.9883 / 38.8579″/day on the
-same 1,001 rows.
+Horizons dates there is one. When the rate is this close to zero, its sign
+does not reliably show the direction of motion.
 
 ## Clocks, chart angles and astrology
 
@@ -924,11 +880,8 @@ upper-limb rise and set threshold. The other calls it day when
 (Sun longitude − Ascendant) modulo 360° is at least 180°.
 The grid gives substantial weight to polar latitudes.
 
-The two sign differences straddle boundaries. On −379-06-11 TT
-at 80° S, 115° E the library was 0.023″ beyond 270° and the
-reference 0.073″ before it. On 1764-11-23 TT at 0°, 125° W
-the library was 0.011″ beyond 210° and the reference 0.455″
-before it.
+In the two sign differences the lot lies so close to the start of a sign that
+the library and the reference fall on opposite sides of it.
 
 ### House by longitude
 
@@ -1327,7 +1280,7 @@ latitude and then followed inward in steps of 0.25 m for 30 m.
 
 At the partial edge the contacts separate as the square root of the distance from the edge, so the
 time changes quickly but without a jump. At the edge of the central path there is a real step of up
-to 0.57 s, because C2 and C3 appear a little before or after the closest approach.
+to 0.570 s, because C2 and C3 appear a little before or after the closest approach.
 
 ## Limits
 
@@ -1404,4 +1357,6 @@ Astronomical Ephemeris linked in [references](references.md).
   pinned reference values from these sources.
 - The [accuracy sweeps](../tools/accuracy/README.md) download the inputs of
   this page, check them against pinned SHA-256 digests, rerun every
-  comparison and print each table in the form shown here.
+  comparison and print each table in the form shown here, followed by the
+  results quoted in the text. Dates, sites and sample counts that describe a
+  method are not printed. A result that a test checks instead names the test suite.

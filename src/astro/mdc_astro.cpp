@@ -183,29 +183,30 @@ template <typename Longitude>
 double PreviousCrossing(double before, double target, Longitude lonAt, double rateMin, double rateMax)
 {
     const double t = -mdc::astro::NextLongitudeCrossing(-before, -target, rateMin, rateMax,
-                                                       [&](double u) { return -lonAt(-u); });
+                                                        [&](double u) { return -lonAt(-u); });
     return ValidTime(t) ? t : std::nan("");
 }
 
-template <typename Longitude>
-double PreviousMoonCrossing(double before, double target, Longitude lonAt)
+template <typename Longitude> double PreviousMoonCrossing(double before, double target, Longitude lonAt)
 {
     return PreviousCrossing(before, target, lonAt, kMoonRateMin, kMoonRateMax);
 }
 
 template <typename Longitude>
-double PreviousZodiacConstellation(double before, Longitude lonAt, double rateMin, double rateMax, int* signEntered)
+double PreviousZodiacConstellation(double before, Longitude lonAt, double rateMin, double rateMax,
+                                   int* signEntered)
 {
     constexpr int count = mdc::astro::kZodiacSignCount;
-    const auto frame = [](double t) { return mdc::astro::MeanEclipticToB1875(mdc::TerrestrialTimeDays(UtDays(t))); };
+    const auto frame = [](double t)
+    { return mdc::astro::MeanEclipticToB1875(mdc::TerrestrialTimeDays(UtDays(t))); };
     std::array<double, count> starts;
     mdc::astro::ZodiacStartsMean(frame(before), starts);
     double offset;
     int sign = mdc::astro::ZodiacSignOf(starts, WrapRad(lonAt(before)), &offset);
     if (offset <= mdc::astro::kSameLongitudeRad) sign = (sign + count - 1) % count;
-    const double t = PreviousCrossing(before, 0, [&](double u) {
-        return lonAt(u) - mdc::astro::ZodiacStartMean(frame(u), sign);
-    }, rateMin, rateMax);
+    const double t = PreviousCrossing(
+        before, 0, [&](double u) { return lonAt(u) - mdc::astro::ZodiacStartMean(frame(u), sign); }, rateMin,
+        rateMax);
     *signEntered = std::isfinite(t) ? sign : -1;
     return t;
 }
@@ -251,38 +252,40 @@ ZodiacPlace LocateSign(double t, double lon, int system, int model)
         const auto z = ZodiacFrameAt(t);
         mdc::astro::ZodiacStartsMean(z.frame, mean);
         psi = z.dpsiRad;
-        for (int k = 0; k < count; ++k) starts[k] = WrapRad(mean[k] + psi);
+        for (int k = 0; k < count; ++k)
+            starts[k] = WrapRad(mean[k] + psi);
     }
     else
     {
         double origin = 0;
         if (system == MDC_ZODIAC_SIDEREAL) mdcAyanamsa(t, model, &origin);
-        for (int k = 0; k < count; ++k) starts[k] = mdc::astro::SignStartLongitude(origin, k);
+        for (int k = 0; k < count; ++k)
+            starts[k] = mdc::astro::SignStartLongitude(origin, k);
     }
     // Compare on the input turn. Adding a full turn to a negative
     // longitude just below zero can round it up to zero.
-    const double x = lon == 2*kPi ? 0 : lon;
-    const auto edge = [&](int k) { return x < 0 ? starts[k] - 2*kPi : starts[k]; };
+    const double x = lon == 2 * kPi ? 0 : lon;
+    const auto edge = [&](int k) { return x < 0 ? starts[k] - 2 * kPi : starts[k]; };
     int sign = 0;
     for (int k = 0; k < count; ++k)
     {
-        const double a = edge(k), b = edge((k+1)%count);
+        const double a = edge(k), b = edge((k + 1) % count);
         if (a < b ? (x >= a && x < b) : (x >= a || x < b))
         {
             sign = k;
             break;
         }
     }
-    const double width = system == MDC_ZODIAC_ASTRONOMICAL ?
-        WrapRad(starts[(sign+1)%count] - starts[sign]) : kPi/6;
+    const double width =
+        system == MDC_ZODIAC_ASTRONOMICAL ? WrapRad(starts[(sign + 1) % count] - starts[sign]) : kPi / 6;
     if (x == edge(sign)) return {sign, 0, width};
 
     // Keep the original constellation offset arithmetic away from
     // boundaries. A subtraction rounded to either endpoint must still
     // leave the result strictly inside its selected interval.
-    double offset = system == MDC_ZODIAC_ASTRONOMICAL ?
-        WrapRad((lon-psi) - mean[sign]) : WrapRad(x-edge(sign));
-    if (offset == 0) offset = WrapRad(x-edge(sign));
+    double offset =
+        system == MDC_ZODIAC_ASTRONOMICAL ? WrapRad((lon - psi) - mean[sign]) : WrapRad(x - edge(sign));
+    if (offset == 0) offset = WrapRad(x - edge(sign));
     if (offset >= width) offset = std::nextafter(width, 0.);
     return {sign, offset, width};
 }
@@ -299,18 +302,24 @@ double BodyLongitude(double t, bool moon)
 // Positions and the public time model retain their original definitions.
 double SignClock(double t)
 {
-    const double pre = mdc::DeltaTSeconds(UtDays(t-1)), post = mdc::DeltaTSeconds(UtDays(t));
-    if (pre-post < .0005) return t;
-    double a=t-1, b=t;
-    while (std::nextafter(a,b) != b)
+    const double pre = mdc::DeltaTSeconds(UtDays(t - 1)), post = mdc::DeltaTSeconds(UtDays(t));
+    if (pre - post < .0005) return t;
+    double a = t - 1, b = t;
+    while (std::nextafter(a, b) != b)
     {
-        const double mid = a + (b-a)/2;
-        (mdc::DeltaTSeconds(UtDays(mid)) > (pre+post)/2 ? a : b) = mid;
+        const double mid = a + (b - a) / 2;
+        (mdc::DeltaTSeconds(UtDays(mid)) > (pre + post) / 2 ? a : b) = mid;
     }
     return mdc::TerrestrialTimeDays(UtDays(t)) <= mdc::TerrestrialTimeDays(UtDays(a)) ? a : t;
 }
 
-enum class EdgeStatus { Found, Before, After, Failed };
+enum class EdgeStatus
+{
+    Found,
+    Before,
+    After,
+    Failed
+};
 
 struct SignEdge
 {
@@ -325,11 +334,12 @@ struct SignEdge
 SignEdge FindSignEdge(double t, bool moon, int system, int model, int k)
 {
     const double step = moon ? 21600. : 345600.;
-    const auto residual = [=](double u) {
+    const auto residual = [=](double u)
+    {
         const double time = SignClock(u);
-        return std::remainder(BodyLongitude(time, moon) - SignStart(time, system, model, k), 2*kPi);
+        return std::remainder(BodyLongitude(time, moon) - SignStart(time, system, model, k), 2 * kPi);
     };
-    double a = std::floor(t/step)*step;
+    double a = std::floor(t / step) * step;
     if (a > t) a -= step;
     a = std::fmax(a, mdc::kMinSupportedTimeSeconds);
     double fa = residual(a), b = a, fb = fa;
@@ -337,32 +347,38 @@ SignEdge FindSignEdge(double t, bool moon, int system, int model, int k)
     {
         if (fa >= 0)
         {
-            if (a == mdc::kMinSupportedTimeSeconds)
-                return {EdgeStatus::Before, std::nan("")};
+            if (a == mdc::kMinSupportedTimeSeconds) return {EdgeStatus::Before, std::nan("")};
             b = a;
             fb = fa;
-            a = std::fmax(a-step, mdc::kMinSupportedTimeSeconds);
+            a = std::fmax(a - step, mdc::kMinSupportedTimeSeconds);
             fa = residual(a);
         }
         else
         {
-            if (b == mdc::kMaxSupportedTimeSeconds)
-                return {EdgeStatus::After, std::nan("")};
+            if (b == mdc::kMaxSupportedTimeSeconds) return {EdgeStatus::After, std::nan("")};
             a = b;
             fa = fb;
-            b = std::fmin(b+step, mdc::kMaxSupportedTimeSeconds);
+            b = std::fmin(b + step, mdc::kMaxSupportedTimeSeconds);
             fb = residual(b);
         }
     }
     if (!(fa < 0 && fb >= 0)) return {EdgeStatus::Failed, std::nan("")};
     for (int i = 0; i < 160; ++i)
     {
-        if (std::nextafter(a,b) == b) return {EdgeStatus::Found, b};
-        double x = a - fa*(b-a)/(fb-fa);
-        if (i%2 || !(x > a && x < b)) x = a + (b-a)/2;
+        if (std::nextafter(a, b) == b) return {EdgeStatus::Found, b};
+        double x = a - fa * (b - a) / (fb - fa);
+        if (i % 2 || !(x > a && x < b)) x = a + (b - a) / 2;
         const double fx = residual(x);
-        if (fx < 0) { a = x; fa = fx; }
-        else { b = x; fb = fx; }
+        if (fx < 0)
+        {
+            a = x;
+            fa = fx;
+        }
+        else
+        {
+            b = x;
+            fb = fx;
+        }
     }
     return {EdgeStatus::Failed, std::nan("")};
 }
@@ -375,24 +391,25 @@ int SignBounds(double t, bool moon, int system, int model, int* sign, double* en
     int current = LocateSign(u, BodyLongitude(u, moon), system, model).sign;
     const auto find = [&](int k) { return FindSignEdge(t, moon, system, model, k); };
     auto start = find(current);
-    auto end = find((current+1)%count);
+    auto end = find((current + 1) % count);
     if (start.status == EdgeStatus::Failed || end.status == EdgeStatus::Failed) return Bad();
     // Near a crossing, adjacent ticks can lie on alternating sides
     // because of rounding. Membership follows the refined instants.
     if (start.status == EdgeStatus::After || start.time > t)
     {
-        current = (current+count-1)%count;
+        current = (current + count - 1) % count;
         end = start;
         start = find(current);
     }
     else if (end.status == EdgeStatus::Before || end.time <= t)
     {
-        current = (current+1)%count;
+        current = (current + 1) % count;
         start = end;
-        end = find((current+1)%count);
+        end = find((current + 1) % count);
     }
     if (!(start.status == EdgeStatus::Before || start.time <= t) ||
-        !(end.status == EdgeStatus::After || end.time > t)) return Bad();
+        !(end.status == EdgeStatus::After || end.time > t))
+        return Bad();
     *sign = current;
     *entry = start.time;
     *exit = end.time;
@@ -472,10 +489,11 @@ extern "C"
         // Retain the rounding residual when lifting a negative angle by
         // one turn. Otherwise adjacent negative longitudes can coincide.
         // The turn is larger in magnitude, so the subtraction is exact.
-        const auto key = [](double x) -> std::pair<double, double> {
-            if (x >= 0) return {x == 2*kPi ? 0. : x, 0.};
-            const double sum = 2*kPi+x;
-            return {sum, x-(sum-2*kPi)};
+        const auto key = [](double x) -> std::pair<double, double>
+        {
+            if (x >= 0) return {x == 2 * kPi ? 0. : x, 0.};
+            const double sum = 2 * kPi + x;
+            return {sum, x - (sum - 2 * kPi)};
         };
         const auto point = key(lonRad);
         if (!ValidLongitude(cusps[0])) return Bad();
@@ -488,8 +506,7 @@ extern "C"
             const auto end = i == 12 ? first : key(cusps[i]);
             if (start == end) return Bad();
             if (end < start) ++wraps;
-            if (start < end ? (start <= point && point < end) : (start <= point || point < end))
-                selected = i;
+            if (start < end ? (start <= point && point < end) : (start <= point || point < end)) selected = i;
             start = end;
         }
         if (wraps != 1 || selected == 0) return Bad();
@@ -536,11 +553,12 @@ extern "C"
         constexpr double h = .01;
         double lon, lat, before, after, unused;
         mdc::astro::ApogeeDirection(tt, kind, lon, lat);
-        mdc::astro::ApogeeDirection(tt-h, kind, before, unused);
-        mdc::astro::ApogeeDirection(tt+h, kind, after, unused);
+        mdc::astro::ApogeeDirection(tt - h, kind, before, unused);
+        mdc::astro::ApogeeDirection(tt + h, kind, after, unused);
         *lonRad = WrapRad(lon);
         *latRad = lat;
-        *rateRadPerDay = std::isfinite(lon) ? std::remainder(after-before, 2*kPi)/(2*h) : std::nan("");
+        *rateRadPerDay =
+            std::isfinite(lon) ? std::remainder(after - before, 2 * kPi) / (2 * h) : std::nan("");
         return Ok();
     }
 
@@ -610,10 +628,11 @@ extern "C"
 
     int mdcMostRecentSunLongitudeSidereal(double before, int model, double siderealLonRad, double* when)
     {
-        if (!ValidTime(before) || !ValidAyanamsa(model) || !ValidLongitude(siderealLonRad) || !when) return Bad();
-        *when = PreviousCrossing(before, siderealLonRad, [model](double t) {
-            return SolarMeanAxes(t) - MeanOffsetRad(t, model);
-        }, kSunRateMin, kSunRateMax);
+        if (!ValidTime(before) || !ValidAyanamsa(model) || !ValidLongitude(siderealLonRad) || !when)
+            return Bad();
+        *when = PreviousCrossing(
+            before, siderealLonRad, [model](double t) { return SolarMeanAxes(t) - MeanOffsetRad(t, model); },
+            kSunRateMin, kSunRateMax);
         return Ok();
     }
 
@@ -724,11 +743,12 @@ extern "C"
         return Ok();
     }
 
-    int mdcZodiacPosition(double t, double lonRad, int system, int model,
-                          int* sign, double* offsetRad, double* widthRad)
+    int mdcZodiacPosition(double t, double lonRad, int system, int model, int* sign, double* offsetRad,
+                          double* widthRad)
     {
-        if (!ValidTime(t) || !ValidLongitude(lonRad) || !ValidZodiac(system, model) ||
-            !sign || !offsetRad || !widthRad) return Bad();
+        if (!ValidTime(t) || !ValidLongitude(lonRad) || !ValidZodiac(system, model) || !sign || !offsetRad ||
+            !widthRad)
+            return Bad();
         const auto place = LocateSign(t, lonRad, system, model);
         *sign = place.sign;
         *offsetRad = place.offset;

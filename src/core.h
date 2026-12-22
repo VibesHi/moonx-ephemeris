@@ -26,7 +26,7 @@ void SunEquatorialAt(double tSec, double& raRad, double& decRad, double& distAu)
 [[nodiscard]] double ElongationAt(double tSec);
 [[nodiscard]] double ElongationPreciseAt(double tSec);
 void PhaseInfoAt(double tSec, double& phaseFraction, double& illuminatedFraction);
-[[nodiscard]] double MoonPhaseAngleAt(double tSec);   // Horizons 43, radians
+[[nodiscard]] double MoonPhaseAngleAt(double tSec); // Horizons 43, radians
 [[nodiscard]] int PhaseOctantAt(double tSec);   // 0..7, the 45-degree-sector convention
 void PhaseUsnoAt(double tSec, int& phase, int& percent);   // USNO's day name 0..7 and lit percent
 void TithiAt(double tSec, int& tithi, double& start, double& end);   // 1..30 and its 12-degree bounds
@@ -66,7 +66,8 @@ void NextOctantAfter(double fromSec, double& when, int& octant);
 [[nodiscard]] double NextMoonLongitudeAfter(double fromSec, double targetLonRad);
 [[nodiscard]] double PreviousMoonLongitude(double before, double targetLonRad);
 void LunarDayBounds(double t, double lon, double lat, int& number, double& start, double& end);
-[[nodiscard]] bool LunarDayInterval(double t, double lon, double lat, int& number, double& start, double& end);
+[[nodiscard]] bool LunarDayInterval(double t, double lon, double lat, int& number, double& start,
+                                    double& end);
 [[nodiscard]] int LunarDayNumber(double tSec, double lonRad, double latRad);
 [[nodiscard]] double NextLunarDayStart(double fromSec, double lonRad, double latRad);
 

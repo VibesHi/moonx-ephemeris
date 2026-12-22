@@ -168,7 +168,8 @@ extern "C"
         return Ok();
     }
 
-    int mdcSunMoonSubpoints(double t, double* sunLonRad, double* sunLatRad, double* moonLonRad, double* moonLatRad)
+    int mdcSunMoonSubpoints(double t, double* sunLonRad, double* sunLatRad, double* moonLonRad,
+                            double* moonLatRad)
     {
         if (!ValidTime(t) || !sunLonRad || !sunLatRad || !moonLonRad || !moonLatRad) return Bad();
         mdc::core::SunMoonSubpoints(t, *sunLonRad, *sunLatRad, *moonLonRad, *moonLatRad);
@@ -234,16 +235,18 @@ extern "C"
         const double end = mdc::kMaxSupportedTimeSeconds;
         // Even at 14 degrees per hour, 27 hours covers more than one revolution.
         const double limit = from + 27 * 3600;
-        *when = from == end ? std::nan("") :
-            mdc::core::MoonTransitBetween(std::nextafter(from, end), std::fmin(limit, end), lonRad, kind);
+        *when = from == end ? std::nan("")
+                            : mdc::core::MoonTransitBetween(std::nextafter(from, end), std::fmin(limit, end),
+                                                            lonRad, kind);
         return std::isfinite(*when) || limit > end ? Ok() : Bad();
     }
 
-    int mdcMoonTransitsWindow(double from, double to, double lonRad, double latRad,
-                              MdcMoonTransitEvent* out, int capacity, int* count)
+    int mdcMoonTransitsWindow(double from, double to, double lonRad, double latRad, MdcMoonTransitEvent* out,
+                              int capacity, int* count)
     {
-        if (!ValidTime(from) || !ValidTime(to) || to <= from || to-from > 172800 ||
-            !ValidLocation(lonRad, latRad) || !out || capacity < 0 || !count) return Bad();
+        if (!ValidTime(from) || !ValidTime(to) || to <= from || to - from > 172800 ||
+            !ValidLocation(lonRad, latRad) || !out || capacity < 0 || !count)
+            return Bad();
         const double last = std::nextafter(to, from);
         int n = 0;
         while (from <= last)

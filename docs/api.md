@@ -345,7 +345,8 @@ both halves of Serpens (Caput and Cauda).
 2002060 Chiron. Codes 4–9 identify system barycentres, the centres of
 mass of each planet and its moons.
 
-The five small-body ephemerides span 1600-01-01 through 2500-01-01 TDB. Each position
+The five small-body ephemerides span 1600-01-01 through 2500-01-01 TDB (Barycentric Dynamical
+Time, the time scale of JPL's data, within 2 ms of TT). Each position
 or search step needs data at the evaluation time (the anchor) and at
 emission, one light time earlier. For a longitude rate, the ±1 h samples
 share Earth's segment at the anchor and the body's segment selected by the

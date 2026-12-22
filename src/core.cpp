@@ -271,26 +271,32 @@ double MoonPhaseAngleAt(double tSec)
     // Differentiate in TT, limiting the stencil at either domain end.
     const double d = TerrestrialTimeDays((tSec - kEngineEpochToUtSeconds) / 86400.);
     constexpr double step = 0.01;
-    const double a = std::fmax(d-step, TerrestrialTimeDays((kMinSupportedTimeSeconds-kEngineEpochToUtSeconds)/86400.));
-    const double b = std::fmin(d+step, TerrestrialTimeDays((kMaxSupportedTimeSeconds-kEngineEpochToUtSeconds)/86400.));
-    const auto position = [](double lon, double lat, double km) {
+    const double a = std::fmax(
+        d - step, TerrestrialTimeDays((kMinSupportedTimeSeconds - kEngineEpochToUtSeconds) / 86400.));
+    const double b = std::fmin(
+        d + step, TerrestrialTimeDays((kMaxSupportedTimeSeconds - kEngineEpochToUtSeconds) / 86400.));
+    const auto position = [](double lon, double lat, double km)
+    {
         const double r = km * cos(lat);
         return Vector3{r * cos(lon), r * sin(lon), km * sin(lat)};
     };
-    const auto moonAt = [position](double tt) {
+    const auto moonAt = [position](double tt)
+    {
         const auto m = MoonBeforeNutation(tt);
         return position(m.lonRad, m.latRad, m.distAu * kKmPerAu);
     };
-    const auto sunAt = [position](double tt) {
+    const auto sunAt = [position](double tt)
+    {
         const auto s = SunBeforeNutation(tt);
         return position(s.lonRad, s.latRad, s.radiusAu * kAstronomicalUnitKm);
     };
-    const auto difference = [](Vector3 x, Vector3 y) { return Vector3{x.x-y.x, x.y-y.y, x.z-y.z}; };
-    const auto length = [](Vector3 v) { return sqrt(v.x*v.x + v.y*v.y + v.z*v.z); };
+    const auto difference = [](Vector3 x, Vector3 y) { return Vector3{x.x - y.x, x.y - y.y, x.z - y.z}; };
+    const auto length = [](Vector3 v) { return sqrt(v.x * v.x + v.y * v.y + v.z * v.z); };
     constexpr double lightKmPerDay = 299792.458 * 86400;
-    const auto shift = [&](Vector3 v, Vector3 delta) {
-        const double s = length(v) / ((b-a) * lightKmPerDay);
-        return Vector3{v.x+s*delta.x, v.y+s*delta.y, v.z+s*delta.z};
+    const auto shift = [&](Vector3 v, Vector3 delta)
+    {
+        const double s = length(v) / ((b - a) * lightKmPerDay);
+        return Vector3{v.x + s * delta.x, v.y + s * delta.y, v.z + s * delta.z};
     };
     // First-order aberration. The lunar velocity relative to Earth moves
     // the apparent solar ray to the Moon. The geocentric solar velocity
@@ -300,8 +306,8 @@ double MoonPhaseAngleAt(double tSec)
     const auto y = shift(moon, difference(sunAt(b), sunAt(a)));
     // The observer leg points back along -y. Use the cross product to
     // retain small angles close to either alignment.
-    const Vector3 cross{x.y*y.z-x.z*y.y, x.z*y.x-x.x*y.z, x.x*y.y-x.y*y.x};
-    return atan2(length(cross), -(x.x*y.x+x.y*y.y+x.z*y.z));
+    const Vector3 cross{x.y * y.z - x.z * y.y, x.z * y.x - x.x * y.z, x.x * y.y - x.y * y.x};
+    return atan2(length(cross), -(x.x * y.x + x.y * y.y + x.z * y.z));
 }
 
 int PhaseOctantAt(double tSec)
@@ -412,10 +418,11 @@ void SunMoonSubpoints(double tSec, double& sunLon, double& sunLat, double& moonL
 {
     const auto f = HorizonFrame(tSec, 0);
     const double gast = atan2(sin(f.local), cos(f.local));
-    const auto point = [&](double lam, double beta, double km, double& lon, double& lat) {
+    const auto point = [&](double lam, double beta, double km, double& lon, double& lat)
+    {
         double ra, dec;
         e2q(lam + f.tilt.dpsi * kArcsecToRad, beta, f.tilt.tobl * kDegToRad, ra, dec);
-        lon = std::remainder(ra - gast, 2*kPi);
+        lon = std::remainder(ra - gast, 2 * kPi);
         if (lon == kPi) lon = -kPi;
         // Zero north component after subtracting the station requires
         // km sin(lat-dec) = N e² sin(lat) cos(lat). Even at perigee the
@@ -468,7 +475,8 @@ double SinRatePerHour(double latRad)
 // Return the right endpoint when no representable time remains inside the bracket
 // or after 48 iterations for calls that do not require adjacent doubles.
 template <typename AltitudeAt>
-double RefineCrossing(double a, double fa, double b, double fb, const AltitudeAt& altitudeAt, bool adjacent = false)
+double RefineCrossing(double a, double fa, double b, double fb, const AltitudeAt& altitudeAt,
+                      bool adjacent = false)
 {
     double prev = a, fp = fa, last = b, fl = fb;
     for (int it = 0; adjacent || it < 48; ++it)
@@ -570,7 +578,7 @@ int RiseSetScan(double start, double end, double lon, double lat, bool moon, dou
     // and last partial cells. The subdivision tree then depends only on
     // site and time. A rate-based skip always advances by whole cells.
     double a = moon ? std::floor(start / step) * step : start;
-    if (a > start) a -= step;  // division can round up at a grid boundary
+    if (a > start) a -= step; // division can round up at a grid boundary
     double fa = scan(a);
     while (a < end)
     {
@@ -822,12 +830,12 @@ void TithiAt(double tSec, int& tithi, double& start, double& end)
     // each boundary, even when approached from opposite sides of a new moon.
     const double e = ElongationAt(tSec);
     const double fraction = e / (2 * kPi);
-    const int lunation = static_cast<int>(std::round((tSec - kFirstNewMoonSec) / kSynodicMonthSec - fraction));
+    const int lunation =
+        static_cast<int>(std::round((tSec - kFirstNewMoonSec) / kSynodicMonthSec - fraction));
     int index = 30 * lunation + static_cast<int>(30 * fraction);
     const auto step = [](int i) { return (i % 30 + 30) % 30; };
-    const auto boundary = [step](int i) {
-        return RefinePhase(kFirstNewMoonSec + (i / 30.0) * kSynodicMonthSec, step(i) * 12 * Deg());
-    };
+    const auto boundary = [step](int i)
+    { return RefinePhase(kFirstNewMoonSec + (i / 30.0) * kSynodicMonthSec, step(i) * 12 * Deg()); };
     start = boundary(index);
     end = boundary(index + 1);
     // At a rounded crossing use the shared timestamp to assign the instant.
@@ -981,8 +989,8 @@ bool LunarDayInterval(double t, double lon, double lat, int& number, double& sta
     LunarDayBounds(t, lon, lat, number, start, end);
     // The drift guard at each end bounds a whole lunation. Every empty
     // scan excludes its right endpoint from the next search.
-    constexpr int windows = 1 + static_cast<int>((kSynodicMonthSec + 2*kPhaseDriftGuardSec) /
-                                                  kNextRiseHorizonSeconds);
+    constexpr int windows =
+        1 + static_cast<int>((kSynodicMonthSec + 2 * kPhaseDriftGuardSec) / kNextRiseHorizonSeconds);
     for (int i = 1; std::isnan(end) && i < windows; ++i)
     {
         const double next = NextRiseLimit(t);

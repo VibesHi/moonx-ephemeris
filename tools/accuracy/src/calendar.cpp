@@ -55,16 +55,21 @@ template <class Visit> void each(const std::string& path,Visit visit) {
     std::abort();
 }
 
-void solar(const std::string& folder) {
-    Errors ra,dec,km;
+void solar(const std::string& folder,const reference::Chain& de) {
+    Errors ra,dec,km,raDe,decDe,kmDe;
     each(folder+"/sun.txt",[&](double date,double a,double b,double au) {
         double r,d,k;
         assert(!mdcSunEquatorial(engine(date),&r,&d,&k));
         ra.add(3600*std::remainder(r/kDeg-a,360));
         dec.add(3600*(d/kDeg-b));
         km.add(k-au*149597870.7);
+        const auto place=de.apparent(10,date);
+        raDe.add(3600*std::remainder(r-place.ra,2*kPi)/kDeg);
+        decDe.add(3600*(d-place.dec)/kDeg);
+        kmDe.add(k-place.distKm);
     });
     ra.show("ra"); dec.show("dec"); km.show("km");
+    raDe.show("raDe"); decDe.show("decDe"); kmDe.show("kmDe");
 }
 
 struct Grid {
@@ -267,7 +272,7 @@ void bounds() {
 int main(int argc,char** argv) {
     assert(argc==3);
     transits(argv[2]);
-    solar(argv[1]);
+    solar(argv[1],reference::Chain(argv[2]));
     Grid grid(argv[1]);
     signs(grid,-1,"tropical"); signs(grid,0,"lahiri"); signs(grid,1,"fagan"); signs(grid,2,"kp");
     signs(grid,3,"raman"); signs(grid,-2,"constellation");

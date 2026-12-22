@@ -7,146 +7,97 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 
 ## 3.6.0
 
-All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) grows by 4,308, 11,552 and
-14,152 bytes for core, core plus astro and all modules, respectively. WebAssembly
-grows by 3,302, 10,224 and 12,411 bytes in the same order.
+This release adds 16 functions and one ayanamsa. Every existing function keeps its arguments, units
+and return codes. The size and speed figures compare it with 3.5.0.
+
+| [Linked modules](docs/performance.md#linked-size) | Native 3.5.0 | Native 3.6.0 | Change | WebAssembly 3.5.0 | WebAssembly 3.6.0 | Change |
+|---|---:|---:|---:|---:|---:|---:|
+| Core | 67,704 | 72,012 | +4,308 | 68,312 | 71,614 | +3,302 |
+| Core + astro | 108,136 | 119,688 | +11,552 | 105,774 | 115,998 | +10,224 |
+| Core + astro + planets | 2,493,236 | 2,507,388 | +14,152 | 2,490,705 | 2,503,116 | +12,411 |
 
 ### Added
 
-- The Fagan–Bradley ayanamsa is model 1 of `mdcAyanamsa`, of the sidereal Sun and Moon
-  searches in both directions, and of the sign lookup and sign intervals. In 3.5.0 model 1
-  returned 5. It is the mean ayanamsa of 24°02′31.36″ that Fagan and Firebrace print for
-  1950.0, plus IAU 2006 precession, the same form as Lahiri.
-- `mdcParsFortunae` returns the Lot of Fortune and its day flag. It reverses the
-  Sun-to-Moon arc at night, using the airless topocentric solar centre for the
-  horizon decision. Builds with astro grow by 424 native bytes and 251
-  WebAssembly bytes.
-- `mdcHouseOfLongitude` assigns a longitude to one of twelve supplied houses. A
-  cusp belongs to its own house. Coincident or disordered cusps return 5. Each
-  build with astro grows by 528 native bytes and 788 WebAssembly bytes.
-- `mdcMoonVoidOfCourseInSign` returns the last selected exact Moon aspect through
-  the end of a supplied sign. With no contact it reports the whole stay and
-  clears `hasAspect`. The full build grows by 1,280 native bytes and 933
-  WebAssembly bytes. Builds without planets are unchanged.
-- `mdcZodiacPosition` returns sign, offset and width for a supplied longitude.
-  `mdcMoonSignBounds` and `mdcSunSignBounds` give complete tropical, sidereal or
-  astronomical stays. Reuse an exit exactly to find the next stay, even on a day
-  with two entries. Together with the boundary correction these add 2,960 native
-  bytes and 2,989 WebAssembly bytes to each build with astro. The core is
-  unchanged.
+In the core (`mdc.h`):
+
+- `mdcMoonPhaseAngle`: the angle Sun–Moon–observer in radians, from 0 for a fully lit Moon to π for
+  a dark one, as JPL Horizons defines its quantity 43.
+- `mdcMoonParallacticAngle`: the direction of the zenith at the Moon for an observer on the ground.
+  With `mdcMoonBrightLimbAngle` it tells how to draw the lit side of the Moon in the local sky.
+- `mdcSunMoonSubpoints`: the places on the Earth where the Sun and the Moon are overhead.
+- `mdcLunarDayInterval`: the number, start and complete end of the local lunar day, also when the
+  Moon stays below the horizon for days. `mdcLunarDayBounds` stops looking after 30 hours.
+- `mdcNextMoonTransit` and `mdcMoonTransitsWindow`: the next upper or lower meridian passage, and
+  all passages in a window of up to 48 hours. A civil day of 25 hours can contain two of one kind,
+  as in Paris on 2012-10-28.
+
+In the astro module (`mdc_astro.h`):
+
+- Ayanamsa model 1, Fagan–Bradley, in `mdcAyanamsa` and in the sidereal searches. In 3.5.0 it
+  returned 5. It is the mean ayanamsa of 24°02′31.36″ that Fagan and Firebrace print for 1950.0,
+  carried to other dates by IAU 2006 precession, the same form as Lahiri.
+- The enums `MdcAyanamsaModel` and `MdcZodiacSystem`, with names for the numbers that the calls
+  accept. The calls still take `int`.
+- `mdcZodiacPosition`: the sign of a longitude, how far into the sign it is and how wide the sign
+  is, in the tropical, the sidereal or the 13-sign zodiac.
+- `mdcMoonSignBounds` and `mdcSunSignBounds`: the sign that the Moon or the Sun is in, and the times
+  it entered and leaves, in the same zodiacs.
 - `mdcMostRecentSunLongitude`, `mdcMostRecentSunLongitudeSidereal` and
-  `mdcMostRecentSunZodiacConstellation` search backward for solar crossings in
-  all three zodiacs. Each build with astro grows by 2,024 native bytes and 1,999
-  WebAssembly bytes. The core is unchanged.
-- `mdcMoonApogeeEcliptic` gives the mean or osculating apogee direction and
-  projected longitude rate.
-  Builds with astro grow by 1,132 native bytes. WebAssembly grows by 1,005 bytes
-  with astro alone and 992 bytes with both optional modules. Core size is
-  unchanged.
-- `mdcMoonPhaseAngle` gives the physical phase angle in radians as seen from
-  Earth centre, following Horizons quantity 43. The cycle, lit fraction and event
-  times retain their definitions. The new call adds 812 native bytes per build,
-  813 WebAssembly bytes to the core and 756 to each larger selection.
-- `mdcMoonParallacticAngle` gives the direction of the zenith at the topocentric
-  Moon. `mdcSunMoonSubpoints` locates both centres on a WGS84 map. Together they
-  add 1,064 native bytes and 770 WebAssembly bytes to the core, and 1,048 native
-  bytes and 745 WebAssembly bytes to each larger selection.
-- `mdcLunarDayInterval` returns the complete local lunar day, continuing
-  through polar gaps to the next rise or new moon. In 25,107 intervals
-  at 17 latitudes in 1900, 2000, 2024, 2026 and 2100 it supplied all
-  1,110 ends beyond the existing 30-hour limit. The addition and shared
-  rise change together add 1,152 native bytes to each build and 743,
-  751 and 751 WebAssembly bytes to the three selections in order.
-- `mdcNextMoonTransit` finds the next upper or lower meridian passage.
-  `mdcMoonTransitsWindow` lists both kinds between supplied times,
-  including repeated passages on a long civil day. On 2012-10-28
-  in Paris it finds two upper passages and one lower. The two calls
-  add 1,072 native and 907 WebAssembly bytes to each selection.
+  `mdcMostRecentSunZodiacConstellation`: the last time the Sun reached a longitude or entered a
+  constellation.
+- `mdcHouseOfLongitude`: the house of a longitude, from twelve given cusps.
+- `mdcParsFortunae`: the Lot of Fortune, with the day and night formulas of Paulus Alexandrinus.
+- `mdcMoonApogeeEcliptic`: the direction of the mean or osculating lunar apogee on the sky, with
+  latitude. `mdcMoonApogee` gives the orbital element, which has none.
+
+In the planets module (`mdc_planets.h`):
+
+- `mdcMoonVoidOfCourseInSign`: the time from the Moon's last exact aspect in a sign until it leaves
+  the sign.
 
 ### Changed
 
-- The mean lunar apogee (`mdcMoonApogee`, kind 0) uses the elements that Simon et al.
-  (1994) print for a precession rate of 5028.8200″ per century, §3.4(b.3), in place of
-  those for 5029.0966″, §3.4(b.2). They fit the library's IAU 2006 precession and share
-  the node of `mdcMoonNode`. The longitude moves by 0.2766″ per century from 2000: by
-  at most 0.28″ in 1900–2100 and 11.06″ at the earliest supported date. The rate moves
-  by 0.000008″ per day. The osculating apogee (kind 1) is unchanged.
-- `mdcZodiacConstellation` compares directly with the published starts,
-  which are unchanged. Each exact start has offset zero. In a targeted
-  grid of 14,861,862 queries across the supported era, 1,441,346 signs
-  and 2,100,722 offsets changed. All changes were within 8.89×10⁻¹⁶ rad
-  of a start. Switching signs can move the offset by almost the width of
-  a sign, up to 0.769812 rad here. Without a sign change the maximum
-  offset difference was under 8.89×10⁻¹⁶ rad. None of the 650,013
-  [ordinary controls](docs/accuracy.md#constellation-boundary-ownership)
-  moved.
-- Lunar-day membership and Moon rise and set searches use the same
-  refined crossing time. This removes a brief reversal from day 6 to
-  day 5 at 68° N, 0° longitude on 2000-11-02. The rise definition,
-  short-appearance detection and 30-hour searches stay the same.
-
-  The table compares each call with 3.5.0's lunar-day and moonrise
-  calculations. The grid uses two times per sampled week at 21
-  latitudes over 5,000 Julian years across the supported range.
-  The separate boundary sample uses the previous rise times, adjacent
-  doubles and window edges every 25th year, plus the 2000 case.
-  Each cell gives changed calls and the largest difference between
-  finite results. A change in the selected day can move a bound to a
-  different event.
-
-  | Call | Grid, 210,000 queries | Boundary sample, 17,648 queries |
-  |---|---:|---:|
-  | `mdcLunarDayNumber` | 0 | 2, one day |
-  | `mdcLunarDayBounds` | 31, 198.365 µs | 8, 180,650.769 s at start and 83,945.586 s at end |
-  | `mdcNextLunarDayStart` | 1, 76.294 µs | 6, 83,945.586 s |
-  | `mdcMoonNextRise` | 1, 76.294 µs | 6, 83,945.586 s |
-  | `mdcMoonRiseSet` | 1, 61.036 µs | 5, 83,945.586 s |
-  | `mdcMoonRiseSetWindow` (23 h) | 1, 61.036 µs | 4, 0.012 µs |
-
-  In the boundary sample two queries selected a different lunar day
-  and the following rise. For the same event, times shifted by at most
-  0.012 µs. One daily window gained a rise. One 23-hour window gained
-  a rise and two lost one. No grid window changed event presence.
-
-- The Whole Sign cusps of `mdcHouseCusps` are exactly the starts of the signs that the new
-  `mdcZodiacPosition` uses, so each cusp lies in its own sign. A cusp can differ from 3.5.0 in
-  its last bit, by up to 8.9×10⁻¹⁶ rad.
+- The mean lunar apogee (`mdcMoonApogee`, kind 0) uses the elements that Simon et al. (1994) print
+  for a precession rate of 5028.8200″ per century, §3.4(b.3), in place of those for 5029.0966″,
+  §3.4(b.2). They fit the library's IAU 2006 precession and share the node of `mdcMoonNode`. The
+  longitude moves by 0.2766″ per century from 2000: by at most 0.28″ in 1900–2100 and 11.06″ at the
+  earliest supported date. The rate moves by about 0.000008″ per day. The osculating apogee (kind 1) is
+  unchanged.
 - `mdcSolarEclipseLocal` keeps `maximum` between C2 and C3 when they exist. 3.5.0 kept it only
   between C1 and C4, so at the very edge of a central path it could fall outside the central
   phase. Along 592 path edges of the 46 solar eclipses of 2010–2029 this moves `maximum` by up to
   0.57 s, and only at sites within 0.6 m of the edge. The results at all 780 sites of the
   library's own eclipse tests, 89 of them from USNO, are the same as in 3.5.0.
+- The Whole Sign cusps of `mdcHouseCusps` are exactly the starts of the signs that the new
+  `mdcZodiacPosition` uses, so each cusp lies in its own sign. A cusp can differ from 3.5.0 in
+  its last bit, by up to 8.9×10⁻¹⁶ rad.
+- `mdcNextMoonAspect` and `mdcMostRecentMoonAspect` do more work for the fixes below. On
+  [the benchmark machine](docs/performance.md#native-calls) a call with nine bodies and five angles
+  takes 92 µs where 3.5.0 took 75 µs (`-O2`), and 124 µs where it took 103 µs (`-Os`).
 
 ### Fixed
 
-- Resuming `mdcMostRecentMoonAspect` or `mdcNextMoonAspect` at a returned
-  opposition skips the same event expressed with the opposite sign. From
-  January 2000 to January 2050, walking the Sun and Mercury through Pluto
-  at 0°, 60°, 90°, 120° and 180° removed six repeated oppositions forward
-  and ten backward. Each direction took 46,657 calls including the first
-  crossing beyond the cutoff.
-- Forward and backward Moon aspect searches now refine each event
-  from the same whole-second bracket. Of 46,656 events inside the
-  2000–2049 walk above, all timestamps now agree exactly across
-  directions. After the opposition fix alone, 456 pairs differed by
-  up to 7.272 microseconds. The additional refinement moved 432
-  forward and 409 backward results by at most 7.630 microseconds.
-  Keep the original engine seconds for continuation. Converting
-  through Unix seconds can change the last bit.
-- Both searches now count a crossing once at the earlier engine time
-  when ΔT steps backward. For one Moon–Sun angle at each of the eight
-  steps from −500 through 2050, the two directions now agree exactly.
-  Previously they differed by up to 0.251114 s. At engine time zero a
-  custom Moon–Sun angle returned once in a backward walk that previously
-  repeated the crossing through all 10,000 calls. Searching back from ten
-  seconds inside the lower time limit now finds an exact endpoint match
-  for all nine full-span bodies, previously none.
-- `mdcTithi` returns the same instant for both sides of each boundary.
-  Passing an in-range end advances exactly one tithi. Walking from
-  2020-01-01 to 2030-01-01 took 3,712 steps, eliminating 833 repeats.
-  Across the 15 snapshot scenarios in 1970–2126, 24 bounds moved
-  by less than one microsecond. All other snapshot values stayed fixed.
+- A walk with `mdcNextMoonAspect` or `mdcMostRecentMoonAspect` from one returned time to the next
+  gives every event once. 3.5.0 repeated some oppositions: 6 forward and 10 backward among the
+  46,656 aspects of the Moon to the Sun and planets in 2000–2050 at 0°, 60°, 90°, 120° and 180°.
+  It could also repeat one event for ever at engine time 0.
+- Both directions of that search return the same time for the same aspect. In 3.5.0, 462 of those
+  46,656 differed, by up to 7.3 µs. 437 forward and 412 backward times moved by at most 7.6 µs.
+- When the ΔT model steps back and an aspect is reached twice, both directions count it once, at
+  the earlier time. In 3.5.0 the two directions could differ by up to 0.25 s there. A backward
+  search now also finds an aspect exactly at the lower time limit.
+- `mdcTithi` returns the same time for a boundary from both of the tithis that share it, and a
+  call at the returned end gives the next tithi. In 3.5.0 a call at the end repeated the same
+  tithi in 207,903 of the 1,855,276 tithis of the supported range. The bounds move by less than a
+  millisecond: at most 0.63 ms at 4,000,000 random times.
+- The lunar day and the Moon's rise and set use one time for each moonrise. In 3.5.0 the day number
+  could briefly step back, as from 6 to 5 at 68° N, 0° longitude on 2000-11-02. In 210,000 queries
+  over the whole range at 21 latitudes no day number changed and no time moved by more than 0.2 ms.
+  A query within rounding of a moonrise can now belong to the neighbouring day: 2 of 17,648 placed
+  there did.
+- `mdcZodiacConstellation` puts a longitude that is exactly the start of a sign into that sign, at
+  offset 0. In 3.5.0 a longitude within 8.9×10⁻¹⁶ rad of a start could be given to the wrong side.
+  The starts themselves are unchanged.
 
 ## 3.5.0
 

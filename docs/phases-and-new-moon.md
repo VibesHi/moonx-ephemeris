@@ -83,20 +83,23 @@ The name belongs to a day, so it differs from a phase event and from the 45° se
 The counts for 1950–2050 are in [accuracy.md](accuracy.md#us-naval-observatory), with the comparison
 against USNO's answers.
 
-For the [Indian ephemeris comparison](accuracy.md#indian-astronomical-ephemeris),
-`mdcTithi` divides the same apparent elongation into thirty 12° intervals.
-It returns the number and both time bounds of the interval containing
-the input. Each boundary uses a fixed seed from the lunation number
-and its step within the lunation. Adjacent intervals therefore share
-the same instant. Passing the end gives the next tithi, provided the
-time is in range. The new and full moon times from the phase calls
-begin tithis 1 and 16 respectively. Use the exact time for membership.
-The 60-second step applies when continuing the phase search. Keep
-the original time even if a calendar displays a rounded minute.
-A tithi is independent of location. For the day that changes at local moonrise or new moon,
-use [lunar-day bounds](moon-days-and-zodiac.md#local-lunar-days).
+## 6. Tithis
 
-## 6. Display quantities
+A tithi is a unit of the Indian lunar calendar: the time in which the Moon gains 12° on the Sun.
+There are thirty from one new moon to the next. Tithi 1 begins at the new moon and tithi 16 at the
+full moon. `mdcTithi` returns the number of the tithi that contains an instant, and the times it
+starts and ends. It uses the same apparent elongation as the phases.
+[Printed tithi ends](accuracy.md#indian-astronomical-ephemeris) of the Indian Astronomical Ephemeris
+usually agree with it to a few seconds.
+
+The end of one tithi and the start of the next are exactly the same number. To walk through tithis,
+pass the returned end to the next call, without rounding it. The times that the phase calls return
+for a new or full moon also start tithis 1 and 16 exactly.
+
+A tithi is the same everywhere on the Earth. For a day that changes at the local moonrise, use
+[lunar days](moon-days-and-zodiac.md#local-lunar-days).
+
+## 7. Display quantities
 
 `mdcPhaseInfo` returns `E / 2π` and the illuminated fraction. For the latter,
 let ψ be the angular separation, D the lunar distance and R the solar

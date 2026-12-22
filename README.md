@@ -7,8 +7,8 @@ run time are compiled into the modules you link.
 | Link | Include | What you can calculate |
 |---|---|---|
 | `mcApi` | [mdc.h](src/mdc.h) | Sun and Moon positions and geographic subpoints, lunar parallactic angle, illumination, physical phase angle, phase events, octants and USNO day names, rise and set in variable windows, twilight, next and windowed Moon transits, complete lunar days including polar gaps, tithis, previous and next Moon longitude crossings and mean sidereal time |
-| `mcApiAstro` | [mdc_astro.h](src/mdc_astro.h) | Seasons, previous and next Sun crossings, sign lookup and complete Sun and Moon sign intervals, sidereal longitudes with four ayanamsas, lunar and solar eclipses with contacts and local visibility, constellations, apparent sidereal time, chart angles, Pars Fortunae with day and night, house cusps and assignment by longitude, aspects, lunar nodes and mean or osculating apogee as an element or a sky direction |
-| `mcApiPlanets` | [mdc_planets.h](src/mdc_planets.h) | Positions, rates, stations, retrograde cycles and tropical sign changes for Mercury through Pluto, excluding Earth, plus Chiron, Ceres, Pallas, Juno and Vesta. Exact Moon aspects to these bodies and the Sun, and void-of-course intervals within supplied sign bounds |
+| `mcApiAstro` | [mdc_astro.h](src/mdc_astro.h) | Seasons, previous and next Sun crossings, sign lookup and complete Sun and Moon sign intervals, sidereal longitudes with four ayanamsas, lunar and solar eclipses with contacts and local visibility, constellations, apparent sidereal time, chart angles, the Lot of Fortune by day and night, house cusps and assignment by longitude, aspects, lunar nodes and mean or osculating apogee as an element or a sky direction |
+| `mcApiPlanets` | [mdc_planets.h](src/mdc_planets.h) | Positions, rates, stations, retrograde cycles and tropical sign changes for Mercury through Pluto, excluding Earth, plus Chiron, Ceres, Pallas, Juno and Vesta. Exact Moon aspects to these bodies and the Sun. Void-of-course intervals, from the Moon's last exact aspect in a sign until it leaves the sign |
 
 Each optional module depends only on the core. The Sun is fitted directly to JPL DE441.
 The Moon combines a lunar series with a DE441 fit. Both directions are apparent,
@@ -34,6 +34,16 @@ int main(void) {
     printf("Cycle %.3f, lit %.1f%%, age %.2f days\n", phase, 100 * lit, days);
     return 0;
 }
+```
+
+The library is written in C++, so compile this file as C and link it with a C++ compiler. With
+the example saved as `moon.c` in the repository root, run in Bash:
+
+```bash
+. tests/sources.sh
+clang -std=c99 -I. -c moon.c -o moon.o
+clang++ -std=c++17 -O2 -I. moon.o $MDC_CORE_SRCS -o moon
+./moon
 ```
 
 For Unix timestamps, use `t = unixSeconds - 946727936.0`. The library treats the

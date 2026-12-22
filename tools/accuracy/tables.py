@@ -219,8 +219,8 @@ def reference(raw, page):
     for line in (raw / "calendar.txt").read_text().splitlines():
         name, n, *v = line.split()
         calendar[name] = Stat.from_rms(int(n), *map(float, v)) if v else int(n)
-    page.table("Solar equatorial coordinates", ["Horizons", "N", "RMS / worst"], [
-        [label, count(calendar[tag].n), pair(calendar[tag], 4)] for tag, label in
+    page.table("Solar equatorial coordinates", ["Coordinate", "N", "DE441 and SOFA", "Horizons"], [
+        [label, count(calendar[tag].n), pair(calendar[tag+"De"], 4), pair(calendar[tag], 4)] for tag, label in
         [("ra", "Right ascension ″"), ("dec", "Declination ″"), ("km", "Range km")]])
     page.table("Most recent Moon crossings", ["Boundary", "N", "Round trip s", "Horizons longitude ″"], [
         [label, count(calendar[tag].n), pair(calendar[tag+"Time"], 9), pair(calendar[tag], 4)]
@@ -290,6 +290,10 @@ def reference(raw, page):
             ("Within 2° of nadir", r["R.q.D"], 4),
             ("Outside both caps", r["R.q.other"], 4),
             ("Parallactic angle, Horizons Q4", h["H.q"], 3),
+            ("Q4 within 2° of zenith", h["H.q.Z"], 3),
+            ("Q4 within 2° of nadir", h["H.q.D"], 3),
+            ("Q4 outside both caps", h["H.q.other"], 3),
+            ("Q4, 1900–2100 subset", h_era[5, "H.q"], 3),
             ("Sublunar longitude", r["R.subM.x"], 4),
             ("Sublunar latitude", r["R.subM.y"], 4),
             ("Sublunar normal separation", r["R.subM.sep"], 4),
@@ -463,12 +467,17 @@ def reference(raw, page):
 
     rocks = read_report(raw / "asteroids.txt")
     bodies = [("Ceres", "1"), ("Pallas", "2"), ("Juno", "3"), ("Vesta", "4")]
-    page.table("Asteroid positions", ["Body", "N", "Longitude ″", "Latitude ″", "Range km"], [
-        [name, count(rocks["lon", i].n), pair(rocks["lon", i], 3), pair(rocks["lat", i], 3),
-         pair(rocks["km", i], 2)] for name, i in bodies])
+    page.table("Asteroid positions", ["Body", "N", "Longitude ″", "Latitude ″", "Longitude ″, same axes",
+                                      "Latitude ″, same axes", "Range km"], [
+        [name, count(rocks["lon", i].n)] + [pair(rocks[key, i], 3) for key in ("lon", "lat", "sameLon", "sameLat")] +
+        [pair(rocks["km", i], 2)] for name, i in bodies])
     page.table("Asteroid events", ["Body", "Stations", "Time s", "Sign changes", "Time s"], [
         [name, count(rocks["station", i].n), pair(rocks["station", i], 2), count(rocks["ingress", i].n),
          pair(rocks["ingress", i], 2)] for name, i in bodies])
+    page.text(f"All four: {count(rocks['lon', 'all'].n)} longitudes {pair(rocks['lon', 'all'], 3)}″, on the same axes "
+              f"{pair(rocks['sameLon', 'all'], 3)}″; {count(rocks['station', 'all'].n)} stations "
+              f"{pair(rocks['station', 'all'], 2)} s; {count(rocks['ingress', 'all'].n)} sign changes "
+              f"{pair(rocks['ingress', 'all'], 2)} s")
 
     aspects = defaultdict(Stat)
     for line in (raw / "moon_aspects.txt").read_text().splitlines():
@@ -477,9 +486,12 @@ def reference(raw, page):
         for key in (group, "All"):
             aspects[key, "next"].add(float(forward))
             aspects[key, "previous"].add(float(backward))
+        aspects["Chiron" if body == "2002060" else "others", "next"].add(float(forward))
     page.table("Exact Moon aspects", ["Horizons TT", "N", "Next, s", "Previous, s"], [
         [key, count(aspects[key, "next"].n), pair(aspects[key, "next"], 3), pair(aspects[key, "previous"], 3)]
         for key in ("2026–2027", "January samples", "All")])
+    page.text(f"Aspects to Chiron: {count(aspects['Chiron', 'next'].n)}, {pair(aspects['Chiron', 'next'], 3)} s; "
+              f"to the other bodies: {count(aspects['others', 'next'].n)}, {pair(aspects['others', 'next'], 3)} s")
 
     void = read_report(raw / "void.txt")
     page.table("Void-of-course intervals", ["System", "N", "Empty", "Reference empty", "Presence differences",
@@ -498,7 +510,7 @@ def reference(raw, page):
         offsets[model, kind].add(float(value))
         if kind == "table" and int(year) < 2000:
             offsets[model, "to1999"].add(float(value))
-        if kind in ("table", "step"):
+        if kind in ("table", "step", "example"):
             primer[kind, int(year)] = float(value)
     page.table("Annual ayanamsas", ["Model", "Rows", "Print ″", "Resolved ″"], [
         [name, count(offsets[model, "annual"].n), pair(offsets[model, "printed"], 3),
@@ -516,6 +528,7 @@ def reference(raw, page):
     page.text("Steps in Table III: " + ", ".join(
         f"{number(primer['step', year], 1)}″ into {year}" for year in range(1801, 2001)
         if not 50.15 < primer["step", year] < 50.35))
+    page.text(f"Worked example for 1963-01-01, library minus the book: {signed(primer['example', 1963], 3)}″")
 
     sofa = read_sofa(raw / "sofa.dat")
     frame = read_report(raw / "frame.txt")

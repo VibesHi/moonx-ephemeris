@@ -34,6 +34,10 @@ int main() {
         if (r.year>1800) std::printf("1 %d step %.12g\n",r.year,printed-previous);
         previous=printed;
     }
+    // The book's worked ayanamsa for 1963-01-01, 0 h UT, on p. 16.
+    double example;
+    assert(!mdcAyanamsa(Eng(1963, 1, 1), 1, &example));
+    std::printf("1 1963 example %.12g\n",example/mdc::kArcsecToRad-(24*3600+13*60+10.38));
     for (int i=0; i<=50000; ++i) {
         const double t=(i-40000)*3155760.;
         const double d=mdc::TerrestrialTimeDays((t-64)/86400);

@@ -132,8 +132,8 @@ extern "C"
      * longitude in [-pi, pi) and geodetic latitude in [-pi/2, pi/2] on the WGS84 ellipsoid at
      * sea level, radians, without polar motion or refraction.
      * Returns 5 for an invalid time or any null output. */
-    MDC_API int mdcSunMoonSubpoints(double t, double* sunLonRad, double* sunLatRad,
-                                    double* moonLonRad, double* moonLatRad);
+    MDC_API int mdcSunMoonSubpoints(double t, double* sunLonRad, double* sunLatRad, double* moonLonRad,
+                                    double* moonLatRad);
     /* Position angle of the bright limb in (-pi, pi], using both bodies' directions before
      * parallax. At the Moon, measure the direction to the Sun from the zenith, positive
      * toward increasing azimuth. */
@@ -256,7 +256,8 @@ extern "C"
      * as t to get the next day.
      * Returns 5 for an invalid time or location, a null output, or if a boundary that should lie
      * within one lunation is not found. */
-    MDC_API int mdcLunarDayInterval(double t, double lonRad, double latRad, int* number, double* start, double* end);
+    MDC_API int mdcLunarDayInterval(double t, double lonRad, double latRad, int* number, double* start,
+                                    double* end);
     /* Earlier of a new moon and a moonrise strictly after `from`, within the same 30 h and
      * supported-time limits as mdcMoonNextRise. A new moon starts day 1 even without a rise.
      * NaN when neither event is in the window. Resume at the returned time. */

@@ -162,7 +162,8 @@ extern "C"
      * times or cannot be bracketed.
      * Both return 5 for an invalid time, model or longitude, or a null output. */
     MDC_API int mdcMostRecentMoonLongitudeSidereal(double before, int model, double siderealLonRad, double* when);
-    MDC_API int mdcMostRecentSunLongitudeSidereal(double before, int model, double siderealLonRad, double* when);
+    MDC_API int mdcMostRecentSunLongitudeSidereal(double before, int model, double siderealLonRad,
+                                                  double* when);
 
     /* Eclipses: the first whose greatest eclipse lies strictly after `from`. kind: 1 penumbral (lunar),
      * 2 partial, 3 annular (solar), 4 total, 5 hybrid (solar). `peak` is greatest eclipse in engine
@@ -284,8 +285,8 @@ extern "C"
      * it. Latitude plays no part.
      * Returns 5 for an invalid time, longitude or combination of system and model, or a null
      * output. */
-    MDC_API int mdcZodiacPosition(double t, double lonRad, int system, int model,
-                                   int* sign, double* offsetRad, double* widthRad);
+    MDC_API int mdcZodiacPosition(double t, double lonRad, int system, int model, int* sign,
+                                  double* offsetRad, double* widthRad);
     /* The sign the Moon or the Sun is in at time t, and the whole stay in it: entry <= t < exit.
      * Same systems, models and numbering as mdcZodiacPosition. Pass the exact exit as t to get
      * the next stay. A side outside the supported times is NaN.

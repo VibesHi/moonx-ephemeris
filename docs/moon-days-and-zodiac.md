@@ -14,7 +14,7 @@ and has no fixed daily duration. It follows the moonrise convention
 described by Globa in the [references](references.md).
 
 For the thirty divisions of the Moon–Sun elongation use
-[`mdcTithi`](phases-and-new-moon.md) instead. These divisions are
+[`mdcTithi`](phases-and-new-moon.md#6-tithis) instead. These divisions are
 independent of the observer and the choice of sidereal offset. Keep
 the exact engine seconds for each boundary. Rounding a start to the
 nearest minute can put it in the preceding day.
@@ -137,24 +137,17 @@ a mean advance and bracket with angular speed limits. A secant step
 outside the bracket falls back to the midpoint. The last correction is
 applied before stopping at a step smaller than 0.01 s or 30 iterations.
 
-For the most recent crossing use `mdcMostRecentMoonLongitude` for a
-fixed target, `mdcMostRecentMoonLongitudeSidereal` for a moving one
-or `mdcMostRecentMoonZodiacConstellation` for the previous 13-sign
-boundary. These calls search strictly backward. The sign index
-describes the sign entered at that crossing in ordinary time order.
+The searches for the most recent crossing run the same steps backward in time: for a fixed
+longitude (`mdcMostRecentMoonLongitude`, `mdcMostRecentSunLongitude`), for one that moves with an
+ayanamsa (`mdcMostRecentMoonLongitudeSidereal`, `mdcMostRecentSunLongitudeSidereal`) and for the
+13-sign zodiac (`mdcMostRecentMoonZodiacConstellation`, `mdcMostRecentSunZodiacConstellation`). The
+sign they report is the one entered at that time, as time runs forward. A crossing before the
+supported times is NaN.
 
-For the Sun, `mdcMostRecentSunLongitude` finds the previous seasonal
-or other tropical target. `mdcMostRecentSunLongitudeSidereal` includes
-the motion of the chosen origin, and `mdcMostRecentSunZodiacConstellation`
-finds the last moving constellation boundary. The reverse search uses
-the solar rate limits. Its sign index also describes forward entry.
-Check for NaN at the beginning of the supported era before resuming.
-
-An equal target requests one revolution in the search direction.
-The astro searches allow a rounding margin of 10⁻¹² rad. In the
-forward core search, an extremely close crossing can round to the
-input time. Resume forward searches at `when + 60` seconds and
-previous crossings at `when − 60` seconds.
+If the body is exactly at the target, both directions go on to the next revolution. The astro
+searches treat anything within 10⁻¹² rad as exactly at the target. To walk through crossings, start
+60 seconds past the last one in the direction of the walk
+([all rules](api.md#continuing-a-search)).
 
 Planets can reverse. Their search splits the path at stations and checks
 each monotone arc, including crossings during retrograde motion. See

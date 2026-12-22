@@ -78,7 +78,7 @@ template <typename Ratio> double SolveOnArc(double start, double len, double f, 
 double LotOfFortune(double asc, double moon, double sun, double altitude, int& isDay)
 {
     isDay = altitude >= 0 ? 1 : 0;
-    return Wrap(asc + (isDay ? moon-sun : sun-moon));
+    return Wrap(asc + (isDay ? moon - sun : sun - moon));
 }
 
 double MidheavenLongitude(double ramc, double eps)
@@ -115,7 +115,8 @@ HouseSystem HouseCusps(HouseSystem system, double ramc, double eps, double lat, 
     if (system == HouseSystem::WholeSign)
     {
         const int rising = static_cast<int>(Wrap(asc - signOrigin) / (kPi / 6)); // 0..11, or 12 by rounding
-        for (int i = 0; i < 12; ++i) cusps[i] = SignStartLongitude(signOrigin, (rising + i) % 12);
+        for (int i = 0; i < 12; ++i)
+            cusps[i] = SignStartLongitude(signOrigin, (rising + i) % 12);
         return system;
     }
 

@@ -65,7 +65,7 @@ double OsculatingPerigee(double tt)
     const double h2 = h[0]*h[0] + h[1]*h[1] + h[2]*h[2], length = std::sqrt(h2);
     const double radius = std::sqrt(p.x*p.x + p.y*p.y + p.z*p.z);
     // The eccentricity vector gives true anomaly f via e sin f and e cos f, both scaled by GM*r.
-    const double f = std::atan2((p.x*v.x + p.y*v.y + p.z*v.z)*length, h2 - kMoonOrbitGm*radius);
+    const double f = std::atan2((p.x * v.x + p.y * v.y + p.z * v.z) * length, h2 - kMoonOrbitGm * radius);
     const double node = std::atan2(h[0], -h[1]);
     const double u = std::atan2(p.z*length, p.y*h[0] - p.x*h[1]); // argument of latitude
     return node + u - f;
@@ -111,10 +111,10 @@ void ApogeeDirection(double tt, int kind, double& longitude, double& latitude)
         // Inclination, node and perigee from Simon et al. (1994), p. 670, section 3.4(b.3).
         const double t = tt / 36525.;
         const double node = MeanNodeLongitude(tt);
-        const double inc = 5.15668983*kDegToRad - .00008*t*kArcsecToRad;
-        const double u = MeanPerigee(tt) + kTwoPi/2 - node;
-        longitude = node + std::atan2(std::cos(inc)*std::sin(u), std::cos(u));
-        latitude = std::asin(std::sin(inc)*std::sin(u));
+        const double inc = 5.15668983 * kDegToRad - .00008 * t * kArcsecToRad;
+        const double u = MeanPerigee(tt) + kTwoPi / 2 - node;
+        longitude = node + std::atan2(std::cos(inc) * std::sin(u), std::cos(u));
+        latitude = std::asin(std::sin(inc) * std::sin(u));
     }
     else
     {
@@ -122,25 +122,25 @@ void ApogeeDirection(double tt, int kind, double& longitude, double& latitude)
         const auto h = Cross({p.x, p.y, p.z}, {v.x, v.y, v.z});
         const auto vh = Cross({v.x, v.y, v.z}, h);
         // Apogee is opposite the eccentricity vector.
-        const double r = std::sqrt(p.x*p.x + p.y*p.y + p.z*p.z);
+        const double r = std::sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
         if (!(r > 0) || (h[0] == 0 && h[1] == 0 && h[2] == 0))
         {
             longitude = latitude = std::nan("");
             return;
         }
-        const double x = p.x/r - vh[0]/kMoonOrbitGm;
-        const double y = p.y/r - vh[1]/kMoonOrbitGm;
-        const double z = p.z/r - vh[2]/kMoonOrbitGm;
-        const double xy = std::hypot(x,y);
+        const double x = p.x / r - vh[0] / kMoonOrbitGm;
+        const double y = p.y / r - vh[1] / kMoonOrbitGm;
+        const double z = p.z / r - vh[2] / kMoonOrbitGm;
+        const double xy = std::hypot(x, y);
         if (!(xy > 0))
         {
             longitude = latitude = std::nan("");
             return;
         }
-        longitude = std::atan2(y,x);
-        latitude = std::atan2(z,xy);
+        longitude = std::atan2(y, x);
+        latitude = std::atan2(z, xy);
     }
-    longitude += psi*kArcsecToRad;
+    longitude += psi * kArcsecToRad;
 }
 
 double MeanNodeRate(double tt)

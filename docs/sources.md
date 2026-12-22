@@ -30,13 +30,15 @@ such as the default aspect orbs.
 | Sun | **a compact fit to NASA JPL's DE441** | NASA JPL | DE441 longitude 0.01097 / 0.05573″ |
 | Moon | a lunar series **with a fit to the residual against JPL DE441** | U.S. and UK Nautical Almanac Offices, NASA JPL | DE441 longitude 0.1453 / 1.0973″, distance RMS 0.187 km |
 | planets Mercury–Pluto, Chiron | packed fits to DE441 and JPL's orbit of Chiron | NASA JPL | longitude RMS 0.00202–0.03894″ per planet against DE441, 0.00123″ against the Horizons reconstruction for Chiron (1600–2500) |
-| Ceres, Pallas, Juno and Vesta | packed fits to individual orbit solutions | NASA JPL | [six-hour Horizons sample](accuracy.md#four-asteroids) over 1600–2499, longitude 0.738 / 3.523″ |
+| Ceres, Pallas, Juno and Vesta | packed fits to individual orbit solutions | NASA JPL | [six-hour Horizons sample](accuracy.md#four-asteroids) over 1600–2499, longitude 0.738 / 3.523″, and 0.095 / 2.318″ on the same axes |
 | precession, nutation and sidereal time | IAU standards | International Astronomical Union (IAU), IERS | position nutation in longitude 0.000609 / 0.00329″ against IAU SOFA 2006/2000A. See §3.2 for the public clocks |
 | clock correction ΔT | **Espenak and Meeus's polynomials** | NASA Goddard | [four periods of daily IERS C04 observations](accuracy.md#δt-and-calendar-time), 1962-01-01 to 2026-11-16 |
 | four principal Moon phases, equinoxes and solstices | apparent longitude criteria | U.S. Naval Observatory (USNO) | DE441 at equal TT gives 0.282 / 1.847 s for phases and 0.27 / 1.305 s for seasons |
 | sunrise, sunset, moonrise, moonset | USNO definitions | USNO | DE441 at 0°, ±35° and ±55° in sampled weeks gives RMS 0.00083 s (Sun) and 0.0122 s (Moon) for each direction |
 | eclipses | Five Millennium Canons with a lunar eclipse radius ratio of 0.2725076 in place of 0.2724880 | NASA Goddard, IAU 1982 | DE441 peak times over −1999 through reachable events in 3000 give 0.306 / 1.512 s solar and 0.295 / 1.606 s lunar |
 | sidereal zodiac (Lahiri) | Indian Astronomical Ephemeris | Positional Astronomy Centre, India | 2024–2027 true ayanamsa tables give 0.957 / 5.416″ for all 644 entries and 0.0295 / 0.0527″ for 619 after excluding the offset block (§3.6) |
+| sidereal zodiac (Fagan–Bradley) | the 1950.0 value in the *Primer of Sidereal Astrology*, p. 13, plus IAU 2006 precession | Fagan and Firebrace | [within 1.328″ of the book's 201 yearly positions](accuracy.md#faganbradley-offsets) |
+| sidereal zodiac (Krishnamurti, Raman) | interpolation of their yearly tables | Krishnamurti, Raman | [every transcribed row returned](accuracy.md#annual-ayanamsas) |
 | constellations and the 13-sign zodiac | IAU boundaries, Roman's lookup and the library's ecliptic projection | IAU, Roman | sign starts against catalogue boundaries with SOFA precession give 0.000607 / 0.00305″ |
 | houses and chart angles | geometric definitions of Placidus, Porphyry and Whole Sign houses | see §3.6 | [geometric checks](accuracy.md#definition-checks), SOFA angles and Dalton's printed Placidus cusps (§3.6) |
 | tropical signs | twelve 30° signs from the spring equinox | Ptolemy | DE441 crossing times for the Sun and Moon (§3.6) and planets (§3.5) |
@@ -44,10 +46,8 @@ such as the default aspect orbs.
 | lunar days | Globa's moonrise count | see §3.6 | 1 826 221 day starts against DE441 at 45° N, 0° longitude, RMS 0.05675 s |
 | tithis | twelve-degree steps of the apparent elongation | Positional Astronomy Centre, India | 1,415 printed ends in the 2024–2027 issues give −4.70 s mean and 5.75 / 20.40 s |
 | the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
-| Day names | Rounded illumination at local noon | USNO | [Daily names and percentages](accuracy.md#us-naval-observatory) |
-| Sidereal zodiac (Fagan–Bradley) | The 1950.0 value in the *Primer of Sidereal Astrology*, p. 13, plus IAU 2006 precession | Fagan and Firebrace | [Within 1.328″ of the book's 201 yearly positions](accuracy.md#faganbradley-offsets) |
-| Sidereal zodiac (Krishnamurti, Raman) | Interpolation of their yearly tables | Krishnamurti, Raman | [Every transcribed row returned](accuracy.md#annual-ayanamsas) |
-| Lunar apogee | Mean and osculating elements and sky directions | Simon et al., JPL | [SOFA, Horizons and DE441 comparisons](accuracy.md#lunar-apogee) |
+| day names | rounded illumination at local noon | USNO | [1,694 answers of USNO's service](accuracy.md#us-naval-observatory): every name the same |
+| lunar apogee | mean and osculating elements and sky directions | Simon et al., JPL | [SOFA, Horizons and DE441 comparisons](accuracy.md#lunar-apogee) |
 
 ## 2. What "NASA" means here
 
@@ -132,42 +132,38 @@ On 69 980 samples per quantity over the full interval, the Moon's lit fraction d
 Horizons Q10 by 0.00168 / 0.00254 percentage points. Against half the Horizons Q13 diameter,
 semidiameter differs by 0.0655 / 0.0986″ for the Moon and 0.000148 / 0.000408″ for the Sun.
 
+The [Sun's right ascension and declination](accuracy.md#solar-equatorial-coordinates) at 58,053
+instants over the supported era differ by 0.0110 / 0.0533″ and 0.0049 / 0.0275″ from DE441 with SOFA.
+Horizons differs by 2.6424 / 3.8297″ and 0.8659 / 2.4773″, nearly all of it because Horizons uses
+older axes of date (§5.2).
+
+The [physical phase angle](accuracy.md#physical-lunar-phase-angle), `mdcMoonPhaseAngle`, is
+Horizons quantity 43. On 5,136 rows spanning the supported era and two eclipse days it differs by
+0.18357 / 0.68647″. Horizons quantity 24 is a different angle, with the aberration for the observer
+included, and differs by 14.45264 / 20.98157″. A daily check against DE441 over the full interval,
+1,826,251 dates, gives 0.15501 / 1.17083″.
+
+The [parallactic angle](accuracy.md#parallactic-angle-and-geographic-subpoints) uses the Moon's
+airless place at the site and the sign convention of SOFA's `iauHd2pa`. On 1,826,251 site-times over
+the full interval it differs from DE441 with SOFA by 0.4809 / 434.4011″. Horizons quantity 4 gives
+25.212 / 4,655.834″ on 151,887 site-times over the full interval and 0.852 / 37.375″ in 1900–2100.
+The large values occur close to the zenith and the nadir, where the angle is very sensitive.
+
+The [subpoints](accuracy.md#parallactic-angle-and-geographic-subpoints) are where the vertical of
+the WGS84 ellipsoid [points at the body](references.md). On the same daily grid the directions of
+those verticals differ from an independent DE441 solution by 0.1606 / 1.1094″ for the Moon and
+0.0117 / 0.0562″ for the Sun.
+
 **The library's own choices.** Height excludes atmospheric refraction. Near new and full moon,
 using directions after parallax can change the bright limb angle substantially.
 
 **Not claimed.** At a given clock time, uncertainty in ΔT can also affect the position (§5.3).
 Height and direction are for a sea-level observer without terrain.
 
-The [solar equatorial comparison](accuracy.md#solar-equatorial-coordinates)
-rotates the fitted direction using the true obliquity. At 58,053 epochs
-over the supported era the raw Horizons differences are 2.6424 / 3.8297″
-in right ascension and 0.8659 / 2.4773″ in declination, including the frame difference.
-
-`mdcMoonPhaseAngle` follows the physical phase angle φ of Horizons
-quantity 43. It uses both fitted apparent directions, ranges and
-first-order velocity terms. The [direct comparison](accuracy.md#physical-lunar-phase-angle)
-on 5,136 rows spanning the supported era and two eclipse days gives
-0.18357 / 0.68647″ RMS / worst against φ. Against quantity 24, which
-includes aberration on the observer leg, the result is 14.45264 / 20.98157″.
-The daily check against independent DE441 light-time solutions gives
-0.15501 / 1.17083″ on 1,826,251 dates over the full interval.
-
-For `mdcMoonParallacticAngle`, the airless topocentric Moon fixes the
-tangent plane. The direction of the zenith follows the SOFA `iauHd2pa`
-sign convention. On the full daily grid of 1,826,251 site-times, the
-[angle comparison](accuracy.md#parallactic-angle-and-geographic-subpoints)
-against independent DE441 and SOFA directions gives 0.4809 / 434.4011″
-RMS / worst. The largest errors occur near the vertical.
-
-`mdcSunMoonSubpoints` uses each fitted centre, its range and the local
-apparent rotation. The [nearest-point convention](references.md) sets
-the WGS84 normal parallel to the topocentric direction. On the same
-grid the angular separations from the independently solved DE441
-normals are 0.1606 / 1.1094″ for the Moon and 0.0117 / 0.0562″ for the Sun.
-
 Functions: `mdcMoonEcliptic`, `mdcSunEcliptic`, `mdcMoonEquatorial`, `mdcSunEquatorial`, `mdcMoonSemidiameter`,
 `mdcSunSemidiameter`, `mdcElongation`, `mdcElongationPrecise`, `mdcPhaseInfo`, `mdcEarthshine`,
-`mdcMoonBrightLimbAngle`, `mdcMoonHorizontal`, `mdcSunHorizontal`.
+`mdcMoonBrightLimbAngle`, `mdcMoonHorizontal`, `mdcSunHorizontal`, `mdcMoonPhaseAngle`,
+`mdcMoonParallacticAngle`, `mdcSunMoonSubpoints`.
 
 ### 3.2 Time and the Earth's orientation
 
@@ -263,22 +259,22 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
   [296 sampled annual editions](accuracy.md#naoj-imcce-and-nasa-phases). The annual sample
   for phases and planets includes every year in 1900–2100 and every fiftieth year from −2000
   to 2950. Pluto uses the available standard editions.
+- The [windows of another length](accuracy.md#civil-windows-and-lunar-days) use the same search as
+  the daily functions. On 142 USNO events in 2024–2027 the differences from the printed minutes are
+  17.59 / 33.25 s. All 740 events on New York's days of 23 and 25 hours agree with the daily
+  functions.
+- [USNO's one-day service](accuracy.md#us-naval-observatory) printed 1,694 day names for dates in
+  1700–2100. The library gives the same name every time, and the same percent on all but one day.
 
 **The library's own choices.** Phases are taken as seen from the Earth's centre, so a phase instant
 is the same everywhere; USNO says phases are location-independent *"for practical purposes"*. The
 daily rise and set functions return the first rise and the first set of each day; on the rare
 polar days with two of the same kind, the second is not returned. The day name is the library's
 reading of USNO's answers: the lit percent at local noon, rounded to a whole number, with 0 new,
-100 full, 50 a quarter, otherwise a crescent or a gibbous by whether the Moon is waxing; the
-comparison above checks that reading against USNO's output.
+100 full, 50 a quarter, otherwise a crescent or a gibbous by whether the Moon is waxing.
 
 **Not claimed.** Not exact to the second in clock time (§5.3). Rise and set assume standard
 refraction and a sea-level horizon; weather and terrain can move the observed instant by more.
-
-The [variable-window checks](accuracy.md#civil-windows-and-lunar-days)
-use the same upper-limb search. On 142 USNO events in 2024–2027 raw
-differences give 17.59 / 33.25 s. All 740 events on short and long
-New York days agree with the daily functions.
 
 Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`, `mdcPhaseUsno`,
 `mdcSunRiseSetWindow`, `mdcMoonRiseSetWindow`,
@@ -349,10 +345,7 @@ planet sign changes and exact aspects to the Moon.
 - Chiron: JPL's orbit solution, from [Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html), for
   1600–2500 only.
 - Ceres, Pallas, Juno and Vesta use [JPL Horizons solutions](references.md#ephemerides-and-fits)
-  48, 74, 144 and 36. At 901 equally spaced TDB epochs per body over 1600–2500,
-  Sun-centred ICRF vectors in SB441-N16 differed from the corresponding Horizons
-  vectors by up to 0.00002935 au. The library fits the individual Horizons solutions
-  to match the orbits used in the published observer tables.
+  48, 74, 144 and 36, the orbits behind its published observer tables.
 
 **Checked.**
 - The six-hour DE441 grid with SOFA gives longitude RMS from 0.00202″ (Pluto) to 0.03894″
@@ -373,7 +366,8 @@ planet sign changes and exact aspects to the Moon.
   from Horizons quantity 31 over 2026–2027 and five January samples from 1900 to 2100
   to 0.265 / 3.061 s in TT in both search directions.
 - In the [four-asteroid comparison](accuracy.md#four-asteroids) with Horizons, 5,259,476
-  six-hour longitudes over 1600–2500 give 0.738 / 3.523″. The 5,510 stations and
+  six-hour longitudes over 1600–2500 give 0.738 / 3.523″. Most of this is Horizons' older ecliptic
+  of date. With the library's places turned to it, 0.095 / 2.318″ remain. The 5,510 stations and
   12,957 sign changes give 3.66 / 31.76 s and 77.67 / 1,545.52 s in TT.
 - Against [NAOJ's printed TT minutes](accuracy.md#naoj-imcce-and-nasa-phases) in the annual
   sample (§3.3), 7 365 Sun–planet events differ by 21.49 / 633.61 s. The largest difference is at
@@ -410,7 +404,8 @@ position is DE441's system barycentre (the planet with its moons). Small-body em
 times must stay within JPL's 1600–2500 integration.
 
 Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`,
-`mdcNextRetrogradeCycle`, `mdcNextPlanetZodiacIngress`, `mdcMostRecentMoonAspect`, `mdcNextMoonAspect`.
+`mdcNextRetrogradeCycle`, `mdcNextPlanetZodiacIngress`, `mdcMostRecentMoonAspect`, `mdcNextMoonAspect`,
+`mdcMoonVoidOfCourseInSign`.
 
 ### 3.6 Zodiac, houses and other astrology tools
 
@@ -475,8 +470,10 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   [Indian Astronomical Ephemeris](https://packolkata.imd.gov.in/indian-astronomical-ephemeris.php)
   prints it in Indian Standard Time: S 1–S 15 for the bright half, K 1–K 14 and K 30 for the dark
   half. The Ephemeris does not say in every paragraph which longitudes it differences. The library
-  uses apparent ones, the reading the printed ends support: three printed ends of 2022 agree
-  with apparent longitudes within 3.0 s and differ from geometric ones by 35 to 38 s.
+  uses apparent ones, and the printed ends support that: with the observed ΔT,
+  [1,018 ends printed for 2024–2026](accuracy.md#tithi-ends-on-the-observed-clock) agree with
+  them to 3.508 / 25.081 s, with a mean of 1.159 s. Without the Sun's aberration of about 20″ every
+  end would move by the 40 s or so that the Moon needs to cover it.
 - **The eight phases** use [Rudhyar's eight 45° sectors](https://www.khaldea.com/rudhyar/astroarticles/lunationguidance.php)
   with [USNO's](https://aa.usno.navy.mil/faq/moon_phases) phase names. The first sector starts
   at new moon. The four principal phases mark alternate boundaries.
@@ -543,6 +540,21 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
   on the same Sun and Moon longitudes. The 121 995 matching aspects give signed orb differences
   of 3.70×10⁻¹¹ / 9.16×10⁻¹¹″.
 - All 494 741 boundaries of the eight 45° sectors give 0.284 / 1.847 s against DE441 at equal TT.
+- [Previous Moon crossings](accuracy.md#most-recent-moon-crossings) reverse the same searches. In
+  1900–2100 the Moon of Horizons is at most 0.8128″ from the tropical or sidereal sign boundary at
+  the returned times. [Previous Sun crossings](accuracy.md#previous-sun-crossings) over the full
+  interval give 0.2659 / 1.3046 s against DE441 for 60,001 tropical events, and the four sidereal
+  models have 59,999 events each.
+- [Fagan–Bradley Moon crossings](accuracy.md#faganbradley-moon-crossings) give 0.2615 / 1.7084 s
+  against DE441 for 802,110 crossings in either direction.
+- [Complete lunar days](accuracy.md#civil-windows-and-lunar-days): all 25,107 starts and ends in the
+  five-year sample agree with a walk of successive day starts, also across windows without a
+  moonrise. A [continuous walk](accuracy.md#local-events-and-lunar-days) at 45° N, 0° longitude
+  matches 1,826,212 boundaries of DE441 at 0.05675 / 1.847 s.
+- [Signs and sign stays](accuracy.md#zodiac-position) in all six zodiacs: at 5,001 annual instants
+  every sign agrees with an independent classification of DE441 longitudes. In the
+  [sampled windows](accuracy.md#complete-sign-intervals) the exits from the 13 signs differ from
+  DE441 by 0.2479 / 1.1952 s for 17,381 Moon exits and 0.2695 / 0.9949 s for 1,300 Sun exits.
 
 **The library's own choices**, where no authority decides:
 - The default orbs (10° for the conjunction and opposition, 8° trine, 5° square, 6° sextile, 1°
@@ -561,25 +573,14 @@ Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`
 
 **Not claimed.** No other house systems or ayanamsas.
 
-The [previous crossings](accuracy.md#most-recent-moon-crossings)
-reverse the same angular searches. From 1900 through 2100, the
-largest difference from the Horizons Moon at the tropical and
-sidereal sign boundaries is 0.8128″. [Lunar-day bounds](accuracy.md#civil-windows-and-lunar-days)
-use the last rise counted since new moon or the new moon itself.
-`mdcLunarDayInterval` continues through empty 30-hour windows to
-the next rise or new moon. All 25,107 starts and complete ends in the
-five-year sample agree with a walk of successive day starts.
-In the [continuous DE441 comparison](accuracy.md#local-events-and-lunar-days)
-at 45° N, 0° longitude, the complete walk matches 1,826,212 boundaries
-at 0.05675 / 1.847 s RMS / worst in TT.
-
 Functions: `mdcChartAngles`, `mdcHouseCusps`, `mdcHouseOfLongitude`, `mdcParsFortunae`,
 `mdcAyanamsa`, `mdcMoonNode`, `mdcMoonApogee`,
 `mdcMoonApogeeEcliptic`, `mdcNextZodiacIngress`,
 `mdcMostRecentMoonLongitude`, `mdcMostRecentMoonLongitudeSidereal`, `mdcLunarDayBounds`, `mdcLunarDayInterval`,
 `mdcNextMoonLongitude`, `mdcNextSunLongitudeSidereal`, `mdcMostRecentSunLongitudeSidereal`,
 `mdcNextMoonLongitudeSidereal`, `mdcAspects`,
-`mdcLunarDayNumber`, `mdcNextLunarDayStart`, `mdcPhaseOctant`, `mdcNextOctantAfter`, `mdcTithi`.
+`mdcLunarDayNumber`, `mdcNextLunarDayStart`, `mdcPhaseOctant`, `mdcNextOctantAfter`, `mdcTithi`,
+`mdcZodiacPosition`, `mdcMoonSignBounds`, `mdcSunSignBounds`.
 
 ### 3.7 Constellations and the 13-sign zodiac
 
@@ -605,6 +606,10 @@ are moved to 1875 with the IAU 2006 precession.
   when the ecliptic point at the DE441 longitude crosses a B1875 boundary rotated with SOFA.
   The differences are 0.27 / 1.310 s for the Sun (64 999 crossings) and 0.26 / 1.698 s for the
   Moon (868 954 crossings).
+- Backwards, the [previous Sun crossings](accuracy.md#previous-sun-crossings) give
+  0.2682 / 1.3096 s for the same 64,999 crossings. For 34,931
+  [previous Moon crossings](accuracy.md#most-recent-moon-crossings) in 1900–2100 the Moon of
+  Horizons is 0.1623 / 0.8126″ from the boundary at the returned times.
 
 **The library's own choices.**
 - For every body, `mdcZodiacConstellation` looks up the point at the body's longitude and zero
@@ -615,36 +620,6 @@ are moved to 1875 with the IAU 2006 precession.
 
 **Not claimed.** The library does not model the historical FK4 frame of the B1875 boundaries
 separately.
-
-For 34,931 [previous Moon entries](accuracy.md#most-recent-moon-crossings)
-in 1900–2100 the Horizons longitude at the solved time differs from
-the moving boundary by 0.1623 / 0.8126″ RMS / worst.
-
-The [previous Sun searches](accuracy.md#previous-sun-crossings) reverse the
-clock and angular difference in the forward search, including the motion
-of each boundary. In the full-interval comparison the previous tropical
-crossings give 0.2659 / 1.3046 s RMS / worst against DE441 for 60,001
-events. Each of the four sidereal models gives 59,999 events. The
-64,999 constellation crossings give 0.2682 / 1.3096 s against independent
-B1875 roots.
-
-The [Fagan–Bradley Moon searches](accuracy.md#faganbradley-moon-crossings)
-matched 802,110 full-interval crossings in each direction against
-DE441 and the independently evaluated origin. Differences were
-0.2615 / 1.7084 s RMS / worst in each direction.
-
-For `mdcZodiacPosition`, the twelve-sign systems use the equinox or
-the selected ayanamsa. The astronomical system uses the same published
-boundaries as `mdcZodiacConstellation`. At 5,001 annual epochs over the
-full range, all six [position checks](accuracy.md#zodiac-position) agreed
-with independent classifications of DE441 longitudes.
-
-`mdcMoonSignBounds` and `mdcSunSignBounds` refine crossings of the same
-moving boundaries and assign each entry to the new stay. In the
-[sampled windows](accuracy.md#complete-sign-intervals) across the full
-era, astronomical exits differed from independent DE441 and Roman
-membership changes by 0.2479 / 1.1952 s for 17,381 Moon exits and
-0.2695 / 0.9949 s for 1,300 Sun exits, RMS / worst.
 
 Functions: `mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellationStarts`,
 `mdcNextSunZodiacConstellation`, `mdcNextMoonZodiacConstellation`,

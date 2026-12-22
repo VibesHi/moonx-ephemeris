@@ -1,8 +1,8 @@
 # tools/accuracy — the sweeps behind docs/accuracy.md
 
-These programs re-measure the figures in [docs/accuracy.md](../../docs/accuracy.md) on the
+These programs re-measure the results in [docs/accuracy.md](../../docs/accuracy.md) on the
 library sources of this checkout. Each group prints its tables with the rows, columns and decimals
-of the published page, followed by the figures that the page quotes in its prose. After a library
+of the published page, followed by the results that the page quotes in its prose. After a library
 change, run the affected groups and compare: `tables.py --compare` names every table row that no
 longer matches the page.
 

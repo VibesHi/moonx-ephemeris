@@ -30,7 +30,7 @@ the search returned.
 **Apply ΔT only once.** For a comparison at a specified TT, solve the two
 equations above for `t`. Start at `u = tt` and repeatedly set
 `u = tt − DeltaTSeconds(u) / 86400`, then use `t = 86400 u + 64`.
-JPL vector data use TDB. The fit generator and independent reference convert
+JPL vector data use TDB, Barycentric Dynamical Time, which stays within 2 ms of TT. The fit generator and independent reference convert
 TT to TDB. The input API takes neither Julian dates nor TDB.
 
 The input interval is [−126230400000, 31557600000] engine seconds. The
