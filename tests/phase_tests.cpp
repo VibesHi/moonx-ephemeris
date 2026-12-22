@@ -509,8 +509,8 @@ TEST_CASE("tithi_matches_archive_second_ends_and_panchang", "[phase]") {
 }
 
 // A tithi is a 30th of the lunation in elongation: 12 degrees, numbered from the new moon. Its
-// bounds follow each other, contain the instant, and last between 18 and 28 hours (the real range
-// is about 19.5 to 26.8).
+// bounds follow each other, contain the instant, and last between 18 and 28 hours (over the supported
+// times the range is 20.02 to 26.82).
 TEST_CASE("phase_tithi_partitions_the_elongation", "[phase]") {
     int seen[31] = {};
     double previousStart = 0, previousEnd = 0;
