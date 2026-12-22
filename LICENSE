@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 VibesHi
+Copyright (c) 2026 Vibes LLC
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -47,10 +47,12 @@ SOFTWARE.
   planets modules use it.
 
 - `src/astro/sidereal.cpp` — the astro module includes the non-polynomial terms of s + XY/2
-  from **IERS Conventions (2010)**, G. Petit and B. Luzum, eds., Technical Note 36,
-  [Table 5.2d](https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2d.txt),
-  supplied by [N. Capitaine](https://iers-conventions.obspm.fr/chapter5.php#footnote-4).
-  The [publication](https://iers-conventions.obspm.fr/content/tn36.pdf) bears the copyright
+  from **IERS Conventions (2010)**, G. Petit and B. Luzum, eds.,
+  [Technical Note 36](https://www.iers.org/iers/en/publications/technicalnotes/tn36), Table 5.2d.
+  The complete table is the file `tab5.2d.txt` of the IERS Conventions Centre
+  ([archived copy](https://web.archive.org/web/20240920231636/https://iers-conventions.obspm.fr/content/chapter5/additional_info/tab5.2d.txt)),
+  supplied by N. Capitaine.
+  The [publication](https://www.iers.org/fileadmin/SharedDocs/Publikationen/EN/IERS/Publications/tn/TechnNote36/tn36_001.pdf) bears the copyright
   notice © Verlag des Bundesamts für Kartographie und Geodäsie, Frankfurt am Main, 2010.
   The table states no redistribution terms.
 
