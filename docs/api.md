@@ -73,10 +73,30 @@ and [lunar days and crossings](moon-days-and-zodiac.md) for formulas.
 
 ## Continuation and endpoint rules
 
-**Local events.** Searches stop at the supported upper limit. Missing events
-return NaN with success. Resume next-rise and next-day-start searches at the
-returned time. To advance through an empty window, use its upper limit and stop
-at the domain endpoint.
+### Continuing a search
+
+To walk through events one after another, start each call from the result of the one before:
+
+| Calls | Start the next call at |
+|---|---|
+| `mdcNextPhaseAfter`, `mdcNextOctantAfter`, `mdcNextZodiacIngress`, `mdcNextSolarEclipse`, `mdcNextLunarEclipse`, `mdcNextPlanetStation`, `mdcNextPlanetZodiacIngress`, and the next longitude and constellation searches of the Moon and the Sun | `when + 60` |
+| `mdcMostRecentNewMoon`, and the most recent longitude and constellation searches of the Moon and the Sun | `when − 60` |
+| `mdcPhasesInRange` | 60 seconds after the last event written |
+| `mdcNextRetrogradeCycle` | `stationRetrograde + 60` |
+| `mdcMoonNextRise`, `mdcNextLunarDayStart`, `mdcNextMoonTransit` | the exact returned time |
+| `mdcNextMoonAspect`, `mdcMostRecentMoonAspect` | the exact returned time |
+| `mdcTithi`, `mdcLunarDayInterval`, `mdcMoonSignBounds`, `mdcSunSignBounds` | the exact end of the interval |
+
+The 60 seconds are needed because the returned time is rounded and can fall on either side of the
+event. From the time itself, the same event can be found again. A backward walk needs `− 60`:
+with `+ 60` it returns the same event for ever.
+
+Before continuing, check that the time is not NaN and that the new start is within the supported
+times. Convert to a calendar only for display, and continue from the original `double`.
+
+**Local events.** Searches stop at the end of the supported times. A missing event is NaN with
+success. If a rise or a lunar day start is missing from its 30-hour window, continue from the end
+of that window.
 
 For a complete local calendar, call `mdcLunarDayInterval` at the
 first instant of interest and then at each finite `end`. Stop at
@@ -122,8 +142,8 @@ it returns 0 with NaN for `when` or `peak` and −1 for `kind` or `octant`.
 Use the returned phase kind or octant directly for a finite event.
 Rounding can put the time on either side of an angular boundary.
 
-These searches look for the first event strictly after `from`. An equal
-longitude target requests the next revolution. In `mdcNextMoonLongitude`,
+A next search looks for the first event strictly after `from`. If the body is exactly at the
+target, that is the next revolution. In `mdcNextMoonLongitude`,
 a crossing just ahead can round back to `from`. The astro module treats
 a target or sign boundary at most 10⁻¹² rad ahead as already reached and
 searches for the next revolution or the following boundary.
@@ -131,22 +151,20 @@ If `mdcNextMoonLongitude` or an astro longitude or sign search cannot
 bracket the crossing, it returns 0 with NaN for `when`.
 See [equal targets and rounding](moon-days-and-zodiac.md#search-and-continuation).
 
-For previous Moon and Sun crossing calls, `before` is excluded. The same
-longitude checks and equality rules apply in reverse. A crossing outside
-the input range or a failed bracket gives NaN and, where applicable, sign −1.
+**Previous crossings.** A previous search looks for the last event strictly before `before`, with
+the same rules in reverse. If the crossing lies before the supported times or cannot be bracketed,
+the time is NaN and the sign, where there is one, is −1.
 
-Resume forward phase, octant, longitude, sign, station and eclipse searches
-60 seconds after the event. For previous Moon and Sun crossings resume 60 seconds
-before the event. For a retrograde cycle use its retrograde
-station plus 60 seconds. Check that the new start is in range. Core phase,
-octant and forward longitude searches and forward astro searches may return an
-instant beyond the input domain. A backward new moon can precede its lower
-limit. Planet searches instead return 5 for an out-of-range result,
-missing ephemeris data or a failed search.
+**Results outside the supported times.** The forward phase, octant, longitude and sign searches of
+the core and astro modules can return a time past the upper limit, and `mdcMostRecentNewMoon` one
+before the lower limit. Planet searches return 5 instead, as they do for missing ephemeris data or
+a failed search.
 
-For `mdcMoonSignBounds` and `mdcSunSignBounds`, pass the exact finite exit
-to obtain the next stay. The entry belongs to that stay. Stop at a missing
-exit. The 60-second step applies to the event searches above.
+**Sign stays.** `mdcMoonSignBounds` and `mdcSunSignBounds` return a stay with `entry ≤ t < exit`.
+Pass the exact exit to get the next stay, and stop when it is NaN. Do not look up the sign at the
+`when` of a crossing search. That time can fall just before the entry which the interval call
+finds, and the answer is then the old sign. For the 8,022 tropical sign changes of the Moon in
+2000–2050 this happened 4,066 times. At `when + 60` it never did.
 
 ## Astro module
 
@@ -353,13 +371,15 @@ Ties take the first body and then the first angle.
 In either direction resume at the exact `when`. Adding or subtracting
 even one second can skip a different aspect.
 Invalid entries, empty lists or missing coverage for any body through the event return 5.
-For a void-of-course interval, first use `mdcMoonSignBounds` in astro
-for the chosen zodiac. Pass its two finite, uncut bounds to
-`mdcMoonVoidOfCourseInSign` in planets with the selected bodies and
-angles. A match sets `hasAspect = 1` and returns the two list indices.
-An aspect exactly at entry and a sign with no aspect have the same
-start but different flags. An incomplete interval or a gap in
-planetary coverage returns 5. Clip only the final result for display.
+The Moon is void of course from its last exact aspect in a sign until it leaves that sign.
+`mdcMoonSignBounds` in the astro module gives the stay in the chosen zodiac. Pass both of its
+bounds, unchanged, to `mdcMoonVoidOfCourseInSign` with the bodies and angles that count.
+`hasAspect` is 1 when there was an aspect, and the indices then name its body and angle. It is 0
+when there was none, and the whole stay is void.
+
+Do not cut the stay to a calendar day first. The call cannot tell a shortened interval from a whole
+one: it succeeds, ignores the aspects outside, and can return a wrong period. Cut the result
+instead. A bound that is NaN returns 5, and so does a body whose data do not cover the stay.
 
 A pre-shadow starts when the planet first reaches its later direct-station
 longitude. The post-shadow ends when it passes its retrograde-station

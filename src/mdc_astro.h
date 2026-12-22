@@ -6,17 +6,18 @@
  * concurrently with separate output storage.
  *
  * Angles are in radians. Input longitudes are in [-pi, 2pi] and latitudes in [-pi/2, pi/2].
- * Geographic longitude is east-positive and latitude north-positive. mdcMoonNode gives
- * rates in radians per day. mdcGast and mdcLast give sidereal seconds.
+ * Geographic longitude is east-positive and latitude north-positive. mdcMoonNode, mdcMoonApogee
+ * and mdcMoonApogeeEcliptic give rates in radians per day. mdcGast and mdcLast give sidereal seconds.
  * Input instants and event times are in engine seconds since 2000-01-01T11:58:56Z.
  * Inputs `t` and `from` span -40 through +10 Julian centuries from that epoch.
  *
  * Provide writable storage for every output except as noted for mdcAspects.
  * Status 5 (ArgumentRange) means a null required pointer, a non-finite or out-of-range
  * input, an invalid selector or an invalid array size.
- * Read outputs only on status 0 (Success). Check the event time even on success.
- * It can be NaN or beyond the input range. To continue, add 60 seconds to a finite
- * event time and check that the new start is in range. See docs/api.md.
+ * Read outputs only on status 0 (Success). Check the event time even on success: it can be NaN or
+ * beyond the input range. To get the event after the one returned, call a next search again at
+ * `when + 60` and a previous search (mdcMostRecent...) again at `when - 60`. The complete sign
+ * stays continue from their exact exit. docs/api.md, "Continuing a search", has the full table.
  */
 
 #include "mdc.h"
@@ -66,19 +67,17 @@ extern "C"
      * undefined. A valid Placidus request there returns 0 with Porphyry cusps and *systemUsed = 1. */
     MDC_API int mdcHouseCusps(double t, double lonRad, double latRad, int system, double signOriginRad,
                               double* cusps, int* systemUsed);
-    /* Assign an ecliptic longitude to house 1..12 using twelve supplied
-     * cusps, starting at house 1. Same frame, radians in [-pi, 2pi].
-     * A cusp belongs to its own house. Return 5 on a null pointer,
-     * invalid angle, or cusps that do not form one strictly ordered
-     * turn, including coincident polar cusps. No time input. */
+    /* The house, 1..12, that contains an ecliptic longitude, for twelve given cusps with house 1
+     * first. All angles are in one frame and in [-pi, 2pi]. A longitude exactly on a cusp is in
+     * the house that begins there. Returns 5 for a null pointer, an invalid angle, or cusps that do
+     * not go once round the circle in strictly increasing order, such as two equal polar cusps. */
     MDC_API int mdcHouseOfLongitude(double lonRad, const double* cusps, int* house);
 
-    /* Pars Fortunae (Lot of Fortune), tropical longitude in [0, 2pi).
-     * Add Moon minus Sun to the eastern Ascendant by day, Sun minus Moon
-     * by night. Use apparent geocentric longitudes of date, radians.
-     * isDay is 1 when the airless topocentric solar centre is at or above
-     * the sea-level WGS84 horizon, 0 otherwise. Full engine time range.
-     * Return 5 on invalid time, invalid site or missing output. */
+    /* The Lot of Fortune (Pars Fortunae), tropical longitude in [0, 2pi): by day the Ascendant plus
+     * the Moon minus the Sun, by night the Ascendant plus the Sun minus the Moon. The longitudes
+     * are those of mdcChartAngles, mdcMoonEcliptic and mdcSunEcliptic. *isDay is 1 when the
+     * altitude of the Sun's centre in mdcSunHorizontal is 0 or more, and 0 otherwise.
+     * Returns 5 for an invalid time or location, or a null output. */
     MDC_API int mdcParsFortunae(double t, double lonRad, double latRad, double* longitudeRad, int* isDay);
 
     /* The zodiacs and ayanamsas that the calls below accept. The sidereal zodiac takes one of the
@@ -127,13 +126,12 @@ extern "C"
      * The full time range applies. Invalid time, kind or null pointer returns 5. */
     MDC_API int mdcMoonApogee(double t, int kind, double* lonRad, double* rateRadPerDay);
 
-    /* Geometric geocentric direction to lunar apogee on the true ecliptic
-     * and equinox of date. Radians, longitude [0, 2pi), latitude [-pi/2, pi/2],
-     * signed projected longitude rate in radians per TT day (+/-0.01 day).
-     * Kind 0 is the mean orbit of the same section, kind 1 the osculating orbit.
-     * Full range of engine seconds. If the plane or apogee is undefined,
-     * return 0 with NaNs. Rate alone can be NaN at a singular stencil point.
-     * Invalid time, kind or missing output returns 5. */
+    /* The direction in the sky of the same apogee, seen from the Earth's centre: longitude in
+     * [0, 2pi) and latitude in [-pi/2, pi/2] on the true ecliptic and equinox of date, and the
+     * rate of that longitude in radians per TT day (centred at +/-0.01 day). Kinds as above.
+     * If the orbit has no defined plane or apogee at t, the call succeeds with NaN. The rate
+     * alone can be NaN if that happens 0.01 day to either side.
+     * Returns 5 for an invalid time or kind, or a null output. */
     MDC_API int mdcMoonApogeeEcliptic(double t, int kind, double* lonRad, double* latRad,
                                       double* rateRadPerDay);
 
@@ -145,10 +143,10 @@ extern "C"
      * outside [-pi, 2pi].
      * If the search cannot bracket the crossing, it returns 0 with *when = NaN. */
     MDC_API int mdcNextSunLongitude(double from, double targetLonRad, double* when);
-    /* Previous apparent solar longitude crossing strictly before 'before',
-     * in engine seconds. Backward gap <= 1e-12 rad requests a full turn.
-     * NaN on success if outside the supported range or unbracketed.
-     * Return 5 on invalid time, target outside [-pi, 2pi] or null output. */
+    /* The last such crossing strictly before `before`. If the Sun is at the target or at most
+     * 1e-12 rad past it, the crossing one year earlier. Resume at `when - 60`. `when` is NaN if
+     * the crossing lies before the supported times or cannot be bracketed.
+     * Returns 5 for an invalid time or target, or a null output. */
     MDC_API int mdcMostRecentSunLongitude(double before, double targetLonRad, double* when);
     /* Next instant strictly after `from` when the Sun's or Moon's apparent longitude minus
      * the moving ayanamsa (mdcAyanamsa) reaches siderealLonRad modulo 2pi.
@@ -158,13 +156,12 @@ extern "C"
      * it returns 0 with *when = NaN. */
     MDC_API int mdcNextSunLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
     MDC_API int mdcNextMoonLongitudeSidereal(double from, int model, double siderealLonRad, double* when);
-    /* Same moving target strictly before 'before'. A gap <= 1e-12 rad requests
-     * the previous turn. NaN if outside supported times or unbracketed.
-     * Return 5 for an invalid time, model or longitude or null output. */
+    /* The last crossing of the same moving target strictly before `before`, for the Moon and for
+     * the Sun. If the body is at the target or at most 1e-12 rad past it, the crossing one turn
+     * earlier. Resume at `when - 60`. `when` is NaN if the crossing lies before the supported
+     * times or cannot be bracketed.
+     * Both return 5 for an invalid time, model or longitude, or a null output. */
     MDC_API int mdcMostRecentMoonLongitudeSidereal(double before, int model, double siderealLonRad, double* when);
-    /* Previous solar crossing of the same moving sidereal target.
-     * Same models, units, 1e-12 rad gap and absence rule as the lunar call.
-     * Return 5 for invalid time, model or longitude or null output. */
     MDC_API int mdcMostRecentSunLongitudeSidereal(double before, int model, double siderealLonRad, double* when);
 
     /* Eclipses: the first whose greatest eclipse lies strictly after `from`. kind: 1 penumbral (lunar),
@@ -185,8 +182,8 @@ extern "C"
         double p1, u1, u2, greatest, u3, u4, p4;
     } MdcLunarEclipse;
 
-    /* Supply a supported mdcNextLunarEclipse peak in engine seconds. Return 5 on invalid
-     * arguments or if no greatest eclipse is within one hour. Gamma is the signed axis
+    /* Details of the lunar eclipse whose peak mdcNextLunarEclipse returned. Returns 5 for invalid
+     * arguments or if there is no greatest eclipse within one hour of `peak`. Gamma is the signed axis
      * distance in Earth equatorial radii (north positive). Danjon magnitudes are fractions
      * of the lunar diameter at greatest eclipse. P1/P4, U1/U4 and U2/U3 bound penumbral,
      * partial and total phases in engine seconds. Absent contacts are NaN. */
@@ -280,21 +277,23 @@ extern "C"
      * ascending except for one wrap through 0. */
     MDC_API int mdcZodiacConstellationStarts(double t, double* starts);
 
-    /* Sign at an apparent geocentric longitude of date in [-pi, 2pi].
-     * Tropical and sidereal signs are 0 Aries through 11 Pisces.
-     * Astronomical signs use mdcZodiacConstellation numbering. Ignore
-     * latitude. The start belongs to the new sign. Radians throughout,
-     * 0 <= offsetRad < widthRad. Full supported engine time range.
-     * Invalid time, longitude, selector combination or null output returns 5. */
+    /* The sign that contains an apparent geocentric longitude of date, in [-pi, 2pi]. Tropical and
+     * sidereal signs are numbered 0 Aries to 11 Pisces, astronomical ones as in
+     * mdcZodiacConstellation. *offsetRad is how far the longitude is past the start of the sign
+     * and *widthRad the width of the sign, 0 <= offset < width. The start of a sign belongs to
+     * it. Latitude plays no part.
+     * Returns 5 for an invalid time, longitude or combination of system and model, or a null
+     * output. */
     MDC_API int mdcZodiacPosition(double t, double lonRad, int system, int model,
                                    int* sign, double* offsetRad, double* widthRad);
-    /* Complete sign stay containing engine time t for the geocentric
-     * Moon or Sun. Same selectors and numbering as mdcZodiacPosition.
-     * Entry inclusive, exit exclusive, both in engine seconds. Resume
-     * exactly at a finite exit. At the supported time limits each missing
-     * side is NaN on success. Use the returned sign at a boundary.
-     * Both calls return 5 for invalid time, selectors, null outputs
-     * or failure to resolve an in-range boundary. */
+    /* The sign the Moon or the Sun is in at time t, and the whole stay in it: entry <= t < exit.
+     * Same systems, models and numbering as mdcZodiacPosition. Pass the exact exit as t to get
+     * the next stay. A side outside the supported times is NaN.
+     * Do not pass the `when` of a crossing search to get the sign entered: it can fall just before
+     * the entry found here, and then the answer is the old sign, about every second time in the
+     * tropical zodiac. Pass `when + 60`, or continue from the exit of the previous stay.
+     * Both return 5 for an invalid time or combination of system and model, a null output, or if
+     * a boundary within the supported times cannot be found. */
     MDC_API int mdcMoonSignBounds(double t, int system, int model, int* sign, double* entry, double* exit);
     MDC_API int mdcSunSignBounds(double t, int system, int model, int* sign, double* entry, double* exit);
     /* Next instant strictly after `from` when the Sun or Moon enters a new sign of the 13-sign
@@ -305,13 +304,12 @@ extern "C"
      * *when is finite before using *signEntered. */
     MDC_API int mdcNextSunZodiacConstellation(double from, double* when, int* signEntered);
     MDC_API int mdcNextMoonZodiacConstellation(double from, double* when, int* signEntered);
-    /* Previous 13-sign boundary strictly before 'before', with the sign entered
-     * in forward time. Same 1e-12 rad tolerance. NaN and -1 when outside the
-     * supported interval or unbracketed. Return 5 on bad time or null output. */
+    /* The last time strictly before `before` when the Moon or the Sun entered a sign of that zodiac.
+     * *signEntered is the sign it entered then, as time runs forward. A boundary at most 1e-12 rad
+     * behind counts as reached, so the search goes to the one before. Resume at `when - 60`.
+     * If the entry lies before the supported times or cannot be bracketed, the call succeeds with
+     * NaN and -1. Both return 5 for an invalid time or a null output. */
     MDC_API int mdcMostRecentMoonZodiacConstellation(double before, double* when, int* signEntered);
-    /* Previous solar 13-sign boundary strictly before 'before', with the sign
-     * entered in forward time. Same 1e-12 rad tolerance. NaN and -1 when
-     * outside the supported interval or unbracketed. Invalid arguments return 5. */
     MDC_API int mdcMostRecentSunZodiacConstellation(double before, double* when, int* signEntered);
 
 #ifdef __cplusplus

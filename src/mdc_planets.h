@@ -107,14 +107,16 @@ extern "C"
                                   const double* anglesRad, int angleCount, double* when,
                                   int* bodyIndex, int* angleIndex);
 
-    /* Void-of-course part of one complete Moon sign [entry, exit).
-     * Use the same nonempty lists, radians, body codes and tie rule as
-     * mdcMostRecentMoonAspect. Engine seconds throughout. The last selected
-     * aspect in the sign starts [start, end), with hasAspect = 1 and
-     * zero-based list indices. If none occurs, start = entry, hasAspect = 0
-     * and both indices are -1. In both cases end = exit. Return 5 for
-     * missing pointers, invalid lists, non-increasing, non-finite or
-     * unsupported bounds, insufficient body coverage or a failed solve. */
+    /* The void-of-course part of one stay of the Moon in a sign: from its last exact aspect in the
+     * stay to the end of the stay. entry and exit are the two bounds from mdcMoonSignBounds. The
+     * lists, body codes and rule for ties are those of mdcMostRecentMoonAspect.
+     * With an aspect in [entry, exit), *start is its time, *hasAspect is 1 and the indices name
+     * the body and the angle. Without one the whole stay is void: *start is entry, *hasAspect 0
+     * and both indices -1. *end is always exit.
+     * Pass the whole stay. The call cannot tell a shortened one, and for that it returns 0 with
+     * the void period of the shortened interval, which can be wrong.
+     * Returns 5 for a null pointer, an invalid list, a bound that is NaN or outside the supported
+     * times, exit <= entry, a body whose data do not cover the stay, or a failed search. */
     MDC_API int mdcMoonVoidOfCourseInSign(double entry, double exit, const int* bodies, int bodyCount,
                                           const double* anglesRad, int angleCount, double* start, double* end,
                                           int* hasAspect, int* bodyIndex, int* angleIndex);

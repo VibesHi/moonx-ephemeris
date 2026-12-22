@@ -15,9 +15,15 @@
  * The same checks apply to every function here, including those that share a comment.
  * Provide writable storage for every output, even the phase buffer at zero capacity.
  * Read outputs only on status 0 (Success). An absent rise or set is NaN on success.
- * Status 5 (ArgumentRange) means a null output pointer, a non-finite input, a time,
- * location or longitude target outside its range, or a negative capacity.
+ * Status 5 (ArgumentRange) means a null output pointer, a non-finite input, an argument outside
+ * its range (time, place, target longitude, altitude, window length, kind or capacity), or a
+ * search that should have found an event and did not.
  * Only mdcPhasesInRange returns 3 (InvalidDate), for otherwise valid inputs with t1 <= t0.
+ *
+ * To get the event after the one returned, call a next search again at `when + 60` and a previous
+ * search again at `when - 60`. The returned time can round to either side of the event, and at
+ * the time itself the same event can be found again. Rises, transits, lunar days and tithis
+ * continue from the exact returned time. docs/api.md, "Continuing a search", has the full table.
  */
 
 /* NOLINTBEGIN(modernize-macro-to-enum) -- preprocessor-checkable version macros are the point
@@ -50,9 +56,8 @@ extern "C"
     /* Apparent geocentric right ascension and declination of the Moon on the true equator
      * and equinox of date, with the same reception distance as mdcMoonEcliptic. */
     MDC_API int mdcMoonEquatorial(double t, double* raRad, double* decRad, double* distKm);
-    /* Apparent geocentric solar right ascension [0,2*pi) and declination [-pi/2,pi/2]
-     * in radians on the true equator and equinox of date. Same retarded km as
-     * mdcSunEcliptic. Return 5 on an invalid time or null output. */
+    /* Apparent geocentric right ascension [0, 2*pi) and declination [-pi/2, pi/2] of the Sun on the
+     * true equator and equinox of date, with the same distance as mdcSunEcliptic. */
     MDC_API int mdcSunEquatorial(double t, double* raRad, double* decRad, double* distKm);
     /* Apparent geocentric solar longitude on the true ecliptic of date and retarded distance. */
     MDC_API int mdcSunEcliptic(double t, double* lonRad, double* distKm);
@@ -77,11 +82,11 @@ extern "C"
      * New, first quarter, full and last quarter occur at 0, 0.25, 0.5 and 0.75 turns.
      * The common time and output checks apply to t and both pointers. */
     MDC_API int mdcPhaseInfo(double t, double* phaseFraction, double* illuminatedFraction);
-    /* Physical lunar phase angle at Earth centre, Horizons quantity 43.
-     * Radians in [0, pi], zero at the fully lit limit. At lunar reflection
-     * use the apparent solar direction and the astrometric observer leg.
-     * Engine seconds at reception over the full supported range.
-     * Returns 5 for invalid time or null output. */
+    /* The Sun-Moon-observer angle for an observer at the Earth's centre, as JPL Horizons defines
+     * its quantity 43. Radians in [0, pi]: 0 for a fully lit disc, pi for a dark one. It is the
+     * angle at the Moon, when the light left it, between the apparent direction of the Sun and
+     * the direction to the observer at time t.
+     * Returns 5 for an invalid time or a null output. */
     MDC_API int mdcMoonPhaseAngle(double t, double* angleRad);
     /* The 8-phase octant, a convention fixed by this library (docs/conventions.md):
      * eight half-open 45-degree sectors of elongation starting at the quarter events — 0 new,
@@ -93,8 +98,9 @@ extern "C"
      * takes the eight values of mdcPhaseOctant: 0 at 0 percent, 4 at 100, 2 or 6 at 50, and
      * otherwise a crescent (1 waxing, 7 waning) below 50 or a gibbous (3 waxing, 5 waning)
      * above, waxing while mdcElongation is under pi. The names follow the percent, not the
-     * 45-degree sectors, so the two can differ at the same t, and some days have no name
-     * for a given phase (docs/phases-and-new-moon.md). Both pointers are required. */
+     * 45-degree sectors, so the two can differ at the same t. Every day has a name, but a
+     * phase can give its name to no day or to two (docs/phases-and-new-moon.md).
+     * Both pointers are required. */
     MDC_API int mdcPhaseUsno(double t, int* phase, int* percent);
     /* The tithi containing t: one of the thirty 12-degree steps of mdcElongation, numbered from
      * the new moon. *tithi is 1 to 30: 1-15 waxing (15 ends at the full moon), 16-30 waning (30
@@ -115,18 +121,17 @@ extern "C"
      * sea-level observer on WGS84. latRad is geodetic latitude. */
     MDC_API int mdcMoonHorizontal(double t, double lonRad, double latRad, double* altRad, double* azRad);
     MDC_API int mdcSunHorizontal(double t, double lonRad, double latRad, double* altRad, double* azRad);
-    /* Position angle of the zenith at the airless topocentric Moon,
-     * from celestial north toward east, radians in (-pi, pi]. Same
-     * sea-level WGS84 site as mdcMoonHorizontal. At the geographic
-     * north and south poles return 0 and pi, respectively. If the
-     * absolute cosine of altitude is at most 4e-12 return success and
-     * NaN because the direction of the vertical is undefined.
-     * Return 5 for invalid time, location or null output. */
+    /* The parallactic angle: the direction of the zenith at the Moon, measured from celestial
+     * north toward east, radians in (-pi, pi]. The Moon is seen without air from the same
+     * sea-level site as in mdcMoonHorizontal. The angle is 0 at the North Pole and pi at the
+     * South Pole. With the Moon exactly overhead or underfoot (|cos altitude| <= 4e-12) there is
+     * no such direction, and the call succeeds with NaN.
+     * Returns 5 for an invalid time or location, or a null output. */
     MDC_API int mdcMoonParallacticAngle(double t, double lonRad, double latRad, double* angleRad);
-    /* WGS84 sea-level points where the apparent centres are overhead at
-     * engine time t. East longitude in [-pi, pi), geodetic latitude in
-     * [-pi/2, pi/2], radians. No polar motion or refraction. Return 5
-     * for an invalid time or any null output. */
+    /* The places on the Earth where the Sun and the Moon are exactly overhead at time t. East
+     * longitude in [-pi, pi) and geodetic latitude in [-pi/2, pi/2] on the WGS84 ellipsoid at
+     * sea level, radians, without polar motion or refraction.
+     * Returns 5 for an invalid time or any null output. */
     MDC_API int mdcSunMoonSubpoints(double t, double* sunLonRad, double* sunLatRad,
                                     double* moonLonRad, double* moonLatRad);
     /* Position angle of the bright limb in (-pi, pi], using both bodies' directions before
@@ -140,9 +145,9 @@ extern "C"
      * All local Moon calls select the same refined rise or set time regardless of window origin. */
     MDC_API int mdcMoonRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
     MDC_API int mdcSunRiseSet(double dayStart, double lonRad, double latRad, double* rise, double* set);
-    /* Same first events and upper limbs in [from,to), engine seconds. Both times
-     * must be supported, 0 < to-from <= 172800. Missing events are NaN.
-     * Both calls return 5 for invalid times, span, location or null outputs. */
+    /* The first rise and first set of the upper limb in [from, to), for a day of any length up to
+     * 48 hours: both times must be supported and 0 < to - from <= 172800. An absent event is NaN.
+     * Both calls return 5 for an invalid time, length or location, or a null output. */
     MDC_API int mdcMoonRiseSetWindow(double from, double to, double lonRad, double latRad, double* rise, double* set);
     MDC_API int mdcSunRiseSetWindow(double from, double to, double lonRad, double latRad, double* rise, double* set);
     /* First upward and downward crossings of altRad by the Sun's centre as in mdcSunHorizontal.
@@ -156,25 +161,23 @@ extern "C"
      * Upper transit can differ from the instant of highest altitude. Longitude defines the
      * meridian at either pole. Same window, missing events and argument checks as above. */
     MDC_API int mdcMoonTransit(double dayStart, double lonRad, double latRad, double* upper, double* lower);
-    /* A meridian passage at an engine time. kind 0 is upper (hour angle
-     * zero), 1 lower (pi). A passage below the horizon still counts. */
+    /* One meridian passage of the Moon: kind 0 is the upper transit (hour angle 0), kind 1 the
+     * lower (pi). Passages below the horizon are included. */
     typedef struct MdcMoonTransitEvent /* NOLINT(modernize-use-using) -- public C type */
     {
         double when;
         int kind;
     } MdcMoonTransitEvent;
-    /* First passage of the requested kind strictly after from. Resume
-     * at the exact returned time. NaN on success if the supported upper
-     * limit comes first. Longitude defines the meridian at either pole.
-     * Both calls validate latitude but the time depends on longitude
-     * alone. Return 5 on invalid time, location, kind, null output or
-     * failure to find a passage with a full search interval available. */
+    /* The first passage of the given kind strictly after `from`. Resume at the exact returned
+     * time. `when` is NaN if the supported times end first. The time depends on the longitude
+     * alone, also at a pole, but latRad must still be valid.
+     * Returns 5 for an invalid time, location or kind, a null output, or if no passage is found
+     * although the supported times leave room for one. */
     MDC_API int mdcNextMoonTransit(double from, double lonRad, double latRad, int kind, double* when);
-    /* All passages in [from, to), 0 < to-from <= 172800 engine seconds.
-     * Both times must be supported. Write the earliest events that fit
-     * in chronological order. Set count to the total even at capacity 0.
-     * Both out and count are required. Return 5 for invalid times, span,
-     * location, negative capacity or either null pointer. */
+    /* All passages in [from, to), in time order. Both times must be supported and
+     * 0 < to - from <= 172800. Writes the first `capacity` passages to `out` and the total number
+     * to *count, which can exceed the capacity. Both pointers are required, even at capacity 0.
+     * Returns 5 for an invalid time, length or location, a negative capacity or a null pointer. */
     MDC_API int mdcMoonTransitsWindow(double from, double to, double lonRad, double latRad,
                                       MdcMoonTransitEvent* out, int capacity, int* count);
     /* First moonrise strictly after `from`, through 30 h later or the supported upper
@@ -229,29 +232,30 @@ extern "C"
      * An equal target requests the next revolution. For a target one ulp ahead, the crossing
      * can round back to `from` or the target can round to equality. Resume at `when + 60`
      * (docs/moon-days-and-zodiac.md, "Search and continuation").
-     * Adding your ayanamsa to the target once gives a fixed offset. For a moving Lahiri
-     * boundary, use mdcNextMoonLongitudeSidereal in mdc_astro.h. */
+     * Adding an ayanamsa to the target gives a fixed offset. For a sidereal boundary that moves
+     * with the ayanamsa, use mdcNextMoonLongitudeSidereal in mdc_astro.h. */
     MDC_API int mdcNextMoonLongitude(double from, double targetLonRad, double* when);
-    /* The same crossing strictly before 'before', in engine seconds. An equal
-     * target requests the previous revolution. NaN if outside the supported
-     * range or unbracketed. Same argument checks and status 5 as the forward call. */
+    /* The last such crossing strictly before `before`. If the Moon is exactly at the target, the
+     * crossing one revolution earlier. Resume at `when - 60`. `when` is NaN if the crossing lies
+     * before the supported times or cannot be bracketed. Same argument checks as the next call.
+     * Where the Delta-T model steps back, the previous and the next search can return times up to
+     * 0.26 s apart for one crossing. */
     MDC_API int mdcMostRecentMoonLongitude(double before, double targetLonRad, double* when);
 
-    /* Traditional lunar day, one plus the number of moonrises after the most recent
-     * new moon through t, including a rise at t. Compare the refined rise
-     * time with t. A rise exactly at the new moon adds nothing. */
+    /* Traditional lunar day: one plus the number of moonrises after the most recent new moon, up
+     * to and including t. A rise at the very instant of the new moon adds nothing. */
     MDC_API int mdcLunarDayNumber(double t, double lonRad, double latRad, int* day);
-    /* The same number and its bounds in engine seconds. Start at the latest new moon
-     * or moonrise through t, end at mdcNextLunarDayStart (30 h limit). NaN for a
-     * start before the supported interval or no end in the search window.
-     * Return 5 on an invalid time, location or null output. */
+    /* The same number with the start and end of that day. The start is the latest new moon or
+     * moonrise at or before t. The end is that of mdcNextLunarDayStart, which looks 30 hours
+     * ahead. A start before the supported times is NaN, and so is an end beyond the 30 hours.
+     * Returns 5 for an invalid time or location, or a null output. */
     MDC_API int mdcLunarDayBounds(double t, double lonRad, double latRad, int* number, double* start, double* end);
-    /* Local lunar day containing t. Same observer, number and start as
-     * mdcLunarDayBounds. End at the first moonrise or new moon strictly
-     * after t, even more than 30 hours away. Times are engine seconds.
-     * Each bound outside the supported range is NaN. Reuse a finite end
-     * to enter the next day. Return 5 on invalid time, location, null
-     * output or failure to locate a boundary within a lunation. */
+    /* The whole lunar day containing t: the number and start of mdcLunarDayBounds, and as its end
+     * the first moonrise or new moon strictly after t, however far away. At high latitudes that
+     * can be more than 30 hours. A bound outside the supported times is NaN. Pass a finite end
+     * as t to get the next day.
+     * Returns 5 for an invalid time or location, a null output, or if a boundary that should lie
+     * within one lunation is not found. */
     MDC_API int mdcLunarDayInterval(double t, double lonRad, double latRad, int* number, double* start, double* end);
     /* Earlier of a new moon and a moonrise strictly after `from`, within the same 30 h and
      * supported-time limits as mdcMoonNextRise. A new moon starts day 1 even without a rise.

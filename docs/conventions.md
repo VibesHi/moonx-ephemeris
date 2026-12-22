@@ -18,8 +18,8 @@ Where else to look:
   exactly 64.184 s. The engine-time to UT bridge is therefore exactly **64 s**. For Unix time,
   `t = unixSeconds − 946727936`.
 - **Other time units.** `mdcMoonAge` gives elapsed days. `mdcGmst`, `mdcLmst`, `mdcGast` and
-  `mdcLast` give sidereal seconds in [0, 86400). `mdcMoonNode`, `mdcMoonApogee` and `mdcPlanetLongitudeRate`
-  give longitude rates in radians per day.
+  `mdcLast` give sidereal seconds in [0, 86400). `mdcMoonNode`, `mdcMoonApogee`,
+  `mdcMoonApogeeEcliptic` and `mdcPlanetLongitudeRate` give longitude rates in radians per day.
 - **The input clock is read as UT1.** Positions are evaluated at Terrestrial Time, reached
   internally with the **Espenak–Meeus ΔT model**. Never apply ΔT before calling. Passing UTC leaves
   DUT1 (under 0.9 s while leap seconds exist) in the sidereal clocks and the horizon.
@@ -77,14 +77,11 @@ the effective ΔT it uses. See the [comparison by era](accuracy.md#δt-and-calen
   an absolute cosine of altitude at most 4 × 10⁻¹² as singular and
   returns NaN on success. This includes rounding in local rotation
   at the ends of the time range.
-- **Geographic subpoints** (`mdcSunMoonSubpoints`) give the WGS84
-  geodetic latitude and east longitude where each apparent centre is
-  at the zenith. Longitude is in [−π, π), latitude in [−π/2, π/2].
-  Use the ellipsoid normal at sea level, the ranges of the equatorial
-  calls and the rotation used for the local sky. The library applies
-  this nearest-point definition to both bodies at the observation time.
-  Both functions take engine seconds over the full supported interval.
-  Invalid inputs and missing outputs return 5.
+- **Geographic subpoints** (`mdcSunMoonSubpoints`) are the places where the Sun and the Moon are
+  exactly overhead: the points at sea level where the vertical of the WGS84 ellipsoid passes
+  through the apparent centre. Longitude is in [−π, π) and geodetic latitude in [−π/2, π/2]. The
+  positions and distances are those of the equatorial calls, and the Earth's rotation is that of
+  the local sky, so a horizontal call at a subpoint gives an altitude of 90°.
 
 Details: [time-and-coordinates.md](time-and-coordinates.md).
 
@@ -110,7 +107,7 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
 - **Tithi** (`mdcTithi`): one of the thirty 12° steps of the Moon's elongation from the Sun, numbered
   from the new moon. Tithis 1–15 are the waxing half and end at the full moon; 16–30 are the waning
   half and 30 ends at the new moon. A tithi ends when the apparent elongation gains another 12°, so
-  it lasts from about 19.5 to 26.8 hours. The function returns the number and the two instants that
+  it lasts between 20.0 and 26.9 hours. The function returns the number and the two instants that
   bound it. The start belongs to this tithi and the end to its successor, including
   the transition from 30 to 1. It does not depend on place or ayanamsa.
   The Indian Astronomical Ephemeris prints the
@@ -122,15 +119,13 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
 - **Lit fraction** (`mdcPhaseInfo`): the lit fraction of the disc, from the phase angle of the
   Sun–Moon–Earth triangle on the apparent directions and the distances above. The Sun's latitude is
   neglected in this triangle. The phase fraction is the longitude difference in turns.
-- **Physical lunar phase angle** (`mdcMoonPhaseAngle`) follows JPL
-  Horizons quantity 43, φ, for the Moon seen from the centre of Earth.
-  At lunar reflection, take the unsigned angle between the apparent
-  direction to the Sun and the astrometric direction back to the
-  observer at reception. Zero is the fully lit limit, π the dark limit.
-  A longitude-defined phase event can fall short of either alignment.
-  The result is in [0, π] radians. Input is engine seconds at reception
-  over the full supported range. Invalid time or a null output returns 5.
-  The lit fraction above retains its original triangle.
+- **Physical lunar phase angle** (`mdcMoonPhaseAngle`) is the angle Sun–Moon–observer for an
+  observer at the Earth's centre, as JPL Horizons defines its quantity 43, φ. It is measured at the
+  Moon at the moment the light left it, between the apparent direction of the Sun and the
+  direction to the observer at the input time. It runs from 0 for a fully lit disc to π for a dark
+  one. At a full or new moon it does not quite reach 0 or π, because those events compare
+  longitudes only and the Moon usually stands north or south of the ecliptic. The lit fraction
+  above does not use this angle.
 - **Earthshine** (`mdcEarthshine`): the lit fraction of the Earth seen from the Moon, taken as the
   complement of the Moon's.
 - **Direction of the lit edge** (`mdcMoonBrightLimbAngle`): from the geocentric directions, before
@@ -144,10 +139,8 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   returns the **first** rise and the **first** set in `[dayStart, dayStart + 86400)`, clipped to the
   domain; an absent event is NaN with success status. On the rare polar days with two events of the
   same kind, the second is not returned. Details: [rise-set.md](rise-set.md).
-- **Variable windows.** `mdcMoonRiseSetWindow` and `mdcSunRiseSetWindow` use the
-  identical thresholds in [from, to), returning the first rise and first set in
-  engine seconds and NaN for each missing event. Both endpoints must be supported
-  and the length must be positive and at most 172,800 seconds.
+- **Rise and set in a day of another length** (`mdcMoonRiseSetWindow`, `mdcSunRiseSetWindow`): the
+  same events, for a window [from, to) of up to 48 hours. This suits civil days of 23 or 25 hours.
 - **Sun altitude crossings** (`mdcSunAltitudeCrossings`) give the first upward and first downward
   passages of the centre through an airless altitude in [−π/2, π/2] radians, as measured by
   `mdcSunHorizontal`. Civil, nautical and astronomical twilight use −6°, −12° and −18°.
@@ -158,18 +151,11 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   defines the meridian even at a pole.
   Both calls use engine seconds and the same clipped, half-open day as rise and set. Each
   absent event is NaN on success. Invalid times, locations, altitudes or null outputs return 5.
-- **Next and windowed transits.** `mdcNextMoonTransit` excludes the
-  query instant. Pass kind 0 for upper or 1 for lower. Reuse an exact
-  finite result to advance. The result is NaN on success if the supported
-  time range ends first. `mdcMoonTransitsWindow` includes the start and
-  excludes the end. Both must be supported and separated by more than
-  zero and at most 172,800 engine seconds. It returns the total count and
-  writes at most the capacity, in time order, even when a kind occurs
-  twice. These are the same apparent meridian passages, at any altitude.
-  Latitude is checked but does not affect the time. Invalid times, spans,
-  locations, kinds, negative capacity or missing storage return 5.
-  A next search that fails to find a passage with a complete search
-  interval available also returns 5.
+- **Next and windowed transits** give the same meridian passages without the limit to one of each
+  kind in a day. `mdcNextMoonTransit` finds the first upper (kind 0) or lower (kind 1) transit
+  strictly after the given time. `mdcMoonTransitsWindow` lists both kinds from the start of a
+  window of at most 48 hours up to, but not including, its end. A civil day can contain two
+  passages of one kind, and then both are listed. The latitude does not affect the time.
 - **Next moonrise** (`mdcMoonNextRise`): the first moonrise strictly after `from`, through 30 hours
   later or the domain end, whichever comes first; NaN when there is none. Resume at the returned
   time to get the next one.
@@ -178,17 +164,14 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   `mdcLunarDayBounds` gives the same number. Its start is the later of that new
   moon and the last rise at or before `t`. Its end is the next lunar day start below,
   including the 30-hour limit. A start before the input range or a missing end is NaN.
-  All Moon rise and set searches refine each crossing from brackets on a
-  common time grid. A rise counts exactly when its refined instant is in
-  `(newMoon, t]`, including at a short polar appearance. A new moon
-  coincident with a rise starts day 1.
-- **Complete lunar day** (`mdcLunarDayInterval`) uses the same local count
-  and start. Its end is the earlier of the next rise and the next new moon,
-  even across a polar gap. Bounds are engine seconds and the day owns
-  `[start, end)`. Either bound outside the supported range is NaN on success.
-  The number still counts from the preceding new moon at the lower limit.
-  Return 5 for invalid time, location, null storage or failure to locate
-  the next boundary within a lunation when the time range permits it.
+  Every call that needs a moonrise finds the same instant for it, whatever window it searches, so
+  the count changes exactly at the rise that `mdcMoonNextRise` returns. If a new moon coincides
+  with a rise, day 1 starts there.
+- **Complete lunar day** (`mdcLunarDayInterval`) has the same number and start. Its end is the
+  earlier of the next moonrise and the next new moon, even when the Moon stays below the horizon
+  for days. The day contains its start and not its end. A bound outside the supported times is
+  NaN. If the new moon that begins the count lies before the supported times, the number still
+  counts from it.
 - **Next lunar day start** (`mdcNextLunarDayStart`): the earlier of the next new moon and the next
   moonrise, both strictly after `from`, within the same 30 hours. A new moon starts day 1 even when
   no moonrise precedes it, as in polar winter. NaN when neither falls in the window. Resume at the
@@ -198,25 +181,28 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
 - **Longitude crossings.** `mdcNextMoonLongitude` finds the next time the Moon's apparent longitude
   reaches the caller's target. Adding an ayanamsa to the target once gives a fixed offset.
   For a moving sidereal boundary, use `mdcNextMoonLongitudeSidereal` (§4).
-  `mdcMostRecentMoonLongitude` and `mdcMostRecentMoonLongitudeSidereal` reverse
-  the searches, strictly before the supplied time. An equal target requests the
-  preceding revolution. The sidereal search uses the same models and 10⁻¹² rad
-  equality tolerance as the forward search. `mdcMostRecentMoonZodiacConstellation`
-  uses that tolerance at the moving 13-sign boundaries and reports the sign
-  entered in **forward** time. A crossing outside the supported range or
-  without a bracket yields NaN and, for the constellation call, sign −1.
-  All these calls follow §1 for time, location, angle and pointer checks.
-  Invalid inputs, including a bad window or model, return 5.
+- **Previous crossings** (`mdcMostRecentMoonLongitude` and the most recent searches of the astro
+  module) find the last crossing strictly before the given time, by the same
+  definitions as the next searches. If the body is exactly at the target, they return the crossing
+  one revolution earlier. In the astro module, up to 10⁻¹² rad past the target counts as being at
+  it. The constellation calls report the sign that the body **entered** at that time, as time runs
+  forward.
 
-**Search limits.** Phase, octant, sign and longitude searches stop refining a candidate when the
-correction falls below 0.01 s in magnitude or the iteration limit is reached. The limit is 12
-iterations for phases and octants and 30 for sign and longitude crossings. A phase or octant
-estimate can fall on either side of the boundary. Use the returned kind or octant.
+  A previous and a next search return nearly the same time for one crossing, within the search
+  limits below. The exceptions are the eight instants from −500 to 2050 where the
+  [ΔT model](#5-planets-module-mdc_planetsh) steps back. A longitude reached inside such a step is
+  reached twice in engine time, and the two directions can then differ by up to 0.26 s.
+
+**Search limits.** Phase, octant, tithi, sign and longitude searches stop refining when the
+correction falls below 0.01 s or the iteration limit is reached. The limit is 12 iterations for
+phases, octants and tithis and 30 for sign and longitude crossings. The returned time of a phase or
+an octant can therefore fall on either side of the boundary. Use the returned kind or octant.
 
 The [rise and set scanner](rise-set.md#how-the-scanner-finds-short-intervals) subdivides intervals
-that might hide a crossing only while they are wider than 0.1 ms. Once it brackets a crossing,
-it returns the right endpoint when no representable time remains between the endpoints or after
-48 iterations. See the [paging and continuation rules](api.md#continuation-and-endpoint-rules).
+that might hide a crossing only while they are wider than 0.1 ms. Once it has a crossing between
+two times, it narrows them until no representable time remains between them and returns the later
+one. The Sun's rises, sets and altitude crossings and `mdcMoonTransit` stop after 48 such steps at
+the latest. Moonrise, moonset and the next and windowed transits have no such limit. See the [paging and continuation rules](api.md#continuation-and-endpoint-rules).
 
 ## 4. Astro module (`mdc_astro.h`)
 
@@ -233,29 +219,20 @@ it returns the right endpoint when no representable time remains between the end
   `mdcZodiacPosition` begins each sign, so it places a cusp in its own sign at offset 0. This
   holds for the tropical zodiac with `signOriginRad` 0, and for a sidereal zodiac with the value
   that `mdcAyanamsa` returns at the same time.
-- **House by longitude.** `mdcHouseOfLongitude` uses the library's
-  convention of measuring eastward in ecliptic longitude from each cusp
-  up to, but excluding, the next. House 1 begins at the first supplied
-  cusp. House 12 ends at that same point after one turn. Supply both
-  the longitude and all twelve cusps in the same angular frame, in
-  radians in [−π, 2π]. Latitude and time play no part in this lookup.
-  The cusps must form exactly one strictly increasing turn after wrapping.
-  A successful polar calculation can have coincident cusps, including
-  with the Porphyry fallback. Such arrays have zero-width houses and
-  cannot be used for assignment. Invalid angles, null pointers, duplicate
-  cusps and arrays out of cyclic order return 5.
-- **Pars Fortunae** (`mdcParsFortunae`), also called the Lot of Fortune,
-  follows [Paulus Alexandrinus, chapter 23](references.md#charts-constellations-and-counting-conventions).
-  By day take the eastern Ascendant plus the Moon's longitude minus
-  the Sun's. By night reverse the solar and lunar terms. Use apparent
-  geocentric longitudes of date and the same eastern-intersection and
-  polar rules as `mdcChartAngles`. The tropical result is in [0, 2π)
-  radians. The library defines day by the airless topocentric altitude
-  of the solar centre at the sea-level WGS84 site, exactly as in
-  `mdcSunHorizontal`. Altitude ≥ 0 gives `isDay = 1`, otherwise 0.
-  This is separate from the refracted upper-limb sunrise convention.
-  Inputs are engine seconds over the full interval and east longitude
-  and geodetic latitude in radians. Invalid time, site or null outputs return 5.
+- **House by longitude** (`mdcHouseOfLongitude`): a house contains the longitudes from its own
+  cusp eastward up to the next cusp. The cusp belongs to the house it begins. This is the library's
+  own convention. The longitude and the twelve cusps must be in the same zodiac. The body's latitude
+  and the time play no part. The cusps must go once round the circle in strictly increasing order.
+  Near the poles `mdcHouseCusps` can return two equal cusps, also with Porphyry. Such a set has a
+  house of zero width and returns 5.
+- **The Lot of Fortune**, or Pars Fortunae (`mdcParsFortunae`), follows
+  [Paulus Alexandrinus, chapter 23](references.md#charts-constellations-and-counting-conventions).
+  By day it is the Ascendant plus the Moon's longitude minus the Sun's. By night the Sun and the
+  Moon change places. The Ascendant is that of `mdcChartAngles` and the longitudes are the apparent
+  ones of date, so the result is tropical. The library decides between day and night by the Sun's
+  centre: altitude 0 or more in `mdcSunHorizontal` is day. Sunrise is defined differently, by the
+  upper limb with refraction. Just after sunrise and just before sunset the lot therefore still
+  uses the night formula, for a few minutes at middle latitudes and longer near the poles.
 - **Ayanamsa** is the signed angle to subtract from an apparent ecliptic longitude for
   sidereal longitude. `mdcAyanamsa` returns the mean offset plus the position nutation
   in longitude, in radians. It and the sidereal searches accept the following models
@@ -388,31 +365,19 @@ it returns the right endpoint when no representable time remains between the end
   ecliptic passes through exactly 13 constellations. The signs are fixed to the stars: their starts
   move about 1.4° a century, and they are unequal, 6° to 44° wide
   (`mdcZodiacConstellationStarts`).
-  Classify directly against these returned true longitudes. Each exact
-  start has offset zero in its new sign. The immediately preceding
-  representable longitude belongs to the previous sign, including at the
-  wrap. The starts themselves use the existing B1875 rotations.
-- **Zodiac position.** `mdcZodiacPosition` takes any apparent geocentric
-  ecliptic longitude of date in [−π, 2π]. System 0 is tropical, with
-  twelve equal signs starting at kπ/6 from the true equinox. System 1
-  advances those starts by the true ayanamsa at the input time. Both
-  number Aries 0 through Pisces 11. System 2 uses the unequal ecliptic
-  intervals and numbering of `mdcZodiacConstellation`. Body latitude
-  plays no part. Use model 0 for systems 0 and 2, and a supported
-  ayanamsa for system 1. Offset and width are radians. The offset is
-  measured eastward and is always in [0, width).
-- **Complete sign intervals.** `mdcMoonSignBounds` and `mdcSunSignBounds`
-  use the same systems for the apparent geocentric body. The time
-  interval includes entry and excludes exit. Reuse an exact exit as
-  the next query. A fixed time grid brackets each entry and refinement
-  stops at adjacent representable instants. The new side owns the
-  boundary. If the time model repeats a stretch of TT, count a passage
-  only once at its earlier instant. Use the interval's sign for that
-  stay. Independent rounding of a longitude or a time can move the input
-  of a separate lookup across a boundary. A genuine missing side at a
-  domain limit gives NaN on success. All three calls use engine seconds
-  over the full interval. Invalid times, longitudes, selector combinations,
-  missing outputs and failed in-range solves return 5.
+  A start returned by that call belongs to the sign it begins, at offset 0. The next smaller
+  `double` belongs to the sign before.
+- **Zodiac position** (`mdcZodiacPosition`) takes any apparent geocentric longitude of date and
+  gives the sign, how far into the sign it is, and how wide the sign is. System 0 is the tropical
+  zodiac: twelve signs of 30° from the true equinox. System 1 is the sidereal zodiac: the same
+  signs, moved forward by the ayanamsa at that time. Both number Aries 0 to Pisces 11. System 2 is
+  the 13-sign zodiac above, with its own numbering and unequal widths. Latitude plays no part.
+- **Complete sign stays** (`mdcMoonSignBounds`, `mdcSunSignBounds`) give the sign the Moon or the
+  Sun is in, and the times it entered and leaves. The entry belongs to the stay and the exit to the
+  next one, so consecutive stays join without a gap. The bounds do not depend on the time asked
+  about: every `t` inside a stay returns the same two values. Where the ΔT model steps back and a
+  boundary is reached twice, the earlier time counts. A longitude looked up separately at such a
+  bound can still round into the neighbouring sign, so use the sign returned with the stay.
 - **A change of sign in that zodiac** (`mdcNextSunZodiacConstellation`,
   `mdcNextMoonZodiacConstellation`) occurs when the body's longitude reaches the moving start of
   the next sign. The search treats a boundary at most 10⁻¹² rad ahead at `from` as already reached.
@@ -460,14 +425,11 @@ it returns the right endpoint when no representable time remains between the end
   All bodies must cover the search. Empty lists, invalid arguments,
   null pointers and searches outside available times return 5. Which bodies, angles
   and sign boundaries define a void-of-course period is the caller's choice.
-- **Void of course.** `mdcMoonVoidOfCourseInSign` uses a library convention
-  for one complete Moon sign interval. Select the zodiac when obtaining
-  the bounds. Pass the original finite, increasing entry and exit in
-  supported engine seconds. The planets module accepts the supplied
-  interval without determining its zodiac. It uses the same relative
-  longitude, radians, clock, body codes and index tie rules as the exact
-  aspect searches. The last selected aspect at or after entry and strictly
-  before exit starts the void interval. Exit is always its excluded end.
+- **Void of course** (`mdcMoonVoidOfCourseInSign`): the Moon is void of course from its last exact
+  aspect in a sign until it leaves the sign. No authority fixes which bodies and angles count, so
+  the caller chooses them, and the caller's bounds of the stay decide the zodiac. The aspects are
+  those of the exact aspect searches above. An aspect at the entry counts and one at the exit does
+  not, because the exit belongs to the next sign.
   An aspect exactly at entry gives `hasAspect = 1`. If there is none,
   return the whole stay, `hasAspect = 0` and both indices −1. A contact
   at exit belongs to the next stay. The arrays must be nonempty and every

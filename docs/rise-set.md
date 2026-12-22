@@ -92,9 +92,10 @@ Equal signs at both ends can hide a short excursion. A curvature bound
 identifies intervals that could contain a turn through zero. The scanner
 subdivides those while their width exceeds 0.0001 s. For a bracketed
 crossing it uses secant steps with midpoint fallback, switching to
-bisection after 12 iterations. The Moon's rise and set times use the
-right endpoint when no representable interior time remains. The other
-searches also stop after 48 iterations.
+bisection after 12 iterations. It stops when no representable time
+remains between the two ends and returns the later one. The Sun's rises, sets
+and altitude crossings and `mdcMoonTransit` stop after 48 iterations at the
+latest. Moonrise, moonset and the next and windowed transits have no such limit.
 
 For a [lunar day](moon-days-and-zodiac.md) a rising bracket wholly
 inside the counting period proves that its rise counts. If the new moon
