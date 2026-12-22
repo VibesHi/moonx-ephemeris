@@ -8,9 +8,9 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 ## 3.6.0
 
 All previous public signatures are unchanged. Compared with 3.5.0, the
-[linked native size](docs/performance.md#linked-size) grows by 4,308, 8,824 and
-11,424 bytes for core, core plus astro and all modules, respectively. WebAssembly
-grows by 3,302, 10,946 and 13,133 bytes in the same order.
+[linked native size](docs/performance.md#linked-size) grows by 4,308, 11,696 and
+14,296 bytes for core, core plus astro and all modules, respectively. WebAssembly
+grows by 3,302, 10,373 and 12,560 bytes in the same order.
 
 ### Added
 
@@ -109,17 +109,11 @@ grows by 3,302, 10,946 and 13,133 bytes in the same order.
   0.012 µs. One daily window gained a rise. One 23-hour window gained
   a rise and two lost one. No grid window changed event presence.
 
-- At a grazing solar eclipse, `mdcSolarEclipseLocal` keeps maximum inside the
-  innermost contact pair. If closest approach lies outside, the maximum
-  uses the greatest angular depth of that phase. Magnitude, obscuration,
-  position and visibility at maximum use that same instant. Across 40
-  selected path-edge sites in 1999, 2017, 2023 and 2024, all eight
-  inner maxima moved by up to 0.234 s and six of 32 outer maxima by up
-  to 4.216051 s. At four additional sites selected near the change of
-  rule in 1999 and 2023, all four maxima moved by up to 11.498484 s.
-  Contact times and masks stayed fixed. All 89 sea-level
-  USNO cases from 1999–2026 and all 11,896 greatest-eclipse queries
-  from −1999 through 2999 gave the same results as in 3.5.0.
+- `mdcSolarEclipseLocal` keeps `maximum` between C2 and C3 when they exist. 3.5.0 kept it only
+  between C1 and C4, so at the very edge of a central path it could fall outside the central
+  phase. Along 592 path edges of the 46 solar eclipses of 2010–2029 this moves `maximum` by up to
+  0.57 s, and only at sites within 0.6 m of the edge. The results at all 780 sites of the
+  library's own eclipse tests, 89 of them from USNO, are the same as in 3.5.0.
 
 ### Fixed
 

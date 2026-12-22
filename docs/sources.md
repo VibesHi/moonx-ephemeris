@@ -291,9 +291,8 @@ Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdc
 (total, annular, partial and so on). Lunar details include contacts,
 magnitudes, axis distance and local visibility. For solar eclipses a
 location gives the contacts, maximum, magnitude and obscuration there.
-The [choice of maximum at a graze](conventions.md) is the library's
-convention. It keeps the reported instant within the innermost phase
-when the apparent radii change during the event.
+Local maximum is the closest approach of the two centres. The rule that
+[holds it between the contacts](conventions.md) at the very edge of a path is the library's own.
 
 **Computed from.** The library applies the methods of NASA's Five Millennium Canons to its Sun
 and Moon positions. For [solar eclipses](https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html) it

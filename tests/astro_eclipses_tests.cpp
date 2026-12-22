@@ -6,6 +6,7 @@
 #include "../src/math/deltat.h"
 #include "goldens/nasa_eclipses.h"
 #include "goldens/solar_local.h"
+#include <algorithm>
 #include <cmath>
 #include <iterator>
 #include <limits>
@@ -303,88 +304,108 @@ TEST_CASE("solar_local_matches_visible_usno_events_and_nasa_elements", "[astro][
 }
 
 namespace {
-// Reconstruct angular depth from the public horizontal directions and geocentric
-// distances. Intersect each topocentric ray with the sphere of known range.
-double SolarDepth(double t, double lon, double lat, bool inner) {
-    double mh, ma, sh, sa, moonKm, sunKm, l, b;
-    REQUIRE(mdcMoonHorizontal(t, lon, lat, &mh, &ma) == 0);
-    REQUIRE(mdcSunHorizontal(t, lon, lat, &sh, &sa) == 0);
-    REQUIRE(mdcMoonEcliptic(t, &l, &b, &moonKm) == 0);
-    REQUIRE(mdcSunEcliptic(t, &l, &sunKm) == 0);
-    constexpr double earth = 6378.137, f = 1/298.257223563, e2 = f*(2-f);
-    const double n = earth/std::sqrt(1-e2*std::sin(lat)*std::sin(lat));
-    const double up = earth*earth/n, north = -n*e2*std::sin(lat)*std::cos(lat);
-    const auto range = [&](double h, double az, double km) {
-        const double dot = up*std::sin(h) + north*std::cos(h)*std::cos(az);
-        return std::sqrt(km*km + dot*dot - up*up - north*north) - dot;
+// The closest approach of the centres near `t`, from the public horizontal directions: the vertex
+// of a parabola through the squared chord at three times, taken twice.
+double ClosestApproach(double t, double lon, double lat) {
+    const auto chordSquared = [&](double u) {
+        double mh, ma, sh, sa;
+        REQUIRE(mdcMoonHorizontal(u, lon, lat, &mh, &ma) == 0);
+        REQUIRE(mdcSunHorizontal(u, lon, lat, &sh, &sa) == 0);
+        const double x = std::sin((mh-sh)/2), y = std::sin((ma-sa)/2);
+        return 4*(x*x + std::cos(mh)*std::cos(sh)*y*y);
     };
-    const double sun = std::asin((959.63*kDeg/3600)*149597870.7/range(sh, sa, sunKm));
-    const double moon = std::asin((inner ? .272281 : .272488)*earth/range(mh, ma, moonKm));
-    const double x = std::sin((mh-sh)/2), y = std::sin((ma-sa)/2);
-    const double separation = 2*std::asin(std::sqrt(x*x + std::cos(mh)*std::cos(sh)*y*y));
-    return (inner ? std::abs(moon-sun) : moon+sun) - separation;
+    constexpr double h = 2;
+    for (int i = 0; i < 2; ++i) {
+        const double left = chordSquared(t-h), right = chordSquared(t+h);
+        t += 0.5*h*(left-right)/(left+right-2*chordSquared(t));
+    }
+    return t;
+}
+MdcSolarLocal LocalAt(int year, int month, int day, double lonDeg, double latDeg) {
+    double peak;
+    int kind;
+    MdcSolarLocal s{};
+    REQUIRE(mdcNextSolarEclipse(Eng(year, month, day)-86400, &peak, &kind) == 0);
+    REQUIRE(mdcSolarEclipseLocal(peak, lonDeg*kDeg, latDeg*kDeg, &s) == 0);
+    return s;
 }
 } // namespace
 
-TEST_CASE("solar_local_maximum_stays_inside_grazing_contacts", "[astro][solar-local][graze]") {
-    // At the path edges the apparent radii change enough to shift the deepest
-    // overlap away from minimum centre separation. Use sea-level geodetic sites.
+TEST_CASE("solar_local_maximum_is_closest_approach_held_between_contacts", "[astro][solar-local][graze]") {
+    // The discs change size during an eclipse. At the edge of the path a short phase can therefore
+    // begin after the centres are closest, or end before. Maximum is then the nearer contact.
     struct Site { int year, month, day; double lat, lon; bool inner; };
     const Site sites[] = {
         {2023, 10, 14, 34.029786636, -106.6, true},
+        {2023, 10, 14, 34.02978806, -106.6, true},
+        {2023, 10, 14, 34.0299, -106.6, true},
         {2024, 4, 8, -13.188231033840459, -96.8, false},
         {2017, 8, 21, -0.14414680593810905, -87.5, false},
         {1999, 2, 16, -13.2764748, 40, false},
         {1999, 8, 11, 16.74810351, -20, false},
         {2023, 10, 14, -11.735159675715192, -106.6, false},
+        {2023, 10, 14, -11.73, -106.6, false},
     };
+    int held = 0;
     for (const auto& site : sites) {
         CAPTURE(site.year, site.lat);
-        double peak;
-        int kind;
-        REQUIRE(mdcNextSolarEclipse(Eng(site.year, site.month, site.day)-86400, &peak, &kind) == 0);
-        MdcSolarLocal s{};
-        const double lon = site.lon*kDeg, lat = site.lat*kDeg;
-        REQUIRE(mdcSolarEclipseLocal(peak, lon, lat, &s) == 0);
+        const auto s = LocalAt(site.year, site.month, site.day, site.lon, site.lat);
         REQUIRE(std::isfinite(s.c2) == site.inner);
         REQUIRE(std::isfinite(s.c3) == site.inner);
         const double first = site.inner ? s.c2 : s.c1, last = site.inner ? s.c3 : s.c4;
-        CHECK(first < s.maximum);
-        CHECK(s.maximum < last);
-        const double depth = SolarDepth(s.maximum, lon, lat, site.inner);
-        for (const double fraction : {0.25, 0.75})
-            CHECK(depth > SolarDepth(first + (last-first)*fraction, lon, lat, site.inner));
-        CHECK(s.magnitude > 0);
-        CHECK(s.obscuration > 0);
+        const double closest = ClosestApproach(s.maximum, site.lon*kDeg, site.lat*kDeg);
+        INFO(Str("closest approach %+.4f s from first and %+.4f s from last contact", closest-first, closest-last));
+        CHECK(first <= s.maximum);
+        CHECK(s.maximum <= last);
+        // The library and this parabola agree on closest approach within 0.02 s.
+        CHECK(std::abs(s.maximum-std::clamp(closest, first, last)) < .02);
+        const bool outside = closest < first-.02 || closest > last+.02;
+        if (outside) CHECK(s.maximum == (closest < first ? first : last));
+        held += outside;
+        // At an outer contact the discs only touch, so the magnitude is zero to rounding.
+        const bool touching = !site.inner && (s.maximum == first || s.maximum == last);
+        INFO(s.magnitude);
+        CHECK((s.magnitude < 1e-11) == touching);
         double alt, az;
-        REQUIRE(mdcSunHorizontal(s.maximum, lon, lat, &alt, &az) == 0);
+        REQUIRE(mdcSunHorizontal(s.maximum, site.lon*kDeg, site.lat*kDeg, &alt, &az) == 0);
         CHECK(s.altitude[2] == alt);
         CHECK(s.azimuth[2] == az);
     }
+    CHECK(held == 3); // the first site, 2024 and 2017
 }
 
-TEST_CASE("solar_local_keeps_closest_approach_just_inside_c3", "[astro][solar-local][graze]") {
-    const double lon = -106.6*kDeg, lat = 34.02978806*kDeg;
-    double peak;
-    int kind;
-    REQUIRE(mdcNextSolarEclipse(Eng(2023,10,13), &peak, &kind) == 0);
-    MdcSolarLocal s{};
-    REQUIRE(mdcSolarEclipseLocal(peak, lon, lat, &s) == 0);
-    REQUIRE((s.c2 < s.maximum && s.maximum < s.c3));
-    const auto chordSquared = [&](double t) {
-        double mh, ma, sh, sa;
-        REQUIRE(mdcMoonHorizontal(t, lon, lat, &mh, &ma) == 0);
-        REQUIRE(mdcSunHorizontal(t, lon, lat, &sh, &sa) == 0);
-        const double x = std::sin((mh-sh)/2), y = std::sin((ma-sa)/2);
-        return 4*(x*x + std::cos(mh)*std::cos(sh)*y*y);
+TEST_CASE("solar_local_maximum_moves_smoothly_from_the_path_edges", "[astro][solar-local][graze]") {
+    // The annular eclipse of 6 February 2027, walking south from a northern limit. The limits are
+    // the larger of the native and WebAssembly values, rounded up. Their rounding differs by a few
+    // milliseconds so close to an edge.
+    constexpr double metre = 1/111200.; // degrees of latitude
+    const auto at = [](double lon, double lat) { return LocalAt(2027, 2, 6, lon, lat); };
+    const auto edge = [&](double lon, double out, double in, bool inner) {
+        for (double middle; middle = (out+in)/2, middle != out && middle != in;) {
+            const auto s = at(lon, middle);
+            (std::isfinite(inner ? s.c2 : s.c1) ? in : out) = middle;
+        }
+        return std::make_pair(out, in);
     };
-    // Fit a parabola to independent public directions over a short arc.
-    // Closest approach is inside C3 even though the deepest point is near mid-phase.
-    const double h = 2, left = chordSquared(s.c3-h), right = chordSquared(s.c3+h);
-    const double offset = 0.5*h*(left-right)/(left+right-2*chordSquared(s.c3));
-    REQUIRE((s.c2 < s.c3+offset && offset < 0));
-    CHECK(std::abs(s.maximum-(s.c3+offset)) < .001);
-    CHECK(chordSquared(s.maximum) < chordSquared((s.c2+s.c3)/2));
+    // Edge of the partial eclipse at 90 W. The contacts separate as the square root of the distance,
+    // so a step 25 times shorter moves them a fifth as far.
+    const double limit = edge(-90, -12, -12.2, false).second;
+    const double start = at(-90, limit).maximum;
+    double before = start, worst = 0;
+    for (int i = 1; i <= 120; ++i) {
+        const double now = at(-90, limit-i*.25*metre).maximum;
+        worst = std::fmax(worst, std::abs(now-before));
+        before = now;
+    }
+    const double centimetre = std::abs(at(-90, limit-.01*metre).maximum-start);
+    // Edge of the annular path at 30 W. C2 and C3 appear a little away from closest approach.
+    const auto [partial, annular] = edge(-30, -10.6, -10.7, true);
+    const double step = std::abs(at(-30, annular).maximum-at(-30, partial).maximum);
+    WARN(Str("maximum moves %.4f s in 0.25 m, %.4f s in 1 cm and %.4f s across the inner edge", worst,
+             centimetre, step));
+    CHECK(worst < 2.252);
+    CHECK(centimetre < .46);
+    CHECK(step < .39);
 }
 
 TEST_CASE("solar_local_requires_global_peak_and_valid_site", "[astro][solar-local]") {

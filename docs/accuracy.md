@@ -1306,6 +1306,27 @@ Only the sea-level answers enter the library comparison.
 | 2024-04-08 | 130 | 5 | 0.089 | 0.100 |
 | 2026-08-12 | 10 | 2 | 0.000 | 0.000 |
 
+### Solar maximum at the edge of a path
+
+Local maximum is the closest approach of the two centres, held between the contacts
+([definition](conventions.md)). This table shows how far the returned time moves between
+neighbouring sites at the two edges where contacts appear: the edge of the partial eclipse, where
+C1 and C4 begin, and the edge of the central path, where C2 and C3 begin. It covers the 46 solar
+eclipses of 2010–2029 on twelve meridians each. Every edge is located to the last bit of the
+latitude and then followed inward in steps of 0.25 m for 30 m.
+
+| Move | N | RMS / worst s |
+|---|---:|---:|
+| Partial edge, first 0.25 m | 696 | 1.146 / 3.040 |
+| Partial edge, each later 0.25 m | 82,824 | 0.081 / 1.277 |
+| Across the edge of the central path | 592 | 0.145 / 0.570 |
+| Central edge, first 0.25 m | 592 | 0.134 / 0.513 |
+| Central edge, each later 0.25 m | 70,448 | 0.002 / 0.162 |
+
+At the partial edge the contacts separate as the square root of the distance from the edge, so the
+time changes quickly but without a jump. At the edge of the central path there is a real step of up
+to 0.57 s, because C2 and C3 appear a little before or after the closest approach.
+
 ## Limits
 
 ### ΔT and calendar time

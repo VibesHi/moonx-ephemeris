@@ -15,8 +15,8 @@ the complete `.wasm` file, excluding JavaScript.
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
 | Core | 44,988 | 27,024 | 0 | 72,012 | 71,614 |
-| Core + astro | 79,128 | 37,128 | 704 | 116,960 | 116,720 |
-| Core + astro + planets | 93,644 | 2,409,416 | 1,600 | 2,504,660 | 2,503,838 |
+| Core + astro | 82,000 | 37,128 | 704 | 119,832 | 116,147 |
+| Core + astro + planets | 96,516 | 2,409,416 | 1,600 | 2,507,532 | 2,503,265 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris

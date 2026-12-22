@@ -109,6 +109,7 @@ eclipses)
     later sweep census "$B/eclipse_census" "$DE" > "$R/census.txt"
     later sweep api "$B/eclipses_api" > "$R/api.txt"
     later sweep solar python3 -I -B "$HERE/solar.py" "$DATA/eclipses/local" "$B/eclipses_api" > "$R/solar.txt"
+    later sweep edges "$B/solar_edges" > "$R/edges.txt"
     finish
     sweep compare python3 -I -B "$HERE/eclipses.py" "$DATA" "$R" > "$R/eclipses.txt"
     ;;

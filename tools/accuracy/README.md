@@ -189,6 +189,8 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   shadow axis and bracket each tangency within the polynomial's six hours.
   Validate against every USNO result before comparing the library with the elements.
   The compiled library solves angular separation directly.
+  [solar_edges](src/solar_edges.cpp) follows the local maximum across the edges of the partial
+  eclipse and of the central path for the eclipses of 2010–2029.
 - **almanacs.** [usno.py](usno.py) pairs the library with every USNO phase and season in
   1700–2100 and with rise and set tables at seven sites; [daynames.py](daynames.py) compares
   the library's day names with 1,694 USNO one-day answers and counts the days named for each phase;

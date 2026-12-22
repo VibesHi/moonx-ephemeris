@@ -350,19 +350,20 @@ it returns the right endpoint when no representable time remains between the end
   returned centre altitude against zero would give a different result.
 - **Local solar eclipses.** Supply the global peak in engine seconds within the input
   range. As for the Moon, an invalid argument or no peak within one hour returns 5.
-  At a sea-level WGS84 site, local maximum is the instant of least angular
-  separation of the apparent topocentric centres, with one exception at a graze.
-  The external contacts C1 and C4 occur at the sum
-  of the semidiameters and C2 and C3 at the absolute difference. Use the solar
-  canon's penumbral lunar radius for overlap and its umbral radius for the inner
-  contacts. If closest approach lies outside the innermost contact pair,
-  the library takes the instant inside that pair where its angular depth is
-  greatest. For C2–C3 this is the absolute difference of semidiameters
-  (using the umbral lunar radius) minus separation, the clearance of the
-  smaller disc inside the larger. If only C1–C4 exist, it is the sum of
-  semidiameters minus separation. Magnitude and obscuration use this same
-  instant of maximum. The Sun's airless altitude and azimuth in radians (§2) and the
-  visibility bits run in C1, C2, maximum, C3, C4 order. Bit 0 is C1. A bit is
+  The site is at sea level on the WGS84 ellipsoid. C1 and C4 are the instants when the
+  separation of the apparent topocentric centres equals the sum of the two semidiameters.
+  C2 and C3 are those when it equals their difference. The solar canon's penumbral lunar
+  radius applies to C1, C4, magnitude and obscuration, and its umbral radius to C2 and C3.
+
+  Maximum is the instant when the centres are closest. The discs change size during an
+  eclipse, so at the very edge of a path a short phase can begin after that instant or end
+  before it. Maximum is then the nearest contact: C2 or C3 when they exist, otherwise C1 or C4.
+  It therefore always lies within the innermost phase. This rule is the library's own. On
+  crossing the edge of a central path the returned time can
+  [step by up to 0.57 s](accuracy.md#solar-maximum-at-the-edge-of-a-path).
+
+  Magnitude and obscuration are those at maximum. The Sun's airless altitude and azimuth in
+  radians (§2) and the visibility bits run in C1, C2, maximum, C3, C4 order. Bit 0 is C1. A bit is
   set for an existing event above the sunrise threshold (§3). Contact times
   include those below the horizon. Missing times and angles are NaN.
   At maximum, magnitude is the sum of the angular radii less the separation,

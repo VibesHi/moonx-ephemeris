@@ -706,6 +706,15 @@ def eclipses(raw, page):
     solar_counts(page, values["pairsglobal"], values["flags"])
     page.table("Effect of site height", ["Date", "Height, m", "Times", "RMS s", "Worst s"], heights)
 
+    edges = {f[0]: Stat.from_rms(int(f[1]), 0, float(f[2]), float(f[3])) for f in
+             (line.split() for line in (Path(raw) / "edges.txt").read_text().splitlines())}
+    page.table("Solar maximum at the edge of a path", ["Move", "N", "RMS / worst s"], [
+        [label, count(edges[key].n), pair(edges[key], 3)] for label, key in [
+            ("Partial edge, first 0.25 m", "outerFirst"), ("Partial edge, each later 0.25 m", "outerLater"),
+            ("Across the edge of the central path", "innerCrossing"),
+            ("Central edge, first 0.25 m", "innerFirst"), ("Central edge, each later 0.25 m", "innerLater")]])
+    page.text(f"{count(edges['eclipses'].n)} solar eclipses of 2010–2029 on twelve meridians")
+
 
 def almanacs(raw, page):
     lines = (Path(raw) / "almanacs.txt").read_text().splitlines()

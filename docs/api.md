@@ -251,9 +251,8 @@ and altitudes and clear bits. See the [definitions](conventions.md).
 For a solar eclipse pass the **global** peak from `mdcNextSolarEclipse`.
 Invalid inputs, a null output or no global peak within one hour return 5.
 At the given sea-level site `c1, c2, maximum, c3, c4` are engine seconds.
-Maximum is closest approach unless it falls outside the innermost
-contact pair. In that case maximum is the instant of greatest
-[angular depth](conventions.md) within that pair.
+Maximum is the closest approach of the two centres,
+[held between the contacts](conventions.md) at the very edge of a path.
 The same order indexes `altitude`, `azimuth` (airless radians, azimuth east
 of north) and bits 0–4 of `visibleMask`. Bits follow the sunrise threshold.
 Times can be finite below the horizon. Missing contacts, including C2 and
