@@ -27,9 +27,10 @@ if [ ! -f "$ASTRO_OBJ" ] || [ "$ASTRO_SRC" -nt "$ASTRO_OBJ" ]; then
     clang -std=c99 -O2 -g -w -c "$ASTRO_SRC" -o "$ASTRO_OBJ"
 fi
 
-# llvm coverage tools: prefer xcrun, fall back to the CommandLineTools path.
-PROFDATA=$(xcrun -f llvm-profdata 2>/dev/null || echo /Library/Developer/CommandLineTools/usr/bin/llvm-profdata)
-LLVMCOV=$(xcrun -f llvm-cov 2>/dev/null || echo /Library/Developer/CommandLineTools/usr/bin/llvm-cov)
+# llvm coverage tools: xcrun's on macOS, then the ones on PATH (Linux), then the CommandLineTools path.
+CLT=/Library/Developer/CommandLineTools/usr/bin
+PROFDATA=$(xcrun -f llvm-profdata 2>/dev/null || command -v llvm-profdata || echo "$CLT/llvm-profdata")
+LLVMCOV=$(xcrun -f llvm-cov 2>/dev/null || command -v llvm-cov || echo "$CLT/llvm-cov")
 
 clang++ -std=c++17 -O0 -g -fprofile-instr-generate -fcoverage-mapping -I. \
     $SRCS $TESTS "$CATCH_OBJ" "$ASTRO_OBJ" -o tests/.build/mc_tests_cov
