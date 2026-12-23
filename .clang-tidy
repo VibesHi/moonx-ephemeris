@@ -10,6 +10,8 @@
 #   misc-non-private-member-variables-in-classes — public fields allow aggregate initialization
 #                                                  of Crossings and direct access to table entries
 #   performance-enum-size               — mcStatus crosses the C ABI as int by design
+#   portability-avoid-pragma-once       — every compiler the library supports has it, and the public
+#                                          C headers use include guards
 Checks: >
   -*,
   bugprone-*,
@@ -24,7 +26,8 @@ Checks: >
   -bugprone-easily-swappable-parameters,
   -misc-no-recursion,
   -misc-non-private-member-variables-in-classes,
-  -performance-enum-size
+  -performance-enum-size,
+  -portability-avoid-pragma-once
 WarningsAsErrors: 'clang-analyzer-*,bugprone-*'
 HeaderFilterRegex: '(src|tests)/'
 FormatStyle: file

@@ -15,6 +15,8 @@ Before changing code, generated data, tests or documentation, read
   output; do not loosen a limit to make it pass.
 - End with the checklist's Review step: for each row of "What each kind of change touches" that
   applies, list each file it names and say whether you updated it or why it needed no change.
+- Commit on a branch, never on `master`, and name it by
+  [Branches and pull requests](CONTRIBUTING.md#branches-and-pull-requests).
 - Keep build outputs in `tests/.build/`, in the gitignored `build/` that README's CMake commands
   use, or outside the repository.
 - `_analysis/` holds the project's published working record. Never link to it from a public file.
@@ -23,8 +25,8 @@ Before changing code, generated data, tests or documentation, read
 
 ## Before a push or a merge to master
 
-What reaches `master` is public and stays: its history is not rewritten. Do this once, before you call
-work ready to push or merge, not at every commit.
+Every pushed branch is public at once, and what reaches `master` stays: its history is not rewritten.
+Do this once, before you call work ready to push or merge, not at every commit.
 
 1. Run `python3 -I tests/check_publishable.py`. It takes a few seconds and finds what a rule can
    describe: documents, copyright notices, keys, machine paths, private words.

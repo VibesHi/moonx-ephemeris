@@ -141,8 +141,37 @@ only by the author and the reviewer.
 | New source file, split or rename | [tests/sources.sh](tests/sources.sh) (checked against the folders and the test files), [CMakeLists.txt](CMakeLists.txt) (CI builds it), the files named by `tools/sunmoon/generate.py` and the tools/planets recipe, THIRD_PARTY_NOTICES.md where it names the file (checked), README.md for build steps. |
 | New module (`src/<name>/` and `src/mdc_<name>.h`) | Everything in the row above, the header lists in `tests/check_docs.py`, `tests/check_exports.sh`, `tests/check_wasm_split.sh` and `tests/measure_sizes.sh` (checked: a new public header fails until then), the source list in `tests/fingerprints.py`, CMakeLists.txt, [docs/architecture.md](docs/architecture.md), README.md's module table and performance.md's size table. |
 | Third-party code in `tests/third_party/` | Its README there: the SHA-256 of every vendored source file (checked), version, source link and any local patch. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). |
-| A new gate or CI job | [.github/workflows/tests.yml](.github/workflows/tests.yml), the gate list in step 4, the commands in [tests/README.md](tests/README.md), and the gate lists in README.md and docs/architecture.md. |
+| A new, renamed or removed gate or CI job | The required checks in GitHub's ruleset for `master`, which go by job name. [.github/workflows/tests.yml](.github/workflows/tests.yml), the gate list in step 4, the commands in [tests/README.md](tests/README.md), and the gate lists in README.md and docs/architecture.md. |
 | Documentation only | The statement's home (below), its repeats (figures checked), [docs/README.md](docs/README.md) for a new page (checked). |
+
+## Branches and pull requests
+
+`master` always holds a working version, and releases are tagged on it. Nobody pushes to it directly:
+every change arrives through a pull request, the maintainers' changes included. There is no separate
+development branch.
+
+1. **Branch** from the current `master`, or from a fork if you have no write access. Keep one topic per
+   branch. Name it `type/short-description`, in lower case with hyphens, such as
+   `fix/moonrise-near-the-pole`:
+
+   | Type | For |
+   |---|---|
+   | `feat/` | A new function, option or data set |
+   | `fix/` | A wrong result, a failure or a wrong statement |
+   | `docs/` | Documentation only |
+   | `chore/` | Tests, CI, tools and clean-up that change no result |
+
+2. **Commit** in steps that each pass the tests. The first line says what the commit does, such as
+   "Add mdcDayPhase, the phase name of a day". The text below it says why, with the measured size of any
+   change in results.
+3. **Review before you push**, by [the list in AGENTS.md](AGENTS.md#before-a-push-or-a-merge-to-master).
+   A pushed branch is public at once, and the commits of a pull request stay visible after its branch
+   is deleted.
+4. **Open a pull request** to `master`. Say what changes and why, name the sources, give the measured
+   effect, and add the list from the checklist's Review step. Open it as a draft while it is unfinished.
+5. **Merge** when the required checks pass, with a merge commit, and delete the branch. Squashing or
+   rebasing on GitHub would give the commits new IDs, and the working record in `_analysis/` names
+   commits by ID. If `master` has moved and the two conflict, merge `master` into the branch.
 
 ## Versions
 
@@ -181,8 +210,8 @@ the list above.
 2. The version lines count as code for `tests/fingerprints.py`, and they move the linked sizes, so
    rerun what it names, starting with `tests/measure_sizes.sh`.
 3. With every gate passing and [the review before a push](AGENTS.md#before-a-push-or-a-merge-to-master)
-   done, tag the release commit `vMAJOR.MINOR.PATCH`, matching the macros. The
-   version's changelog section is the release notes.
+   done, merge the pull request. Then tag its merge commit on `master` as `vMAJOR.MINOR.PATCH`,
+   matching the macros. The version's changelog section is the release notes.
 
 ## Where each kind of statement goes
 

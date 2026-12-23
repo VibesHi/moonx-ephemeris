@@ -113,6 +113,7 @@ static_assert(MaxDelaunayMultiple(kTerms) <= DelaunayMultiples::kMax, "multiples
 
 } // namespace
 
+// NOLINTNEXTLINE(misc-use-internal-linkage) -- declared in nutation.h and used by the other modules
 void PositionNutation(double tt, double& dpsiArcsec, double& depsArcsec)
 {
 #include "terms.inc"
