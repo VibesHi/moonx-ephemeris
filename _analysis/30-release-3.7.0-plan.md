@@ -60,10 +60,10 @@ Left out:
   event in either direction; at 10⁻¹⁰ rad 150 and 142 did. The contract says 10⁻⁹ rad, which is 0.4 ms.
 
   [The probe](30-probes/moon_sun_angle.cpp) prints both ([output](30-probes/moon_sun_angle.out)).
-- **The existing calls agree.** From 60,000 starts the phases, new moons and tithi bounds were the same doubles in
-  each build. The octants were too with fused multiply-add, except for one that differed by 2×10⁻¹⁰ s. Without it,
-  as on x86 and in WebAssembly, 570 differed by up to 3×10⁻⁵ s, because the two calls round their starting times
-  differently. The tests allow 10⁻⁴ s and repeat this with 6,000 starts.
+- **The existing calls agree.** From 200,000 starts the phases and new moons were the same doubles in each build, and
+  the tithi bounds within 2×10⁻⁹ s. With fused multiply-add one octant differed, by 2×10⁻¹⁰ s. Without it, as on x86
+  and in WebAssembly, 1,875 did, by up to 4.6×10⁻⁵ s, because the two calls round their starting times differently.
+  The tests allow 10⁻⁴ s and repeat this with 6,000 starts.
 - **DE441.** `tools/accuracy/src/moon_sun_angle.cpp` takes every multiple of 0.1° in turn: 509,457 events,
   0.283 s RMS, 1.698 s at worst, and the previous search returned the same time in every check.
 
