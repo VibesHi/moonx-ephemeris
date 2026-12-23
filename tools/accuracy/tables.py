@@ -869,13 +869,22 @@ def almanacs(raw, page):
              ("IMCCE phases, supported start through 2100, UTC converted to TT", imcce["I.edge"], imcce["I.list"], 2),
              ("IMCCE phases, 1900–2100 subset", imcce_era[5, "I.edge"], imcce_era[5, "I.list"], 3),
              ("NASA Goddard phases, −1999 through supported end, reconstructed TT", nasa["G.edge"], nasa["G.list"], 2),
-             ("NASA phases, 1900–2100 subset, reconstructed TT", nasa_era[5, "G.edge"], nasa_era[5, "G.list"], 2)]
+             ("NASA phases, 1900–2100 subset, reconstructed TT", nasa_era[5, "G.edge"], nasa_era[5, "G.list"], 2),
+             ("NASA phases, 1900–2100 subset, UT minutes as printed", nasa_era[5, "G.ut"], nasa_era[5, "G.utlist"], 2)]
     page.table("NAOJ, IMCCE and NASA phases", ["Publication and clock", "N", "Library / print, s", "DE / print, s"],
                [[name, count(a.n), pair(a, d), pair(b, d)] for name, a, b, d in table])
     page.text(f"The full interval yields {count(relative.n)} relative-angle crossings with {pair(relative, 3)} s "
               "against DE")
     page.text(f"Against the {count(nasa['G.ut'].n)} UT minutes directly the phase boundaries differ by "
               f"{pair(nasa['G.ut'], 2)} s")
+    minute = nasa_era[5, "G.minute"]
+    page.text(f"{count(minute.n - round(minute.total))} of the {count(minute.n)} fall in the printed minute")
+    rows = []
+    for name, key in [("1900–1999", "1900"), ("2000–2055", "2000"), ("2056–2100", "2056")]:
+        n, same, one, two, mean = next(line.split()[3:] for line in lines if line.startswith(f"NASA USNO {key} "))
+        rows.append([name, count(int(n)), count(int(same)), count(int(one)), count(int(two)), signed(float(mean), 2)])
+    page.table("NASA's phases against USNO's", ["NASA minus USNO, printed minutes", "N", "Same", "1 min apart",
+                                                "2 min apart", "Mean, min"], rows)
 
     rows = []
     for source, name in [("OPALE", "IMCCE OPALE, 1600–2199"), ("OPALE early", "IMCCE OPALE, 1000–1599"),
@@ -934,6 +943,11 @@ def almanacs(raw, page):
     page.table("Model minus observed ΔT", ["Model minus observed ΔT", "N", "RMS s", "Worst s"],
                [[name, count(get(f"C04 {key}").n), number(get(f"C04 {key}").rms, a), number(get(f"C04 {key}").worst, b)]
                 for name, key, a, b in eras])
+    eras = [(1972, 2004), (2005, 2019), (2020, 2026), (2027, 2035), (2036, 2055), (2056, 2100)]
+    stats = [(f"{lo}–{hi}", get(f"IMCCE UTC {lo}")) for lo, hi in eras]
+    page.table("Library minus IMCCE, phases in UTC",
+               ["Library minus IMCCE, phases in UTC", "N", "Mean s", "RMS s", "Worst s"],
+               [[name, count(s.n), signed(s.mean, 2), number(s.rms, 2), number(s.worst, 2)] for name, s in stats])
     early, late, late_de = get("USNO phase 2000-2055 1"), get("USNO phase 2056-2100 1"), get("USNO phase 2056-2100 2")
     page.text(f"Phase differences against USNO in 2000–2055 are {pair(early, 2)} s (N = {count(early.n)}), rising to "
               f"{pair(late, 2)} s in 2056–2100 (N = {count(late.n)}, mean {number(late.mean, 2)} s). Replacing the "

@@ -117,6 +117,11 @@ LICENSE when you copy or distribute the library.
   NASA/TP-2009-214173. NASA permits reproduction with the following acknowledgement.
   "Eclipse Predictions by Fred Espenak (NASA's GSFC)"
 
+- `tests/goldens/nasa_phases.h` — the times of the Moon's phases in 1900–2100 from NASA's
+  [Six Millennium Catalog of Phases of the Moon](https://eclipse.gsfc.nasa.gov/phase/phasecat.html), for
+  tests only. NASA permits reproduction with the following acknowledgement.
+  "Moon Phase Predictions by Fred Espenak, NASA/GSFC"
+
 - `tests/goldens/solar_local.h` includes local circumstances from the U.S. Naval Observatory,
   Astronomical Applications Department, under the [USNO notice](https://aa.usno.navy.mil/about/PrivacyNotice)
   described below. Other rows are derived from NASA's Besselian elements. NASA permits
@@ -195,9 +200,10 @@ LICENSE when you copy or distribute the library.
 
 - `tools/accuracy/` downloads its other inputs from their publishers and does not include them.
   Its manifests list each file's URL and SHA-256: JPL DE441 and Horizons, IAU SOFA, CDS VI/42 and
-  VI/49, NASA's eclipse canons and phase tables ("Eclipse Predictions by Fred Espenak (NASA's
-  GSFC)"), USNO, NAOJ ("(C) NAOJ"), IMCCE OPALE, the IERS EOP 20u24 C04 series and the Indian
-  Astronomical Ephemeris 2024–2027, each under the terms stated above or on its publisher's site.
+  VI/49, NASA's eclipse canons ("Eclipse Predictions by Fred Espenak (NASA's GSFC)") and phase
+  tables ("Moon Phase Predictions by Fred Espenak, NASA/GSFC"), USNO, NAOJ ("(C) NAOJ"), IMCCE
+  OPALE, the IERS EOP 20u24 C04 series and the Indian Astronomical Ephemeris 2024–2027, each under
+  the terms stated above or on its publisher's site.
 
 
 ## Catch2 licence

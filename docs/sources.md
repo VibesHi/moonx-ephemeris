@@ -673,6 +673,8 @@ Functions: `mdcConstellation`, `mdcZodiacConstellation`, `mdcZodiacConstellation
    pair with a library event. One solar and one lunar classification differ." — §3.4.
 6. "Built on the published data and standards of NASA JPL, NASA Goddard, the U.S. Naval
    Observatory, the IAU and IERS, and the Indian Astronomical Ephemeris." — §1.
+7. "Every principal Moon phase of 1900–2100 is within a minute of the time NASA prints." The largest
+   of the 9,945 differences is 47.85 s ([comparison](accuracy.md#naoj-imcce-and-nasa-phases)).
 
 **Not accurate**, and why:
 

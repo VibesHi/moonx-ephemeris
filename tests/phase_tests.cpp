@@ -12,8 +12,11 @@
 #include "goldens/phase_angle.h"
 #include "goldens/iae_tithi.h"
 #include "goldens/usno_daynames.h"
+#include "goldens/nasa_phases.h"
 #include "goldens/usno_phases.h"
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <vector>
 
 using Catch::Matchers::WithinAbs;
@@ -368,6 +371,34 @@ TEST_CASE("phase_usno_far_year_mean_error_and_minute_matches", "[phase]") {
         CHECK(mean < era.meanHi);
         CHECK(pct >= era.minExactLo);
     }
+}
+
+// Every phase of 1900-2100 against the UT minute NASA prints, the comparison published in docs/accuracy.md
+// ("NAOJ, IMCCE and NASA phases"): 18.15 s RMS, 47.85 s at most, and 9,291 of 9,945 round to that minute.
+// The rounding to a minute alone gives 17.3 s RMS.
+TEST_CASE("phase_nasa_1900_2100_within_a_minute_of_the_printed_time", "[phase]") {
+    const double start = Eng(1900, 1, 1);
+    double t = start, square = 0, worst = 0;
+    int kind = nasa_phases::kFirstKind, sameMinute = 0;
+    for (const int minutes : nasa_phases::kMinutes) {
+        double when = 0;
+        int found = -1;
+        REQUIRE(mdcNextPhaseAfter(t, &when, &found) == 0);
+        const double late = when - (start + minutes * 60.0);
+        INFO(Str("phase %d printed at minute %d of 1900-2100, library %+.2f s later", kind, minutes, late));
+        REQUIRE(found == kind); // no phase is missing or extra
+        REQUIRE(std::fabs(late) < 60.0);
+        square += late * late;
+        worst = std::max(worst, std::fabs(late));
+        sameMinute += late >= -30.0 && late < 30.0;
+        kind = (kind + 1) % 4;
+        t = when + 60.0;
+    }
+    const double count = (double)std::size(nasa_phases::kMinutes);
+    CHECK(count == 9945);
+    CHECK_THAT(std::sqrt(square / count), InRange(18.14, 18.16));
+    CHECK_THAT(worst, InRange(47.84, 47.86));
+    CHECK(sameMinute == 9291);
 }
 
 // USNO's day names come from the lit percent at local noon. Every row of the generated file is

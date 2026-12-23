@@ -1106,6 +1106,7 @@ DE event sweeps extend beyond these printed samples.
 | IMCCE phases, 1900–2100 subset | 9,945 | 0.592 / 2.430 | 0.531 / 2.138 |
 | NASA Goddard phases, −1999 through supported end, reconstructed TT | 247,319 | 763.16 / 2,311.79 | 763.16 / 2,311.39 |
 | NASA phases, 1900–2100 subset, reconstructed TT | 9,945 | 25.57 / 75.91 | 25.55 / 76.02 |
+| NASA phases, 1900–2100 subset, UT minutes as printed | 9,945 | 18.15 / 47.85 | 18.15 / 47.97 |
 
 At TT every sampled NAOJ phase and every solar term lies within rounding
 of DE. The UT editions include NAOJ's clock model. Events near a year
@@ -1128,6 +1129,23 @@ annual ΔT in minutes. Against the 247,319 UT minutes directly the phase
 boundaries differ by 762.02 / 2,297.98 s. Neither minute rounding nor
 the library's equal-TT sky error explains the ancient discrepancies.
 The converted lists themselves diverge from DE by comparable amounts.
+
+For 1900–2100 the last row is the plain comparison: the library's time beside
+the minute NASA prints. Every phase is within a minute, and 9,291 of the 9,945
+fall in the printed minute. The row above it is larger because the conversion
+to TT adds NASA's ΔT, which is itself rounded to a minute.
+
+NASA's and USNO's lists do not always agree with each other either. From 2056
+they are 1 or 2 minutes apart for most phases, so no library can match both.
+The sky is not the cause: DE on the library's clock is as close to NASA as the
+library is. The lists forecast the Earth's rotation differently (see
+[ΔT and calendar time](#δt-and-calendar-time)).
+
+| NASA minus USNO, printed minutes | N | Same | 1 min apart | 2 min apart | Mean, min |
+|---|---:|---:|---:|---:|---:|
+| 1900–1999 | 4,948 | 4,582 | 366 | 0 | +0.01 |
+| 2000–2055 | 2,770 | 2,528 | 242 | 0 | +0.06 |
+| 2056–2100 | 2,227 | 777 | 1,305 | 145 | −0.71 |
 
 ### IMCCE and NAOJ perigees and apogees
 
@@ -1424,6 +1442,20 @@ against USNO in 2000–2055 are 17.53 / 36.57 s (N = 2,770), rising to
 sky with DE on the same clock gives 52.99 / 113.65 s in the latter era.
 The discrepancy includes the clock assumptions of the tables. These are
 comparisons of predictions. Future Earth rotation is unknown.
+
+IMCCE prints phases to the second in UTC, so its list shows what the model
+costs on a clock today. A negative mean means that the library is early.
+IMCCE holds the last leap-second offset forward and does not forecast the
+Earth's rotation, so the later rows compare two assumptions.
+
+| Library minus IMCCE, phases in UTC | N | Mean s | RMS s | Worst s |
+|---|---:|---:|---:|---:|
+| 1972–2004 | 1,632 | +0.02 | 0.50 | 1.51 |
+| 2005–2019 | 742 | −1.03 | 1.23 | 2.96 |
+| 2020–2026 | 347 | −4.63 | 4.81 | 7.63 |
+| 2027–2035 | 445 | −9.37 | 9.52 | 13.10 |
+| 2036–2055 | 989 | −21.50 | 22.39 | 36.70 |
+| 2056–2100 | 2,227 | −85.00 | 89.77 | 137.33 |
 
 ### Domain and unmeasured effects
 

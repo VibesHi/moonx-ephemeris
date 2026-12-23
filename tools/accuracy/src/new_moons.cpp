@@ -90,7 +90,12 @@ struct Display:Book {
             put(tag+".k"+site,delay);
             if (!ref) put(tag+".list",(jd-roots[cursor].jd)*DAYSEC);
             if (gs) {
-                put(tag+".ut",edge-64-(event.word-DJ00)*DAYSEC);
+                // The printed UT minute itself: the library, DE on the library's clock, and whether the
+                // library's time rounds to another minute.
+                double printed=(event.word-DJ00)*DAYSEC+64, late=edge-printed;
+                put(tag+".ut",late);
+                put(tag+".utlist",engine(roots[cursor].jd)-printed);
+                put(tag+".minute",late<-30 || late>=30);
                 put(tag+".clock",mdc::DeltaTSeconds((edge-64)/DAYSEC)-(jd-event.word)*DAYSEC);
             }
             if (ref) put(k%2?"D.odd":"D.even",delay);

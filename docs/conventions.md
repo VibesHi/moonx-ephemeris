@@ -32,11 +32,12 @@ Where else to look:
   [search endpoint rules](api.md#continuation-and-endpoint-rules).
 
 **Clock times use the model throughout.** There is no option to supply measured ΔT. The model
-differs from observed ΔT by several seconds today, so clock times are not the physical instant.
-In 2000–2055
-the RMS difference between unrounded library phase times and USNO's printed UT minutes is close
-to that expected from [minute rounding alone](accuracy.md#published-almanacs). The largest
-difference exceeds half a minute. The RMS difference grows in 2056–2100. USNO does not publish
+exceeds observed ΔT by [6.336 s](accuracy.md#δt-and-calendar-time) on 2026-11-16, so event times
+come out a few seconds early: phases of 2020–2026 by 4.63 s on average and 7.63 s at most against
+IMCCE's UTC seconds. A time printed to the minute changes only when it lies that close to a rounding
+edge. In 2000–2055 the RMS difference between unrounded library phase times and USNO's printed UT
+minutes is close to that expected from [minute rounding alone](accuracy.md#published-almanacs). The
+largest difference exceeds half a minute. The RMS difference grows in 2056–2100. USNO does not publish
 the effective ΔT it uses. See the [comparison by era](accuracy.md#δt-and-calendar-time).
 
 ## 2. Frames
