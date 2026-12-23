@@ -65,11 +65,11 @@ for (int back = 0; back < 2; ++back) {
 ```
 
 `mdcMoonEcliptic` gives the distance at the full moon itself, to compare with `km[0]` and `km[1]`.
-A common rule asks that the Moon has come at least 90% of the way from apogee to perigee. The choice of
-the two distances matters. Measured between the nearest perigee and apogee, as in
-[Espenak's tables](https://astropixels.com/ephemeris/moon/fullperigee2001.html), the rule picks 1,606 of
-the 4,973 new and full moons of 1900–2100. Measured between the extremes of the calendar year, as in
-[Nolle's examples](https://astropro.com/features/articles/supermoon/), it picks 1,059.
+[Nolle](https://astropro.com/features/articles/supermoon/), who coined the word, and
+[Espenak](https://astropixels.com/ephemeris/moon/fullperigee2001.html) both ask for 90% of the closest
+approach in a given orbit. Measured between the nearest perigee and apogee, that picks 1,606 of the 4,973
+new and full moons of 1900–2100. Measured between the extremes of the calendar year, as in Nolle's worked
+example, it picks 1,059.
 
 ## Lunar apogee on the sky
 
