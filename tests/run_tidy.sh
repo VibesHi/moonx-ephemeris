@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 . "$(dirname "$0")/sources.sh"
 
 TIDY=$(command -v clang-tidy || ls "$HOME"/Library/Android/sdk/ndk/*/toolchains/llvm/prebuilt/*/bin/clang-tidy 2>/dev/null | head -1)
-[ -n "$TIDY" ] || { echo "clang-tidy not found"; exit 2; }
+[ -n "$TIDY" ] || { echo "needs clang-tidy"; exit 3; }
 
 EXTRA=()
 if [ "$(uname)" = "Darwin" ]; then
@@ -74,10 +74,8 @@ fi
 # Lint every shipping translation unit across all library modules (MDC_SRCS in sources.sh).
 # Keep clang-tidy's stderr and exit status: a crash or compile failure with no findings must fail.
 STATUS=0
-OUT=$("$TIDY" --quiet \
-    --header-filter="$HEADER_FILTER" \
-    $MDC_SRCS \
-    -- -std=c++17 -I. "${EXTRA[@]}" 2>&1) || STATUS=$?
+OUT=$(printf '%s\n' $MDC_SRCS | xargs -P "$JOBS" -I{} "$TIDY" --quiet --header-filter="$HEADER_FILTER" {} \
+    -- -std=c++17 -I. ${EXTRA[@]+"${EXTRA[@]}"} 2>&1) || STATUS=$?
 
 echo "$OUT"
 COUNT=$(echo "$OUT" | grep -cE 'warning:|error:' || true)

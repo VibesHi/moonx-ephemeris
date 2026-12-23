@@ -52,7 +52,8 @@ of the input and documentation checks. `bash tests/check_exports.sh`
 checks C headers, exports and module independence, and the version and changelog against the
 latest release tag. With Emscripten installed,
 `bash tests/check_wasm_split.sh` compares core-only exports built with each
-source selection. [Performance](performance.md) explains the size measurement.
+source selection. `bash tests/run_all.sh` runs these and the other checks that a pull request
+must pass. [Performance](performance.md) explains the size measurement.
 
 The test-only Astronomy Engine copy checks shared arithmetic. The characterization
 snapshot detects output changes. Astronomical comparisons and their limits are in

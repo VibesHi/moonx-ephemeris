@@ -115,6 +115,44 @@ class FingerprintTests(unittest.TestCase):
             self.assertIn(f"| {label} | {n} | {differences} |", page.rows)
 
 
+class SuiteRunnerTests(unittest.TestCase):
+    """The shell functions and scripts that build and run the suite must not turn a failure into a pass."""
+
+    def shell(self, script, *args):
+        folder = Path(tempfile.mkdtemp(prefix="mdc-runner-"))
+        self.addCleanup(folder.rmdir)
+        self.addCleanup(lambda: [f.unlink() for f in folder.iterdir()])
+        return subprocess.run(["bash", "-c", "set -euo pipefail; JOBS=3; . tests/sources.sh; " + script, "test",
+                               folder, *args], cwd=ROOT, text=True, capture_output=True)
+
+    # A stand-in for the suite: case $2 of the parts behaves as the test asks.
+    PROGRAM = """part() { [ "$6" != "$BAD" ] || { eval "$DO"; return; }
+        echo "All tests passed (9 assertions in 4 test cases)"; }; mdc_run_suite "$1" part"""
+
+    def test_a_source_that_does_not_compile_fails_the_build(self):
+        compiler = "cc() { :; }; printf 'a.cpp\nb.cpp\n' | mdc_compile \"$1\" sh -c "
+        self.assertEqual(self.shell(compiler + "'exit 0' && echo built").stdout, "built\n")
+        bad = self.shell(compiler + "'case \"$*\" in *b.cpp*) exit 1;; esac' && echo built || exit 1")
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertNotIn("built", bad.stdout)
+
+    def test_every_part_of_the_suite_must_pass(self):
+        good = self.shell("BAD=none; " + self.PROGRAM)
+        self.assertEqual(good.returncode, 0, good.stderr)
+        self.assertIn("All 12 test cases passed, in 3 parts", good.stdout)
+        for what in ("echo 'test cases: 4 | 1 failed'; return 1", "return 0", "echo 'No tests ran'"):
+            bad = self.shell(f'BAD=1; DO="{what}"; ' + self.PROGRAM)
+            self.assertNotEqual(bad.returncode, 0, what)
+            self.assertNotIn("in 3 parts", bad.stdout)
+
+    def test_an_unknown_check_or_variant_is_a_failure(self):
+        run = subprocess.run(["bash", ROOT / "tests/run_all.sh", "nonsense"], text=True, capture_output=True)
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("run_all: FAILED: nonsense", run.stdout)
+        run = subprocess.run(["bash", ROOT / "tests/run_variant.sh", "nonsense"], text=True, capture_output=True)
+        self.assertEqual(run.returncode, 2)
+
+
 class PublishableTests(unittest.TestCase):
     """Each planted text is assembled here, so that this file itself passes the check."""
 

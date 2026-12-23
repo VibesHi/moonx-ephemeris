@@ -41,6 +41,12 @@ duplicate observations for the same date, site and height.
 | almanacs | DE441 slice; USNO phases, seasons, rise/set, day-name and sidereal-time responses; NAOJ annual tables, solar terms, perigees and apogees; IMCCE OPALE phases, perigees and apogees; NASA Goddard phase tables; IERS EOP 20u24 C04; Indian Astronomical Ephemeris 2024–2027 | 12,974 |
 | tests | the eclipse inputs and `bound_20.dat.gz` | — |
 
+NAOJ's long-term tables come from one page, `eco.mtk.nao.ac.jp/cgi-bin/koyomi/cande/phenomena_fy_en.cgi`.
+Its requests in [almanacs.tsv](inputs/almanacs.tsv) give the `year`, one `phenom` for each kind of event,
+and the clock. `dtm=99&dt=0` sets ΔT to 0, which prints TT, and `dtm=0` prints UT with NAOJ's own
+ΔT. The kinds used are 0–6 for the planets' angles and stations, 10–13 for the phases, 34 for perigees, 35 for
+apogees and 50 for the solar terms.
+
 `fetch.py` sends at most one request per second to USNO, NAOJ, IMCCE and JPL Horizons, so a
 first download of the almanac inputs takes more than three hours. The services may change a
 response for the same query. A digest mismatch stops the download: investigate it before
@@ -53,14 +59,16 @@ its line in `inputs/almanacs.tsv`, and the most recent era of the ΔT table will
 ```bash
 D=build/accuracy/data O=build/accuracy/out
 python3 -I tools/accuracy/fetch.py $D reference     # likewise eclipses and almanacs
+PYTHON=/path/to/python-with-pymupdf tools/accuracy/all.sh $D $O
+```
+
+[all.sh](all.sh) builds, runs the five groups, those that do not depend on each other at the same time,
+and compares their tables with the page. To work on one group, run its steps by hand:
+
+```bash
 tools/accuracy/build.sh $D $O
-tools/accuracy/run.sh $D $O reference
-tools/accuracy/run.sh $D $O houses
-tools/accuracy/run.sh $D $O eclipses
-PYTHON=/path/to/python-with-pymupdf tools/accuracy/run.sh $D $O almanacs
-tools/accuracy/run.sh $D $O tests
+tools/accuracy/run.sh $D $O reference               # houses, eclipses, almanacs (with PYTHON) or tests
 python3 -I tools/accuracy/tables.py reference $O/reference --compare docs/accuracy.md
-# likewise houses, eclipses, almanacs and tests
 ```
 
 `build.sh` compiles SOFA unchanged from the ZIP with the flags of SOFA's own makefile and runs

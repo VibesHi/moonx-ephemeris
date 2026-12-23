@@ -72,7 +72,8 @@ accuracy_almanacs	source	tests/goldens/usno_riseset.h	f3eccd9829f1430f
 accuracy_almanacs	source	tests/goldens/usno_twilight.h	91e5f6b8d9e00c51
 accuracy_almanacs	source	tests/test_helpers.h	52f7e31b5fead981
 accuracy_almanacs	source	tests/twilight_grid.h	5ed76dc750a51446
-accuracy_almanacs	source	tools/accuracy/README.md#run	d1090e4bc35f0cf2
+accuracy_almanacs	source	tools/accuracy/README.md#run	c3ea70f570615c5e
+accuracy_almanacs	source	tools/accuracy/all.sh	9df7f6f3f000f973
 accuracy_almanacs	source	tools/accuracy/almanacs.py	85bb0eed9802fe7f
 accuracy_almanacs	source	tools/accuracy/apsides.py	5c11135350d39bf9
 accuracy_almanacs	source	tools/accuracy/build.sh	71778eff913aeb8b
@@ -344,7 +345,8 @@ accuracy_eclipses	source	tests/goldens/usno_riseset.h	f3eccd9829f1430f
 accuracy_eclipses	source	tests/goldens/usno_twilight.h	91e5f6b8d9e00c51
 accuracy_eclipses	source	tests/test_helpers.h	52f7e31b5fead981
 accuracy_eclipses	source	tests/twilight_grid.h	5ed76dc750a51446
-accuracy_eclipses	source	tools/accuracy/README.md#run	d1090e4bc35f0cf2
+accuracy_eclipses	source	tools/accuracy/README.md#run	c3ea70f570615c5e
+accuracy_eclipses	source	tools/accuracy/all.sh	9df7f6f3f000f973
 accuracy_eclipses	source	tools/accuracy/almanacs.py	85bb0eed9802fe7f
 accuracy_eclipses	source	tools/accuracy/apsides.py	5c11135350d39bf9
 accuracy_eclipses	source	tools/accuracy/build.sh	71778eff913aeb8b
@@ -550,7 +552,8 @@ accuracy_houses	source	tests/goldens/usno_riseset.h	f3eccd9829f1430f
 accuracy_houses	source	tests/goldens/usno_twilight.h	91e5f6b8d9e00c51
 accuracy_houses	source	tests/test_helpers.h	52f7e31b5fead981
 accuracy_houses	source	tests/twilight_grid.h	5ed76dc750a51446
-accuracy_houses	source	tools/accuracy/README.md#run	d1090e4bc35f0cf2
+accuracy_houses	source	tools/accuracy/README.md#run	c3ea70f570615c5e
+accuracy_houses	source	tools/accuracy/all.sh	9df7f6f3f000f973
 accuracy_houses	source	tools/accuracy/almanacs.py	85bb0eed9802fe7f
 accuracy_houses	source	tools/accuracy/apsides.py	5c11135350d39bf9
 accuracy_houses	source	tools/accuracy/build.sh	71778eff913aeb8b
@@ -706,7 +709,8 @@ accuracy_reference	source	tests/goldens/usno_riseset.h	f3eccd9829f1430f
 accuracy_reference	source	tests/goldens/usno_twilight.h	91e5f6b8d9e00c51
 accuracy_reference	source	tests/test_helpers.h	52f7e31b5fead981
 accuracy_reference	source	tests/twilight_grid.h	5ed76dc750a51446
-accuracy_reference	source	tools/accuracy/README.md#run	d1090e4bc35f0cf2
+accuracy_reference	source	tools/accuracy/README.md#run	c3ea70f570615c5e
+accuracy_reference	source	tools/accuracy/all.sh	9df7f6f3f000f973
 accuracy_reference	source	tools/accuracy/almanacs.py	85bb0eed9802fe7f
 accuracy_reference	source	tools/accuracy/apsides.py	5c11135350d39bf9
 accuracy_reference	source	tools/accuracy/build.sh	71778eff913aeb8b
@@ -1247,7 +1251,8 @@ accuracy_tests	source	tests/goldens/usno_riseset.h	f3eccd9829f1430f
 accuracy_tests	source	tests/goldens/usno_twilight.h	91e5f6b8d9e00c51
 accuracy_tests	source	tests/test_helpers.h	52f7e31b5fead981
 accuracy_tests	source	tests/twilight_grid.h	5ed76dc750a51446
-accuracy_tests	source	tools/accuracy/README.md#run	d1090e4bc35f0cf2
+accuracy_tests	source	tools/accuracy/README.md#run	c3ea70f570615c5e
+accuracy_tests	source	tools/accuracy/all.sh	9df7f6f3f000f973
 accuracy_tests	source	tools/accuracy/almanacs.py	85bb0eed9802fe7f
 accuracy_tests	source	tools/accuracy/apsides.py	5c11135350d39bf9
 accuracy_tests	source	tools/accuracy/build.sh	71778eff913aeb8b
@@ -1480,7 +1485,7 @@ de441_moon	source	src/sun/sunpos.cpp	6908212485957cef
 de441_moon	source	src/sun/sunpos.h	c9eddd5715da50d8
 de441_moon	source	tests/README.md#de441-earth-moon-and-lunar-node	adb368f8871638a1
 de441_moon	source	tests/gen_de441_moon.cpp	8fa6ccff777145ff
-de441_moon	source	tests/gen_de441_moon.sh	949a966b9e46d3b3
+de441_moon	source	tests/gen_de441_moon.sh	cec6849529852b98
 de441_moon	output	tests/goldens/de441_moon.h	9b9c6d40ddcdd963
 de441_moon_node	source	tests/README.md#de441-earth-moon-and-lunar-node	adb368f8871638a1
 de441_moon_node	source	tests/gen_de441_node.c	5aef41a3b519472c
@@ -1534,9 +1539,10 @@ planets_data	source	src/math/frames.h	ec27f674153663ae
 planets_data	source	src/planets/ephemeris.cpp	7e42bbbf4ba1d04a
 planets_data	source	src/planets/ephemeris.h	dfbe5a09ce1eac74
 planets_data	source	src/planets/planet_data.h	eda482f948c77f9e
-planets_data	source	tools/planets/README.md#regenerate	5839e9795289de87
+planets_data	source	tools/planets/README.md#regenerate	df721395f19086c6
 planets_data	source	tools/planets/de441.py	c44a6c4b4e8ce4d8
 planets_data	source	tools/planets/gen_planets.py	0c29e578ec3dd928
+planets_data	source	tools/planets/gen_tables.sh	f4e33a8afddde8f7
 planets_data	source	tools/planets/kepler.py	ed8f88264ba8bc30
 planets_data	output	src/planets/planet_data.cpp	a9d3ca6d65b2050b
 planets_data	output	tests/goldens/de441_planets.h	458a5336fc50c43f
@@ -1583,10 +1589,11 @@ planets_events	source	src/sun/solar_series.cpp	05935d79cd8ce23f
 planets_events	source	src/sun/solar_series.h	f96aae9e948a80a5
 planets_events	source	src/sun/sunpos.cpp	6908212485957cef
 planets_events	source	src/sun/sunpos.h	c9eddd5715da50d8
-planets_events	source	tools/planets/README.md#regenerate	5839e9795289de87
+planets_events	source	tools/planets/README.md#regenerate	df721395f19086c6
 planets_events	source	tools/planets/ephemeris_raw.cpp	8ca65211a3ed3973
 planets_events	source	tools/planets/gen_ingresses.cpp	7c4768f2501b2052
 planets_events	source	tools/planets/gen_stations.cpp	b2849c0f4489205d
+planets_events	source	tools/planets/gen_tables.sh	f4e33a8afddde8f7
 planets_events	output	tests/goldens/de441_ingress.h	3e7797928fd73cd7
 planets_events	output	tests/goldens/de441_stations.h	f02b5b549ce40a49
 sizes	source	src/api_common.h	8ff3346a0b557686

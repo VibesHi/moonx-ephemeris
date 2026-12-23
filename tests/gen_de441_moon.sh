@@ -15,12 +15,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . tests/sources.sh
 HZ="${1:?usage: $0 HORIZONS_DIR}"
-(cd "$HZ" && shasum -a 256 -c - <<'EOF'
-ea1f01dc342a1f6426f84d733bd414de5ee55f6b9e7fe5b81a2334d5abe8dff2  modern.txt
-d8510672a8ed0404595d00bef1ed004e6b962f14362db7d5d28e6fa278450b80  wide.txt
-12bdd3a81c39a3a25210b1de67633c640df472cdc8fd8ed8db82c02ffeb2a300  domain.txt
-EOF
-)
+# A pipe, because this bash can put a here-document's temporary file in $HZ, which may be read-only.
+printf '%s\n' "ea1f01dc342a1f6426f84d733bd414de5ee55f6b9e7fe5b81a2334d5abe8dff2  modern.txt" \
+    "d8510672a8ed0404595d00bef1ed004e6b962f14362db7d5d28e6fa278450b80  wide.txt" \
+    "12bdd3a81c39a3a25210b1de67633c640df472cdc8fd8ed8db82c02ffeb2a300  domain.txt" |
+    (cd "$HZ" && shasum -a 256 -c -)
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/de441_moon.XXXXXX") || exit 1
 # shellcheck disable=SC2086 # the source list is whitespace-separated paths
 clang++ -std=c++17 -O2 -I. tests/gen_de441_moon.cpp $MDC_CORE_SRCS -o "$WORK/gen"

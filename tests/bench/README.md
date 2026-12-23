@@ -12,6 +12,7 @@ mkdir -p tests/.build
 
 clang++ -std=c++17 -O2 -I. tests/bench/bench.cpp $MDC_SRCS -o tests/.build/bench
 tests/.build/bench
+tests/.build/bench Apsis   # only the cases whose name contains this
 
 clang++ -std=c++17 -Os -I. tests/bench/bench.cpp $MDC_SRCS -o tests/.build/bench_os
 tests/.build/bench_os

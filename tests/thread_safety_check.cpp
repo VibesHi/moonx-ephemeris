@@ -1,21 +1,24 @@
 // Stress-test concurrent calls to the library. Four worker threads exercise every public
 // function except mdcVersion across all three modules. Run tests/run_tsan.sh to
 // instrument the shipping sources with ThreadSanitizer. A reported data race fails the gate.
+// Usage: thread_safety_check [PART PARTS]   make every PARTS-th round of calls, starting at PART, so
+// that several processes can share the work. Each of them runs all four threads.
 #include "../src/mdc.h"
 #include "../src/mdc_astro.h"
 #include "../src/mdc_planets.h"
 #include <cstdio>
+#include <cstdlib>
 #include <initializer_list>
 #include <thread>
 
 namespace
 {
 
-void Hammer(int seed)
+void Hammer(int seed, int part, int parts)
 {
     // Each worker uses a distinct sequence of times and its own output buffers.
     double a = 0, b = 0, c = 0;
-    for (int i = 0; i < 3000; ++i)
+    for (int i = part; i < 3000; i += parts)
     {
         const double t = 8.0e8 + (seed * 7919 + i) * 613.0;
         if (mdcMoonEcliptic(t, &a, &b, &c) == 0)
@@ -159,12 +162,14 @@ void Hammer(int seed)
 
 } // namespace
 
-int main()
+int main(int argc, char** argv)
 {
-    std::thread t1(Hammer, 1);
-    std::thread t2(Hammer, 2);
-    std::thread t3(Hammer, 3);
-    std::thread t4(Hammer, 4);
+    const int part = argc > 2 ? std::atoi(argv[1]) : 0, parts = argc > 2 ? std::atoi(argv[2]) : 1;
+    if (part < 0 || parts <= part) return 2;
+    std::thread t1(Hammer, 1, part, parts);
+    std::thread t2(Hammer, 2, part, parts);
+    std::thread t3(Hammer, 3, part, parts);
+    std::thread t4(Hammer, 4, part, parts);
     t1.join();
     t2.join();
     t3.join();

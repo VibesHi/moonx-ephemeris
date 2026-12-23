@@ -21,17 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: ASan + UBSan (abort on UB)
-        run: |
-          . tests/sources.sh
-          # Instrument the C test dependency so the sanitizers report problems in it too.
-          clang -std=c99 -O1 -g -w -fsanitize=address,undefined -fno-sanitize-recover=undefined \
-            -c tests/third_party/astronomy/astronomy.c -o astronomy_san.o
-          clang++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -I. \
-            $MDC_SRCS astronomy_san.o \
-            $MDC_TESTS \
-            tests/third_party/catch2/catch_amalgamated.cpp \
-            -o mc_tests_san
-          ./mc_tests_san
+        run: tests/run_variant.sh sanitizers
 
   thread-safety:
     runs-on: ubuntu-latest
@@ -98,50 +88,11 @@ jobs:
       - name: Module split (core-only WASM unchanged by the other modules' sources)
         run: tests/check_wasm_split.sh
       - name: Run the test suite under Node.js with Emscripten's math library
-        run: |
-          . tests/sources.sh
-          # The default exception mode is used because -fwasm-exceptions needs compiler-rt rebuilt
-          # in a writable cache on some SDKs; this job tests the math library, not exceptions.
-          emcc -std=c99 -O2 -w -c tests/third_party/astronomy/astronomy.c -o astronomy_wasm.o
-          em++ -std=c++17 -O2 -I. \
-            $MDC_SRCS \
-            $MDC_TESTS \
-            tests/third_party/catch2/catch_amalgamated.cpp astronomy_wasm.o \
-            -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4MB \
-            -o mc_tests_wasm.js
-          # Some sweeps make extra assertions only when a computed value meets a condition.
-          # Assertion counts can therefore vary across math libraries.
-          node mc_tests_wasm.js
+        run: tests/run_variant.sh node
 
   android-ndk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Link Android shared libraries for arm64 and x86_64 (API 21)
-        run: |
-          . tests/sources.sh
-          # Pass --target to Clang so the build needs no API-specific NDK wrappers.
-          NDKBIN=$(echo "$ANDROID_NDK_LATEST_HOME"/toolchains/llvm/prebuilt/*/bin)
-          echo "using $NDKBIN"
-          for target in aarch64-linux-android21 x86_64-linux-android21; do
-            echo "--- $target"
-            for f in $MDC_SRCS; do
-              "$NDKBIN/clang++" --target=$target -std=c++17 -O2 -fno-exceptions -I. \
-                -c "$f" -o "$(basename "$f").$target.o"
-            done
-            "$NDKBIN/clang++" --target=$target -shared ./*."$target".o -o "libmdc.$target.so"
-          done
-      - name: Link and inspect the arm64 test executable (Android API 21)
-        run: |
-          . tests/sources.sh
-          NDKBIN=$(echo "$ANDROID_NDK_LATEST_HOME"/toolchains/llvm/prebuilt/*/bin)
-          "$NDKBIN/clang" --target=aarch64-linux-android21 -std=c99 -O2 -w \
-            -c tests/third_party/astronomy/astronomy.c -o astronomy_ndk.o
-          # -llog: Catch2's debug-console path calls __android_log_write.
-          "$NDKBIN/clang++" --target=aarch64-linux-android21 -std=c++17 -O2 -I. \
-            $MDC_SRCS \
-            $MDC_TESTS \
-            tests/third_party/catch2/catch_amalgamated.cpp astronomy_ndk.o \
-            -llog -o mc_tests_android
-          # This job does not run the executable, so it does not exercise Android's libm.
-          file mc_tests_android
+      - name: Link the library for arm64 and x86_64 and the test suite for arm64 (API 21)
+        run: tests/run_variant.sh android
