@@ -4,9 +4,11 @@
 // Each timed batch makes kIters calls with a different input on each call. To limit the effect
 // of scheduling delays, the harness reports the average time per call in the fastest of kReps
 // batches. It prints a running sum of results to keep the compiler from removing the calls.
+// Usage: bench [TEXT]   time only the cases whose name contains TEXT
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -57,10 +59,12 @@ struct Row
     int callsPerIter;
 };
 std::vector<Row> gRows;
+const char* gOnly = "";
 
 // Each timed batch passes the same sequence of evenly spaced times to `f`.
 template <typename F> void Time(const char* name, F f, int callsPerIter = 1)
 {
+    if (!std::strstr(name, gOnly)) return;
     // Warm up each case before timing to exclude cold-cache and first-touch costs.
     for (int i = 0; i < kIters / 10; ++i) f(kT0 + i * 13.0 * kDay);
 
@@ -78,8 +82,9 @@ template <typename F> void Time(const char* name, F f, int callsPerIter = 1)
 }
 } // namespace
 
-int main()
+int main(int argc, char** argv)
 {
+    if (argc > 1) gOnly = argv[1];
     double a = 0, b = 0, c = 0;
     int n = 0;
 

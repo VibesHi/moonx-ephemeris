@@ -40,80 +40,32 @@ geocentric tables. Review any change in orbit solution before accepting new data
 
 ## Regenerate
 
-From the repository root, start `bash` and paste the blocks into it. The blocks use `set -e`
-and `exit`, so a failure ends that `bash` and returns to your shell. You need `mktemp`, `curl`,
-`grep`, `shasum`, `cmp`, `diff` and Git. The raw event generators need a little-endian host
-and `clang++` with C++17 support. The [tests](../../tests/README.md) also need `clang` for C99.
-
-Use Python 3 with NumPy available in isolated mode. Check that
-`python3 -I -c 'from numpy.random import default_rng'` succeeds before downloading the data.
-Downloads need HTTPS access to `ssd.jpl.nasa.gov` for the DE441 files and the Horizons API.
-
-The recipes stop on errors during generation and write to temporary directories. Each `cmp`
-checks the new file against the checkout and is silent on a byte-for-byte match.
+[The script](gen_tables.sh) rebuilds the packed planet data and its three goldens in a temporary
+folder, compares each with the checkout byte for byte and, when all four match, records their sources
+in [tests/fingerprints.tsv](../../tests/fingerprints.py). It overwrites nothing: where a file
+differs, it prints the command that copies the new one in. Review the change, copy it and run the
+script again.
 
 ```bash
-set -e
-# 1. DE441, data records 125225..182977 of JPL's file (JD 979984.5 .. 2828080.5): 470 340 432 bytes.
-#    A file record is 8144 bytes and the file starts with two header records.
-d=$(mktemp -d "${TMPDIR:-/tmp}/de441.XXXXXX") || exit 1
-base=https://ssd.jpl.nasa.gov/ftp/eph/planets/Linux/de441
-bin="$d/de441_rec125225_182977.bin"
-sha=e2db998d8ae82ecc6e635011e77380a5e012aa2f1a8d35e4a5a0d7b671316f5b
-curl --fail -r 1019848688-1490189119 -o "$bin" "$base/linux_m13000p17000.441"
-printf '%s  %s\n' "$sha" "$bin" | shasum -a 256 -c - || exit 1
-source_note="Source: ${bin##*/} (SHA-256 $sha)."
-
-# 2. The data (coverage = the domain +- 2000 days) and the raw-position golden.
-python3 -I -B tools/planets/gen_planets.py emit "$bin" "$d/planet_data.cpp" 988545.5 2818795.5
-python3 -I -B tools/planets/gen_planets.py golden "$bin" "$d/de441_planets.h" 990545.5 2816795.0
-
-. tests/sources.sh
-read -r -a core <<< "$MDC_CORE_SRCS"
-for tool in gen_stations gen_ingresses; do
-  clang++ -std=c++17 -O2 -DRAW_BACKEND -I. "${core[@]}" src/planets/apparent.cpp \
-    src/planets/stations.cpp tools/planets/ephemeris_raw.cpp "tools/planets/$tool.cpp" \
-    -o "$d/${tool}_raw"
-done
-
-# 3. The station golden: exact DE441 through the module's solvers, eleven windows (TT JD).
-W=(990910.25 994562.75 1173170.00 1176822.50 1355795.00 1359447.50 1538420.00 1542072.50 1721045.00 1724697.50
-   1903670.00 1907322.50 2086295.00 2089947.50 2268920.00 2272572.50 2451545.00 2458850.00 2634170.00 2637822.50
-   2812777.25 2816429.75)
-"$d/gen_stations_raw" "$bin" "${W[@]}" --header "$source_note
-// Windows (TT): 10 years from -1999, -1500, -1000, -500, 0, 500, 1000, 1500, 2500 and 2989, 20 from 2000." \
-  > "$d/de441_stations.h"
-
-# 4. The sign-change golden: the same windows plus 80 days around each of two near-boundary stations.
-"$d/gen_ingresses_raw" "$bin" "${W[@]}" 2387204.5 2387284.5 2782208.5 2782288.5 \
-  --header "$source_note Windows: the eleven of de441_stations.h and 80 days around each of two \
-near-boundary stations (Pluto 1823-12-15, 0.85 arcsec and Saturn 2905-06-09, 0.27 arcsec)." \
-  > "$d/de441_ingress.h"
-
-set +e  # Report all differences.
-cmp "$d/planet_data.cpp" src/planets/planet_data.cpp
-for f in de441_planets.h de441_stations.h de441_ingress.h; do
-  cmp "$d/$f" "tests/goldens/$f"
-done
-
-# 5. Record the sources behind the four files (tests/fingerprints.py). Each record is refused
-#    until its files match the checkout, so copy reviewed changes in first and run it again.
-python3 -I tests/fingerprints.py record planets_data --same "$d/planet_data.cpp" src/planets/planet_data.cpp \
-  --same "$d/de441_planets.h" tests/goldens/de441_planets.h
-python3 -I tests/fingerprints.py record planets_events --same "$d/de441_stations.h" tests/goldens/de441_stations.h \
-  --same "$d/de441_ingress.h" tests/goldens/de441_ingress.h
+tools/planets/gen_tables.sh                                                    # downloads 470 MB from JPL
+tools/planets/gen_tables.sh build/accuracy/data/de441_rec125225_182977.bin     # or uses a copy you have
 ```
+
+You need `curl`, `shasum`, a little-endian host, `clang++` with C++17 support and Python 3 with NumPy
+available in isolated mode (`python3 -I -c 'import numpy'`). The copy is the DE441 file that
+[the accuracy sweeps](../accuracy/README.md#inputs) download, checked against the same SHA-256.
 
 ### Optional DE441 reader check
 
-In the same shell, compare the reader with JPL's `testpo.441`. The result gives the number of
+Compare the reader with JPL's `testpo.441`. The result gives the number of
 components checked and the largest absolute difference across positions (au) and velocities
 (au/day). This checks the raw reader only. On the records above it prints `(52135, w)` with
 `w` near 3e-14.
 
 ```bash
-curl --fail -o "$d/testpo.441" "$base/testpo.441" || exit 1
-python3 -I -B - "$bin" "$d/testpo.441" <<'PY'
+DATA=build/accuracy/data
+curl --fail -o "$DATA/testpo.441" https://ssd.jpl.nasa.gov/ftp/eph/planets/Linux/de441/testpo.441
+python3 -I -B - "$DATA/de441_rec125225_182977.bin" "$DATA/testpo.441" <<'PY'
 import sys
 sys.path.insert(0, 'tools/planets')
 import de441

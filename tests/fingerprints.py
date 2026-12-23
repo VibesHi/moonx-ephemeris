@@ -105,10 +105,10 @@ ARTIFACTS = {
                          TR + "characterization"),
     # planet_data.cpp holds DE441 minus the Keplerian orbits that ephemeris.cpp adds back.
     "planets_data": (["src/planets/planet_data.cpp", G + "de441_planets.h"],
-                     ["tools/planets/gen_planets.py", "src/planets/ephemeris.cpp"],
+                     ["tools/planets/gen_tables.sh", "tools/planets/gen_planets.py", "src/planets/ephemeris.cpp"],
                      "tools/planets/README.md#regenerate"),
     "planets_events": ([G + "de441_stations.h", G + "de441_ingress.h"],
-                       ["tools/planets/gen_stations.cpp", "tools/planets/gen_ingresses.cpp",
+                       ["tools/planets/gen_tables.sh", "tools/planets/gen_stations.cpp", "tools/planets/gen_ingresses.cpp",
                         "tools/planets/ephemeris_raw.cpp", "$MDC_CORE_SRCS", "src/planets/*.cpp", "src/planets/*.h"],
                        "tools/planets/README.md#regenerate"),
     "chiron_data": (["src/planets/chiron_data.cpp"],
