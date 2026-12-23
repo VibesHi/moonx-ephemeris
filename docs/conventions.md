@@ -97,8 +97,8 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
 - **A Moon–Sun angle** (`mdcNextMoonElongation`, `mdcMostRecentMoonElongation`): the instant when
   the Moon's apparent longitude minus the Sun's (`mdcElongation`) reaches a target in [−π, 2π]
   radians, taken modulo 2π. The angle only grows, so each lunation reaches each target once. Multiples
-  of 90° and 45° give the same instants as the phase and octant calls, and multiples of 12° the
-  bounds of the tithis within a microsecond. The next search looks strictly after its input and the
+  of 90°, 45° and 12° give the instants of the phase, octant and tithi calls, to within 0.1 ms of
+  rounding. The next search looks strictly after its input and the
   previous one strictly before. Both return the same instant for one event, from any start, so a
   walk in either direction continues from the exact returned time. Where the ΔT model steps back,
   the event is reported once, at the earlier engine time, as for [exact Moon aspects](#5-planets-module-mdc_planetsh).
