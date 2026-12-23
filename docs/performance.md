@@ -14,9 +14,9 @@ the complete `.wasm` file, excluding JavaScript.
 
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
-| Core | 45,964 | 27,024 | 0 | 72,988 | 72,397 |
-| Core + astro | 82,848 | 37,112 | 704 | 120,664 | 116,791 |
-| Core + astro + planets | 97,364 | 2,409,400 | 1,600 | 2,508,364 | 2,503,879 |
+| Core | 46,788 | 27,056 | 0 | 73,844 | 73,116 |
+| Core + astro | 83,672 | 37,144 | 704 | 121,520 | 117,516 |
+| Core + astro + planets | 98,188 | 2,409,432 | 1,600 | 2,509,220 | 2,504,604 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -158,6 +158,8 @@ particularly when the distance to the next event varies.
 | `mdcNextOctantAfter` | 8.653 µs | 11.065 µs |
 | `mdcNextMoonElongation` | 3.616 µs | 4.588 µs |
 | `mdcMostRecentMoonElongation` | 3.551 µs | 4.584 µs |
+| `mdcNextMoonApsis` | 13.112 µs | 20.308 µs |
+| `mdcMostRecentMoonApsis` | 12.255 µs | 19.112 µs |
 | `mdcNextZodiacIngress` | 3.345 µs | 4.441 µs |
 | `mdcNextMoonLongitude` | 4.761 µs | 6.446 µs |
 | `mdcMostRecentMoonZodiacConstellation` | 4.494 µs | 6.481 µs |

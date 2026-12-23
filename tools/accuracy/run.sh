@@ -94,6 +94,7 @@ reference)
     later sweep apogee "$B/apogee" "$DE" > "$R/apogee.txt"
     later sweep asteroids "$B/asteroids" "$DATA/asteroids" > "$R/asteroids.txt"
     later sweep moon-sun-angle "$B/moon_sun_angle" "$DE" > "$R/moon_sun_angle.txt"
+    later sweep moon-apsides "$B/moon_apsides" "$DE" > "$R/moon_apsides.txt"
     later sweep moon-aspects "$B/moon_aspects" > "$R/moon_aspects.txt"
     later sweep void-intervals "$B/moon_aspects" "$DE" "$OUT/cds" > "$R/void.txt"
     later sweep annual-offsets "$B/annual_offsets" > "$R/annual_offsets.txt"
@@ -115,7 +116,7 @@ eclipses)
     sweep compare python3 -I -B "$HERE/eclipses.py" "$DATA" "$R" > "$R/eclipses.txt"
     ;;
 almanacs)
-    for f in walk0.txt walk9.txt roots.txt seasons.dat; do
+    for f in walk0.txt walk9.txt roots.txt seasons.dat moon_apsides.txt; do
         if [ ! -f "$OUT/reference/$f" ]; then
             echo "run.sh: almanacs needs the reference group's outputs; run that group first" >&2
             exit 1

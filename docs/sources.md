@@ -45,6 +45,7 @@ such as the default aspect orbs.
 | aspects | four angles from Ptolemy, plus conjunction and quintile | Ptolemy and library defaults | independent shorter-arc checks of the default rules, including the library's orbs and numerical tolerances (§3.6) |
 | lunar days | Globa's moonrise count | see §3.6 | 1 826 221 day starts against DE441 at 45° N, 0° longitude, RMS 0.05675 s |
 | times of any Moon–Sun angle | the apparent longitude difference that defines the phases | USNO | 509,457 angles against DE441 at equal TT, 0.283 / 1.698 s |
+| perigee and apogee | the least and greatest geometric distance between the centres | IMCCE, NAOJ | [132,555 events against DE441](accuracy.md#perigee-and-apogee), within 9.22 / 52.64 s and 0.194 / 0.805 km |
 | tithis | twelve-degree steps of the apparent elongation | Positional Astronomy Centre, India | 1,415 printed ends in the 2024–2027 issues give −4.70 s mean and 5.75 / 20.40 s |
 | the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
 | USNO's day names | rounded illumination at local noon | USNO | [1,694 answers of USNO's service](accuracy.md#us-naval-observatory): every name the same |
@@ -226,6 +227,10 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
   centre altitude and the body's meridian passage. The library generalises the three twilight
   limits to any altitude and includes the opposite meridian and transits below the horizon.
 - Equinoxes and solstices: the Sun's longitude at 0°, 90°, 180° and 270°, as USNO computes the seasons.
+- Perigee and apogee: IMCCE's [OPALE service](https://opale.imcce.fr/webservices/api.html) lists them as
+  the minimum and maximum geometric distances between two bodies, without light time or aberration.
+  [NAOJ](https://eco.mtk.nao.ac.jp/koyomi/faq/phenomena.html) defines them as the moments when the Moon
+  comes closest to the Earth and is farthest from it.
 - Day names: USNO's [one-day service](https://aa.usno.navy.mil/data/api) prints a phase name and a lit
   percent for each civil day. USNO publishes those answers, not the rule behind them.
 
@@ -236,6 +241,12 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
   (0.282 / 1.847 s) and all 20 001 equinoxes and solstices (0.27 / 1.305 s).
 - The same search covers [every multiple of 0.1°](accuracy.md#phase-and-longitude-events) between
   the Moon and the Sun, 509,457 events over the supported times, with 0.283 / 1.698 s.
+- A search of DE441 for [every perigee and apogee](accuracy.md#perigee-and-apogee) finds the same
+  132,555 events. Perigees differ by 9.22 / 52.64 s and 0.194 / 0.805 km, apogees by 8.54 / 42.64 s and
+  0.163 / 0.611 km.
+- [IMCCE's list for 1600–2199](accuracy.md#imcce-and-naoj-perigees-and-apogees), printed to 0.1 s,
+  gives 9.40 / 48.14 s for perigees and 8.27 / 38.64 s for apogees. NAOJ's long-term tables,
+  printed to the minute, give 19.98 / 63.46 s and 19.24 / 55.24 s in 99 years from −1950 to 2950.
 - Against [USNO's printed minutes](accuracy.md#us-naval-observatory), the 15,870 astronomical
   twilight crossings in 1700, 2026 and 2100 give 17.35 / 32.78 s. The 549 upper Moon transits
   sampled across 1700–2100 give 17.23 / 31.86 s.
@@ -280,6 +291,8 @@ polar days with two of the same kind, the second is not returned. The day name i
 reading of USNO's answers: the lit percent at local noon, rounded to a whole number, with 0 new,
 100 full, 50 a quarter, otherwise a crescent or a gibbous by whether the Moon is waxing.
 The Moon–Sun angle searches extend USNO's definition of the four phases to every other angle.
+The library gives the time and the distance of a perigee but no rule for a "supermoon". Published rules
+differ and none comes from an authority.
 `mdcDayPhase` instead gives a day the name of the principal phase it contains. USNO defines those
 phases as instants and calls the crescents and gibbouses intermediate; naming the whole day after
 the instant is a convention. [Choosing a phase name](choosing-a-phase.md) lists almanacs and
@@ -289,7 +302,7 @@ weather services that use it.
 refraction and a sea-level horizon; weather and terrain can move the observed instant by more.
 
 Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`, `mdcPhaseUsno`, `mdcDayPhase`,
-`mdcNextMoonElongation`, `mdcMostRecentMoonElongation`,
+`mdcNextMoonElongation`, `mdcMostRecentMoonElongation`, `mdcNextMoonApsis`, `mdcMostRecentMoonApsis`,
 `mdcSunRiseSetWindow`, `mdcMoonRiseSetWindow`,
 `mdcSunRiseSet`, `mdcMoonRiseSet`, `mdcSunAltitudeCrossings`, `mdcMoonTransit`, `mdcMoonNextRise`,
 `mdcNextMoonTransit`, `mdcMoonTransitsWindow`, `mdcNextSunLongitude`, `mdcMostRecentSunLongitude`.

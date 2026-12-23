@@ -20,6 +20,23 @@ using mdc::api::ValidTime;
 constexpr double kMoonMeanDistanceKm = 384400.0;     // the engine's native Moon distance unit
 constexpr double kAstronomicalUnitKm = 149597870.7;  // IAU 2012 exact definition
 
+// Both directions of the apsis search. The distance is the one mdcMoonEcliptic returns.
+int MoonApsis(double t, int direction, double* when, int* kind, double* distKm)
+{
+    if (!ValidTime(t) || !when || !kind || !distKm) return Bad();
+    mdc::core::MoonApsis(t, direction, *when, *kind);
+    if (ValidTime(*when))
+    {
+        double lon, lat, ratio;
+        mdc::core::MoonEclipticAt(*when, lon, lat, ratio);
+        *distKm = ratio * kMoonMeanDistanceKm;
+        return Ok();
+    }
+    *when = *distKm = std::nan("");
+    *kind = -1;
+    return Ok();
+}
+
 } // namespace
 
 extern "C"
@@ -335,6 +352,16 @@ extern "C"
         if (!ValidTime(before) || !when || !(targetRad >= -kPi && targetRad <= 2 * kPi)) return Bad();
         *when = mdc::core::PreviousMoonElongation(before, targetRad);
         return Ok();
+    }
+
+    int mdcNextMoonApsis(double from, double* when, int* kind, double* distKm)
+    {
+        return MoonApsis(from, 1, when, kind, distKm);
+    }
+
+    int mdcMostRecentMoonApsis(double before, double* when, int* kind, double* distKm)
+    {
+        return MoonApsis(before, -1, when, kind, distKm);
     }
 
     int mdcNextZodiacIngress(double from, double* when, double* boundaryRad)

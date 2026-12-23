@@ -12,9 +12,9 @@ compare this release with 3.6.1.
 
 | [Linked modules](docs/performance.md#linked-size) | Native 3.6.1 | Native 3.7.0 | Change | WebAssembly 3.6.1 | WebAssembly 3.7.0 | Change |
 |---|---:|---:|---:|---:|---:|---:|
-| Core | 72,324 | 72,988 | +664 | 71,892 | 72,397 | +505 |
-| Core + astro | 120,000 | 120,664 | +664 | 116,272 | 116,791 | +519 |
-| Core + astro + planets | 2,507,700 | 2,508,364 | +664 | 2,503,390 | 2,503,879 | +489 |
+| Core | 72,324 | 73,844 | +1,520 | 71,892 | 73,116 | +1,224 |
+| Core + astro | 120,000 | 121,520 | +1,520 | 116,272 | 117,516 | +1,244 |
+| Core + astro + planets | 2,507,700 | 2,509,220 | +1,520 | 2,503,390 | 2,504,604 | +1,214 |
 
 ### Added
 
@@ -27,6 +27,14 @@ In the core (`mdc.h`):
   multiples of 0.1° taken through the supported times differ by 0.283 s RMS and 1.698 s at worst.
   [How to map a whole cycle](docs/phases-and-new-moon.md#8-any-moonsun-angle) covers the two ends,
   0° and 360°.
+- `mdcNextMoonApsis` and `mdcMostRecentMoonApsis`: the next and the previous perigee or apogee of the
+  Moon, with the distance in kilometres. Before, a program had to search `mdcMoonEcliptic` for them.
+  Both directions return the same time and distance for one event. The distance is nearly constant around
+  its extreme, so the time is less certain than the distance: against DE441 the 132,555 events of the
+  supported times differ by 9.22 s RMS and 52.64 s at worst for perigees, 8.54 and 42.64 s for apogees,
+  and by 0.194 and 0.163 km RMS, 0.805 km at worst.
+  [How to find the perigee and apogee nearest to a full moon](docs/moon-position.md#perigee-and-apogee)
+  serves programs that show "supermoons".
 
 ## 3.6.1
 

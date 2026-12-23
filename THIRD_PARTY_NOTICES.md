@@ -172,6 +172,13 @@ LICENSE when you copy or distribute the library.
   [USNO notice](https://aa.usno.navy.mil/about/PrivacyNotice) permits copying and distribution
   unless otherwise specified and requests appropriate credit.
 
+- `tests/goldens/moon_apsides.h` — perigees and apogees of the Moon, for tests only, from two sources.
+  - OPALE - Space Service of the Paris Observatory (IMCCE), API version 20261109.0, retrieved 2026-12-23.
+    Its [terms](https://opale.imcce.fr/terms/) release the data under the Open Licence 2.0 and ask for the
+    source and the date of its last update.
+  - The long-term tables of the **National Astronomical Observatory of Japan**, Ephemeris Computation
+    Office, (c) NAOJ, under the [site rules](https://eco.mtk.nao.ac.jp/koyomi/site/) below.
+
 - `tests/planets_tests.cpp` — six station instants of Mercury in 2026 from the **National
   Astronomical Observatory of Japan**, Ephemeris Computation Office, (c) NAOJ. The Office's
   [site rules](https://eco.mtk.nao.ac.jp/koyomi/site/) allow free use without notice and ask for a

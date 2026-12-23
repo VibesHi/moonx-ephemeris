@@ -67,6 +67,8 @@ ARTIFACTS = {
                  TR + "sun-equatorial-and-moon-longitude"),
     "solar_local": ([G + "solar_local.h"], ["tests/gen_solar_local.py", "tools/accuracy/solar.py",
                                            "tools/accuracy/inputs/solar.tsv"], TR + "local-solar-eclipses"),
+    "moon_apsides": ([G + "moon_apsides.h"], ["tests/gen_moon_apsides.py", "tools/accuracy/apsides.py",
+                                              "tools/accuracy/inputs/almanacs.tsv"], TR + "perigees-and-apogees"),
     "asteroids": (["src/planets/asteroid_data.cpp", G + "horizons_asteroids.h", "tools/accuracy/inputs/asteroids.tsv"],
                   ["tools/planets/gen_asteroids.py", "tools/planets/fetch_asteroids.py"],
                   "tools/planets/README.md#four-asteroids"),

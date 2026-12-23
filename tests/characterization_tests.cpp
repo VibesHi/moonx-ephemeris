@@ -350,6 +350,17 @@ TEST_CASE("characterization_moon_elongations", "[char]") {
     }
 }
 
+TEST_CASE("characterization_moon_apsides", "[char]") {
+    std::array<double, 36> got{};
+    ComputeMoonApsides(got);
+    static_assert(std::size(kCharMoonApsides) == got.size());
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        CAPTURE(k);
+        // The distance is flat at its extreme, so rounding moves the time by up to 5 ms between builds.
+        CHECK(CharClose(got[k], kCharMoonApsides[k], k % 3 == 0 ? .02 : k % 3 == 1 ? 0.0 : 5e-6));
+    }
+}
+
 TEST_CASE("characterization_calendar", "[char]") {
     std::array<double, 32> got{};
     ComputeCalendar(got);

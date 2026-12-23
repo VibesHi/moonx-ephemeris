@@ -38,7 +38,7 @@ duplicate observations for the same date, site and height.
 | reference | DE441 slice (470 MB), SOFA `sofa_c-20231011.zip`, CDS VI/42 `data.dat` and VI/49 `bound_18.dat`, `bound_20.dat.gz`, JPL Horizons Chiron, 16 sky tables, 80 asteroid observer tables, 22 Sun and Moon tables and 4 lunar phase tables | 128 |
 | houses | Dalton's 1900 table of houses, transcribed in [dalton.csv](dalton.csv) | none |
 | eclipses | DE441 slice, NASA's eclipse canons and Besselian elements, NAOJ's eclipse list, USNO local circumstances | 339 |
-| almanacs | DE441 slice; USNO phases, seasons, rise/set, day-name and sidereal-time responses; NAOJ annual tables and solar terms; IMCCE OPALE phases; NASA Goddard phase tables; IERS EOP 20u24 C04; Indian Astronomical Ephemeris 2024–2027 | 12,863 |
+| almanacs | DE441 slice; USNO phases, seasons, rise/set, day-name and sidereal-time responses; NAOJ annual tables, solar terms, perigees and apogees; IMCCE OPALE phases, perigees and apogees; NASA Goddard phase tables; IERS EOP 20u24 C04; Indian Astronomical Ephemeris 2024–2027 | 12,974 |
 | tests | the eclipse inputs and `bound_20.dat.gz` | — |
 
 `fetch.py` sends at most one request per second to USNO, NAOJ, IMCCE and JPL Horizons, so a
@@ -93,7 +93,7 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
 | reference | 8 min 41 s with concurrent checks | Positions, output ranges, local pointing, phase and longitude events, local events and search, complete days at 45° N, planets, stations and cycles, clocks, chart angles, definition checks, ΔT sizes |
 | houses | 1 s | Dalton's table and longitude assignment |
 | eclipses | 45 s | Eclipses |
-| almanacs | 85 s | USNO; sidereal time; NAOJ, IMCCE and NASA phases; Indian Astronomical Ephemeris; model minus observed ΔT |
+| almanacs | 85 s | USNO; sidereal time; NAOJ, IMCCE and NASA phases; IMCCE and NAOJ perigees and apogees; Indian Astronomical Ephemeris; model minus observed ΔT |
 | tests | 1 s | the reference values in the tests, below |
 
 ## What each group runs
@@ -119,6 +119,8 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   [moon_sun_angle](src/moon_sun_angle.cpp) walks the supported times in steps of 43.7° of the
   Moon–Sun angle, which takes every multiple of 0.1° in turn, solves each root in DE441 and
   requires the previous search to return the same time.
+  [moon_apsides](src/moon_apsides.cpp) finds every perigee and apogee from the DE441 position and
+  velocity of the Moon and compares the two lists one by one, in time and in distance.
   [local_events](src/local_events.cpp) checks rises, sets and lunar days at 19 latitudes from an
   independent DE441 grid ([local_grid.h](src/local_grid.h)). For complete intervals it adds both
   poles and merges rises with geocentric new moons. [lunar_day_stress.py](lunar_day_stress.py)
@@ -202,7 +204,7 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   same rises and sets in DE441. [naoj_events](src/naoj_events.cpp), [relative](src/relative.cpp)
   and [right_ascension](src/right_ascension.cpp) enumerate the events of NAOJ's tables and
   stations in right ascension; [naoj.py](naoj.py) reads NAOJ's pages, [lists.py](lists.py) the
-  IMCCE and NASA phase lists and [iae.py](iae.py) the Indian Astronomical Ephemeris.
+  IMCCE and NASA phase lists, [apsides.py](apsides.py) the perigees and apogees of IMCCE and NAOJ and [iae.py](iae.py) the Indian Astronomical Ephemeris.
   [almanacs.py](almanacs.py) joins all of them to the library and to DE441. It scores the tithi ends
   from [iae_tithi.h](../../tests/goldens/iae_tithi.h) through `clocks tithi`.
   The fixture includes the four issues, five earlier archived editions

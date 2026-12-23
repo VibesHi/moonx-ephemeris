@@ -106,6 +106,17 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   away. Rounding decides this for a target less than 10⁻⁹ rad (0.4 ms) from the angle at the input.
   Like the phase calls, the next search can return a time past the supported times. The previous
   one gives NaN for an event before them.
+- **Perigee and apogee** (`mdcNextMoonApsis`, `mdcMostRecentMoonApsis`): the instants when the
+  geometric distance between the centres of the Earth and the Moon, as in `mdcMoonEcliptic`, is
+  least (kind 0) or greatest (kind 1). These are extremes of the real distance, not points of a mean or
+  osculating orbit like [the lunar apogee](#4-astro-module-mdc_astroh) of the astro module. The next
+  search looks strictly after its input and the previous one strictly before. Both return the same
+  instant and the same distance for one event, from any start, so a walk in either direction
+  continues from the exact returned time. No event falls on a step of the ΔT model. The distance is
+  the number `mdcMoonEcliptic` gives at the returned time. It cannot be given outside the supported
+  times, so for an event there both searches return NaN for the time and the distance and −1 for the
+  kind. The library has no call for "supermoons":
+  [no authority defines the word](moon-position.md#perigee-and-apogee).
 - **USNO's day name** (`mdcPhaseUsno`): the name the U.S. Naval Observatory gives a civil day. It is
   the lit percent of the disc at local noon, rounded to a whole percent: 0 is new, 100 full, 50 a
   quarter, below 50 a crescent and above 50 a gibbous, waxing while the elongation is under 180°. The
@@ -219,7 +230,9 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
 when the correction falls below 0.01 s or the iteration limit is reached. The limit is 12 iterations
 for phases, octants, tithis and Moon–Sun angles and 30 for sign and longitude crossings. The returned
 time of a phase or an octant can therefore fall on either side of the boundary. Use the returned kind
-or octant.
+or octant. The perigee and apogee searches use the same 0.01 s and up to 30 iterations, on the change
+of the distance over the ten minutes around the event. This adds
+[at most 0.06 s](accuracy.md#perigee-and-apogee) to the time.
 
 The [rise and set scanner](rise-set.md#how-the-scanner-finds-short-intervals) subdivides intervals
 that might hide a crossing only while they are wider than 0.1 ms. Once it has a crossing between

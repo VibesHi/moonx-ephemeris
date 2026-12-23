@@ -3,8 +3,8 @@
 
 Usage: almanacs.py DATA OUT
   DATA  the input directory (fetch.py almanacs)
-  OUT   the build directory: bin/ (build.sh), reference/ (run.sh reference: walk*.txt and
-        seasons.dat) and almanacs/ (usno.csv, ours.txt, relative.txt, relative-de.txt, iae.tsv)
+  OUT   the build directory: bin/ (build.sh), reference/ (run.sh reference: walk*.txt, seasons.dat
+        and moon_apsides.txt) and almanacs/ (usno.csv, ours.txt, relative.txt, relative-de.txt, iae.tsv)
 
 Prints rows "<key> N mean RMS signed-worst <date of worst>" in seconds unless stated:
   USNO <group> <years> 1|2   library minus print, DE on the library clock minus print (phases,
@@ -16,6 +16,9 @@ Prints rows "<key> N mean RMS signed-worst <date of worst>" in seconds unless st
   terms, terms-de            library minus NAOJ's TT solar terms, DE minus the same print
   NAOJ <group> 0|1|2         library minus print, DE minus print, library minus DE (moon, planet,
                              pluto at TT or with the printed Delta T; moon UT, planet UT)
+  OPALE|OPALE early|NAOJ perigee|apogee [DE] [km]
+                             library minus print, or DE minus print, for the Moon's perigees and
+                             apogees at TT, in seconds or, for OPALE, kilometres; early is 1000-1599
   IAE <group>                Indian Astronomical Ephemeris: true ayanamsa (arcseconds) and
                              sidereal sign entries of the Sun and Moon
   IAE tithi                  library minus print for the tithi ends (the golden in
@@ -39,6 +42,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import apsides  # noqa: E402
 import naoj  # noqa: E402
 from usno import PLACES  # noqa: E402
 
@@ -210,6 +214,25 @@ for mode, years in [('tt', naoj.YEARS), ('ut', naoj.YEARS), ('pluto', naoj.PLUTO
 for name, g in data.items():
     for i in range(3):
         show('NAOJ '+name+' '+str(i), [r[i] for r in g], [r[3] for r in g])
+
+# Perigees and apogees. OPALE's lists must match a run of consecutive events and every NAOJ row
+# an event of its own. OPALE is split at 1600, before which its ephemeris leaves DE441.
+rows = [line.split() for line in (REF/'moon_apsides.txt').open()]
+events = [(int(k), float(t)*day, float(r)*day, float(km), float(ref)) for k, t, r, km, ref in rows]
+times = [e[1] for e in events]
+opale, table = apsides.opale(DATA), apsides.naoj(DATA)
+for name, printed in [('OPALE early', opale), ('OPALE', opale), ('NAOJ', table)]:
+    index = [bisect.bisect_left(times, r[1]-600) for r in printed]
+    assert all(events[i][0] == r[0] and abs(times[i]-r[1]) < 600 for i, r in zip(index, printed))
+    assert index == list(range(index[0], index[0]+len(index))) if printed is opale else len(set(index)) == len(index)
+    for kind, label in enumerate(['perigee', 'apogee']):
+        g = [(events[i], r) for i, r in zip(index, printed)
+             if r[0] == kind and (printed is table or (r[3] < '1600') == name.endswith('early'))]
+        dates = [r[3] for _, r in g]
+        for j, suffix in [(1, ''), (2, ' DE')]:
+            show(f'{name} {label}{suffix}', [e[j]-r[1] for e, r in g], dates)
+            if printed is opale:
+                show(f'{name} {label}{suffix} km', [e[j+2]-r[2] for e, r in g], dates)
 
 # IAE, with all rows including known anomalies. Compare DE on the same model clock.
 iae = [line.split('\t') for line in (R/'iae.tsv').read_text().splitlines()]
