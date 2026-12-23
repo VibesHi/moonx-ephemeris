@@ -347,6 +347,7 @@ def reference(raw, page):
     octants = read_report(raw / "definitions.txt")
     n, _ = read_book(raw / "n.stats")
     sidereal = read_report(raw / "sidereal.txt")
+    angles = read_report(raw / "moon_sun_angle.txt")
     page.table("Previous Sun crossings", ["Boundary", "N", "Previous vs DE441 s", "Previous vs next s"], [
         [label, count(ref.n), pair(ref, 4), pair(delta, 7)] for label, ref, delta in [
             ("Tropical", walks[1,"back"], walks[1,"delta"]),
@@ -364,6 +365,7 @@ def reference(raw, page):
     events = [("New, first quarter, full and last quarter", walks[0], 3),
               ("All eight octant boundaries", octants["octant", "all"], 3),
               ("Intermediate 45° + 90° k boundaries", octants["octant", "odd"], 3),
+              ("Moon–Sun angles, every multiple of 0.1°", angles["next", "all"], 3),
               ("Most recent new moon, queried one day later", n["D.new"], 3),
               ("Age in elapsed seconds at that query", n["D.age"], 3),
               ("Equinoxes and solstices", walks[6], (2, 3)),
@@ -381,6 +383,8 @@ def reference(raw, page):
     o = r["R.oct"]
     page.text(f"Instantaneous octant labels: {round(o.total):,} of {count(o.n)} differ "
               f"(0/1 RMS {number(o.rms, 5)}, worst {number(o.worst, 0)})")
+    page.text(f"Previous Moon–Sun angle searches: N = {count(angles['back', 'all'].n)}, "
+              f"{pair(angles['back', 'all'], 0)} s from the next search")
     page.text(f"Inclusive backward lookup at returned new moons: N = {count(n['D.self'].n)}, "
               f"{pair(n['D.self'], 0)} s")
 

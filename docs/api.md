@@ -53,6 +53,8 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcMostRecentNewMoon` | New moon at or before the input, including a returned event exactly |
 | `mdcNextPhaseAfter` | Next quarter event and kind 0 new, 1 first quarter, 2 full, 3 last quarter |
 | `mdcNextOctantAfter` | Next sector boundary and sector entered |
+| `mdcNextMoonElongation(from, target, &when)` | Next time `mdcElongation` reaches the target, in [−π, 2π] and taken modulo 2π, strictly after the input |
+| `mdcMostRecentMoonElongation(before, target, &when)` | Last such time strictly before the input. NaN if it lies before the supported times |
 | `mdcPhasesInRange` | Up to `capacity` ordered `MdcPhaseEvent` records with `when` and `kind`, and number written |
 | `mdcMoonRiseSet`, `mdcSunRiseSet` | First rise and first set in the 86,400 s window beginning at the input, end excluded |
 | `mdcMoonRiseSetWindow`, `mdcSunRiseSetWindow` | Pass `from, to, lon, lat, &rise, &set` for the first events in [from, to). Both endpoints must be supported. A length outside (0, 172800] seconds returns 5 |
@@ -85,6 +87,7 @@ To walk through events one after another, start each call from the result of the
 | `mdcPhasesInRange` | 60 seconds after the last event written |
 | `mdcNextRetrogradeCycle` | `stationRetrograde + 60` |
 | `mdcMoonNextRise`, `mdcNextLunarDayStart`, `mdcNextMoonTransit` | the exact returned time |
+| `mdcNextMoonElongation`, `mdcMostRecentMoonElongation` | the exact returned time |
 | `mdcNextMoonAspect`, `mdcMostRecentMoonAspect` | the exact returned time |
 | `mdcTithi`, `mdcLunarDayInterval`, `mdcMoonSignBounds`, `mdcSunSignBounds` | the exact end of the interval |
 
@@ -152,14 +155,21 @@ If `mdcNextMoonLongitude` or an astro longitude or sign search cannot
 bracket the crossing, it returns 0 with NaN for `when`.
 See [equal targets and rounding](moon-days-and-zodiac.md#search-and-continuation).
 
+**Moon–Sun angles.** Each lunation reaches every angle once, and both searches return the same
+instant for it. Two cases need care. If the angle at the start already equals the target, the search
+goes to the next lunation: from a new moon, a target of 0 gives the next new moon. An angle the
+caller read from `mdcElongation` can also round back to the start, so a target less than 10⁻⁹ rad
+(0.4 ms) ahead can give the event a lunation later. To map a cycle from 0° to 360°, follow
+[the recipe](phases-and-new-moon.md#8-any-moonsun-angle), which treats the two ends apart.
+
 **Previous crossings.** A previous search looks for the last event strictly before `before`, with
 the same rules in reverse. If the crossing lies before the supported times or cannot be bracketed,
 the time is NaN and the sign, where there is one, is −1.
 
-**Results outside the supported times.** The forward phase, octant, longitude and sign searches of
-the core and astro modules can return a time past the upper limit, and `mdcMostRecentNewMoon` one
-before the lower limit. Planet searches return 5 instead, as they do for missing ephemeris data or
-a failed search.
+**Results outside the supported times.** The forward phase, octant, Moon–Sun angle, longitude and
+sign searches of the core and astro modules can return a time past the upper limit, and
+`mdcMostRecentNewMoon` one before the lower limit. Planet searches return 5 instead, as they do for
+missing ephemeris data or a failed search.
 
 **Sign stays.** `mdcMoonSignBounds` and `mdcSunSignBounds` return a stay with `entry ≤ t < exit`.
 Pass the exact exit to get the next stay, and stop when it is NaN. Do not look up the sign at the

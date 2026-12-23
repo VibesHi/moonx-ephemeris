@@ -93,6 +93,7 @@ reference)
     later sweep nodes "$B/nodes" "$DE" > "$R/nodes.txt"
     later sweep apogee "$B/apogee" "$DE" > "$R/apogee.txt"
     later sweep asteroids "$B/asteroids" "$DATA/asteroids" > "$R/asteroids.txt"
+    later sweep moon-sun-angle "$B/moon_sun_angle" "$DE" > "$R/moon_sun_angle.txt"
     later sweep moon-aspects "$B/moon_aspects" > "$R/moon_aspects.txt"
     later sweep void-intervals "$B/moon_aspects" "$DE" "$OUT/cds" > "$R/void.txt"
     later sweep annual-offsets "$B/annual_offsets" > "$R/annual_offsets.txt"

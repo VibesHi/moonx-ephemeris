@@ -41,7 +41,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[utils]` | [utils_tests.cpp](utils_tests.cpp) | Angle units, signs and a sweep just below multiples of 2π to check that wrapped angles stay in `[0, 2π)` |
 | `[transform]` | [transform_tests.cpp](transform_tests.cpp) | GMST at J2000, local sidereal time, coordinate rotation, declination at both poles, parallactic angle from an equatorial station vector and its singularity at the nadir |
 | `[position]` | [position_tests.cpp](position_tests.cpp) | Solar longitude at the four USNO season starts in 2026, lunar elongation at USNO new moons in 2020, 2023, 2026 and 2030, airless altitude and azimuth against JPL Horizons quantity 4 at matched TT, geographic subpoints and the lunar zenith singularity |
-| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Physical lunar phase angle against Horizons, phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names, the phase of a day against USNO's list, printed tithi ends, exact boundary reuse, adjacent doubles and domain limits |
+| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Physical lunar phase angle against Horizons, phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names, the phase of a day against USNO's list, printed tithi ends, Moon–Sun angles against Horizons and the phase calls in both directions, exact boundary reuse, adjacent doubles and domain limits |
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals, twilight, daily and next transits, clock changes, transit windows and buffer limits |
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts, exact joins, complete intervals across polar gaps, short appearances, sign interval ownership, zodiac ingress order and multiple entries in a civil day |
@@ -692,7 +692,8 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
 [The field definitions](characterization_common.h) also specify separate sequences.
 
 - Phases, octants, forward solar and sidereal longitude crossings, global
-  eclipses and lunar details start on 2026-01-01.
+  eclipses and lunar details start on 2026-01-01, and so do the next and
+  previous times of ten Moon–Sun angles.
 - Local solar eclipses include Albuquerque in 2023, Dallas in 2024,
   Barcelona in 2026 and a local miss. Calendar calls cover both 2026
   clock changes in New York, including previous Moon crossings.

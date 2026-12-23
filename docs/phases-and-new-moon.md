@@ -114,7 +114,31 @@ for a new or full moon also start tithis 1 and 16 exactly.
 A tithi is the same everywhere on the Earth. For a day that changes at the local moonrise, use
 [lunar days](moon-days-and-zodiac.md#local-lunar-days).
 
-## 8. Display quantities
+## 8. Any Moon–Sun angle
+
+`mdcNextMoonElongation` and `mdcMostRecentMoonElongation` find when `E` reaches an angle of the
+caller's choice, for a calendar with its own divisions of the month. They use the solver of the
+phases. The seed is the mean time of the target in one lunation, and the result depends on that
+lunation and the target alone. That is why every start, and both directions, give the same number.
+
+To map a whole cycle, treat its two ends apart. 0° is the new moon that begins the cycle, which a search
+from there does not find again. 360° is the next new moon. Search from the beginning for that one and for
+every angle between:
+
+```c
+double start, end, when[360];
+mdcMostRecentNewMoon(t, &start);
+mdcNextMoonElongation(start, 0.0, &end);          /* 360 degrees: the next new moon */
+when[0] = start;                                  /* 0 degrees: no search */
+for (int d = 1; d < 360; ++d)
+    mdcNextMoonElongation(start, d * (pi / 180), &when[d]);
+```
+
+A search for 0 from `start` gives `end`, because the angle at `start` already equals the target. For
+the same reason treat an angle less than 10⁻⁹ rad from either end as that end. `start` can lie before
+the supported times and `end` after them, so check both before passing them on.
+
+## 9. Display quantities
 
 `mdcPhaseInfo` returns `E / 2π` and the illuminated fraction. For the latter,
 let ψ be the angular separation, D the lunar distance and R the solar

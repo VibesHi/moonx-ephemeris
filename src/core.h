@@ -64,6 +64,11 @@ void NextPhaseAfter(double fromSec, double& when, int& kind);
 void NextOctantAfter(double fromSec, double& when, int& octant);
 // Name of the day [from, to), 0..7, from the main phases or from the sectors; -1 if none is found.
 [[nodiscard]] int DayPhase(double from, double to, bool sectors);
+// The first engine time with the same Terrestrial Time as tSec: earlier than tSec only where the
+// Delta T model has just stepped back.
+[[nodiscard]] double FirstTimeAt(double tSec);
+[[nodiscard]] double NextMoonElongation(double fromSec, double targetRad);
+[[nodiscard]] double PreviousMoonElongation(double before, double targetRad);   // NaN before the domain
 [[nodiscard]] double NextZodiacIngress(double fromSec, double& boundaryRad);
 [[nodiscard]] double NextMoonLongitudeAfter(double fromSec, double targetLonRad);
 [[nodiscard]] double PreviousMoonLongitude(double before, double targetLonRad);

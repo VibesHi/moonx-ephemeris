@@ -116,6 +116,9 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   [octant_roots](src/octant_roots.cpp), [new_moons](src/new_moons.cpp) and
   [definitions](src/definitions.cpp) check octant labels, new-moon lookups and the library's
   definitions; [sidereal_signs](src/sidereal_signs.cpp) does the same for Lahiri signs.
+  [moon_sun_angle](src/moon_sun_angle.cpp) walks the supported times in steps of 43.7° of the
+  Moon–Sun angle, which takes every multiple of 0.1° in turn, solves each root in DE441 and
+  requires the previous search to return the same time.
   [local_events](src/local_events.cpp) checks rises, sets and lunar days at 19 latitudes from an
   independent DE441 grid ([local_grid.h](src/local_grid.h)). For complete intervals it adds both
   poles and merges rises with geocentric new moons. [lunar_day_stress.py](lunar_day_stress.py)
