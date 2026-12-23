@@ -920,6 +920,51 @@ double PreviousMoonElongation(double before, double targetRad)
     return TimeSupported(when) ? when : std::nan("");
 }
 
+namespace
+{
+
+// Change of the Moon's distance over ten minutes around tt (TT days from J2000), zero at an apsis.
+// Rounding disturbs a much shorter span and curvature a much longer one.
+double DistanceStep(double tt)
+{
+    constexpr double half = 300. / 86400;
+    return MoonBeforeNutation(tt + half).distAu - MoonBeforeNutation(tt - half).distAu;
+}
+
+} // namespace
+
+void MoonApsis(double tSec, int direction, double& when, int& kind)
+{
+    // Two apsides are at least 11.7 days apart (docs/accuracy.md), so a cell of 11 days holds one at
+    // most. The cells are fixed in TT, which makes its time the same from every start and in both
+    // directions. Begin a second behind tSec: a time can round across the edge of a cell.
+    constexpr double cellDays = 11, second = 1. / 86400;
+    const double tt = TerrestrialTimeDays((tSec - kEngineEpochToUtSeconds) / 86400);
+    for (int k = (int)std::floor((tt - direction * second) / cellDays);; k += direction)
+    {
+        double a = k * cellDays, b = a + cellDays;
+        const double fa = DistanceStep(a), fb = DistanceStep(b);
+        if ((fa < 0) == (fb < 0)) continue;
+        // Secant steps, or the midpoint when one leaves the bracket.
+        double last = a, fLast = fa, t = b, ft = fb;
+        for (int i = 0; i < 30 && std::fabs(t - last) > .01 * second; ++i)
+        {
+            double next = t - ft * (t - last) / (ft - fLast);
+            if (!(next > a && next < b)) next = (a + b) / 2;
+            last = t;
+            fLast = ft;
+            t = next;
+            ft = DistanceStep(t);
+            ((ft < 0) == (fa < 0) ? a : b) = t;
+        }
+        double ut = t;
+        for (int i = 0; i < 4; ++i) ut -= TerrestrialTimeDays(ut) - t;
+        when = FirstTimeAt(ut * 86400 + kEngineEpochToUtSeconds);
+        kind = fa < 0 ? 0 : 1;
+        if (direction * (when - tSec) > 0) return;
+    }
+}
+
 double NextZodiacIngress(double fromSec, double& boundaryRad)
 {
     // Find the next multiple of 30 degrees by bracketed secant iteration.

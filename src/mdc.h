@@ -22,9 +22,9 @@
  *
  * To get the event after the one returned, call a next search again at `when + 60` and a previous
  * search again at `when - 60`. The returned time can round to either side of the event, and at
- * the time itself the same event can be found again. Rises, transits, lunar days, tithis and
- * Moon-Sun angles continue from the exact returned time. docs/api.md, "Continuing a search", has
- * the full table.
+ * the time itself the same event can be found again. Rises, transits, lunar days, tithis,
+ * Moon-Sun angles, perigees and apogees continue from the exact returned time. docs/api.md,
+ * "Continuing a search", has the full table.
  */
 
 /* NOLINTBEGIN(modernize-macro-to-enum) -- preprocessor-checkable version macros are the point
@@ -252,6 +252,20 @@ extern "C"
      * before the supported times. Resume at the exact returned time. Same argument checks as the
      * next search. */
     MDC_API int mdcMostRecentMoonElongation(double before, double targetRad, double* when);
+
+    /* The first perigee (kind 0) or apogee (kind 1) of the Moon strictly after `from`: the time when
+     * the distance between the centres of the Earth and the Moon is least or greatest, and the
+     * distance in kilometres that mdcMoonEcliptic gives at that time. The distance hardly changes
+     * around it, so the time is known to seconds and the distance to a fraction of a kilometre.
+     * Resume at the exact returned time.
+     * If the event lies outside the supported times, no distance can be given for it: the status is
+     * 0, `when` and `distKm` are NaN and `kind` is -1.
+     * Returns 5 for an invalid start or a null pointer. */
+    MDC_API int mdcNextMoonApsis(double from, double* when, int* kind, double* distKm);
+    /* The last one strictly before `before`, the same time and distance that the next search returns
+     * for it. Same outputs outside the supported times and same checks. Resume at the exact
+     * returned time. */
+    MDC_API int mdcMostRecentMoonApsis(double before, double* when, int* kind, double* distKm);
 
     /* Next tropical zodiac ingress of the Moon after `from`. Writes the crossing time to
      * `when` and the multiple of 30 degrees crossed to `boundaryRad` in radians, with

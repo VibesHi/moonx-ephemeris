@@ -60,24 +60,35 @@ Left out:
   event in either direction; at 10⁻¹⁰ rad 150 and 142 did. The contract says 10⁻⁹ rad, which is 0.4 ms.
 
   [The probe](30-probes/moon_sun_angle.cpp) prints both ([output](30-probes/moon_sun_angle.out)).
-- **The existing calls agree.** From 60,000 starts the phases, new moons and tithi bounds were the same doubles in
-  each build. The octants were too with fused multiply-add, except for one that differed by 2×10⁻¹⁰ s. Without it,
-  as on x86 and in WebAssembly, 570 differed by up to 3×10⁻⁵ s, because the two calls round their starting times
-  differently. The tests allow 10⁻⁴ s and repeat this with 6,000 starts.
+- **The existing calls agree.** From 200,000 starts the phases and new moons were the same doubles in each build, and
+  the tithi bounds within 2×10⁻⁹ s. With fused multiply-add one octant differed, by 2×10⁻¹⁰ s. Without it, as on x86
+  and in WebAssembly, 1,875 did, by up to 4.6×10⁻⁵ s, because the two calls round their starting times differently.
+  The tests allow 10⁻⁴ s and repeat this with 6,000 starts.
 - **DE441.** `tools/accuracy/src/moon_sun_angle.cpp` takes every multiple of 0.1° in turn: 509,457 events,
   0.283 s RMS, 1.698 s at worst, and the previous search returned the same time in every check.
 
-## 4. Perigee and apogee (*prototype*)
+## 4. Perigee and apogee
 
-- 132,555 events in the supported times, strictly alternating, 11.71 to 16.10 days apart. Perigees lie at
-  356,353–370,408 km and apogees at 404,040–406,720 km.
-- Against IMCCE's OPALE at equal TT, 10,604 events of 1700–1799 and 1900–2199: 8.2 to 9.5 s RMS by century and
-  kind, 43.3 s at worst. Distances: 0.15 to 0.19 km RMS, 0.71 km at worst.
-- Against NAOJ's long-term tables, printed to the minute, 188 events in seven years from −1998 to 2990: 17 to
-  22 s RMS, 50 s at worst.
-- The distance hardly changes near its extreme, so the time is less certain than a phase and the distance is not.
-  The rate is a symmetric difference. A half-step of 60 to 300 s is best, with 0.02 s RMS of its own.
-  At 1 s rounding adds up to 4.5 s, and at 1 h curvature up to 5 s.
+- **The span of the difference.** The time is where the distance ten minutes apart is equal, which stands for the
+  zero of its rate. A half-span of 60 to 300 s is best, with 0.018 s RMS of its own on 10,196 events. At 1 s
+  rounding adds up to 7.1 s, and at 1 h curvature up to 5.1 s.
+  [The probe](30-probes/moon_apsides.cpp) prints this, how flat the distance is, and the counts of
+  [three "supermoon" rules](30-probes/moon_apsides.out).
+- **One time for one event.** Events are at least 11.71 days apart, so a cell of 11 days, fixed in TT, holds one at
+  most. The solver starts from the ends of the cell and never from the caller's time. All 132,555 events came
+  out as the same doubles in both directions.
+- **ΔT steps.** The nearest event to one of the eight steps is 18 hours away from it. The rule for a repeated
+  time is applied as in the angle search and changes nothing here.
+- **Builds round differently.** With and without fused multiply-add the times of 2025 and 2026 differ by up to
+  5 ms, because the distance is flat. The snapshot therefore allows 20 ms.
+- **DE441.** `tools/accuracy/src/moon_apsides.cpp` finds the events from the position and velocity of the Moon.
+  It returned the same 132,555: 9.22 / 52.64 s and 0.194 / 0.805 km for perigees, 8.54 / 42.64 s and
+  0.163 / 0.611 km for apogees.
+- **Published lists.** DE441 agrees with OPALE to 0.13 s RMS from 1600 on and with NAOJ to the printed minute from
+  −1950 to 2950. That confirms the definition as well as the reference. Before 1600 OPALE leaves DE441, by 0.7 s
+  on average in the 1500s and 49 s in the 1000s. NAOJ does not, so the golden takes OPALE from 1600 only.
+- **Outside the supported times.** The angle search can return a time past the upper limit. Here the result would
+  need a distance, which the library cannot give there, so the event is absent: NaN, −1, NaN.
 
 Sources: IMCCE [OPALE](https://opale.imcce.fr/), `/api/v1/phenomena/distances`; NAOJ
 [ephemeris computation](https://eco.mtk.nao.ac.jp/koyomi/), phenomena in TT;

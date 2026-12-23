@@ -63,7 +63,7 @@ for name in positions chiron ranges crossings octant_roots new_moons definitions
             local_events daily_grid site_45n rates stations ingresses nodes frame clocks houses \
             eclipse_census eclipses_api solar_edges almanac naoj_events relative right_ascension lunar_day_case \
             constellation_starts twilight moon_aspects annual_offsets apogee asteroids calendar phase_angle sign_intervals \
-            moon_sun_angle; do
+            moon_sun_angle moon_apsides; do
     program "$name"
 done
 program local_sky core.cpp.o          # compiles the library's core.cpp itself

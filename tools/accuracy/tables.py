@@ -171,6 +171,19 @@ def read_counter(path):
     return ast.literal_eval(re.fullmatch(r"Counter\((.*)\)", last).group(1))
 
 
+def read_apsides(path):
+    """moon_apsides rows: library minus DE441 by kind, "s" in seconds and "km", the library's times and its
+    distances by kind."""
+    out, times, distances = defaultdict(Stat), [], defaultdict(list)
+    for line in Path(path).read_text().splitlines():
+        kind, t, ref, km, ref_km = line.split()
+        out[int(kind), "s"].add((float(t) - float(ref)) * 86400)
+        out[int(kind), "km"].add(float(km) - float(ref_km))
+        times.append(float(t))
+        distances[int(kind)].append(float(km))
+    return out, times, distances
+
+
 def read_walks(raw):
     """crossings rows, by family: all events; Sun 30 deg with k % 3 == 0 as family 6 (seasons)."""
     out = defaultdict(Stat)
@@ -380,6 +393,14 @@ def reference(raw, page):
         a, b = d if isinstance(d, tuple) else (d, d)
         table.append([name, count(s.n), number(s.rms, a), number(s.worst, b)])
     page.table("Phase and longitude events", ["Event", "N", "RMS", "Worst"], table)
+    apsides, times, distances = read_apsides(raw / "moon_apsides.txt")
+    page.table("Perigee and apogee", ["Event", "N", "Time s", "Distance km"], [
+        [label, count(apsides[kind, "s"].n), pair(apsides[kind, "s"], 2), pair(apsides[kind, "km"], 3)]
+        for kind, label in [(0, "Perigee"), (1, "Apogee")]])
+    gaps = [b - a for a, b in zip(times, times[1:])]
+    page.text(f"The previous search agrees in {count(2 * len(times))} checks. Events are {number(min(gaps), 2)} to "
+              f"{number(max(gaps), 2)} days apart. Perigees lie at {min(distances[0]):,.0f} to {max(distances[0]):,.0f} km, "
+              f"apogees at {min(distances[1]):,.0f} to {max(distances[1]):,.0f} km")
     o = r["R.oct"]
     page.text(f"Instantaneous octant labels: {round(o.total):,} of {count(o.n)} differ "
               f"(0/1 RMS {number(o.rms, 5)}, worst {number(o.worst, 0)})")
@@ -842,6 +863,16 @@ def almanacs(raw, page):
               "against DE")
     page.text(f"Against the {count(nasa['G.ut'].n)} UT minutes directly the phase boundaries differ by "
               f"{pair(nasa['G.ut'], 2)} s")
+
+    rows = []
+    for source, name in [("OPALE", "IMCCE OPALE, 1600–2199"), ("OPALE early", "IMCCE OPALE, 1000–1599"),
+                         ("NAOJ", "NAOJ, sampled years, to the minute")]:
+        for kind in ("perigee", "apogee"):
+            km = ["—", "—"] if source == "NAOJ" else [pair(get(f"{source} {kind}{s} km"), 3) for s in ("", " DE")]
+            rows.append([f"{name}, {kind}", count(get(f"{source} {kind}").n),
+                         *(pair(get(f"{source} {kind}{s}"), 2) for s in ("", " DE")), *km])
+    page.table("IMCCE and NAOJ perigees and apogees", ["Publication and event", "N", "Library / print, s",
+               "DE / print, s", "Library / print, km", "DE / print, km"], rows)
 
     moon_all, moon_screened = get("IAE moon readable"), get("IAE moon api screened")
     page.table("Sidereal sign entries", ["Sidereal sign entries", "N", "Library / print, s", "DE / print, s"],

@@ -55,6 +55,8 @@ types and parameter order. See [building and linking](../README.md),
 | `mdcNextOctantAfter` | Next sector boundary and sector entered |
 | `mdcNextMoonElongation(from, target, &when)` | Next time `mdcElongation` reaches the target, in [−π, 2π] and taken modulo 2π, strictly after the input |
 | `mdcMostRecentMoonElongation(before, target, &when)` | Last such time strictly before the input. NaN if it lies before the supported times |
+| `mdcNextMoonApsis(from, &when, &kind, &distKm)` | Next perigee (kind 0) or apogee (kind 1) strictly after the input, with the distance in km that `mdcMoonEcliptic` gives at that time |
+| `mdcMostRecentMoonApsis(before, &when, &kind, &distKm)` | Last one strictly before the input, with the same outputs |
 | `mdcPhasesInRange` | Up to `capacity` ordered `MdcPhaseEvent` records with `when` and `kind`, and number written |
 | `mdcMoonRiseSet`, `mdcSunRiseSet` | First rise and first set in the 86,400 s window beginning at the input, end excluded |
 | `mdcMoonRiseSetWindow`, `mdcSunRiseSetWindow` | Pass `from, to, lon, lat, &rise, &set` for the first events in [from, to). Both endpoints must be supported. A length outside (0, 172800] seconds returns 5 |
@@ -88,6 +90,7 @@ To walk through events one after another, start each call from the result of the
 | `mdcNextRetrogradeCycle` | `stationRetrograde + 60` |
 | `mdcMoonNextRise`, `mdcNextLunarDayStart`, `mdcNextMoonTransit` | the exact returned time |
 | `mdcNextMoonElongation`, `mdcMostRecentMoonElongation` | the exact returned time |
+| `mdcNextMoonApsis`, `mdcMostRecentMoonApsis` | the exact returned time |
 | `mdcNextMoonAspect`, `mdcMostRecentMoonAspect` | the exact returned time |
 | `mdcTithi`, `mdcLunarDayInterval`, `mdcMoonSignBounds`, `mdcSunSignBounds` | the exact end of the interval |
 
@@ -161,6 +164,11 @@ goes to the next lunation: from a new moon, a target of 0 gives the next new moo
 caller read from `mdcElongation` can also round back to the start, so a target less than 10⁻⁹ rad
 (0.4 ms) ahead can give the event a lunation later. To map a cycle from 0° to 360°, follow
 [the recipe](phases-and-new-moon.md#8-any-moonsun-angle), which treats the two ends apart.
+
+**Perigees and apogees.** The two kinds alternate, 11.7 to 16.1 days apart, and both searches return
+the same time and distance for one event. An event outside the supported times has no distance, so both
+searches then return 0 with NaN for `when` and `distKm` and −1 for `kind`. To find the perigee and the
+apogee nearest to a full moon, follow [the recipe](moon-position.md#perigee-and-apogee).
 
 **Previous crossings.** A previous search looks for the last event strictly before `before`, with
 the same rules in reverse. If the crossing lies before the supported times or cannot be bracketed,

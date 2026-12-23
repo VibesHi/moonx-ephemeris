@@ -42,6 +42,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[transform]` | [transform_tests.cpp](transform_tests.cpp) | GMST at J2000, local sidereal time, coordinate rotation, declination at both poles, parallactic angle from an equatorial station vector and its singularity at the nadir |
 | `[position]` | [position_tests.cpp](position_tests.cpp) | Solar longitude at the four USNO season starts in 2026, lunar elongation at USNO new moons in 2020, 2023, 2026 and 2030, airless altitude and azimuth against JPL Horizons quantity 4 at matched TT, geographic subpoints and the lunar zenith singularity |
 | `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Physical lunar phase angle against Horizons, phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names, the phase of a day against USNO's list, printed tithi ends, Moon–Sun angles against Horizons and the phase calls in both directions, exact boundary reuse, adjacent doubles and domain limits |
+| `[moon-apsis]` | [moon_apsis_tests.cpp](moon_apsis_tests.cpp) | Perigees and apogees against IMCCE and NAOJ, one time from every start in both directions, the distance at and around each event, the perigee and apogee nearest to a full moon, both limits and bad arguments |
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals, twilight, daily and next transits, clock changes, transit windows and buffer limits |
 | `[moonday]`, `[zodiac]` | [moonday_zodiac_tests.cpp](moonday_zodiac_tests.cpp) | Lunar day counts, exact joins, complete intervals across polar gaps, short appearances, sign interval ownership, zodiac ingress order and multiple entries in a civil day |
@@ -664,6 +665,23 @@ predictions against every USNO answer, including the elevated controls.
 It supplies rows at greatest eclipse for 1900–2100 and each fiftieth year
 across the canon, plus below-horizon events and local misses on seven dates.
 
+### Perigees and apogees
+
+[The generator](gen_moon_apsides.py) reads two published lists on TT, from the
+[pinned requests](../tools/accuracy/inputs/almanacs.tsv) of the accuracy sweeps, through their
+[reader](../tools/accuracy/apsides.py). It needs lxml. Set `DATA` to an accuracy input directory.
+
+```bash
+python3 -I tools/accuracy/fetch.py "$DATA" almanacs
+python3 -I -B tests/gen_moon_apsides.py "$DATA"
+```
+
+[moon_apsides.h](goldens/moon_apsides.h) keeps every 23rd event of IMCCE's OPALE service for
+1600–2199, with the distance in kilometres, and every 5th event of NAOJ's long-term tables for every
+fiftieth year from −1950 to 2950, printed to the minute. OPALE also answers for 1000–1599, but its
+ephemeris [leaves DE441 there](../docs/accuracy.md#imcce-and-naoj-perigees-and-apogees), so the golden
+starts at 1600.
+
 ### Values stated in the tests
 
 Three tests state their reference values inline. The `tests` group of the
@@ -693,7 +711,7 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
 
 - Phases, octants, forward solar and sidereal longitude crossings, global
   eclipses and lunar details start on 2026-01-01, and so do the next and
-  previous times of ten Moon–Sun angles.
+  previous times of ten Moon–Sun angles and six perigees and apogees on each side.
 - Local solar eclipses include Albuquerque in 2023, Dallas in 2024,
   Barcelona in 2026 and a local miss. Calendar calls cover both 2026
   clock changes in New York, including previous Moon crossings.

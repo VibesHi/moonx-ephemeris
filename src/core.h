@@ -69,6 +69,9 @@ void NextOctantAfter(double fromSec, double& when, int& octant);
 [[nodiscard]] double FirstTimeAt(double tSec);
 [[nodiscard]] double NextMoonElongation(double fromSec, double targetRad);
 [[nodiscard]] double PreviousMoonElongation(double before, double targetRad);   // NaN before the domain
+// The first perigee (kind 0) or apogee (1) after tSec, or the last before it for direction -1. The
+// time can lie outside the domain.
+void MoonApsis(double tSec, int direction, double& when, int& kind);
 [[nodiscard]] double NextZodiacIngress(double fromSec, double& boundaryRad);
 [[nodiscard]] double NextMoonLongitudeAfter(double fromSec, double targetLonRad);
 [[nodiscard]] double PreviousMoonLongitude(double before, double targetLonRad);

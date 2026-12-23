@@ -279,6 +279,28 @@ moons the inclusive backward lookup returned the same time (RMS and worst
 0 s). Age is discontinuous at the reset. A query between two estimates
 of new moon can differ by a whole lunation.
 
+### Perigee and apogee
+
+All perigees and apogees in the full interval. The reference finds the zeros of the range rate from the
+DE441 position and velocity of the Moon and returns the same events in the same order. Times are
+compared at TT.
+
+| Event | N | Time s | Distance km |
+|---|---:|---:|---:|
+| Perigee | 66,277 | 9.22 / 52.64 | 0.194 / 0.805 |
+| Apogee | 66,278 | 8.54 / 42.64 | 0.163 / 0.611 |
+
+The time is less certain than the time of a phase, and the distance is not. Near its extreme the
+distance is flat: it changes by 0.38 to 1.79 km in the hour around a perigee, 0.54 to 1.16 km around an
+apogee, and by about a centimetre in ten seconds. The time is where the rate of the distance is
+zero, so a slow error of a few hundred metres in the fitted distance moves it by seconds.
+
+The library takes the rate from the distances five minutes before and after. On every 13th event this
+alone moves the time by 0.018 / 0.057 s (N = 10,196). In 265,110 checks, from the following event and from
+a day after each event, the previous search returned the time, the kind and the distance of the next one.
+Neighbouring events are 11.71 to 16.10 days apart and always alternate. Perigees lie at 356,353 to
+370,408 km and apogees at 404,040 to 406,720 km.
+
 ### Zodiac position
 
 `mdcZodiacPosition` is given 5,001 longitudes, one per 365.25 days from the lower to the upper
@@ -1070,6 +1092,25 @@ annual ΔT in minutes. Against the 247,319 UT minutes directly the phase
 boundaries differ by 762.02 / 2,297.98 s. Neither minute rounding nor
 the library's equal-TT sky error explains the ancient discrepancies.
 The converted lists themselves diverge from DE by comparable amounts.
+
+### IMCCE and NAOJ perigees and apogees
+
+IMCCE's OPALE service lists every perigee and apogee at TT with the distance, for 1000–2199, printed to
+0.1 s. NAOJ's long-term tables print the minute. The sample takes every fiftieth year from −1950
+to 2950. Every printed event has one event of the library within ten minutes, of the same kind.
+
+| Publication and event | N | Library / print, s | DE / print, s | Library / print, km | DE / print, km |
+|---|---:|---:|---:|---:|---:|
+| IMCCE OPALE, 1600–2199, perigee | 7,953 | 9.40 / 48.14 | 0.13 / 0.54 | 0.189 / 0.705 | 0.001 / 0.006 |
+| IMCCE OPALE, 1600–2199, apogee | 7,953 | 8.27 / 38.64 | 0.12 / 0.49 | 0.158 / 0.611 | 0.000 / 0.002 |
+| IMCCE OPALE, 1000–1599, perigee | 7,953 | 25.25 / 91.61 | 23.08 / 76.00 | 0.199 / 0.734 | 0.062 / 0.235 |
+| IMCCE OPALE, 1000–1599, apogee | 7,953 | 24.49 / 93.04 | 23.03 / 74.05 | 0.165 / 0.604 | 0.011 / 0.048 |
+| NAOJ, sampled years, to the minute, perigee | 1,314 | 19.98 / 63.46 | 17.46 / 30.38 | — | — |
+| NAOJ, sampled years, to the minute, apogee | 1,315 | 19.24 / 55.24 | 17.12 / 30.02 | — | — |
+
+Before 1600 OPALE's times leave DE441, by more the earlier the date. NAOJ's agree with DE441 to the
+printed minute through the whole sample, the years before 1600 included. The distances NAOJ prints
+have three decimals of the mean distance and are not compared.
 
 ### Indian Astronomical Ephemeris
 

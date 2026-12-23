@@ -121,7 +121,8 @@ also describes the SOFA use and acknowledgement for horizon rotation.
   the search. Peaks and types use this library's positions.
 - Other published event checks use [NAOJ's calendar service](https://eco.mtk.nao.ac.jp/koyomi/)
   and [phenomena definitions](https://eco.mtk.nao.ac.jp/koyomi/faq/phenomena.html),
-  [IMCCE OPALE](https://opale.imcce.fr/webservices/api.html) and
+  [IMCCE OPALE](https://opale.imcce.fr/webservices/api.html), whose "extreme distances" are the
+  perigees and apogees of the Moon ([terms](https://opale.imcce.fr/terms/)), and
   [NASA Goddard's phase tables](https://eclipse.gsfc.nasa.gov/phase/phasecat.html).
 
 ## Charts, constellations and counting conventions

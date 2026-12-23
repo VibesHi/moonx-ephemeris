@@ -29,6 +29,48 @@ uses the IAU 2006 Fukushima–Williams frame. At run time the library adds
 position nutation in longitude once. See [regenerating the fits](../tools/sunmoon/README.md)
 for the sampling grids, frequency selection, packing and input checksums.
 
+## Perigee and apogee
+
+`mdcNextMoonApsis` and `mdcMostRecentMoonApsis` give the times when the Moon is closest to the Earth
+(perigee, kind 0) or farthest from it (apogee, kind 1), with the distance in kilometres. Over the
+supported times a perigee lies 356,353 to 370,408 km away and an apogee 404,040 to 406,720 km.
+
+The search looks for the time when the distance stops shrinking or growing. Around that time the
+distance is nearly constant: ten seconds away it differs by about a centimetre. A small error of the
+distance therefore moves the time by seconds. [Against JPL DE441](accuracy.md#perigee-and-apogee) the
+distance is within a fraction of a kilometre and the time typically within ten seconds. Show the time to
+the minute.
+
+A full moon near perigee looks larger, and is often called a supermoon. The word was
+coined in astrology, no astronomical authority defines it, and published rules differ, so the library
+leaves the rule to the program. This finds the perigee and the apogee nearest to a full moon at `full`:
+
+```c
+double when[2] = {NAN, NAN}, km[2] = {NAN, NAN};   /* 0 perigee, 1 apogee */
+for (int back = 0; back < 2; ++back) {
+    double t = full;
+    for (int i = 0; i < 2; ++i) {                  /* one of each kind on each side */
+        double w, d;
+        int kind;
+        if (back) mdcMostRecentMoonApsis(t, &w, &kind, &d);
+        else mdcNextMoonApsis(t, &w, &kind, &d);
+        if (kind < 0) break;                       /* outside the supported times */
+        if (isnan(when[kind]) || fabs(w - full) < fabs(when[kind] - full)) {
+            when[kind] = w;
+            km[kind] = d;
+        }
+        t = w;
+    }
+}
+```
+
+`mdcMoonEcliptic` gives the distance at the full moon itself, to compare with `km[0]` and `km[1]`.
+[Nolle](https://astropro.com/features/articles/supermoon/), who coined the word, and
+[Espenak](https://astropixels.com/ephemeris/moon/fullperigee2001.html) both ask for 90% of the closest
+approach in a given orbit. Measured between the nearest perigee and apogee, that picks 1,606 of the 4,973
+new and full moons of 1900–2100. Measured between the extremes of the calendar year, as in Nolle's worked
+example, it picks 1,059.
+
 ## Lunar apogee on the sky
 
 For a sky view, `mdcMoonApogeeEcliptic` gives the longitude and latitude

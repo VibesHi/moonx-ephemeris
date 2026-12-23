@@ -541,6 +541,21 @@ inline void ComputeMoonElongations(std::array<double, 20>& out) {
     }
 }
 
+// The next six perigees and apogees from 2026-01-01 and the previous six, as time, kind and distance.
+inline void ComputeMoonApsides(std::array<double, 36>& out) {
+    std::size_t i = 0;
+    for (auto search : {mdcNextMoonApsis, mdcMostRecentMoonApsis}) {
+        double t = Eng(2026, 1, 1);
+        for (int j = 0; j < 6; ++j) {
+            int kind = 0;
+            (void)search(t, &out[i], &kind, &out[i+2]);
+            out[i+1] = kind;
+            t = out[i];
+            i += 3;
+        }
+    }
+}
+
 // In kCharScenarios order, store local apparent sidereal time, the next moonrise and lunar
 // day start, then the Moon's IAU constellation, 13-sign zodiac sign and offset into that sign.
 struct CharSky {

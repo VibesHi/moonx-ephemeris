@@ -852,8 +852,8 @@ TEST_CASE("moon_elongation_matches_horizons_in_both_directions", "[phase][moon-e
 // The phases, the 45-degree boundaries and the tithis are the same events under other names:
 // 6,000 starts over all supported times, the last of them within a lunation of the upper limit,
 // where a result can lie past it. The calls start their solvers from differently rounded times, so
-// builds without fused multiply-add give octants up to 0.03 ms apart in the earliest centuries,
-// where neighbouring doubles are 0.015 ms apart.
+// builds without fused multiply-add give octants up to 0.046 ms apart (200,000 starts) in the
+// earliest centuries, where neighbouring doubles are 0.015 ms apart.
 TEST_CASE("moon_elongation_agrees_with_phases_octants_and_tithis", "[phase][moon-elongation]") {
     const double first = mdc::kMinSupportedTimeSeconds, last = mdc::kMaxSupportedTimeSeconds;
     int past = 0;
@@ -863,12 +863,12 @@ TEST_CASE("moon_elongation_agrees_with_phases_octants_and_tithis", "[phase][moon
         double when, start, end;
         int kind, octant, tithi;
         REQUIRE(mdcNextPhaseAfter(t, &when, &kind) == 0);
-        REQUIRE(NextAngle(t, kind * kPi / 2) == when);
+        REQUIRE_THAT(NextAngle(t, kind * kPi / 2), WithinAbs(when, 1e-4));
         past += when > last;
         REQUIRE(mdcNextOctantAfter(t, &when, &octant) == 0);
         REQUIRE_THAT(NextAngle(t, octant * kPi / 4), WithinAbs(when, 1e-4));
         REQUIRE(mdcMostRecentNewMoon(t, &when) == 0);
-        if (when >= first) REQUIRE(PreviousAngle(t, 0) == when);
+        if (when >= first) REQUIRE_THAT(PreviousAngle(t, 0), WithinAbs(when, 1e-4));
         REQUIRE(mdcTithi(t, &tithi, &start, &end) == 0);
         REQUIRE_THAT(NextAngle(t, tithi * 12 * kDeg), WithinAbs(end, 1e-4));
         if (start >= first) REQUIRE_THAT(PreviousAngle(t, (tithi - 1) * 12 * kDeg), WithinAbs(start, 1e-4));

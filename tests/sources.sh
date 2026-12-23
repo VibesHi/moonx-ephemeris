@@ -21,7 +21,7 @@ MDC_SRCS="$MDC_CORE_SRCS $MDC_ASTRO_SRCS $MDC_PLANETS_SRCS"
 # The Catch2 suite. tests/gen_characterization.cpp is deliberately absent: it is a standalone
 # generator with its own main(), built only by regen_characterization.sh.
 MDC_TESTS="tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.cpp \
-       tests/phase_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
+       tests/phase_tests.cpp tests/moon_apsis_tests.cpp tests/newmoon_tests.cpp tests/riseset_tests.cpp \
        tests/moonday_zodiac_tests.cpp tests/characterization_tests.cpp \
        tests/api_tests.cpp tests/oracle_tests.cpp tests/astro_tests.cpp tests/astro_chart_tests.cpp \
        tests/astro_points_tests.cpp tests/astro_crossings_tests.cpp \

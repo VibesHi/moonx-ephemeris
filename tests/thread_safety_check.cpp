@@ -132,6 +132,8 @@ void Hammer(int seed)
             (void)mdcMostRecentNewMoon(t, &a);
             (void)mdcNextMoonElongation(t, 1.234, &a);
             (void)mdcMostRecentMoonElongation(t, 1.234, &a);
+            (void)mdcNextMoonApsis(t, &a, &kind, &b);
+            (void)mdcMostRecentMoonApsis(t, &a, &kind, &b);
             (void)mdcNextZodiacIngress(t, &a, &b);
             int sign;
             (void)mdcNextSunZodiacConstellation(t, &a, &sign);

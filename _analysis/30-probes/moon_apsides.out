@@ -1,0 +1,11 @@
+132555 events
+half-span of the difference, s: error of the time, RMS / worst s (every 13th event)
+      1  0.757 / 7.054  (n = 10196)
+     10  0.093 / 0.665  (n = 10196)
+     60  0.018 / 0.130  (n = 10196)
+    300  0.018 / 0.057  (n = 10196)
+   1800  0.653 / 1.286  (n = 10196)
+   3600  2.614 / 5.147  (n = 10196)
+perigee: the distance changes by 0.38 to 1.79 km in an hour, 0.3 to 1.4 cm in ten seconds
+apogee: the distance changes by 0.54 to 1.16 km in an hour, 0.4 to 0.9 cm in ten seconds
+4973 new and full moons of 1900-2100: nearest perigee and apogee 1606, extremes of the year 1059, fixed distance 1663; the first two differ on 547
