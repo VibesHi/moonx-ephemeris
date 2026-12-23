@@ -129,7 +129,9 @@ Wall times on an Apple M4 Max (16 cores), Apple clang 21, Python 3.12:
   continuous lunar-day starts at 45° N. The interval walk counts unmatched boundaries and checks
   adjacency and numbering from the first shared reset. [rates](src/rates.cpp), [stations](src/stations.cpp) and
   [ingresses](src/ingresses.cpp) check planet speeds, stations, retrograde cycles and sign
-  changes. [Nodes](src/nodes.cpp) checks the lunar nodes. [Frame](src/frame.cpp)
+  changes. [planet_longitudes](src/planet_longitudes.cpp) finds when each planet, Chiron and the asteroids pass
+  the middle of each sign, from DE441 and Horizons, and compares both searches event by event. Passages within
+  ten days of a station are scored separately. It also compares the multiples of 30° with the sign-change search. [Nodes](src/nodes.cpp) checks the lunar nodes. [Frame](src/frame.cpp)
   checks nutation, aspects, constellation membership and Pars Fortunae.
   For the latter, compare the topocentric solar horizon flag with a
   DE441 vector from a SOFA geodetic station. Compare longitudes both

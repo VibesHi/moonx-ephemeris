@@ -490,6 +490,19 @@ def reference(raw, page):
         for name, k in [("Pre-shadow begins", "pre"), ("Retrograde station returned in cycle", "retro"),
                         ("Direct station returned in cycle", "direct"), ("Post-shadow ends", "post")]])
 
+    passed = read_report(raw / "planet_longitudes.txt")
+    kinds = [("", BODIES + [("Chiron", 2002060)]),
+             ("asteroid-", [("Ceres", 2000001), ("Pallas", 2000002), ("Juno", 2000003), ("Vesta", 2000004)])]
+    page.table("Planet longitudes", ["Body", "Away from stations, N · RMS / worst s",
+                                     "Within ten days of a station, N · RMS / worst s"], [
+        [name] + [cell(passed[kind + where, str(body)], 2) for where in ("away", "near")]
+        for kind, group in kinds for name, body in group])
+    for kind, name in ("", "Planets and Chiron"), ("asteroid-", "Asteroids"):
+        away, near = passed[kind + "away", "all"], passed[kind + "near", "all"]
+        page.text(f"{name}: {count(away.n + near.n)} passages; {pair(away, 2)} s away from stations and "
+                  f"{pair(near, 2)} s within ten days of one")
+    page.text(f"Against the sign-change search: {count(passed['sign', 'all'].n)}, {pair(passed['sign', 'all'], 2)} s")
+
     rocks = read_report(raw / "asteroids.txt")
     bodies = [("Ceres", "1"), ("Pallas", "2"), ("Juno", "3"), ("Vesta", "4")]
     page.table("Asteroid positions", ["Body", "N", "Longitude ″", "Latitude ″", "Longitude ″, same axes",

@@ -611,6 +611,42 @@ same axes. The 5,510 stations give 3.66 / 31.76 s and the 12,957 sign changes 77
 At every six-hour sample the Moon moved eastward relative to the asteroid, which the
 [aspect search](#exact-moon-aspects) relies on.
 
+### Planet longitudes
+
+`mdcNextPlanetLongitude` with a list of twelve targets, the middle of each sign (15°, 45° … 345°),
+walked through all supported times for the planets and through 1600–2499 for the small bodies.
+[The comparison](../tools/accuracy/src/planet_longitudes.cpp) finds the passages on its own: the reference
+stations split each track into arcs of one-way motion, and each time is solved on the reference
+longitudes. These are exact DE441 for the planets, the Horizons reconstruction above for Chiron and
+the Horizons tables for the asteroids. Differences are in TT seconds.
+
+| Body | Away from stations, N · RMS / worst s | Within ten days of a station, N · RMS / worst s |
+|---|---:|---:|
+| Mercury | 62,236 · 0.39 / 5.66 | 11,863 · 3.00 / 127.73 |
+| Venus | 62,543 · 0.86 / 22.06 | 821 · 22.10 / 296.89 |
+| Mars | 34,261 · 1.24 / 31.77 | 205 · 14.84 / 69.53 |
+| Jupiter | 7,989 · 3.19 / 32.58 | 112 · 28.21 / 122.81 |
+| Saturn | 4,181 · 2.86 / 29.95 | 59 · 41.77 / 188.77 |
+| Uranus | 2,001 · 3.42 / 24.01 | 26 · 24.50 / 40.91 |
+| Neptune | 1,270 · 4.13 / 17.86 | 32 · 22.83 / 49.12 |
+| Pluto | 990 · 2.79 / 21.20 | 12 · 24.33 / 48.74 |
+| Chiron | 523 · 0.61 / 3.96 | 6 · 5.39 / 8.77 |
+| Ceres | 2,972 · 67.20 / 512.39 | 20 · 597.64 / 1,662.47 |
+| Pallas | 3,182 · 62.91 / 394.48 | 29 · 1,299.76 / 4,791.27 |
+| Juno | 3,137 · 63.93 / 377.02 | 24 · 1,800.16 / 5,810.86 |
+| Vesta | 3,576 · 55.56 / 322.94 | 26 · 302.35 / 630.66 |
+
+All 202,096 passages came in the reference's order, with its target and direction, and
+`mdcMostRecentPlanetLongitude` gave the same time, target and direction for each. The planets and Chiron
+have 189,130 passages, with 1.25 / 32.58 s away from stations and 7.73 / 296.89 s within ten days of
+one. The asteroids have 12,966, with 62.26 / 512.39 s and 1,173.30 / 5,810.86 s. Their differences are larger
+because Horizons measures longitude in the [older axes](#four-asteroids), 0.7″ away, and near a station a body
+needs a long time for so small an angle.
+
+At the multiples of 30° the times differ from `mdcNextPlanetZodiacIngress` by 0.09 / 0.50 s over the
+202,127 sign changes in the same spans, with the same signs and directions. That search is solved to half
+a second.
+
 ### Exact Moon aspects
 
 The [Horizons comparison](../tests/goldens/horizons_aspects.h) uses apparent geocentric

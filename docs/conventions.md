@@ -485,6 +485,19 @@ the latest. Moonrise, moonset and the next and windowed transits have no such li
   tropical zodiac of the true equinox of date. Each crossing in either direction is its own event,
   so a retrograde loop can cross a boundary three times. A station that turns back short of a
   boundary crosses nothing.
+- **A planet's longitude** (`mdcNextPlanetLongitude`, `mdcMostRecentPlanetLongitude`): the instant when
+  the apparent longitude of `mdcPlanetEcliptic` reaches one of the caller's targets, each in [−π, 2π]
+  radians and taken modulo 2π, in either direction of motion. The next search looks strictly after
+  its input and the previous one strictly before. Both return the same time, target index and
+  direction for one event, from any start, so a walk in either direction continues from the
+  exact returned time. Every passage in a retrograde loop is its own event. A station that turns
+  back short of a target reaches nothing, and one that turns within the error of the positions, 10⁻⁶ rad,
+  gives two passages, one or none.
+  Times are solved to 0.01 s, so targets reached closer together than that can come out in either
+  order. Targets that come out at one time are one event with the lowest index.
+  Where the ΔT model steps back, the event is reported once, at the earlier engine time, as for exact
+  Moon aspects. At multiples of 30° the times agree with `mdcNextPlanetZodiacIngress` to the
+  half second to which that search is solved.
 
 ## 6. What this library does not claim
 

@@ -104,6 +104,12 @@ void Hammer(int seed)
             { double w; int k; MdcRetrogradeCycle c; (void)mdcNextPlanetStation(t, 1, &w, &k); (void)mdcNextRetrogradeCycle(t, 4, &c); }
             { double w; int g, r; (void)mdcNextPlanetZodiacIngress(t, (i / 200) % 2 ? 9 : 2002060, &w, &g, &r); }
             {
+                const double targets[] = {0.5, 3};
+                double w; int j, r;
+                (void)mdcNextPlanetLongitude(t, 1, targets, 2, &w, &j, &r);
+                (void)mdcMostRecentPlanetLongitude(t, 2000004, targets, 2, &w, &j, &r);
+            }
+            {
                 const int bodies[] = {10, 1, 4};
                 const double angles[] = {0, 1.5};
                 int body, angle;

@@ -69,6 +69,8 @@ planets() {
     sweep rates "$B/rates" "$DE" "$CHIRON" "$R/brackets" > "$R/rates.txt"
     sweep stations "$B/stations" "$DE" "$CHIRON" "$R/brackets" "$R/turns" > "$R/stations.txt"
     sweep ingresses "$B/ingresses" "$DE" "$CHIRON" "$R/turns" > "$R/ingresses.txt"
+    sweep planet-longitudes "$B/planet_longitudes" "$DE" "$CHIRON" "$DATA/asteroids" "$R/turns" \
+        > "$R/planet_longitudes.txt"
 }
 
 case $GROUP in

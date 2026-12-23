@@ -55,6 +55,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[moon][jpl]` | [moon_jpl_tests.cpp](moon_jpl_tests.cpp) | Lunar longitude and latitude against DE441 |
 | `[planets][jpl]` | [sun_jpl_tests.cpp](sun_jpl_tests.cpp) | Direction and distance of the Sun used for light deflection against DE441 |
 | `[planets]` | [planets_tests.cpp](planets_tests.cpp) | Packed data, places, stations, cycles, sign changes and exact Moon aspects against DE441 and Horizons, bidirectional aspect continuation, the last of all contacts before a void-of-course interval, the end of the small bodies' data, Mercury's right ascension stations against NAOJ's UT minutes, and Chiron's domain edges |
+| `[planet-longitude]` | [planet_longitude_tests.cpp](planet_longitude_tests.cpp) | When a body reaches a longitude of a list: against Horizons longitudes and exact DE441 sign changes, a separate scan of the positions, one result from every start in both directions, stations, close and equal targets, joins of the data, ΔT steps, first and last dates and the longest wait |
 | `[oracle]` | [oracle_tests.cpp](oracle_tests.cpp) | Compatibility with Astronomy Engine at matched TT and nutation |
 | `[char]` | [characterization_tests.cpp](characterization_tests.cpp) | [Regression snapshot](#characterization) across all three modules |
 
@@ -712,6 +713,8 @@ the date line. Each scenario supplies inputs for the core, chart, ayanamsa and n
 - Phases, octants, forward solar and sidereal longitude crossings, global
   eclipses and lunar details start on 2026-01-01, and so do the next and
   previous times of ten Moon–Sun angles and six perigees and apogees on each side.
+- The next two and the previous two passages of three longitudes for each planet and small body, from
+  2026-01-01.
 - Local solar eclipses include Albuquerque in 2023, Dallas in 2024,
   Barcelona in 2026 and a local miss. Calendar calls cover both 2026
   clock changes in New York, including previous Moon crossings.

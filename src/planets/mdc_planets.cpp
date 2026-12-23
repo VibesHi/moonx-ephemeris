@@ -372,6 +372,25 @@ int MoonAspect(double from, int direction, const int* bodies, int bodyCount, con
     return Ok();
 }
 
+// Both directions of the search for a planet's longitude.
+int PlanetLongitude(double t, int direction, int body, const double* targets, int count, double* when,
+                    int* targetIndex, int* retrograde)
+{
+    const int index = SeriesOf(body);
+    if (!ValidTime(t) || index < 0 || !targets || count <= 0 || !when || !targetIndex || !retrograde) return Bad();
+    for (int j = 0; j < count; ++j)
+        if (!(targets[j] >= -mdc::api::kPi && targets[j] <= kTurn)) return Bad();
+    double at = 0;
+    int target = 0;
+    bool back = false;
+    if (!mdc::planets::LongitudeEvent(index, t, direction, targets, count, at, target, back) || !ValidTime(at))
+        return Bad();
+    *when = at;
+    *targetIndex = target;
+    *retrograde = back ? 1 : 0;
+    return Ok();
+}
+
 } // namespace
 
 extern "C"
@@ -441,6 +460,18 @@ extern "C"
         *signEntered = g.sign;
         *retrograde = g.retrograde ? 1 : 0;
         return Ok();
+    }
+
+    int mdcNextPlanetLongitude(double from, int body, const double* targetsRad, int targetCount, double* when,
+                               int* targetIndex, int* retrograde)
+    {
+        return PlanetLongitude(from, 1, body, targetsRad, targetCount, when, targetIndex, retrograde);
+    }
+
+    int mdcMostRecentPlanetLongitude(double before, int body, const double* targetsRad, int targetCount,
+                                     double* when, int* targetIndex, int* retrograde)
+    {
+        return PlanetLongitude(before, -1, body, targetsRad, targetCount, when, targetIndex, retrograde);
     }
 
     int mdcMoonVoidOfCourseInSign(double entry, double exit, const int* bodies, int bodyCount,

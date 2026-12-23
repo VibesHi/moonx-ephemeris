@@ -14,9 +14,9 @@ the complete `.wasm` file, excluding JavaScript.
 
 | Linked modules | `__text` | `__TEXT,__const` | `__DATA_CONST,__const` | Native subtotal | WebAssembly |
 |---|---:|---:|---:|---:|---:|
-| Core | 46,788 | 27,056 | 0 | 73,844 | 73,116 |
-| Core + astro | 83,672 | 37,144 | 704 | 121,520 | 117,516 |
-| Core + astro + planets | 98,188 | 2,409,432 | 1,600 | 2,509,220 | 2,504,604 |
+| Core | 46,820 | 27,056 | 0 | 73,876 | 73,114 |
+| Core + astro | 83,704 | 37,144 | 704 | 121,552 | 117,514 |
+| Core + astro + planets | 101,352 | 2,409,472 | 1,600 | 2,512,424 | 2,507,488 |
 
 The core includes the position fits, horizon rotation coefficients and
 shared nutation table. Most of the planets module is read-only ephemeris
@@ -147,6 +147,11 @@ particularly when the distance to the next event varies.
 | `mdcNextPlanetStation` (Chiron) | 42.820 µs | 64.411 µs |
 | `mdcNextPlanetZodiacIngress` (Mercury) | 76.303 µs | 105.221 µs |
 | `mdcNextPlanetZodiacIngress` (Pluto) | 333.461 µs | 500.594 µs |
+| `mdcNextPlanetLongitude` (Mercury, 1 target) | 131.154 µs | 184.605 µs |
+| `mdcNextPlanetLongitude` (Mercury, 288 targets) | 45.251 µs | 62.139 µs |
+| `mdcNextPlanetLongitude` (Pluto, 1 target) | 209.590 µs | 318.670 µs |
+| `mdcNextPlanetLongitude` (Pluto, 288 targets) | 56.709 µs | 80.520 µs |
+| `mdcMostRecentPlanetLongitude` (Mercury, 288 targets) | 45.189 µs | 61.141 µs |
 | `mdcMostRecentMoonAspect` (9 bodies, 5 angles) | 92.143 µs | 124.301 µs |
 | `mdcNextMoonAspect` (9 bodies, 5 angles) | 91.835 µs | 124.402 µs |
 | `mdcMoonVoidOfCourseInSign` (9 bodies, 5 angles, 48 h) | 435.081 µs | 608.980 µs |
