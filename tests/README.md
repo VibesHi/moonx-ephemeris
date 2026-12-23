@@ -89,6 +89,7 @@ tests/run_tsan.sh               # standalone ThreadSanitizer driver
 tests/check_wasm_split.sh       # compare core-only WebAssembly builds with em++
 tests/measure_sizes.sh          # the linked sizes in docs/performance.md (macOS, needs em++)
 tests/check_public_links.sh     # public files must not name the working record (CONTRIBUTING.md, step 7)
+python3 -I tests/check_publishable.py   # no private text or third-party documents, unpushed commits included (run_tests.sh runs it)
 tests/check_side_builds.sh      # the demo, benchmark, generators and tools still compile (run_tests.sh runs it)
 ACCURACY_SOFA=build/accuracy/out/sofa/src tests/check_side_builds.sh   # also the accuracy sweeps that include SOFA
 python3 -I tests/check_docs.py  # links, each function's homes, repeated figures (run_tests.sh runs it)

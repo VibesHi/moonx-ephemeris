@@ -111,6 +111,14 @@ about the library. Skip only the steps that do not apply.
      may name its directory, to tell contributors where to put records, and
      `tests/check_public_links.sh`, which fails the test run when another public file does.
    - Describe fitted models as fits ("fitted to JPL DE441"), not as "corrected".
+   - Never commit another party's document: a paper, book page, memo, saved web page, image or
+     archive. Keep it outside the repository, and commit its link, its SHA-256 and the values read
+     from it. This holds for the working record too.
+   - Never commit private names, machine paths, keys or links to private chats.
+     [tests/check_publishable.py](tests/README.md#coverage-and-other-checks) fails the test run on
+     these, in the files and in every commit not pushed yet. Material the project may publish gets
+     an entry there with the reason. A script cannot judge everything, so review the commits by
+     [the list in AGENTS.md](AGENTS.md#before-a-push-or-a-merge-to-master) once before a push or merge.
 8. **Record.** Put decisions, probes and raw measurements in `_analysis/`, the project's published
    working record.
 9. **Review.** Before calling a change done, go through [What each kind of change
@@ -172,7 +180,8 @@ the list above.
    adds its entry there.
 2. The version lines count as code for `tests/fingerprints.py`, and they move the linked sizes, so
    rerun what it names, starting with `tests/measure_sizes.sh`.
-3. With every gate passing, tag the release commit `vMAJOR.MINOR.PATCH`, matching the macros. The
+3. With every gate passing and [the review before a push](AGENTS.md#before-a-push-or-a-merge-to-master)
+   done, tag the release commit `vMAJOR.MINOR.PATCH`, matching the macros. The
    version's changelog section is the release notes.
 
 ## Where each kind of statement goes

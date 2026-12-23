@@ -19,6 +19,9 @@ check() { # description, command...
 # Public files must not link to or name the project's working record.
 check "public links" tests/check_public_links.sh
 
+# Nothing private and nobody else's documents, in the files or in commits not pushed yet.
+check "publishable content" python3 -I -B tests/check_publishable.py
+
 # Links, the public functions' homes and repeated figures must match the code and their homes.
 check "documentation" python3 -I tests/check_docs.py
 

@@ -31,6 +31,10 @@ mkdir -p tests/.build
   `MANIFEST.sha256` lists the SHA-256 of each image and of nine fragments of archive headers that were not
   kept (they only showed the archives' member names). The values the plan uses are transcribed in the
   commits that need them, with page locators.
+- JPL's memorandum [IOM 392R-21-005](https://ssd.jpl.nasa.gov/ftp/eph/small_bodies/asteroids_de441/SB441_IOM392R-21-005_perturbers.pdf)
+  on the asteroid kernels and three saved web pages (JPL's directory of those kernels and two pages of the
+  Positional Astronomy Centre) are also third-party works. The report links to the three live pages, and
+  `MANIFEST.sha256` lists the SHA-256 of all four.
 - The four Horizons vector files behind `asteroid_fit_study.out` (36 MB of text) are not kept; the
   request that makes them is in `tools/planets/fetch_horizons_chiron.sh` with `COMMAND='1;'` .. `'4;'`
   and the span `JD 2415020.5 .. 2488069.5`.

@@ -20,3 +20,26 @@ Before changing code, generated data, tests or documentation, read
 - `_analysis/` holds the project's published working record. Never link to it from a public file.
   The only public files that may name it are `AGENTS.md`, `CONTRIBUTING.md` and the check that
   enforces this, `tests/check_public_links.sh`.
+
+## Before a push or a merge to master
+
+What reaches `master` is public and stays: its history is not rewritten. Do this once, before you call
+work ready to push or merge, not at every commit.
+
+1. Run `python3 -I tests/check_publishable.py`. It takes a few seconds and finds what a rule can
+   describe: documents, copyright notices, keys, machine paths, private words.
+2. Read what is about to be published, `git log -p origin/master..HEAD`, for what no rule can judge:
+   - **Origin.** Each new file or long passage is the project's own work, or its licence allows
+     publishing it and [LICENSE](LICENSE) says so. This includes text and tables copied into `.txt`,
+     `.md` or code.
+   - **People.** No personal data in examples, tests or notes: names, birth dates and places,
+     charts, addresses. Use invented or historical data.
+   - **Internal matters.** No client, product or team details, no quotes from conversations, no
+     plans that concern only the maintainer.
+   - **The repository itself.** No notes about rewriting its history, clean-ups or old commit IDs.
+   - **Commit messages.** The same four points. A message says what changed and why.
+   - **Exceptions.** Each new entry in `check_publishable.py` has a reason the maintainer agreed to.
+3. Fix a finding in the commit that has it, while it is still local. A later commit that deletes
+   the file does not remove it from the history. If it has been pushed, stop and ask the maintainer.
+4. When a rule could have found it, add the rule and a test to `check_publishable.py`.
+5. Report the new files with their origin, and what you found.

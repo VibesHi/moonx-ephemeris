@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools/accuracy")]
+import check_publishable as cp
 import fingerprints as fp
 import gen_iae_tithi as iae
 import solar_inputs
@@ -112,6 +113,60 @@ class FingerprintTests(unittest.TestCase):
             ("Different inner contact presence", 98, 2),
         ]:
             self.assertIn(f"| {label} | {n} | {differences} |", page.rows)
+
+
+class PublishableTests(unittest.TestCase):
+    """Each planted text is assembled here, so that this file itself passes the check."""
+
+    def found(self, data, name="notes/x.txt", words="", known=lambda _: True):
+        data = data if isinstance(data, bytes) else data.encode()
+        return cp.file_problems(name, data, cp.private_patterns(words), known)
+
+    def test_other_peoples_documents_are_refused(self):
+        page = "<" + "html lang='en'><body>text</body>"
+        for name, data in {
+            "notes/memo.txt": b"%PDF-1.4 text", "notes/scan.txt": b"\x89PNG\r\n", "notes/photo.txt": b"\xff\xd8\xff\xe0",
+            "notes/book.txt": b"PK\x03\x04", "notes/page.txt": page,
+            "notes/late.txt": "\r\n<noscript><table>warning</table></noscript>" * 40 + page,
+            "notes/page.html": "text only", "notes/scan.JPG": "text only", "src/data.bin": b"ab\0cd",
+            "notes/kernel.dat": b"ab\0cd",
+        }.items():
+            self.assertEqual(len(self.found(data, name)), 1, name)
+
+    def test_copyright_notices_need_an_entry(self):
+        for notice in ("Copyright" + " 2021 Someone", "\u00a9" + "2021. Someone", "Copyright" + " (c) 1999 Someone",
+                       "All" + " rights reserved."):
+            self.assertEqual(len(self.found(notice)), 1, notice)
+            self.assertFalse(self.found(notice, "LICENSE"))
+
+    def test_private_text_is_refused(self):
+        for text in ("see /Us" + "ers/someone/notes", "in /ho" + "me/someone", "key gh" + "p_" + "a1" * 18,
+                     "to" + "ken = '" + "a1" * 10 + "'", "-----BEGIN RSA " + "PRIVATE KEY-----",
+                     "from claude" + ".ai/chat/1", "Secret App here"):
+            self.assertEqual(len(self.found(text, words="# names\n\nsecret.app\n")), 1, text)
+
+    def test_unknown_commit_ids_are_refused(self):
+        self.assertEqual(len(self.found("fixed in `" + "abc1234`", known=lambda _: False)), 1)
+        self.assertFalse(self.found("fixed in `" + "abc1234`"))
+        self.assertFalse(self.found("offset `946727936`", known=lambda _: False))
+
+    def test_ordinary_files_pass(self):
+        self.assertFalse(self.found("// risk-covers-in-reader-priority-order\nint token = 3; // a born chart\n", "src/a.cpp"))
+        self.assertFalse(self.found(b"ab\0cd", "notes/sources/kernels/a.dat"))
+
+    def test_a_file_deleted_before_the_push_is_still_found(self):
+        commit = "c" * 40
+        answers = {"ls-files": b"", "remote": b"origin", "log": b"message", "diff-tree": b"notes/memo.txt\0",
+                   "show": b"%PDF-1.4"}
+
+        def git(*args, data=None):
+            if args[0] == "rev-parse":
+                return b"false" if "--is-shallow-repository" in args else b"/nonexistent"
+            return commit.encode() if args[0] == "rev-list" else answers[args[0]]
+
+        with patch.object(cp, "git", git), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cp.main(), 1)
+        self.assertIn("notes/memo.txt in unpushed commit cccccccc: PDF document", out.getvalue())
 
 
 class EphemerisTests(unittest.TestCase):
