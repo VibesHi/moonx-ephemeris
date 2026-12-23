@@ -98,6 +98,8 @@ ARTIFACTS = {
     "iae_ayanamsa": ([G + "iae_ayanamsa.h"], ["tests/gen_iae_ayanamsa.sh", "tests/gen_iae_parse_table.py",
                                               "tests/gen_iae_pdfpages.swift"], TR + "indian-astronomical-ephemeris"),
     "iae_tithi": ([G + "iae_tithi.h"], ["tests/gen_iae_tithi.py"], TR + "indian-astronomical-ephemeris-tithi-ends"),
+    "nasa_phases": ([G + "nasa_phases.h"], ["tests/gen_nasa_phases.py", "tools/accuracy/lists.py",
+                                            "tools/accuracy/inputs/almanacs.tsv"], TR + "nasa-phases"),
     "nasa_eclipses": ([G + "nasa_eclipses.h"], ["tests/gen_nasa_eclipses.py"], TR + "nasa-eclipses"),
     "swe_houses": ([G + "swe_houses.h"], ["tests/gen_swe_houses.py"], TR + "swiss-ephemeris-house-calculations"),
     "characterization": ([G + "engine_characterization.h"],

@@ -10,6 +10,9 @@ Prints rows "<key> N mean RMS signed-worst <date of worst>" in seconds unless st
   USNO <group> <years> 1|2   library minus print, DE on the library clock minus print (phases,
                              seasons, rise/set, new moons); USNO rise/set DE; USNO same minute
                              (rows, library rounding to the printed minute)
+  NASA USNO <first year>     NASA's phase list against USNO's, by era: phases, same minute, 1 and 2
+                             minutes apart, mean of NASA minus USNO in minutes
+  IMCCE UTC <first year>     library minus print for the phases in UTC, by era
   GMST LMST GAST LAST        the library's clocks minus USNO's printed sidereal times
   C04 <first year>           the library's Delta T minus observed (IERS C04 with SOFA's leap
                              seconds), by era
@@ -163,6 +166,32 @@ for tag in ['phase', 'season', 'rise/set', 'new']:
         for j in range(1, 2+int(tag != 'rise/set')):
             show(f'USNO {tag} {lo}-{hi} {j}', [r[j] for r in g], [r[3] for r in g])
     print('USNO same minute', tag, len(data), sum(-30 <= r[1] < 30 for r in data))
+
+# The library's phase times beside USNO's list, with NASA's and IMCCE's lists as printed.
+moons = sorted((float(r['ours'])-64, float(r['residual']), r['usno']) for r in rows
+               if r['event'] in ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter'])
+ours, residual = np.array([m[:2] for m in moons]).T
+years = np.array([int(m[2][:4]) for m in moons])
+
+
+def listed(name):
+    """The time in the list nearest to each of the library's, in UT or UTC seconds."""
+    t = np.array([float(line.split()[0])-2451545 for line in (R/name).open()])*day
+    i = np.searchsorted(t, ours)
+    near = np.where(ours-t[i-1] < t[i]-ours, t[i-1], t[i])
+    assert max(abs(near-ours)) < 3600
+    return near
+
+
+apart = np.rint((listed('NASA.txt')-(ours-residual))/60)
+for lo, hi in [(1900, 1999), (2000, 2055), (2056, 2100)]:
+    x = apart[(years >= lo) & (years <= hi)]
+    assert max(abs(x)) <= 2
+    print('NASA USNO', lo, len(x), *(sum(abs(x) == n) for n in range(3)), '%.4f' % x.mean(), flush=True)
+x = ours-listed('IMCCE.txt')
+for lo, hi in [(1972, 2004), (2005, 2019), (2020, 2026), (2027, 2035), (2036, 2055), (2056, 2100)]:
+    mask = (years >= lo) & (years <= hi)
+    show(f'IMCCE UTC {lo}', x[mask], [m[2] for m, use in zip(moons, mask) if use])
 
 # NAOJ's TT solar terms, every one after the supported start, against the season sweep.
 grid = np.loadtxt(REF/'seasons.dat')

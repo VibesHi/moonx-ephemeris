@@ -42,7 +42,7 @@ For other tasks, see [coverage](#coverage-and-other-checks),
 | `[utils]` | [utils_tests.cpp](utils_tests.cpp) | Angle units, signs and a sweep just below multiples of 2π to check that wrapped angles stay in `[0, 2π)` |
 | `[transform]` | [transform_tests.cpp](transform_tests.cpp) | GMST at J2000, local sidereal time, coordinate rotation, declination at both poles, parallactic angle from an equatorial station vector and its singularity at the nadir |
 | `[position]` | [position_tests.cpp](position_tests.cpp) | Solar longitude at the four USNO season starts in 2026, lunar elongation at USNO new moons in 2020, 2023, 2026 and 2030, airless altitude and azimuth against JPL Horizons quantity 4 at matched TT, geographic subpoints and the lunar zenith singularity |
-| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Physical lunar phase angle against Horizons, phase order, first event in a window, empty ranges, USNO comparisons, USNO's day names, the phase of a day against USNO's list, printed tithi ends, Moon–Sun angles against Horizons and the phase calls in both directions, exact boundary reuse, adjacent doubles and domain limits |
+| `[phase]` | [phase_tests.cpp](phase_tests.cpp) | Physical lunar phase angle against Horizons, phase order, first event in a window, empty ranges, USNO comparisons, every phase NASA prints for 1900–2100, USNO's day names, the phase of a day against USNO's list, printed tithi ends, Moon–Sun angles against Horizons and the phase calls in both directions, exact boundary reuse, adjacent doubles and domain limits |
 | `[moon-apsis]` | [moon_apsis_tests.cpp](moon_apsis_tests.cpp) | Perigees and apogees against IMCCE and NAOJ, one time from every start in both directions, the distance at and around each event, the perigee and apogee nearest to a full moon, both limits and bad arguments |
 | `[newmoon]` | [newmoon_tests.cpp](newmoon_tests.cpp) | Most recent new moon, inclusive reset, repeatability and agreement with phase enumeration |
 | `[riseset]` | [riseset_tests.cpp](riseset_tests.cpp) | First rise and set, missing events, short polar intervals, twilight, daily and next transits, clock changes, transit windows and buffer limits |
@@ -547,6 +547,20 @@ Porphyry cusps. The [house tests](astro_chart_tests.cpp) first supply Swiss
 Ephemeris's meridian angle and true obliquity to isolate cusp arithmetic. The public
 API comparison checks angles and cusps for grid dates in 1850–2050 and reports the
 meridian difference outside that interval. This checks compatibility between programs.
+
+### NASA phases
+
+[nasa_phases.h](goldens/nasa_phases.h) holds the UT minute of every principal phase of 1900–2100 that
+[NASA's century tables](https://eclipse.gsfc.nasa.gov/phase/phasecat.html) print. The
+[generator](gen_nasa_phases.py) reads the pages that the [accuracy sweeps](../tools/accuracy/README.md)
+download and checks their SHA-256 pins.
+
+```bash
+python3 -I -B tests/gen_nasa_phases.py build/accuracy/data   # filled by tools/accuracy/fetch.py almanacs
+```
+
+The test compares each minute with the library's time and pins the figures published for the same
+comparison in [the accuracy page](../docs/accuracy.md#naoj-imcce-and-nasa-phases).
 
 ### NASA eclipses
 
