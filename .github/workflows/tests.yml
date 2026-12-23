@@ -49,13 +49,14 @@ jobs:
         run: tests/coverage.sh
 
   clang-tidy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install clang-tidy
-        run: sudo apt-get update && sudo apt-get install -y clang-tidy
+      # The system and the version are fixed, because each clang-tidy version adds checks.
+      - name: Install clang-tidy 21
+        run: sudo apt-get update && sudo apt-get install -y clang-tidy-21
       - name: Run clang-tidy on the library sources
-        run: tests/run_tidy.sh
+        run: PATH=/usr/lib/llvm-21/bin:$PATH tests/run_tidy.sh
 
   exports:
     runs-on: ubuntu-latest

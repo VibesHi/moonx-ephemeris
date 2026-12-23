@@ -5,6 +5,7 @@
 namespace mdc
 {
 
+// NOLINTNEXTLINE(cert-int09-c) -- the codes after Success are consecutive, as the public headers list them
 enum class mcStatus
 {
     NotImplemented = -1,
