@@ -18,7 +18,7 @@ import time
 import urllib.request
 
 HORIZONS = "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&"
-AGENT = "MoonDataCalculator accuracy sweeps"
+AGENT = "MoonX Ephemeris accuracy sweeps"
 
 
 def horizons(center, command, start, step, quantities, site=None):

@@ -5,10 +5,15 @@ in [CONTRIBUTING.md](CONTRIBUTING.md#versions): a major version means a program 
 a minor or patch version keeps every function, argument, unit and return code, while computed values
 may move by the amounts listed here. Releases before 3.4.0 are available as git tags.
 
-## 3.6.0
+## 3.6.1
 
 The library is now called MoonX Ephemeris. Earlier releases are named MoonDataCalculator, which is
 where the prefix `mdc` comes from. Function names, headers and link targets are unchanged.
+No result changes, and a program needs no change.
+
+The README now names the sources the library is built on and the products that use it.
+
+## 3.6.0
 
 This release adds 17 functions and one ayanamsa. Every existing function keeps its arguments, units
 and return codes. The size and speed figures compare it with 3.5.0.

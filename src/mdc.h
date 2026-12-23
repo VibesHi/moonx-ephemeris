@@ -30,7 +30,7 @@
    (C header; sqlite3 idiom) */
 #define MDC_VERSION_MAJOR 3
 #define MDC_VERSION_MINOR 6
-#define MDC_VERSION_PATCH 0
+#define MDC_VERSION_PATCH 1
 /* NOLINTEND(modernize-macro-to-enum) */
 
 #ifndef MDC_API
