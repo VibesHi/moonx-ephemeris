@@ -86,10 +86,17 @@ fi
 # This build compiles both the library and the oracle with -O2 -g. Defining
 # MDC_ORACLE_STRICT adds bit-for-bit comparisons to the tolerance checks in
 # tests/oracle_tests.cpp.
-clang++ -std=c++17 -O2 -g -Wall -Wextra -DMDC_ORACLE_STRICT=1 -I. \
-    $SRCS $TESTS "$CATCH_OBJ" "$ASTRO_OBJ" -o tests/.build/mc_tests
+OBJECTS=tests/.build/native
+mkdir -p "$OBJECTS"
+rm -f "$OBJECTS"/*.o "$OBJECTS"/part*.txt tests/.build/mc_tests
+printf '%s\n' $SRCS $TESTS | mdc_compile "$OBJECTS" clang++ -std=c++17 -O2 -g -Wall -Wextra -DMDC_ORACLE_STRICT=1 -I.
+clang++ "$OBJECTS"/*.o "$CATCH_OBJ" "$ASTRO_OBJ" -o tests/.build/mc_tests
 status=0
-tests/.build/mc_tests "$@" || status=$?
+if [ $# -eq 0 ]; then
+    mdc_run_suite "$OBJECTS" tests/.build/mc_tests || status=$?
+else
+    tests/.build/mc_tests "$@" || status=$?
+fi
 if [ ${#FAILED[@]} -gt 0 ]; then
     echo "run_tests: FAILED checks (see above): ${FAILED[*]}"
     [ "$status" -ne 0 ] || status=1

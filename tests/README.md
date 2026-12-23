@@ -20,10 +20,11 @@ tests/run_tests.sh --reporter junit  # JUnit XML
 ```
 
 [The runner](run_tests.sh) forwards arguments to Catch2 and keeps its binary and cached
-third-party objects in `tests/.build/`. Use the run summary for the current result.
+third-party objects in `tests/.build/`. Without arguments it runs the suite in up to eight parts at once.
+Use the run summary for the current result.
 It also runs [offline Python tests](tool_tests.py) of the fingerprint checks,
 ephemeris labels, solar input validation, failed builds, interrupted sweeps
-and published comparison rows. Run these separately
+and published comparison rows, and of the scripts that build and run the suite. Run these separately
 with `python3 -I -B tests/tool_tests.py`. They use only the standard library.
 Assertion counts can vary with the platform's math library because some sweeps make
 additional checks only for inputs that meet a calculated condition.
@@ -31,7 +32,7 @@ The [benchmarks](bench/README.md), [Horizons comparison rig](horizons/README.md)
 [thread driver](thread_safety_check.cpp) run separately.
 
 For other tasks, see [coverage](#coverage-and-other-checks),
-[WebAssembly and Android](#webassembly-and-android), [reference data](#goldens) and
+[other builds and processors](#other-builds-and-processors), [reference data](#goldens) and
 [the regression snapshot](#characterization).
 
 ## What the suite checks
@@ -83,7 +84,15 @@ quantities under `MDC_ORACLE_STRICT`. Use the JPL comparisons to assess the fits
 
 ## Coverage and other checks
 
+[run_all.sh](run_all.sh) runs the checks that GitHub requires on a pull request, and the `x86` variant,
+several at a time. Run it once before a push. It prints one line for each check, writes the output to
+`tests/.build/checks/`, and lists a check whose tools are missing as "not run". It took 91 s on an
+Apple M4 Max. Set `JOBS` to use fewer processors.
+
 ```bash
+tests/run_all.sh                # every check below that GitHub requires
+tests/run_all.sh tidy exports   # only these
+tests/run_variant.sh sanitizers # one of the other builds: x86, sanitizers, node or android
 tests/coverage.sh               # instrument the suite and report coverage for src/
 tests/coverage.sh "[astro]"     # restrict execution to one tag
 tests/check_exports.sh          # exports, C headers, module links, version and changelog vs the last tag
@@ -99,100 +108,40 @@ python3 -I tests/check_docs.py  # links, each function's homes, repeated figures
 python3 -I tests/fingerprints.py check   # generated files match their sources (run_tests.sh runs it)
 ```
 
-The CI `sanitizers` job runs the suite under AddressSanitizer and UndefinedBehaviorSanitizer.
-Locally:
-
-```bash
-(
-    set -e
-    . tests/sources.sh
-    mkdir -p tests/.build
-    clang -std=c99 -O1 -g -w -fsanitize=address,undefined -fno-sanitize-recover=undefined \
-        -c tests/third_party/astronomy/astronomy.c -o tests/.build/astronomy_san.o
-    clang++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -I. \
-        $MDC_SRCS tests/.build/astronomy_san.o $MDC_TESTS \
-        tests/third_party/catch2/catch_amalgamated.cpp -o tests/.build/mc_tests_san
-    tests/.build/mc_tests_san
-)
-```
-
 [Coverage](coverage.sh) reports the shipping files in [sources.sh](sources.sh). Both
 vendored objects are uninstrumented. Line, region and branch results depend on the selected
 tests, compiler and source revision. A `constexpr` table constructor evaluated at compile
 time can appear uncovered because there is no runtime call to count.
 
 [ThreadSanitizer](run_tsan.sh) instruments the shipping sources and runs selected calls in
-four workers. A pass means the script found no ThreadSanitizer warning in that run's output.
+four workers. On a machine with many processors several such processes share the calls. A pass means the script found no ThreadSanitizer warning in that run's output.
 It says nothing about unexercised paths or other thread schedules.
 
-## WebAssembly and Android
+## Other builds and processors
 
-The [CI workflow](../.github/workflows/tests.yml) runs every job on Ubuntu. It has no macOS job, so
-run the suite on macOS before a release. The examples below use the same targets
-and keep build products in `tests/.build/`.
+[run_variant.sh](run_variant.sh) builds the whole suite another way and runs it. The
+[CI workflow](../.github/workflows/tests.yml) calls the same script. It runs every job on Ubuntu and
+has no macOS job, so run the suite on macOS before a release.
+
+| Variant | What it shows | Needs |
+|---|---|---|
+| `x86` | x86-64 code, as on GitHub's machines, which have no fused multiply-add here. Results can differ from an Apple processor's in the last digits | macOS with Rosetta |
+| `sanitizers` | The suite under AddressSanitizer and UndefinedBehaviorSanitizer, the vendored C code included | clang |
+| `node` | WebAssembly under Node.js, with musl's math library: the snapshot tolerances on a second implementation | `emcc`, `em++` and `node` on PATH |
+| `android` | Links only: the library for arm64 and x86-64 and the suite for arm64, at API level 21 | the NDK, from `ANDROID_NDK_LATEST_HOME` or, on macOS, Android Studio's newest |
 
 ### Emscripten
 
-The `emscripten` job builds a library archive without exceptions. The
+The `emscripten` job also builds a library archive without exceptions, as clients do. The
 [split check](check_wasm_split.sh) compares the bytes of a core-only WebAssembly module
-linked with and without the optional sources. The job then runs the full suite under Node.js
-to exercise musl's math library and the snapshot tolerances on a second implementation.
-
-Put `emcc`, `em++`, `emar` and `node` on PATH. For the split check, set `EM_CACHE` to a
-writable copy if the install's cache is read-only. CI uses the default exception mode for Catch2. With `-fwasm-exceptions`, some SDKs
-need to build a missing compiler-rt variant in the cache.
-
-```bash
-(
-    set -e
-    . tests/sources.sh
-    mkdir -p tests/.build
-    out=$(mktemp -d tests/.build/wasm.XXXXXX) || exit 1
-    for f in $MDC_SRCS; do
-        em++ -std=c++17 -O2 -fno-exceptions -I. -c "$f" -o "$out/${f##*/}.o"
-    done
-    emar rcs "$out/libmdc.a" "$out"/*.o
-    tests/check_wasm_split.sh
-    emcc -std=c99 -O2 -w -c tests/third_party/astronomy/astronomy.c -o "$out/astro.o"
-    em++ -std=c++17 -O2 -I. $MDC_SRCS $MDC_TESTS \
-        tests/third_party/catch2/catch_amalgamated.cpp "$out/astro.o" \
-        -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4MB -o "$out/mc_tests.js"
-    node "$out/mc_tests.js"
-)
-```
+linked with and without the optional sources. Set `EM_CACHE` to a writable copy if the install's
+cache is read-only. The suite uses the default exception mode for Catch2. With `-fwasm-exceptions`, some
+SDKs need to build a missing compiler-rt variant in the cache.
 
 ### Android NDK
 
-The `android-ndk` job links shared libraries for arm64 and x86-64 at API level 21 and
-links the suite for arm64. Catch2 uses Android logging, so the suite needs `-llog`.
-Running it against Android's Bionic math library requires a device or emulator. CI stops
-at the link check. Set `ANDROID_NDK_LATEST_HOME` to an NDK installation for your host
-(Android Studio on macOS puts them in `~/Library/Android/sdk/ndk/<version>`).
-
-```bash
-(
-    set -e
-    . tests/sources.sh
-    mkdir -p tests/.build
-    out=$(mktemp -d tests/.build/android.XXXXXX) || exit 1
-    bins=("${ANDROID_NDK_LATEST_HOME:?}"/toolchains/llvm/prebuilt/*/bin)
-    bin=${bins[0]}
-    for target in aarch64-linux-android21 x86_64-linux-android21; do
-        for f in $MDC_SRCS; do
-            "$bin/clang++" --target="$target" -std=c++17 -O2 -fno-exceptions -I. \
-                -c "$f" -o "$out/${f##*/}.$target.o"
-        done
-        "$bin/clang++" --target="$target" -shared "$out"/*."$target".o \
-            -o "$out/libmdc.$target.so"
-    done
-    "$bin/clang" --target=aarch64-linux-android21 -std=c99 -O2 -w \
-        -c tests/third_party/astronomy/astronomy.c -o "$out/astro.o"
-    "$bin/clang++" --target=aarch64-linux-android21 -std=c++17 -O2 -I. \
-        $MDC_SRCS $MDC_TESTS tests/third_party/catch2/catch_amalgamated.cpp \
-        "$out/astro.o" -llog -o "$out/mc_tests_android"
-    file "$out/mc_tests_android"
-)
-```
+Catch2 uses Android logging, so the suite links with `-llog`. Running it against Android's Bionic math
+library requires a device or emulator. The script and CI stop at the link.
 
 ## Goldens
 
