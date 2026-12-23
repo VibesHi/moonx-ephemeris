@@ -1,6 +1,6 @@
 # Architecture
 
-For developers embedding or maintaining MoonDataCalculator, this page maps the
+For developers embedding or maintaining MoonX Ephemeris, this page maps the
 public calls to the code and data they need.
 
 ## Linking and ownership

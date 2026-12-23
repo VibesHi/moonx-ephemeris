@@ -1,4 +1,4 @@
-# MoonDataCalculator documentation
+# MoonX Ephemeris documentation
 
 This guide helps developers integrate the library and helps readers check the
 meaning, origin and accuracy of a result.

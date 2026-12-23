@@ -34,7 +34,8 @@ work ready to push or merge, not at every commit.
      `.md` or code.
    - **People.** No personal data in examples, tests or notes: names, birth dates and places,
      charts, addresses. Use invented or historical data.
-   - **Internal matters.** No client, product or team details, no quotes from conversations, no
+   - **Internal matters.** The README names the MoonX products that use the library. Nothing
+     else about them, their code or the team, no quotes from conversations, no
      plans that concern only the maintainer.
    - **The repository itself.** No notes about rewriting its history, clean-ups or old commit IDs.
    - **Commit messages.** The same four points. A message says what changed and why.

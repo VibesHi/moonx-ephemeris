@@ -1,7 +1,7 @@
 #ifndef MDC_MDC_PLANETS_H
 #define MDC_MDC_PLANETS_H
 
-/* MoonDataCalculator — Planets module. The compiled tables cover Mercury through Pluto from
+/* MoonX Ephemeris — Planets module. The compiled tables cover Mercury through Pluto from
  * JPL DE441 and five small bodies from JPL Horizons. See docs/api.md.
  *
  * The core (mdc.h) is independent of these tables. See docs/performance.md for sizes.

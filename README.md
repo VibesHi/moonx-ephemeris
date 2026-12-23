@@ -1,8 +1,33 @@
-# MoonDataCalculator
+# MoonX Ephemeris
 
-MoonDataCalculator is an embeddable C++17 library for developers building calendars,
-sky displays and charts. Its C interface works offline. All ephemeris data needed at
-run time are compiled into the modules you link.
+MoonX Ephemeris calculates where the Moon, the Sun and the planets are, and what follows from
+it: phases, rise and set, lunar days, eclipses, zodiac signs and houses. It is an embeddable
+C++17 library with a C interface for developers building calendars, sky displays and charts.
+It works offline: all ephemeris data needed at run time are compiled into the modules you link.
+
+It is the calculation library behind [MoonX](https://moonx.app): the apps for iOS and Android, with
+more than 3 million downloads, the website and the MCP service for AI assistants.
+
+## Built on official sources
+
+- **Positions** of the Sun, the Moon and the planets are fitted to DE441, the planetary and lunar
+  ephemeris of NASA's Jet Propulsion Laboratory. Chiron and four asteroids use JPL's orbits.
+- **Earth's orientation and the constellations** follow the standards of the International
+  Astronomical Union and the IERS.
+- **Phases, seasons, rise and set** use the definitions of the U.S. Naval Observatory.
+- **Eclipses** use the method of NASA's *Five Millennium Canons*.
+- **Tithis and the Lahiri zodiac** follow the *Indian Astronomical Ephemeris*.
+- **Astrological systems**, which no official body defines, come from the original publications of
+  their authors.
+
+Every group of results is also checked against a reference. For example, the Moon's longitude differs
+from DE441 by 0.15″ RMS between about −2000 and +3000: less than 1/12,000 of the Moon's width in the sky.
+
+**[Where the results come from](docs/sources.md)** names, for every result, the authority whose data
+or definition it uses and how closely it matches. It also says where the library makes its own choice,
+such as the default aspect orbs. The measurements are in [Accuracy](docs/accuracy.md).
+
+## Modules
 
 | Link | Include | What you can calculate |
 |---|---|---|
@@ -10,12 +35,9 @@ run time are compiled into the modules you link.
 | `mcApiAstro` | [mdc_astro.h](src/mdc_astro.h) | Seasons, previous and next Sun crossings, sign lookup and complete Sun and Moon sign intervals, sidereal longitudes with four ayanamsas, lunar and solar eclipses with contacts and local visibility, constellations, apparent sidereal time, chart angles, the Lot of Fortune by day and night, house cusps and assignment by longitude, aspects, lunar nodes and mean or osculating apogee as an element or a sky direction |
 | `mcApiPlanets` | [mdc_planets.h](src/mdc_planets.h) | Positions, rates, stations, retrograde cycles and tropical sign changes for Mercury through Pluto, excluding Earth, plus Chiron, Ceres, Pallas, Juno and Vesta. Exact Moon aspects to these bodies and the Sun. Void-of-course intervals, from the Moon's last exact aspect in a sign until it leaves the sign |
 
-Each optional module depends only on the core. The Sun is fitted directly to JPL DE441.
-The Moon combines a lunar series with a DE441 fit. Both directions are apparent,
-including light time. The planet tables represent DE441 and the small-body tables use
-JPL Horizons. Positions share an IAU 2006 frame and a common nutation model.
-[Where the results come from](docs/sources.md) names, for every result, the authority
-whose data or definition it uses and how closely it matches that authority.
+Each optional module depends only on the core. The Sun is fitted directly to DE441, and the
+Moon combines a lunar series with a DE441 fit. Directions are apparent, including light
+time. All positions share an IAU 2006 frame and a common nutation model.
 
 ## Read a phase and the Moon's age
 

@@ -1,7 +1,7 @@
 #ifndef MDC_MDC_ASTRO_H
 #define MDC_MDC_ASTRO_H
 
-/* MoonDataCalculator — optional astro module for chart calculations and event searches.
+/* MoonX Ephemeris — optional astro module for chart calculations and event searches.
  * This C interface depends on the core (mdc.h). Calls are stateless and can run
  * concurrently with separate output storage.
  *

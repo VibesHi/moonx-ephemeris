@@ -1,7 +1,7 @@
 #ifndef MDC_MDC_H
 #define MDC_MDC_H
 
-/* MoonDataCalculator public API — stateless, C-valid header.
+/* MoonX Ephemeris public API — stateless, C-valid header.
  *
  * Calls have no hidden state and can run concurrently with separate output storage.
  * Angles are in radians and distances in kilometers. Geographic longitude is east-positive

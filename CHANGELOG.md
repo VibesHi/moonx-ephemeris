@@ -7,6 +7,9 @@ may move by the amounts listed here. Releases before 3.4.0 are available as git 
 
 ## 3.6.0
 
+The library is now called MoonX Ephemeris. Earlier releases are named MoonDataCalculator, which is
+where the prefix `mdc` comes from. Function names, headers and link targets are unchanged.
+
 This release adds 17 functions and one ayanamsa. Every existing function keeps its arguments, units
 and return codes. The size and speed figures compare it with 3.5.0.
 

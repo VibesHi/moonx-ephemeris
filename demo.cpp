@@ -63,7 +63,7 @@ int main()
     const double riseFrom = 1690664400.0 - kEpochSeconds - 4 * 3600.0 - 40 * 60.0 + 110;
 
     std::cout << std::fixed << std::setprecision(6);
-    std::cout << "MoonDataCalculator — src/mdc.h" << std::endl;
+    std::cout << "MoonX Ephemeris — src/mdc.h" << std::endl;
 
     int major = 0, minor = 0, patch = 0;
     PrintStatusOrExit("mdcVersion: ", mdcVersion(&major, &minor, &patch));
