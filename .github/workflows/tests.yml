@@ -2,8 +2,8 @@ name: tests
 
 on:
   push:
-    branches: ["**"]
-  pull_request:
+    branches: [master]
+  pull_request:  # a branch is tested in its pull request, once per push
 
 jobs:
   test:
