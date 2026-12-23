@@ -3,6 +3,24 @@
 Rules for any change to what the library computes, measures or says: code, generated data, tests
 and documentation. Coding agents follow the same rules ([AGENTS.md](AGENTS.md)).
 
+## Judge the request first
+
+A request for a new function or a changed result can be wrong: a loose definition, a formula nobody
+publishes, or something an existing call already gives. Before writing code, find out:
+
+- **The definition.** Which published source defines the result, and does the request state it as the
+  source does? Read the source.
+- **What exists.** Does a call in [docs/api.md](docs/api.md) already give it, alone or with a line of the
+  caller's own code?
+- **The shape.** What is the smallest function that answers it, in the form of its neighbours?
+- **The effect.** What does it add in size, and which existing results would move, by how much? Measure
+  with a prototype outside the repository.
+
+Put the answers in an issue, or to the maintainer directly, and wait for a yes before building. The
+approved proposal becomes a note in `_analysis/`, committed with the first branch that carries it out.
+If a later measurement shows that a detail should differ, say so in the pull request. If it changes what
+the caller gets, ask again first.
+
 ## Change checklist
 
 Work through it for every change that adds or changes a function, a result, a figure or a statement
@@ -20,6 +38,7 @@ about the library. Skip only the steps that do not apply.
 2. **Contract.** Before coding, write down the definition, units, frame, time scale, supported date
    range, edge cases and failure codes. They go in [docs/conventions.md](docs/conventions.md) and in
    the function's header comment.
+   - A function that searches for an event also follows [the rules for searches](#a-new-search-for-an-event).
    - Version (`MDC_VERSION_*` in [src/mdc.h](src/mdc.h)), compared with the latest `v*` tag, by
      the rule in [Versions](#versions). Raise it once per release, in the first change that needs
      it, and reset the lower parts to 0.
@@ -55,6 +74,9 @@ about the library. Skip only the steps that do not apply.
      new file is a source either way. [CMakeLists.txt](CMakeLists.txt), which CI builds, assigns
      each source to a module by its folder; the test run fails when the lists in sources.sh
      disagree with the folders.
+   - Shell scripts must run in macOS's bash 3.2 and in Ubuntu's: `grep` rather than `rg`, no options that
+     only GNU tools have. `set -e` has no effect inside `if ( … )` or before `||`, so a script that runs
+     other checks starts each as its own command and looks at its exit status.
 4. **Tests.**
    - Reference values (goldens) come from the authority, written by a script with pinned inputs,
      over the widest range the authority covers. Limits are measured values rounded up; later they
@@ -74,13 +96,23 @@ about the library. Skip only the steps that do not apply.
      `src/moon/` or `src/sun/`, the four fitted includes
      ([tools/sunmoon](tools/sunmoon/README.md#regenerate-and-compare)), whose README table must
      then match the driver's printout. Commit what moved and report by how much.
-   - Run `tests/run_tests.sh` (including the offline Python regression tests),
-     `tests/check_exports.sh`, `tests/check_wasm_split.sh` and
-     the [Android NDK build](tests/README.md#android-ndk), which CI also runs
-     ([.github/workflows/tests.yml](.github/workflows/tests.yml)). For changes to shared code add
-     `tests/run_tidy.sh`, `tests/run_tsan.sh`, the
-     [sanitizer run](tests/README.md#coverage-and-other-checks) and the
-     [suite under Node.js](tests/README.md#emscripten), which CI also runs.
+   - Compare the results of two different functions with a tolerance, not for equal numbers, unless the
+     contract promises the same number. Apple processors use fused multiply-add and GitHub's x86
+     machines do not, so the last digits differ. Take the tolerance of a new snapshot field from the
+     spread between the builds of `tests/run_all.sh`, and note the reason beside it when the quantity
+     is flat, like the time of a perigee.
+   - Before you call new code tested, break it on purpose, one mistake at a time (a wrong sign, `<` for
+     `<=`, a skipped step), and see that a test fails each time. Name in the pull request any part that
+     no test can reach.
+   - While you work, run [tests/run_tests.sh](tests/run_tests.sh). Run
+     [tests/run_all.sh](tests/run_all.sh) once before a push: it runs what GitHub requires on a
+     pull request ([.github/workflows/tests.yml](.github/workflows/tests.yml)), and the suite as x86-64
+     code on an Apple processor, in a minute or two. Each check can also be run alone
+     ([test guide](tests/README.md#coverage-and-other-checks)).
+   - After a change to library sources, work in this order, so that nothing slow runs twice:
+     `tests/run_all.sh tidy` and the new tests alone, then the snapshot, then `tests/run_all.sh`, in which
+     only `tests` may fail and only for records that are out of date. Then regenerate those records
+     (goldens, sizes, step 5's tables) and finish with `tests/run_tests.sh`.
 5. **Measure.**
    - Accuracy: compare with the authority over the widest range it covers. Where the comparison is
      narrower, say why; where it is a sample, extend it. Report N, RMS and worst, the era and the
@@ -88,12 +120,14 @@ about the library. Skip only the steps that do not apply.
      [docs/accuracy.md](docs/accuracy.md) and prints its tables; run the groups a change affects
      and update every figure that moved. The test run fails until each group whose sources changed
      has been rerun and `tables.py --compare` has found all its rows in the page.
+     `tools/accuracy/all.sh` does both for every group with one command.
    - Cost: give a new function a case in [tests/bench/bench.cpp](tests/bench/bench.cpp). Measure
      size and speed before and after, with the method in [docs/performance.md](docs/performance.md).
      Almost any change to library sources moves the linked sizes: run `tests/measure_sizes.sh`
      before and after, and update the table when a figure moves. The test run fails until it has
      found every size in the table. Timings are not checked: re-measure them, with the method in
-     performance.md, whenever a change can move them.
+     performance.md, whenever a change can move them. To time only new cases, give the benchmark part of
+     their name, and time a few published cases with them as a control.
 6. **Document.** Each fact has one home, listed below. A page that repeats a figure must match its
    home; update both in the same change. `tests/check_docs.py`, run by `tests/run_tests.sh`, fails
    when a link, an anchor or a repository path named in a public page is broken, when a
@@ -126,6 +160,30 @@ about the library. Skip only the steps that do not apply.
    report, list each file the matching rows name: updated, or why it needed no change. A reviewer
    checks the change against the same table.
 
+## A new search for an event
+
+These are the rules for every new function that finds the next or the most recent event. Older functions
+keep the contracts they have.
+
+- **Direction.** A next search looks strictly after its input, a most recent search strictly before it.
+- **One event, one time.** Every start and both directions return the same `double` for an event. Solve
+  between points that do not depend on the caller's time, such as a fixed grid in TT or a station.
+- **Continuing.** The next call starts at the exact returned time. The `when + 60` of older searches loses
+  an event when two lie less than a minute apart.
+- **Steps of ΔT.** The model steps back at eight dates, so a stretch of TT repeats. The event is reported
+  once, at the earlier engine time (`FirstTimeAt` in [src/core.h](src/core.h)).
+- **The ends.** Say what the caller gets when no event is left within the supported times or the body's
+  data: in the core status 0 with NaN and −1, in the planets module status 5. Say whether an event past the
+  last supported input can be returned.
+- **Targets.** Equal targets, and targets that come out at one time, are one event with the lowest index.
+- **Precision.** Say how closely the time is solved, and what happens where the quantity is flat or
+  turns back just at the target.
+
+Its tests cover: the published reference in both directions; walks forward and backward over the whole
+range that give the same list; starts at an event, one `double` beside it and between two; targets a
+minute, a second and nothing apart; a turning point just short of a target, at it and just past it;
+each step of ΔT; the first and last dates and the ends of the data; and every argument error.
+
 ## What each kind of change touches
 
 "Checked" marks what the test run or CI fails on when it is missing. Everything else is checked
@@ -135,13 +193,13 @@ only by the author and the reviewer.
 |---|---|
 | New public function | Header comment in `src/mdc*.h`. CHANGELOG.md under Added. [docs/api.md](docs/api.md) (checked). Contract in [docs/conventions.md](docs/conventions.md). [docs/sources.md](docs/sources.md): whose method and data compute it, what it was checked against and the headline agreement, linked to accuracy.md (presence checked). The measurement in [docs/accuracy.md](docs/accuracy.md) from [tools/accuracy](tools/accuracy/README.md) or a new sweep there. Goldens and tests. Snapshot and thread-safety check (checked). Benchmark case and [docs/performance.md](docs/performance.md) row (checked), sizes from `tests/measure_sizes.sh`. [README.md](README.md) module table when it adds a kind of result. Minor version (checked). |
 | Change to what an existing function computes | Snapshot, regenerated and reviewed (checked: the test run fails until then). Goldens computed from library sources and the fitted includes (step 4; checked). Affected tools/accuracy groups, then every figure that moved in accuracy.md (table rows and quoted results that a sweep prints are checked, the rest of the text is not) and its repeats in sources.md and README.md (repeats checked). Sizes (checked) and timings in performance.md. The topic page if the method changed. conventions.md if a definition changed. CHANGELOG.md under Changed, with the measured size (checked: an entry is required once the snapshot differs from the latest tag's). Minor version, or major if a unit, frame, time scale, range or return code changed ([Versions](#versions)). |
-| New data source, generator or golden | Generator under `tools/` or `tests/gen_*` with pinned inputs, any fetch script (`fetch_*`), and its README. Their entry in [tests/fingerprints.py](tests/fingerprints.py) (checked). [tests/README.md](tests/README.md) for a golden (checked). [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): credit and the source's reuse terms. [docs/references.md](docs/references.md): citation. sources.md: where the result's data comes from. |
+| New data source, generator or golden | Generator under `tools/` or `tests/gen_*` with pinned inputs, any fetch script (`fetch_*`), and its README. Their entry in [tests/fingerprints.py](tests/fingerprints.py) (checked). [tests/README.md](tests/README.md) for a golden (checked). [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): credit and the source's reuse terms (that each download site is named there is checked). [docs/references.md](docs/references.md): citation. sources.md: where the result's data comes from. |
 | New option on an existing function | Its header comment and [docs/api.md](docs/api.md). [docs/conventions.md](docs/conventions.md). sources.md and accuracy.md for the option's method and measurement. A snapshot scenario and tests that use it. A benchmark case and performance.md row when its cost differs. README.md "Not included" if it was listed there. CHANGELOG.md under Added. Minor version. |
 | Removed or renamed function | Header, api.md, sources.md, performance.md and every page naming it (an unknown name is checked), the benchmark, the snapshot and thread-safety check (they stop compiling), tests, accuracy.md rows and the sweep that printed them, README.md's example (checked: it is compiled), THIRD_PARTY_NOTICES.md if it names the file. A deprecation in a minor release first, then the change in a major one (checked), under Removed in CHANGELOG.md. |
 | New source file, split or rename | [tests/sources.sh](tests/sources.sh) (checked against the folders and the test files), [CMakeLists.txt](CMakeLists.txt) (CI builds it), the files named by `tools/sunmoon/generate.py` and the tools/planets recipe, THIRD_PARTY_NOTICES.md where it names the file (checked), README.md for build steps. |
 | New module (`src/<name>/` and `src/mdc_<name>.h`) | Everything in the row above, the header lists in `tests/check_docs.py`, `tests/check_exports.sh`, `tests/check_wasm_split.sh` and `tests/measure_sizes.sh` (checked: a new public header fails until then), the source list in `tests/fingerprints.py`, CMakeLists.txt, [docs/architecture.md](docs/architecture.md), README.md's module table and performance.md's size table. |
 | Third-party code in `tests/third_party/` | Its README there: the SHA-256 of every vendored source file (checked), version, source link and any local patch. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). |
-| A new, renamed or removed gate or CI job | The required checks in GitHub's ruleset for `master`, which go by job name. [.github/workflows/tests.yml](.github/workflows/tests.yml), the gate list in step 4, the commands in [tests/README.md](tests/README.md), and the gate lists in README.md and docs/architecture.md. |
+| A new, renamed or removed gate or CI job | The required checks in GitHub's ruleset for `master`, which go by job name. [.github/workflows/tests.yml](.github/workflows/tests.yml), [tests/run_all.sh](tests/run_all.sh), step 4, the commands in [tests/README.md](tests/README.md), and the gate lists in README.md and docs/architecture.md. |
 | Documentation only | The statement's home (below), its repeats (figures checked), [docs/README.md](docs/README.md) for a new page (checked). |
 
 ## Branches and pull requests
@@ -167,11 +225,19 @@ development branch.
 3. **Review before you push**, by [the list in AGENTS.md](AGENTS.md#before-a-push-or-a-merge-to-master).
    A pushed branch is public at once, and the commits of a pull request stay visible after its branch
    is deleted.
-4. **Open a pull request** to `master`. Say what changes and why, name the sources, give the measured
-   effect, and add the list from the checklist's Review step. Open it as a draft while it is unfinished.
+   Push by commit and name, `git push origin COMMIT:refs/heads/BRANCH`. A Git client pushes the branch
+   that is checked out, which may already be the next one.
+4. **Open a pull request** to `master` and fill in [the template](.github/pull_request_template.md): what
+   changes and why, the sources, the measured effect and the list from the checklist's Review step. Open
+   it as a draft while it is unfinished.
 5. **Merge** when the required checks pass, with a merge commit, and delete the branch. Squashing or
    rebasing on GitHub would give the commits new IDs, and the working record in `_analysis/` names
    commits by ID. If `master` has moved and the two conflict, merge `master` into the branch.
+
+**Several features in one release.** Give each its own branch and pull request. All of them edit the
+changelog and the recorded fingerprints, so start each branch from the tip of the one before instead
+of waiting for its merge, and merge them in that order. The first one raises the version and opens the
+changelog section, and the others add to it. The release is tagged after the last merge.
 
 ## Versions
 

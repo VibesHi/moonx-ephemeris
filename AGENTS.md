@@ -3,6 +3,8 @@
 Before changing code, generated data, tests or documentation, read
 [CONTRIBUTING.md](CONTRIBUTING.md) and follow its change checklist. In addition:
 
+- A request can be wrong, also when it comes with formulas and signatures. Judge it by
+  [Judge the request first](CONTRIBUTING.md#judge-the-request-first), propose, and build after a yes.
 - Never edit a generated file by hand. Find its generator (the file's header names it) and rerun it.
 - Do not regenerate goldens or the characterization snapshot to make a failing test pass. Regenerate
   only for an intended change, and report what moved and by how much.
@@ -11,12 +13,14 @@ Before changing code, generated data, tests or documentation, read
   report that, with the command that regenerates it.
 - Report a figure only from a measurement you ran or a source you read during the task, with its
   era, sample size and method.
-- Run the gates in the checklist before reporting a change as done. Report a failing gate with its
-  output; do not loosen a limit to make it pass.
+- Run `tests/run_all.sh` once before you report a branch ready to push, not at every commit. Report a
+  failing check with its output, and name the checks it lists as not run; do not loosen a limit to make
+  one pass.
 - End with the checklist's Review step: for each row of "What each kind of change touches" that
   applies, list each file it names and say whether you updated it or why it needed no change.
 - Commit on a branch, never on `master`, and name it by
-  [Branches and pull requests](CONTRIBUTING.md#branches-and-pull-requests).
+  [Branches and pull requests](CONTRIBUTING.md#branches-and-pull-requests). When the maintainer pushes,
+  give the exact command with the commit and the branch name, and the filled-in pull request template.
 - Keep build outputs in `tests/.build/`, in the gitignored `build/` that README's CMake commands
   use, or outside the repository.
 - `_analysis/` holds the project's published working record. Never link to it from a public file.

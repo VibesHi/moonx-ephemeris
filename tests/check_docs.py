@@ -17,6 +17,8 @@
 - Every golden in tests/goldens/ is described in tests/README.md, every test file is in its
   table, every page in docs/ (subfolders included) is listed in docs/README.md, and each README
   in tests/third_party/ pins the SHA-256 of every vendored source file, which must match.
+- THIRD_PARTY_NOTICES.md names every site that a generator, a fetch script or an input list
+  downloads from. Whether it states the site's reuse terms correctly is for the reviewer.
 Run from anywhere: python3 tests/check_docs.py
 """
 import hashlib
@@ -109,6 +111,16 @@ for page in public_markdown():
                 continue
             if not (ROOT / named).exists() and not ((ROOT / page).parent / named).exists():
                 errors.append(f"{page}:{number}: names {named}, which does not exist")
+
+# --- Download sites ----------------------------------------------------------------------------
+notices = text("THIRD_PARTY_NOTICES.md")
+for pattern in ("tests/gen_*", "tests/fetch_*", "tools/*/*.py", "tools/*/*.sh", "tools/accuracy/inputs/*.tsv"):
+    for path in sorted(ROOT.glob(pattern)):
+        for site in sorted(set(re.findall(r"https?://([\w.-]+\.\w+)", path.read_text(encoding="utf-8")))):
+            # Without its first label, so that datacenter.iers.org is covered by www.iers.org.
+            if site.split(".", 1)[1] not in notices:
+                errors.append(f"{path.relative_to(ROOT)}: downloads from {site}, which THIRD_PARTY_NOTICES.md "
+                              "does not name with its reuse terms")
 
 # --- Public functions --------------------------------------------------------------------------
 PUBLIC_HEADERS = ["src/mdc.h", "src/mdc_astro.h", "src/mdc_planets.h"]
