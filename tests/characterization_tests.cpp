@@ -454,6 +454,17 @@ TEST_CASE("characterization_planet_ingress_match_snapshot", "[char][planets]") {
     }
 }
 
+TEST_CASE("characterization_planet_longitudes_match_snapshot", "[char][planets]") {
+    std::array<double, 156> got{};
+    ComputePlanetLongitudes(got);
+    static_assert(std::size(kCharPlanetLongitudes) == got.size());
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        CAPTURE(k);
+        // Times are solved to 0.01 s.
+        CHECK(CharClose(got[k], kCharPlanetLongitudes[k], k % 3 == 0 ? .02 : 0.0));
+    }
+}
+
 TEST_CASE("characterization_sky_matches_snapshot", "[char][astro]") {
     static_assert(std::size(kCharSky) == std::size(kCharScenarios), "one sky row per scenario");
     for (std::size_t i = 0; i < std::size(kCharScenarios); ++i) {

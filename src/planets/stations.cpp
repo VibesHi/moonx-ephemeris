@@ -1,4 +1,7 @@
 #include "stations.h"
+#include "../core.h"
+#include "../math/deltat.h"
+#include "../math/utils.h"
 #include "apparent.h"
 #include "planet_data.h"
 
@@ -51,12 +54,13 @@ double ApparentLongitude(int index, double tt, bool& ok)
     return a.lonRad;
 }
 
-// Use Illinois (modified regula falsi) to narrow the root bracket [a, b] to kStationToleranceDays.
+// Use Illinois (modified regula falsi) to narrow the root bracket [a, b] to `tolerance` days.
 // f(a) and f(b) must have opposite signs.
-template <typename F> bool Solve(F f, double a, double fa, double b, double fb, double& root)
+template <typename F>
+bool Solve(F f, double a, double fa, double b, double fb, double& root, double tolerance = kStationToleranceDays)
 {
     int side = 0;
-    for (int i = 0; i < kMaxRefine && b - a > kStationToleranceDays; ++i)
+    for (int i = 0; i < kMaxRefine && b - a > tolerance; ++i)
     {
         const double c = (a * fb - b * fa) / (fb - fa);
         bool ok = false;
@@ -83,7 +87,7 @@ template <typename F> bool Solve(F f, double a, double fa, double b, double fb, 
         }
     }
     root = 0.5 * (a + b);
-    return b - a <= kStationToleranceDays;
+    return b - a <= tolerance;
 }
 
 } // namespace
@@ -282,6 +286,168 @@ bool NextZodiacIngress(int index, double fromTt, Ingress& out)
         la = lb;
     }
     return false;
+}
+
+namespace
+{
+
+// A sample of the motion. `rate` is NaN until something needs it: it costs two positions.
+struct Place
+{
+    double tt, lon, rate;
+};
+
+bool LongitudeAt(int index, double tt, Place& p)
+{
+    bool ok = false;
+    p = {tt, ApparentLongitude(index, tt, ok), std::nan("")};
+    return ok;
+}
+
+bool PlaceAt(int index, double tt, Place& p)
+{
+    return LongitudeAt(index, tt, p) && LongitudeRate(index, tt, p.rate);
+}
+
+// The last place with data on the way from `inside`, which has them, to `outside`.
+void ClipToData(int index, const Place& inside, double outside, Place& p)
+{
+    p = inside;
+    for (;;)
+    {
+        const double mid = (p.tt + outside) / 2;
+        if (mid == p.tt || mid == outside) return;
+        Place m{};
+        if (PlaceAt(index, mid, m)) p = m;
+        else outside = mid;
+    }
+}
+
+} // namespace
+
+bool LongitudeEvent(int index, double tSec, int direction, const double* targets, int count, double& when,
+                    int& target, bool& retrograde)
+{
+    constexpr double second = 1. / 86400;
+    // The longitude can step back by up to 0.9 microradians where two data segments join. Targets this
+    // close can be reached in another order than that of their longitudes.
+    constexpr double close = 2e-6;
+    const double step = kScanStepDays[index], reach = step * kMaxRateDegPerDay[index] * (kPi / 180);
+    const auto ttOf = [](double t) { return TerrestrialTimeDays((t - kEngineEpochToUtSeconds) / 86400); };
+    // In [0, 2*pi), so that 0 and 2*pi are one target and not two that differ by rounding.
+    const auto lonOf = [targets](int j)
+    {
+        const double lon = std::fmod(targets[j], 2 * kPi);
+        return lon < 0 ? lon + 2 * kPi : lon;
+    };
+    const auto rate = [index](double tt, bool& ok)
+    {
+        double r = 0;
+        ok = LongitudeRate(index, tt, r);
+        return r;
+    };
+
+    // Look from a second behind tSec: a Delta T step can repeat up to 0.26 s of Terrestrial Time.
+    const double from = ttOf(tSec) - direction * second;
+    const double end = ttOf(direction > 0 ? kMaxSupportedTimeSeconds : kMinSupportedTimeSeconds);
+    Place a{}, b{};
+    if (!LongitudeAt(index, ttOf(tSec), a)) return false;
+
+    // Look for the event on one piece of one-way motion from lo to hi, in time order.
+    const auto findOn = [&](const Place& lo, const Place& hi)
+    {
+        if (direction * (from - (direction > 0 ? hi : lo).tt) >= 0) return false;
+        const int sense = std::remainder(hi.lon - lo.lon, 2 * kPi) < 0 ? -1 : 1;
+        const auto past = [sense](const Place& p, double lon) { return sense * std::remainder(p.lon - lon, 2 * kPi); };
+        // Take the targets in the order of motion. `done` is how far the last one lies from lo.
+        double done = direction > 0 ? -1 : 2 * kPi;
+        if (direction * (from - (direction > 0 ? lo : hi).tt) > 0)
+        {
+            Place p{};
+            if (LongitudeAt(index, from, p)) done = -past(lo, p.lon) - direction * close;
+        }
+        bool found = false;
+        double foundAt = 0;
+        for (;;)
+        {
+            int next = -1;
+            double at = 0;
+            for (int j = 0; j < count; ++j)
+            {
+                const double lon = lonOf(j), before = past(lo, lon);
+                if (before < 0 && past(hi, lon) >= 0 && direction * (-before - done) > 0 &&
+                    (next < 0 || direction * (-before - at) < 0))
+                {
+                    next = j;
+                    at = -before;
+                }
+            }
+            if (next < 0 || (found && direction * (at - foundAt) > close)) return found;
+            const double lon = lonOf(next);
+            const auto offset = [index, lon, sense](double tt, bool& good)
+            { return sense * std::remainder(ApparentLongitude(index, tt, good) - lon, 2 * kPi); };
+            double root = hi.tt;
+            if (past(hi, lon) > 0)
+                Solve(offset, lo.tt, past(lo, lon), hi.tt, past(hi, lon), root, .01 * second);
+            const double t = core::TimeOfTt(root);
+            if (direction * (t - tSec) > 0 &&
+                (!found || direction * (t - when) < 0 || (t == when && next < target)))
+            {
+                if (!found) foundAt = at;
+                found = true;
+                when = t;
+                target = next;
+                retrograde = sense < 0;
+            }
+            done = at;
+        }
+    };
+
+    int k = static_cast<int>(std::floor(from / step)) + (direction > 0 ? 0 : 1);
+    bool covered = LongitudeAt(index, k * step, a);
+    for (;;)
+    {
+        if (covered)
+        {
+            // Skip the steps in which the fastest motion reaches no target.
+            double nearest = 2 * kPi;
+            for (int j = 0; j < count; ++j)
+                nearest = std::fmin(nearest, std::fabs(std::remainder(lonOf(j) - a.lon, 2 * kPi)));
+            const int skip = static_cast<int>(nearest / reach);
+            if (skip > 0)
+            {
+                k += direction * skip;
+                if (direction * (k * step - end) > 0 || !LongitudeAt(index, k * step, a)) return false;
+                continue;
+            }
+            if (std::isnan(a.rate)) covered = LongitudeRate(index, a.tt, a.rate);
+        }
+        k += direction;
+        const bool more = PlaceAt(index, k * step, b);
+        if (!more)
+        {
+            if (!covered) return false;
+            ClipToData(index, a, k * step, b);
+        }
+        if (!covered) ClipToData(index, b, (k - direction) * step, a);
+        const Place& lo = direction > 0 ? a : b;
+        const Place& hi = direction > 0 ? b : a;
+        if ((lo.rate > 0) == (hi.rate > 0))
+        {
+            if (findOn(lo, hi)) return true;
+        }
+        else
+        {
+            Place turn{};
+            if (!Solve(rate, lo.tt, lo.rate, hi.tt, hi.rate, turn.tt)) return false;
+            if (!LongitudeAt(index, turn.tt, turn)) return false;
+            if (direction > 0 ? findOn(lo, turn) || findOn(turn, hi) : findOn(turn, hi) || findOn(lo, turn))
+                return true;
+        }
+        if (!more || direction * (b.tt - end) > 0) return false;
+        a = b;
+        covered = true;
+    }
 }
 
 bool NextRetrogradeCycle(int index, double fromTt, RetrogradeCycle& out)

@@ -343,6 +343,27 @@ int main()
         mdcNextPlanetZodiacIngress(t, 9, &a, &g, &r);
         Sink(a);
     });
+    {
+        // 288 longitudes, spread over the circle.
+        double targets[288];
+        for (int j = 0; j < 288; ++j) targets[j] = std::fmod(j * 1.7, 2 * kPi);
+        int j = 0, r = 0;
+        Time("mdcNextPlanetLongitude (Mercury, 1 target)", [&](double t) {
+            mdcNextPlanetLongitude(t, 1, targets + 1, 1, &a, &j, &r); Sink(a);
+        });
+        Time("mdcNextPlanetLongitude (Mercury, 288 targets)", [&](double t) {
+            mdcNextPlanetLongitude(t, 1, targets, 288, &a, &j, &r); Sink(a);
+        });
+        Time("mdcNextPlanetLongitude (Pluto, 1 target)", [&](double t) {
+            mdcNextPlanetLongitude(t, 9, targets + 1, 1, &a, &j, &r); Sink(a);
+        });
+        Time("mdcNextPlanetLongitude (Pluto, 288 targets)", [&](double t) {
+            mdcNextPlanetLongitude(t, 9, targets, 288, &a, &j, &r); Sink(a);
+        });
+        Time("mdcMostRecentPlanetLongitude (Mercury, 288 targets)", [&](double t) {
+            mdcMostRecentPlanetLongitude(t, 1, targets, 288, &a, &j, &r); Sink(a);
+        });
+    }
     Time("mdcAspects (12 points, default set)", [&](double t) {
         double lon[12];
         for (int i = 0; i < 12; ++i)

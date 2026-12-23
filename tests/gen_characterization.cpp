@@ -396,6 +396,17 @@ int main() {
         }
         std::printf("};\n");
     }
+    {
+        std::array<double, 156> passages{};
+        ComputePlanetLongitudes(passages);
+        std::printf("\ninline const double kCharPlanetLongitudes[] = {\n");
+        for (double v : passages) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
 
     {
         std::array<double, 12> values{};

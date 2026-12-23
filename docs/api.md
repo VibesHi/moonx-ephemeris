@@ -92,6 +92,7 @@ To walk through events one after another, start each call from the result of the
 | `mdcNextMoonElongation`, `mdcMostRecentMoonElongation` | the exact returned time |
 | `mdcNextMoonApsis`, `mdcMostRecentMoonApsis` | the exact returned time |
 | `mdcNextMoonAspect`, `mdcMostRecentMoonAspect` | the exact returned time |
+| `mdcNextPlanetLongitude`, `mdcMostRecentPlanetLongitude` | the exact returned time |
 | `mdcTithi`, `mdcLunarDayInterval`, `mdcMoonSignBounds`, `mdcSunSignBounds` | the exact end of the interval |
 
 The 60 seconds are needed because the returned time is rounded and can fall on either side of the
@@ -379,6 +380,8 @@ segment lookups.
 | `mdcNextPlanetStation` | Next reversal of ecliptic longitude, kind 1 turning retrograde or 2 turning direct |
 | `mdcNextRetrogradeCycle` | First cycle with retrograde station after the input. Returns pre-shadow start, both stations, post-shadow end and station longitudes |
 | `mdcNextPlanetZodiacIngress` | Next 30° crossing, tropical sign entered (0 Aries through 11 Pisces) and retrograde flag (1 for decreasing longitude). Resume at `when + 60` |
+| `mdcNextPlanetLongitude(from, body, targets, count, &when, &targetIndex, &retrograde)` | First time strictly after the input when the longitude reaches one of the targets, in [−π, 2π] radians modulo 2π. Zero-based index of that target and the retrograde flag. Resume at `when` |
+| `mdcMostRecentPlanetLongitude` | Last such time strictly before the input, same arguments and the same result for one event. Resume at `when` |
 | `mdcMostRecentMoonAspect`, `mdcNextMoonAspect` | Latest exact Moon aspect strictly before the input or earliest strictly after it, with zero-based body and angle indices. Resume at `when` |
 | `mdcMoonVoidOfCourseInSign(entry, exit, bodies, bodyCount, angles, angleCount, &start, &end, &hasAspect, &bodyIndex, &angleIndex)` | Last selected aspect in [entry, exit) through exit. With no match, the whole stay, `hasAspect = 0` and indices −1 |
 
@@ -400,6 +403,23 @@ when there was none, and the whole stay is void.
 Do not cut the stay to a calendar day first. The call cannot tell a shortened interval from a whole
 one: it succeeds, ignores the aspects outside, and can return a wrong period. Cut the result
 instead. A bound that is NaN returns 5, and so does a body whose data do not cover the stay.
+
+**Lists of longitudes.** Pass every longitude of interest to `mdcNextPlanetLongitude` in one
+list instead of calling it once for each. One call finds the earliest event, and a long list
+[costs less](performance.md#native-calls) than a single longitude because its next event is nearer. For transits
+to a chart, give each point's longitude plus and minus each angle, brought into [−π, 2π], and keep the
+order so that `targetIndex` leads back to the point and the angle. If a transit is defined by an orb,
+put the two edges of the orb in the list. `mdcMostRecentPlanetLongitude` then tells when a transit
+already under way began.
+
+A retrograde loop can pass one target three times, and Pluto five times in two years, so do
+not stop at the first result when you need all of them. A target that the planet turns back from is
+not reached. Within 10⁻⁶ rad (0.2″) of the turning longitude the
+[error of the positions](accuracy.md#positions) decides, and the search can give two passages,
+one or none. Two different targets can be reached less than a minute apart: always continue from
+the exact `when`. Targets reached at one returned time, such as equal ones, give one event with the lowest
+index. The search has no time limit of its own. The longest wait for one longitude is
+246 years, for Pluto. If the times or the body's data end first, the call returns 5.
 
 A pre-shadow starts when the planet first reaches its later direct-station
 longitude. The post-shadow ends when it passes its retrograde-station

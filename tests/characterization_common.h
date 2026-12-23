@@ -443,6 +443,25 @@ inline void ComputePlanetIngress(std::array<double, 108>& out) {
             }
 }
 
+// For each planet and small body, the next two and the previous two passages of three longitudes from
+// 2026-01-01, as time, target index and retrograde flag.
+inline void ComputePlanetLongitudes(std::array<double, 156>& out) {
+    const int bodies[] = {1, 2, 4, 5, 6, 7, 8, 9, 2002060, 2000001, 2000002, 2000003, 2000004};
+    const double targets[] = {-2.5, 0.4, 5.1};
+    std::size_t k = 0;
+    for (int body : bodies)
+        for (auto search : {mdcNextPlanetLongitude, mdcMostRecentPlanetLongitude}) {
+            double t = Eng(2026, 1, 1);
+            for (int n = 0; n < 2; ++n) {
+                int target = 0, retrograde = 0;
+                (void)search(t, body, targets, 3, &t, &target, &retrograde);
+                out[k++] = t;
+                out[k++] = target;
+                out[k++] = retrograde;
+            }
+        }
+}
+
 inline void ComputeAstro(const CharScenario& s, CharAstro& a) {
     const double lon = s.lonDeg * kDeg, lat = s.latDeg * kDeg;
     double meanObl = 0;

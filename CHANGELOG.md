@@ -12,9 +12,9 @@ compare this release with 3.6.1.
 
 | [Linked modules](docs/performance.md#linked-size) | Native 3.6.1 | Native 3.7.0 | Change | WebAssembly 3.6.1 | WebAssembly 3.7.0 | Change |
 |---|---:|---:|---:|---:|---:|---:|
-| Core | 72,324 | 73,844 | +1,520 | 71,892 | 73,116 | +1,224 |
-| Core + astro | 120,000 | 121,520 | +1,520 | 116,272 | 117,516 | +1,244 |
-| Core + astro + planets | 2,507,700 | 2,509,220 | +1,520 | 2,503,390 | 2,504,604 | +1,214 |
+| Core | 72,324 | 73,876 | +1,552 | 71,892 | 73,114 | +1,222 |
+| Core + astro | 120,000 | 121,552 | +1,552 | 116,272 | 117,514 | +1,242 |
+| Core + astro + planets | 2,507,700 | 2,512,424 | +4,724 | 2,503,390 | 2,507,488 | +4,098 |
 
 ### Added
 
@@ -35,6 +35,18 @@ In the core (`mdc.h`):
   and by 0.194 and 0.163 km RMS, 0.805 km at worst.
   [How to find the perigee and apogee nearest to a full moon](docs/moon-position.md#perigee-and-apogee)
   serves programs that show "supermoons".
+
+In the planets module (`mdc_planets.h`):
+
+- `mdcNextPlanetLongitude` and `mdcMostRecentPlanetLongitude`: the next and the previous time when a
+  planet, Chiron or an asteroid reaches one of a list of longitudes, with the index of that longitude and
+  the direction of motion. Before, only the sign boundaries had a call. One call covers the whole list, and
+  [a long list costs no more than a single longitude](docs/performance.md#native-calls).
+  Both directions return the same result for one event, and a walk continues from the exact returned time.
+  Against DE441 and Horizons the 189,130 passages of the middle of each sign by the planets
+  and Chiron differ by 1.25 s RMS and 32.58 s at worst away from stations, and by 7.73 and 296.89 s
+  within ten days of one, where the motion is slow.
+  [How to use it for transits](docs/api.md#planets-module).
 
 ## 3.6.1
 

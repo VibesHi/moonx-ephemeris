@@ -888,6 +888,13 @@ double FirstTimeAt(double tSec)
     return before - deltaT(earlier) < .0005 ? earlier : tSec;
 }
 
+double TimeOfTt(double tt)
+{
+    double ut = tt;
+    for (int i = 0; i < 4; ++i) ut -= TerrestrialTimeDays(ut) - tt;
+    return FirstTimeAt(ut * 86400 + kEngineEpochToUtSeconds);
+}
+
 namespace
 {
 
@@ -957,9 +964,7 @@ void MoonApsis(double tSec, int direction, double& when, int& kind)
             ft = DistanceStep(t);
             ((ft < 0) == (fa < 0) ? a : b) = t;
         }
-        double ut = t;
-        for (int i = 0; i < 4; ++i) ut -= TerrestrialTimeDays(ut) - t;
-        when = FirstTimeAt(ut * 86400 + kEngineEpochToUtSeconds);
+        when = TimeOfTt(t);
         kind = fa < 0 ? 0 : 1;
         if (direction * (when - tSec) > 0) return;
     }

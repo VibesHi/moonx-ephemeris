@@ -384,6 +384,10 @@ planet sign changes and exact aspects to the Moon.
   sign entered and direction of crossing. Timing differences are 7.57 / 88.55 s for 92 818
   stations and 2.22 / 281.59 s for 189 170 tropical sign changes. Chiron contributes 1 763
   stations and 543 crossings. Slow motion near a boundary can magnify a timing difference.
+- The [passages of twelve longitudes](accuracy.md#planet-longitudes) in the middle of the signs give
+  1.25 / 32.58 s for the planets and Chiron away from their stations and 7.73 / 296.89 s within ten days
+  of one, over 189 130 passages. For the four asteroids 12 966 passages differ from Horizons' tables,
+  in its older ecliptic of date, by 62.26 / 512.39 s and 1 173.30 / 5 810.86 s.
 - A search for Sun–planet conjunctions, oppositions and quadratures from the position calls
   gives 0.600 / 9.951 s against DE441 for 134 375 crossings. For these angles the DE441
   reference follows the Horizons occultation convention and suppresses solar light bending
@@ -409,7 +413,8 @@ planet sign changes and exact aspects to the Moon.
   planet first reaches the position of its later direct station; the post-shadow ends when it passes
   the position of its retrograde station again.
 - Every crossing of a sign boundary is its own sign change, so a retrograde loop can cross one
-  boundary three times.
+  boundary three times. The same holds for the longitudes a caller passes to `mdcNextPlanetLongitude`:
+  the library gives the instants, and which longitudes make a transit is the caller's choice.
 - An exact Moon aspect uses the difference of the apparent longitudes in §§3.1 and 3.5.
   Both signs of the requested angle count. Both search directions
   locate the crossing on the same whole-second grid before refining
@@ -430,8 +435,8 @@ position is DE441's system barycentre (the planet with its moons). Small-body em
 times must stay within JPL's 1600–2500 integration.
 
 Functions: `mdcPlanetEcliptic`, `mdcPlanetLongitudeRate`, `mdcNextPlanetStation`,
-`mdcNextRetrogradeCycle`, `mdcNextPlanetZodiacIngress`, `mdcMostRecentMoonAspect`, `mdcNextMoonAspect`,
-`mdcMoonVoidOfCourseInSign`.
+`mdcNextRetrogradeCycle`, `mdcNextPlanetZodiacIngress`, `mdcNextPlanetLongitude`,
+`mdcMostRecentPlanetLongitude`, `mdcMostRecentMoonAspect`, `mdcNextMoonAspect`, `mdcMoonVoidOfCourseInSign`.
 
 ### 3.6 Zodiac, houses and other astrology tools
 

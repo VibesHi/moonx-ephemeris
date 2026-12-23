@@ -67,6 +67,8 @@ void NextOctantAfter(double fromSec, double& when, int& octant);
 // The first engine time with the same Terrestrial Time as tSec: earlier than tSec only where the
 // Delta T model has just stepped back.
 [[nodiscard]] double FirstTimeAt(double tSec);
+// That first engine time for Terrestrial Time tt, days from J2000.
+[[nodiscard]] double TimeOfTt(double tt);
 [[nodiscard]] double NextMoonElongation(double fromSec, double targetRad);
 [[nodiscard]] double PreviousMoonElongation(double before, double targetRad);   // NaN before the domain
 // The first perigee (kind 0) or apogee (1) after tSec, or the last before it for direction -1. The

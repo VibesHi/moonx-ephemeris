@@ -62,6 +62,16 @@ struct Ingress
 // refinement of a station or crossing fails or the search reaches its limit.
 bool NextZodiacIngress(int index, double fromTt, Ingress& out);
 
+// The first time after `tSec` (engine seconds) when the apparent longitude reaches one of `count` targets in
+// [-pi, 2*pi], or the last time before it for direction -1. A target reached at that time is
+// `target`, the lowest index if there are several, and `retrograde` is the direction of motion.
+// Every target is solved between two points that do not depend on tSec: the ends of a scan step, a
+// station or the edge of the data. That gives an event one time from every start and in both directions.
+// `when` can lie outside the domain. False if tSec is outside the data or the search leaves the
+// domain or the data.
+bool LongitudeEvent(int index, double tSec, int direction, const double* targets, int count, double& when,
+                    int& target, bool& retrograde);
+
 // Bracket width tolerance for refinement (1 s). An exact zero also ends refinement successfully.
 // Refinement fails if an evaluation fails or the bracket is still too wide at the iteration limit.
 constexpr double kStationToleranceDays = 1.0 / 86400.0;

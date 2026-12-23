@@ -87,6 +87,27 @@ extern "C"
     MDC_API int mdcNextPlanetZodiacIngress(double from, int body, double* when, int* signEntered,
                                            int* retrograde);
 
+    /* The first time strictly after `from` when mdcPlanetEcliptic's longitude reaches one of the targets,
+     * in either direction of motion. `targetsRad` holds `targetCount` longitudes in [-pi, 2*pi] radians,
+     * taken modulo 2*pi. *targetIndex is the zero-based index of the one reached. *retrograde is 1 when
+     * the longitude is decreasing there, else 0.
+     * Inside a retrograde loop each passage is its own event. A planet that turns back short of a target
+     * does not reach it. A target less than 1e-6 radian (0.2 arcsecond) from the longitude where the
+     * planet turns is within the error of the positions: the search can find two passages, one or none.
+     * Targets reached at the same returned time, such as equal ones or 0 and 2*pi, are one event with
+     * the lowest index. Times are solved to 0.01 s, so targets reached closer together than that can
+     * come out in either order.
+     * Resume at the exact returned time: at when + 60 another target can be missed.
+     * The search has no time limit of its own. The longest wait is 246 years, for Pluto.
+     * Returns 5 for an empty list, a target outside the range, `from` out of range or outside the body's
+     * data, or if no target is reached within the supported times and the data. */
+    MDC_API int mdcNextPlanetLongitude(double from, int body, const double* targetsRad, int targetCount,
+                                       double* when, int* targetIndex, int* retrograde);
+    /* The last such time strictly before `before`, with the same time, index and direction that the
+     * next search returns for it. Same arguments and errors. Resume at the exact returned time. */
+    MDC_API int mdcMostRecentPlanetLongitude(double before, int body, const double* targetsRad, int targetCount,
+                                             double* when, int* targetIndex, int* retrograde);
+
     /* Latest exact aspect strictly before 'before', in engine seconds. Apparent geocentric
      * Moon minus body longitude of date equals +angle or -angle modulo 2*pi. The caller
      * supplies bodies (planet codes above plus 10 for the Sun) and angles in [0, pi] radians.

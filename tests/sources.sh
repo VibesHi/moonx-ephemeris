@@ -26,4 +26,5 @@ MDC_TESTS="tests/utils_tests.cpp tests/transform_tests.cpp tests/position_tests.
        tests/api_tests.cpp tests/oracle_tests.cpp tests/astro_tests.cpp tests/astro_chart_tests.cpp \
        tests/astro_points_tests.cpp tests/astro_crossings_tests.cpp \
        tests/astro_aspects_tests.cpp tests/astro_eclipses_tests.cpp tests/sun_jpl_tests.cpp \
-       tests/moon_jpl_tests.cpp tests/planets_tests.cpp tests/astro_constellations_tests.cpp"
+       tests/moon_jpl_tests.cpp tests/planets_tests.cpp tests/planet_longitude_tests.cpp \
+       tests/astro_constellations_tests.cpp"
