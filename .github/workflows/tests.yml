@@ -5,13 +5,12 @@ on:
     branches: [master]
   pull_request:  # a branch is tested in its pull request, once per push
 
+# Every job runs on Linux. GitHub often has no free macOS machine, and a job that waits 15 minutes
+# for one is cancelled, which marks the whole run as failed. Releases are tested on macOS by hand.
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    name: test (ubuntu-latest)  # the ruleset for master requires this name
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build and run test suite
@@ -42,11 +41,14 @@ jobs:
         run: tests/run_tsan.sh
 
   coverage:
-    runs-on: macos-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
+      # The coverage tools must have the compiler's version.
+      - name: Install Clang and its coverage tools, version 21
+        run: sudo apt-get update && sudo apt-get install -y clang-21 llvm-21 libclang-rt-21-dev
       - name: Line coverage report (src/)
-        run: tests/coverage.sh
+        run: PATH=/usr/lib/llvm-21/bin:$PATH tests/coverage.sh
 
   clang-tidy:
     runs-on: ubuntu-26.04

@@ -6,8 +6,9 @@ reference data. It also compares results with a snapshot of the library's own ou
 Run these commands in **Bash from the repository root**. You need `clang` for C99 and
 `clang++` for C++17. The repository includes [Catch2](third_party/catch2/README.md),
 the test-only [Astronomy Engine](third_party/astronomy/README.md) and the reference
-headers. The suite runs offline. Coverage also needs `llvm-profdata` and `llvm-cov` on
-macOS. The script looks them up with `xcrun`, then tries the Command Line Tools directory.
+headers. The suite runs offline. Coverage also needs `llvm-profdata` and `llvm-cov` of the
+compiler's version. The script looks them up with `xcrun`, then on `PATH`, then in the macOS
+Command Line Tools directory.
 
 ```bash
 tests/run_tests.sh                   # build and run the full native Catch2 suite
@@ -124,8 +125,8 @@ It says nothing about unexercised paths or other thread schedules.
 
 ## WebAssembly and Android
 
-The [CI workflow](../.github/workflows/tests.yml) runs the native `test` job on macOS
-and Ubuntu. Both cross-build jobs run on Ubuntu. The examples below use the same targets
+The [CI workflow](../.github/workflows/tests.yml) runs every job on Ubuntu. It has no macOS job, so
+run the suite on macOS before a release. The examples below use the same targets
 and keep build products in `tests/.build/`.
 
 ### Emscripten

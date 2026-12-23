@@ -209,7 +209,8 @@ the list above.
    adds its entry there.
 2. The version lines count as code for `tests/fingerprints.py`, and they move the linked sizes, so
    rerun what it names, starting with `tests/measure_sizes.sh`.
-3. With every gate passing and [the review before a push](AGENTS.md#before-a-push-or-a-merge-to-master)
+3. Run `tests/run_tests.sh` on macOS too, because CI runs only on Linux.
+4. With every gate passing and [the review before a push](AGENTS.md#before-a-push-or-a-merge-to-master)
    done, merge the pull request. Then tag its merge commit on `master` as `vMAJOR.MINOR.PATCH`,
    matching the macros. The version's changelog section is the release notes.
 
