@@ -49,7 +49,7 @@ Left out:
   use a fixed distance. Of the 4,973 new and full moons of 1900–2100 the three readings pick 1,606, 1,059 and
   1,663 (*prototype*), and the first two disagree on 547. With the apsis calls a program can apply the rule it wants and name it.
 - **A list of all crossings in a window.** It would be faster for a year of a fast planet (§5), but it is a third
-  function with a buffer contract, for a case that takes 42 ms.
+  function with a buffer contract, for a case that takes 21 ms.
 
 ## 3. Moon–Sun angle
 
@@ -95,12 +95,31 @@ Sources: IMCCE [OPALE](https://opale.imcce.fr/), `/api/v1/phenomena/distances`; 
 [Nolle, *Supermoon*](https://astropro.com/features/articles/supermoon/);
 [Espenak, full moons at perigee](https://astropixels.com/ephemeris/moon/fullperigee2001.html).
 
-## 5. Planet longitude (*prototype*)
+## 5. Planet longitude
 
 - **Continuing 60 seconds later loses events.** With 600 invented charts of 288 targets for one year, 274 of
-  498,553 events were lost: 169 of Mercury, 75 of Venus and 30 of Mars. Two targets can be that close.
-  From the exact returned time nothing was lost.
-- Against `mdcNextPlanetZodiacIngress`, 7,638 sign changes of 1900–2100: the same signs and directions, within 0.5 s.
-- The longest wait for one longitude is Pluto's, 246.1 years, and the slowest call took 1.2 ms.
-- One year of Mercury with 288 targets takes 42 ms as a walk, 92 ms with one target at a time and 6 ms as a
-  single pass over the window.
+  498,553 events were lost (*prototype*): 169 of Mercury, 75 of Venus and 30 of Mars. Two targets can be that
+  close. From the exact returned time nothing was lost.
+- **Motion between the stations is one-way.** The search looks at fixed steps of 4 to 20 days in TT and turns only
+  where the rates at the two ends differ in sign. Sampled 16 times a step, and every 15 minutes near the Sun, no
+  body moved the wrong way in any of 1.41 million steps, and none exceeded the speed that lets the search skip steps.
+  [The probe](30-probes/planet_longitude.cpp) prints this and the next three points
+  ([output](30-probes/planet_longitude.out)).
+- **One time for one event.** A passage is solved between the ends of its step, a station or the edge of the data,
+  never from the caller's time. Walks with 288 longitudes over all times found 4,865,949 passages, the same doubles,
+  targets and directions both ways.
+- **Joins of the data.** Where two stretches of the ephemeris meet, the longitude steps by up to 0.86 microradian. Two
+  targets that close can be reached in another order than that of their longitudes, so the search solves every
+  candidate within 2 microradians of the first and keeps the earliest.
+- **At a station.** A target 10⁻⁹ rad short of the turning longitude gave two passages at each of 1,300 stations, and one
+  10⁻⁹ rad beyond it none. At the turning longitude itself 613 gave none, 76 one and 611 two. The contract says 10⁻⁶ rad,
+  0.2″, because at worst the errors of the positions are of that size.
+- **No limit on the search.** The longest wait for one longitude is Pluto's, 246.2 years. A limit of 300 years would
+  never act, so there is none: the search ends with the supported times or the data.
+- **Sign changes.** 202,127 multiples of 30° over all times: the same signs and directions as
+  `mdcNextPlanetZodiacIngress`, within the half second to which that search is solved.
+- **DE441 and Horizons.** `tools/accuracy/src/planet_longitudes.cpp` finds the passages of twelve longitudes on its
+  own: 202,096, in the same order. For the planets and Chiron 1.25 / 32.58 s away from stations and 7.73 / 296.89 s
+  within ten days of one.
+- **Cost.** One year of Mercury with 288 targets has 362 passages and takes 21 ms as a walk and 61 ms with one target at
+  a time. A single pass over the window took 6 ms (*prototype*).
