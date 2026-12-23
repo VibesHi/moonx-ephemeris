@@ -94,6 +94,18 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   that longitude difference, **starting at the quarter events**, numbered 0 new, 1 waxing crescent,
   2 first quarter, 3 waxing gibbous, 4 full, 5 waning gibbous, 6 last quarter, 7 waning crescent. A
   quarter event of kind k begins sector 2k; the even boundaries are the same instants as the phases.
+- **A Moon–Sun angle** (`mdcNextMoonElongation`, `mdcMostRecentMoonElongation`): the instant when
+  the Moon's apparent longitude minus the Sun's (`mdcElongation`) reaches a target in [−π, 2π]
+  radians, taken modulo 2π. The angle only grows, so each lunation reaches each target once. Multiples
+  of 90° and 45° give the same instants as the phase and octant calls, and multiples of 12° the
+  bounds of the tithis within a microsecond. The next search looks strictly after its input and the
+  previous one strictly before. Both return the same instant for one event, from any start, so a
+  walk in either direction continues from the exact returned time. Where the ΔT model steps back,
+  the event is reported once, at the earlier engine time, as for [exact Moon aspects](#5-planets-module-mdc_planetsh).
+  An input whose own angle equals the target belongs to neither search, so the result is a lunation
+  away. Rounding decides this for a target less than 10⁻⁹ rad (0.4 ms) from the angle at the input.
+  Like the phase calls, the next search can return a time past the supported times. The previous
+  one gives NaN for an event before them.
 - **USNO's day name** (`mdcPhaseUsno`): the name the U.S. Naval Observatory gives a civil day. It is
   the lit percent of the disc at local noon, rounded to a whole percent: 0 is new, 100 full, 50 a
   quarter, below 50 a crescent and above 50 a gibbous, waxing while the elongation is under 180°. The
@@ -203,10 +215,11 @@ Details: [time-and-coordinates.md](time-and-coordinates.md).
   [ΔT model](#5-planets-module-mdc_planetsh) steps back. A longitude reached inside such a step is
   reached twice in engine time, and the two directions can then differ by up to 0.26 s.
 
-**Search limits.** Phase, octant, tithi, sign and longitude searches stop refining when the
-correction falls below 0.01 s or the iteration limit is reached. The limit is 12 iterations for
-phases, octants and tithis and 30 for sign and longitude crossings. The returned time of a phase or
-an octant can therefore fall on either side of the boundary. Use the returned kind or octant.
+**Search limits.** Phase, octant, tithi, Moon–Sun angle, sign and longitude searches stop refining
+when the correction falls below 0.01 s or the iteration limit is reached. The limit is 12 iterations
+for phases, octants, tithis and Moon–Sun angles and 30 for sign and longitude crossings. The returned
+time of a phase or an octant can therefore fall on either side of the boundary. Use the returned kind
+or octant.
 
 The [rise and set scanner](rise-set.md#how-the-scanner-finds-short-intervals) subdivides intervals
 that might hide a crossing only while they are wider than 0.1 ms. Once it has a crossing between

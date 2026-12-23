@@ -340,6 +340,16 @@ TEST_CASE("characterization_complete_lunar_days", "[char]") {
     }
 }
 
+TEST_CASE("characterization_moon_elongations", "[char]") {
+    std::array<double, 20> got{};
+    ComputeMoonElongations(got);
+    static_assert(std::size(kCharMoonElongations) == got.size());
+    for (std::size_t k = 0; k < got.size(); ++k) {
+        CAPTURE(k);
+        CHECK(CharClose(got[k], kCharMoonElongations[k]));
+    }
+}
+
 TEST_CASE("characterization_calendar", "[char]") {
     std::array<double, 32> got{};
     ComputeCalendar(got);

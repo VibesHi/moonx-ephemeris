@@ -876,6 +876,50 @@ void TithiAt(double tSec, int& tithi, double& start, double& end)
     tithi = step(index) + 1;
 }
 
+double FirstTimeAt(double tSec)
+{
+    // At eight joins the Delta T model steps back by 0.001 to 0.251 s, so the engine times just
+    // after a join repeat the Terrestrial Time of those just before it. The two times differ by
+    // the size of the step. Between joins Delta T changes by less than a microsecond per second.
+    const auto deltaT = [](double t) { return DeltaTSeconds((t - kEngineEpochToUtSeconds) / 86400.); };
+    const double before = deltaT(tSec - 1), step = before - deltaT(tSec);
+    if (step < .0005) return tSec;
+    const double earlier = tSec - step;
+    return before - deltaT(earlier) < .0005 ? earlier : tSec;
+}
+
+namespace
+{
+
+double MoonElongationEvent(double tSec, double targetRad, int direction)
+{
+    // Every lunation has one event for the target. Its time depends on the lunation and the target
+    // alone, so both directions and every start give the same one. Begin with the nearest mean
+    // time behind tSec, whose event can still lie ahead by less than the drift guard.
+    const double target = norm(targetRad, 2 * kPi), turn = target / (2 * kPi);
+    const double lunations = (tSec - kFirstNewMoonSec) / kSynodicMonthSec - turn;
+    int k = (int)(direction > 0 ? std::floor(lunations) : std::ceil(lunations));
+    if (std::fabs(lunations - k) * kSynodicMonthSec >= kPhaseDriftGuardSec) k += direction;
+    for (;; k += direction)
+    {
+        const double when = FirstTimeAt(RefinePhase(kFirstNewMoonSec + (k + turn) * kSynodicMonthSec, target));
+        if (direction * (when - tSec) > 0) return when;
+    }
+}
+
+} // namespace
+
+double NextMoonElongation(double fromSec, double targetRad)
+{
+    return MoonElongationEvent(fromSec, targetRad, 1);
+}
+
+double PreviousMoonElongation(double before, double targetRad)
+{
+    const double when = MoonElongationEvent(before, targetRad, -1);
+    return TimeSupported(when) ? when : std::nan("");
+}
+
 double NextZodiacIngress(double fromSec, double& boundaryRad)
 {
     // Find the next multiple of 30 degrees by bracketed secant iteration.

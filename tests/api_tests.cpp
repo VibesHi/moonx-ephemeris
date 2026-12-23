@@ -612,6 +612,8 @@ TEST_CASE("api_every_out_param_is_null_checked", "[api]") {
     CHECK(mdcMoonSemidiameter(t, nullptr) == 5);
     CHECK(mdcSunSemidiameter(t, nullptr) == 5);
     CHECK(mdcNextMoonLongitude(t, 1.0, nullptr) == 5);
+    CHECK(mdcNextMoonElongation(t, 1.0, nullptr) == 5);
+    CHECK(mdcMostRecentMoonElongation(t, 1.0, nullptr) == 5);
 
     // Test non-finite times and the nearest values outside −40…+10 Julian centuries.
     constexpr double kCentury = 86400.0 * 36525.0;
@@ -656,6 +658,10 @@ TEST_CASE("api_every_out_param_is_null_checked", "[api]") {
         CHECK(mdcSunSemidiameter(bad, &a) == 5);
         CHECK(mdcNextMoonLongitude(bad, 1.0, &a) == 5);
         CHECK(mdcNextMoonLongitude(t, bad, &a) == 5);   // the target is validated like a longitude
+        CHECK(mdcNextMoonElongation(bad, 1.0, &a) == 5);
+        CHECK(mdcNextMoonElongation(t, bad, &a) == 5);
+        CHECK(mdcMostRecentMoonElongation(bad, 1.0, &a) == 5);
+        CHECK(mdcMostRecentMoonElongation(t, bad, &a) == 5);
     }
     // The target accepts [−π, 2π] radians. Check each endpoint and one ulp beyond it.
     CHECK(mdcNextMoonLongitude(t, std::nextafter(-kTestPi, -1e9), &a) == 5);

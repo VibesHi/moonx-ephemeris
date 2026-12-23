@@ -533,6 +533,14 @@ inline int ComputeOctantSequence(double from, int n, CharOctantEvent* out) {
     return i;
 }
 
+// Next and previous times of ten Moon-Sun angles, from 2026-01-01.
+inline void ComputeMoonElongations(std::array<double, 20>& out) {
+    for (int i = 0; i < 10; ++i) {
+        (void)mdcNextMoonElongation(Eng(2026, 1, 1), (i * 36 + .5) * kDeg, &out[2*i]);
+        (void)mdcMostRecentMoonElongation(Eng(2026, 1, 1), (i * 36 + .5) * kDeg, &out[2*i+1]);
+    }
+}
+
 // In kCharScenarios order, store local apparent sidereal time, the next moonrise and lunar
 // day start, then the Moon's IAU constellation, 13-sign zodiac sign and offset into that sign.
 struct CharSky {

@@ -234,7 +234,7 @@ quantity 10 by 0.001591 / 0.002507 percentage points RMS / worst.
 
 #### Velocity sampling
 
-The [approximation](phases-and-new-moon.md#8-display-quantities) uses
+The [approximation](phases-and-new-moon.md#9-display-quantities) uses
 a velocity on each leg. Varying the TT half-step at 50,001 evenly
 spaced TT epochs over the full interval gives the changes below. The
 stencil is clipped at both limits. These are differences from the
@@ -259,6 +259,7 @@ point at the body's longitude. The last two columns are in seconds.
 | New, first quarter, full and last quarter | 247,371 | 0.282 | 1.847 |
 | All eight octant boundaries | 494,741 | 0.284 | 1.847 |
 | Intermediate 45° + 90° k boundaries | 247,370 | 0.287 | 1.569 |
+| Moon–Sun angles, every multiple of 0.1° | 509,457 | 0.283 | 1.698 |
 | Most recent new moon, queried one day later | 61,843 | 0.302 | 1.847 |
 | Age in elapsed seconds at that query | 61,843 | 0.302 | 1.847 |
 | Equinoxes and solstices | 20,001 | 0.27 | 1.305 |
@@ -270,7 +271,10 @@ point at the body's longitude. The last two columns are in seconds.
 | Moon, 13 constellation signs | 868,954 | 0.26 | 1.698 |
 
 On the full daily DE sample, 2 of 1,826,251 instantaneous octant labels
-differed (0/1 error RMS 0.00105, worst 1). At all 61,843 returned new
+differed (0/1 error RMS 0.00105, worst 1). The Moon–Sun angles are taken in
+turn, 43.7° apart, through the supported times. In all 1,018,906 checks from
+later starts the previous search returned the same time as the next one (RMS
+and worst 0 s). At all 61,843 returned new
 moons the inclusive backward lookup returned the same time (RMS and worst
 0 s). Age is discontinuous at the reset. A query between two estimates
 of new moon can differ by a whole lunation.

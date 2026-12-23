@@ -2,12 +2,13 @@
 // For 2020–2030, check individual raw errors, their mean and RMS, and the outlier count.
 // See “US Naval Observatory” in docs/accuracy.md for the full almanac comparison.
 // Also check mdcPhaseUsno, USNO's day name, against USNO's one-day answers, mdcDayPhase against
-// USNO's list of phases, and mdcTithi against the tithi ends printed in the Indian Astronomical
-// Ephemeris 2024-2027.
+// USNO's list of phases, mdcTithi against the tithi ends printed in the Indian Astronomical
+// Ephemeris 2024-2027, and the Moon-Sun angle searches against JPL Horizons and the phase calls.
 #include "testing.h"
 #include "../src/mdc.h"
 #include "../src/math/utils.h"
 #include "../src/math/deltat.h"
+#include "goldens/horizons_aspects.h"
 #include "goldens/phase_angle.h"
 #include "goldens/iae_tithi.h"
 #include "goldens/usno_daynames.h"
@@ -808,5 +809,207 @@ TEST_CASE("phase_tithi_bounds_contain_the_instant_at_boundaries", "[phase]") {
             if (offset > 0.015) CHECK(next == tithi % 30 + 1);
         }
         t = boundary + 3600.0;   // the following tithi
+    }
+}
+
+static double NextAngle(double from, double target) {
+    double when = 0;
+    REQUIRE(mdcNextMoonElongation(from, target, &when) == 0);
+    return when;
+}
+
+static double PreviousAngle(double before, double target) {
+    double when = 0;
+    REQUIRE(mdcMostRecentMoonElongation(before, target, &when) == 0);
+    return when;
+}
+
+// The 240 Moon-Sun rows of the Horizons aspect table, eight angles in eight years of 1900-2100.
+// Both searches return the same instant, from an hour before and an hour after.
+TEST_CASE("moon_elongation_matches_horizons_in_both_directions", "[phase][moon-elongation]") {
+    int n = 0;
+    double squares = 0, worst = 0;
+    for (const auto& r : horizons_aspects::events) {
+        if (r.body != 10) continue;
+        const double tt = r.jdTt - 2451545.;
+        double ut = tt;
+        for (int j = 0; j < 5; ++j) ut = tt - mdc::DeltaTSeconds(ut) / 86400;
+        const double t = ut * 86400 + mdc::kEngineEpochToUtSeconds, target = r.angleDeg * kDeg;
+        CAPTURE(r.jdTt, r.angleDeg);
+        const double when = NextAngle(t - 3600, target);
+        CHECK(PreviousAngle(t + 3600, target) == when);
+        CHECK(NextAngle(t - 3600, target > kPi ? target - 2 * kPi : target) == when);
+        worst = std::fmax(worst, std::abs(when - t));
+        squares += (when - t) * (when - t);
+        ++n;
+    }
+    REQUIRE(n == 240);
+    WARN(Str("Moon-Sun angle against Horizons: RMS %.3f s, worst %.3f s", std::sqrt(squares / n), worst));
+    CHECK(std::sqrt(squares / n) < .262);
+    CHECK(worst < .94);
+}
+
+// The phases, the 45-degree boundaries and the tithis are the same events under other names:
+// 6,000 starts over all supported times, the last of them within a lunation of the upper limit,
+// where a result can lie past it.
+TEST_CASE("moon_elongation_agrees_with_phases_octants_and_tithis", "[phase][moon-elongation]") {
+    const double first = mdc::kMinSupportedTimeSeconds, last = mdc::kMaxSupportedTimeSeconds;
+    int past = 0;
+    for (int i = 0; i < 6000; ++i) {
+        const double t = i < 5900 ? first + (last - first) * (i + 0.5) / 5900 : last - (i - 5900) * 25000.;
+        CAPTURE(t);
+        double when, start, end;
+        int kind, octant, tithi;
+        REQUIRE(mdcNextPhaseAfter(t, &when, &kind) == 0);
+        REQUIRE(NextAngle(t, kind * kPi / 2) == when);
+        past += when > last;
+        REQUIRE(mdcNextOctantAfter(t, &when, &octant) == 0);
+        REQUIRE(NextAngle(t, octant * kPi / 4) == when);
+        REQUIRE(mdcMostRecentNewMoon(t, &when) == 0);
+        if (when >= first) REQUIRE(PreviousAngle(t, 0) == when);
+        REQUIRE(mdcTithi(t, &tithi, &start, &end) == 0);
+        REQUIRE_THAT(NextAngle(t, tithi * 12 * kDeg), WithinAbs(end, 1e-5));
+        if (start >= first) REQUIRE_THAT(PreviousAngle(t, (tithi - 1) * 12 * kDeg), WithinAbs(start, 1e-5));
+    }
+    CHECK(past >= 5);
+}
+
+// One event a lunation, the same list in both directions, each search continued from the exact
+// time it returned.
+TEST_CASE("moon_elongation_walks_list_the_same_events_both_ways", "[phase][moon-elongation]") {
+    for (int year : {-1999, -500, 1000, 1700, 2005, 2026, 2990}) {
+        for (double degrees : {0., .5, 47.3, 90., 123.456, 180., 266.6, 359.5}) {
+            CAPTURE(year, degrees);
+            const double begin = Eng(year, 1, 1);
+            std::vector<double> events;
+            for (double t = begin; events.size() < 60; t = events.back()) {
+                const double when = NextAngle(t, degrees * kDeg);
+                REQUIRE(when > t);
+                if (!events.empty()) REQUIRE_THAT((when - t) / 86400, InRange(29.1, 30.0));
+                REQUIRE_THAT(std::remainder(ElongationDegAt(when) - degrees, 360), WithinAbs(0, 2e-6));
+                events.push_back(when);
+            }
+            double t = events.back();
+            for (std::size_t i = events.size() - 1; i-- > 0; t = events[i])
+                REQUIRE(PreviousAngle(t, degrees * kDeg) == events[i]);
+            CHECK(PreviousAngle(std::nextafter(events[0], INFINITY), degrees * kDeg) == events[0]);
+            CHECK(NextAngle(std::nextafter(events[0], begin), degrees * kDeg) == events[0]);
+        }
+    }
+}
+
+// The way docs/phases-and-new-moon.md gives to map a cycle: 0 degrees is the new moon that starts
+// it, 360 degrees the next one, and every angle between comes from the start.
+TEST_CASE("moon_elongation_maps_a_whole_cycle", "[phase][moon-elongation]") {
+    for (int year : {-1999, 500, 1600, 1986, 2026, 2500}) {
+        for (int month = 1; month <= 12; ++month) {
+            double start, end;
+            int kind;
+            REQUIRE(mdcMostRecentNewMoon(Eng(year, month, 28), &start) == 0);
+            end = NextAngle(start, 2 * kPi);
+            CAPTURE(year, month, start, end);
+            CHECK(NextAngle(start, 0) == end);
+            double previous = start;
+            for (int degrees = 1; degrees < 360; ++degrees) {
+                const double when = NextAngle(start, degrees * kDeg);
+                REQUIRE(when > previous + 5400);   // the Moon gains a degree in 1.6 to 2.3 hours
+                REQUIRE(when < previous + 9000);
+                previous = when;
+            }
+            REQUIRE(end > previous);
+            REQUIRE(NextAngle(start, 2e-9) - start < .001);
+            double phase;
+            REQUIRE(mdcNextPhaseAfter(previous, &phase, &kind) == 0);
+            CHECK((phase == end && kind == 0));
+        }
+    }
+}
+
+// A target the caller read from mdcElongation at the start is the one exception: rounding decides
+// between that instant and the next lunation. From 1e-9 rad on, the nearest event is never lost.
+TEST_CASE("moon_elongation_near_the_present_angle", "[phase][moon-elongation]") {
+    for (int i = 0; i < 4000; ++i) {
+        const double t = Eng(-1990, 1, 1) + i * 39e6 + i * 7919.;
+        double present;
+        REQUIRE(mdcElongation(t, &present) == 0);
+        CAPTURE(t, present);
+        const double same = NextAngle(t, present);
+        REQUIRE((same - t < .001 || same - t > 29 * 86400.));
+        const auto turn = [](double a) { return a < 0 ? a + 2 * kPi : a >= 2 * kPi ? a - 2 * kPi : a; };
+        REQUIRE(NextAngle(t, turn(present + 1e-9)) - t < .001);
+        REQUIRE(t - PreviousAngle(t, turn(present - 1e-9)) < .001);
+        REQUIRE(NextAngle(t, turn(present - 1e-9)) - t > 29 * 86400.);
+        REQUIRE(t - PreviousAngle(t, turn(present + 1e-9)) > 29 * 86400.);
+    }
+}
+
+// Where Delta T steps back, engine times on the two sides share one Terrestrial Time. The event
+// between them is reported once, at the earlier time, whatever the start and the direction.
+TEST_CASE("moon_elongation_counts_repeated_tt_once_at_the_earlier_time", "[phase][moon-elongation]") {
+    for (int year : {-500, 500, 1600, 1700, 1800, 1900, 2005, 2050}) {
+        // The model's step lies at this decimal year, within rounding of a few microseconds.
+        const double join = ((year - 2000) * 365.24217 + 14) * 86400 + mdc::kEngineEpochToUtSeconds;
+        const auto deltaT = [](double t) { return mdc::DeltaTSeconds((t - mdc::kEngineEpochToUtSeconds) / 86400); };
+        const double size = deltaT(join - 1e-4) - deltaT(join + 1e-4);
+        CAPTURE(year, join, size);
+        REQUIRE((size > .0009 && size < .26));
+        for (double part : {.2, .5, .8}) {
+            const double later = join + part * size, earlier = later - size;
+            double target;
+            REQUIRE(mdcElongation(later, &target) == 0);
+            const double when = NextAngle(join - 100, target);
+            CHECK_THAT(when, WithinAbs(earlier, 1e-4));
+            CHECK(when < join);
+            for (double start : {join, later + 1e-4, join + size, join + 100})
+                CHECK(PreviousAngle(start, target) == when);
+            for (double start : {when, join, later - 1e-4, later + 1e-4, join + 100})
+                CHECK(NextAngle(start, target) > join + 29 * 86400.);
+            CHECK(PreviousAngle(when, target) < join - 29 * 86400.);
+        }
+        // Just past the repeated stretch an event has one engine time again. The step of 2050, 1 ms,
+        // is within the 0.01 s at which the search stops.
+        double target;
+        REQUIRE(mdcElongation(join + 1.5 * size, &target) == 0);
+        const double when = NextAngle(join - 100, target);
+        CHECK_THAT(when, WithinAbs(join + 1.5 * size, size < .01 ? .01 : 1e-4));
+        CHECK(PreviousAngle(join + 100, target) == when);
+    }
+}
+
+TEST_CASE("moon_elongation_at_the_limits_and_arguments", "[phase][moon-elongation]") {
+    const double first = mdc::kMinSupportedTimeSeconds, last = mdc::kMaxSupportedTimeSeconds;
+    int missing = 0, found = 0;
+    for (int degrees = 0; degrees < 360; ++degrees) {
+        CAPTURE(degrees);
+        const double next = NextAngle(first, degrees * kDeg);
+        CHECK_THAT(next, InRange(first, first + 30 * 86400.));
+        CHECK(std::isnan(PreviousAngle(first, degrees * kDeg)));
+        CHECK(std::isnan(PreviousAngle(next, degrees * kDeg)));
+        CHECK_THAT(NextAngle(last, degrees * kDeg), InRange(last, last + 30 * 86400.));
+        CHECK_THAT(PreviousAngle(last, degrees * kDeg), InRange(last - 30 * 86400., last));
+        const double early = PreviousAngle(first + 15 * 86400., degrees * kDeg);
+        missing += std::isnan(early);
+        found += early >= first;
+    }
+    CHECK(missing + found == 360);
+    CHECK((missing > 100 && found > 100));
+
+    double w = 0;
+    for (auto search : {mdcNextMoonElongation, mdcMostRecentMoonElongation}) {
+        for (double bad : {std::nan(""), (double)INFINITY, (double)-INFINITY, std::nextafter(first, -INFINITY),
+                           std::nextafter(last, INFINITY)}) {
+            CHECK(search(bad, 1, &w) == 5);
+            CHECK(search(0, bad, &w) == 5);
+        }
+        CHECK(search(0, std::nextafter(-kPi, -4), &w) == 5);
+        CHECK(search(0, std::nextafter(2 * kPi, 7), &w) == 5);
+        CHECK(search(0, 1, nullptr) == 5);
+        double a = 0, b = 0;
+        REQUIRE(search(0, -kPi, &a) == 0);
+        REQUIRE(search(0, kPi, &b) == 0);
+        CHECK(a == b);
+        REQUIRE(search(0, 0, &a) == 0);
+        REQUIRE(search(0, 2 * kPi, &b) == 0);
+        CHECK(a == b);
     }
 }

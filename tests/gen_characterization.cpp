@@ -320,6 +320,17 @@ int main() {
         std::printf("};\n");
     }
     {
+        std::array<double, 20> angles{};
+        ComputeMoonElongations(angles);
+        std::printf("\ninline const double kCharMoonElongations[] = {\n");
+        for (double v : angles) {
+            std::printf("    ");
+            P(v);
+            std::printf(",\n");
+        }
+        std::printf("};\n");
+    }
+    {
         std::array<double, 72> solar{};
         ComputeSolarLocal(solar);
         std::printf("\ninline const double kCharSolarLocal[] = {\n");

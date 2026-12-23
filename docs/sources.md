@@ -44,6 +44,7 @@ such as the default aspect orbs.
 | tropical signs | twelve 30° signs from the spring equinox | Ptolemy | DE441 crossing times for the Sun and Moon (§3.6) and planets (§3.5) |
 | aspects | four angles from Ptolemy, plus conjunction and quintile | Ptolemy and library defaults | independent shorter-arc checks of the default rules, including the library's orbs and numerical tolerances (§3.6) |
 | lunar days | Globa's moonrise count | see §3.6 | 1 826 221 day starts against DE441 at 45° N, 0° longitude, RMS 0.05675 s |
+| times of any Moon–Sun angle | the apparent longitude difference that defines the phases | USNO | 509,457 angles against DE441 at equal TT, 0.283 / 1.698 s |
 | tithis | twelve-degree steps of the apparent elongation | Positional Astronomy Centre, India | 1,415 printed ends in the 2024–2027 issues give −4.70 s mean and 5.75 / 20.40 s |
 | the eight phases | Rudhyar's eight 45° sectors | see §3.6 | 494 741 sector boundaries against DE441 at equal TT, RMS 0.284 s |
 | USNO's day names | rounded illumination at local noon | USNO | [1,694 answers of USNO's service](accuracy.md#us-naval-observatory): every name the same |
@@ -233,6 +234,8 @@ Functions: `mdcNutation`, `mdcGmst`, `mdcLmst`, `mdcGast`, `mdcLast`.
 **Checked.**
 - Independent DE441 searches with SOFA at equal TT cover all 247 371 principal Moon phases
   (0.282 / 1.847 s) and all 20 001 equinoxes and solstices (0.27 / 1.305 s).
+- The same search covers [every multiple of 0.1°](accuracy.md#phase-and-longitude-events) between
+  the Moon and the Sun, 509,457 events over the supported times, with 0.283 / 1.698 s.
 - Against [USNO's printed minutes](accuracy.md#us-naval-observatory), the 15,870 astronomical
   twilight crossings in 1700, 2026 and 2100 give 17.35 / 32.78 s. The 549 upper Moon transits
   sampled across 1700–2100 give 17.23 / 31.86 s.
@@ -276,6 +279,7 @@ daily rise and set functions return the first rise and the first set of each day
 polar days with two of the same kind, the second is not returned. The day name is the library's
 reading of USNO's answers: the lit percent at local noon, rounded to a whole number, with 0 new,
 100 full, 50 a quarter, otherwise a crescent or a gibbous by whether the Moon is waxing.
+The Moon–Sun angle searches extend USNO's definition of the four phases to every other angle.
 `mdcDayPhase` instead gives a day the name of the principal phase it contains. USNO defines those
 phases as instants and calls the crescents and gibbouses intermediate; naming the whole day after
 the instant is a convention. [Choosing a phase name](choosing-a-phase.md) lists almanacs and
@@ -285,6 +289,7 @@ weather services that use it.
 refraction and a sea-level horizon; weather and terrain can move the observed instant by more.
 
 Functions: `mdcNextPhaseAfter`, `mdcPhasesInRange`, `mdcMostRecentNewMoon`, `mdcMoonAge`, `mdcPhaseUsno`, `mdcDayPhase`,
+`mdcNextMoonElongation`, `mdcMostRecentMoonElongation`,
 `mdcSunRiseSetWindow`, `mdcMoonRiseSetWindow`,
 `mdcSunRiseSet`, `mdcMoonRiseSet`, `mdcSunAltitudeCrossings`, `mdcMoonTransit`, `mdcMoonNextRise`,
 `mdcNextMoonTransit`, `mdcMoonTransitsWindow`, `mdcNextSunLongitude`, `mdcMostRecentSunLongitude`.

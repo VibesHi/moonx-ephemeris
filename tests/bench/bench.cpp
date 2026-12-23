@@ -371,6 +371,9 @@ int main()
         mdcNextOctantAfter(t, &a, &o);
         Sink(a);
     });
+    Time("mdcNextMoonElongation (search)",
+         [&](double t) { mdcNextMoonElongation(t, 2.1, &a); Sink(a); });
+    Time("mdcMostRecentMoonElongation", [&](double t) { mdcMostRecentMoonElongation(t, 2.1, &a); Sink(a); });
     Time("mdcNextZodiacIngress (search)",
          [&](double t) { mdcNextZodiacIngress(t, &a, &b); Sink(a); });
     Time("mdcNextMoonLongitude (search)",

@@ -323,6 +323,20 @@ extern "C"
         return Ok();
     }
 
+    int mdcNextMoonElongation(double from, double targetRad, double* when)
+    {
+        if (!ValidTime(from) || !when || !(targetRad >= -kPi && targetRad <= 2 * kPi)) return Bad();
+        *when = mdc::core::NextMoonElongation(from, targetRad);
+        return Ok();
+    }
+
+    int mdcMostRecentMoonElongation(double before, double targetRad, double* when)
+    {
+        if (!ValidTime(before) || !when || !(targetRad >= -kPi && targetRad <= 2 * kPi)) return Bad();
+        *when = mdc::core::PreviousMoonElongation(before, targetRad);
+        return Ok();
+    }
+
     int mdcNextZodiacIngress(double from, double* when, double* boundaryRad)
     {
         if (!ValidTime(from) || !when || !boundaryRad) return Bad();

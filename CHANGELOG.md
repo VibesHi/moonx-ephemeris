@@ -5,6 +5,29 @@ in [CONTRIBUTING.md](CONTRIBUTING.md#versions): a major version means a program 
 a minor or patch version keeps every function, argument, unit and return code, while computed values
 may move by the amounts listed here. Releases before 3.4.0 are available as git tags.
 
+## 3.7.0
+
+Every existing function keeps its arguments, units, return codes and results. The size figures
+compare this release with 3.6.1.
+
+| [Linked modules](docs/performance.md#linked-size) | Native 3.6.1 | Native 3.7.0 | Change | WebAssembly 3.6.1 | WebAssembly 3.7.0 | Change |
+|---|---:|---:|---:|---:|---:|---:|
+| Core | 72,324 | 72,988 | +664 | 71,892 | 72,397 | +505 |
+| Core + astro | 120,000 | 120,664 | +664 | 116,272 | 116,791 | +519 |
+| Core + astro + planets | 2,507,700 | 2,508,364 | +664 | 2,503,390 | 2,503,879 | +489 |
+
+### Added
+
+In the core (`mdc.h`):
+
+- `mdcNextMoonElongation` and `mdcMostRecentMoonElongation`: the next and the previous time when the
+  Moon is a given angle ahead of the Sun, for calendars that divide the month in their own way.
+  Before, only the multiples of 90°, 45° and 12° had calls. Both directions return the same instant
+  for one event, and a walk continues from the exact returned time. Against DE441 the 509,457
+  multiples of 0.1° taken through the supported times differ by 0.283 s RMS and 1.698 s at worst.
+  [How to map a whole cycle](docs/phases-and-new-moon.md#8-any-moonsun-angle) covers the two ends,
+  0° and 360°.
+
 ## 3.6.1
 
 The library is now called MoonX Ephemeris. Earlier releases are named MoonDataCalculator, which is

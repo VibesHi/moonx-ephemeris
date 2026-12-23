@@ -130,6 +130,8 @@ void Hammer(int seed)
             (void)mdcPhasesInRange(t, t + 31 * 86400.0, phases, 8, &count);
             (void)mdcNextOctantAfter(t, &a, &kind);
             (void)mdcMostRecentNewMoon(t, &a);
+            (void)mdcNextMoonElongation(t, 1.234, &a);
+            (void)mdcMostRecentMoonElongation(t, 1.234, &a);
             (void)mdcNextZodiacIngress(t, &a, &b);
             int sign;
             (void)mdcNextSunZodiacConstellation(t, &a, &sign);

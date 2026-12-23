@@ -22,15 +22,16 @@
  *
  * To get the event after the one returned, call a next search again at `when + 60` and a previous
  * search again at `when - 60`. The returned time can round to either side of the event, and at
- * the time itself the same event can be found again. Rises, transits, lunar days and tithis
- * continue from the exact returned time. docs/api.md, "Continuing a search", has the full table.
+ * the time itself the same event can be found again. Rises, transits, lunar days, tithis and
+ * Moon-Sun angles continue from the exact returned time. docs/api.md, "Continuing a search", has
+ * the full table.
  */
 
 /* NOLINTBEGIN(modernize-macro-to-enum) -- preprocessor-checkable version macros are the point
    (C header; sqlite3 idiom) */
 #define MDC_VERSION_MAJOR 3
-#define MDC_VERSION_MINOR 6
-#define MDC_VERSION_PATCH 1
+#define MDC_VERSION_MINOR 7
+#define MDC_VERSION_PATCH 0
 /* NOLINTEND(modernize-macro-to-enum) */
 
 #ifndef MDC_API
@@ -236,6 +237,21 @@ extern "C"
      * Returns 5 for an invalid start or either null pointer. If either search runs out of
      * candidates, status is 0 with NaN for `when` and -1 for `octant`. */
     MDC_API int mdcNextOctantAfter(double from, double* when, int* octant);
+    /* Next time strictly after `from` when mdcElongation reaches targetRad, reduced modulo 2*pi.
+     * The target must be finite and in [-pi, 2*pi]. Multiples of 90, 45 and 12 degrees give the
+     * times of mdcNextPhaseAfter, mdcNextOctantAfter and mdcTithi. Like those, the result can lie
+     * past the upper input limit. Resume at the exact returned time.
+     * If the elongation at `from` equals the target, or falls short of it by less than 1e-9 rad
+     * (0.4 ms), the result can be the event one lunation later. From an exact new moon both 0 and
+     * 2*pi give the next new moon. docs/phases-and-new-moon.md shows how to map a whole cycle.
+     * Returns 5 for an invalid start or target, or a null `when`. */
+    MDC_API int mdcNextMoonElongation(double from, double targetRad, double* when);
+    /* The last such time strictly before `before`, the same instant that the next search returns
+     * for it. If the elongation at `before` equals the target, or exceeds it by less than
+     * 1e-9 rad, the result can be the event one lunation earlier. `when` is NaN if the event lies
+     * before the supported times. Resume at the exact returned time. Same argument checks as the
+     * next search. */
+    MDC_API int mdcMostRecentMoonElongation(double before, double targetRad, double* when);
 
     /* Next tropical zodiac ingress of the Moon after `from`. Writes the crossing time to
      * `when` and the multiple of 30 degrees crossed to `boundaryRad` in radians, with
