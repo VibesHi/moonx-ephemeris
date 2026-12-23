@@ -57,7 +57,7 @@ tests include it directly.
   83a31011957c2b87e22f0828820f370f1a495aa4d51357bb57d714cde839dc00  astronomy.h  unchanged
   ```
 
-- Both files include the following MIT notice. See also the [project credits](../../../LICENSE).
+- Both files include the following MIT notice. See also the [project credits](../../../THIRD_PARTY_NOTICES.md).
 
   ```
   Astronomy Engine for C/C++.

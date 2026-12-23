@@ -129,4 +129,5 @@ for the native calls.
 See the [documentation index](docs/README.md), [definitions](docs/conventions.md),
 [data sources](docs/sources.md), [primary references](docs/references.md),
 [changes in each release](CHANGELOG.md), [contribution guide](CONTRIBUTING.md) and
-[licence and credits](LICENSE).
+[third-party notices and credits](THIRD_PARTY_NOTICES.md). The library is under the
+[MIT License](LICENSE).

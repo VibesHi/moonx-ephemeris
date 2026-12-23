@@ -196,4 +196,4 @@ also describes the SOFA use and acknowledgement for horizon rotation.
 The lunar base series and time conversion draw on
 [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross.
 The [test copy](../tests/third_party/astronomy/README.md) checks shared
-arithmetic. [LICENSE](../LICENSE) contains the implementation and data notices.
+arithmetic. The [third-party notices](../THIRD_PARTY_NOTICES.md) cover the implementation and data.

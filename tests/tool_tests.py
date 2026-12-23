@@ -137,7 +137,7 @@ class PublishableTests(unittest.TestCase):
         for notice in ("Copyright" + " 2021 Someone", "\u00a9" + "2021. Someone", "Copyright" + " (c) 1999 Someone",
                        "All" + " rights reserved."):
             self.assertEqual(len(self.found(notice)), 1, notice)
-            self.assertFalse(self.found(notice, "LICENSE"))
+            self.assertFalse(self.found(notice, "LICENSE") + self.found(notice, "THIRD_PARTY_NOTICES.md"))
 
     def test_private_text_is_refused(self):
         for text in ("see /Us" + "ers/someone/notes", "in /ho" + "me/someone", "key gh" + "p_" + "a1" * 18,

@@ -16,9 +16,9 @@ namespace
 // ---------------------------------------------------------------------------------------------
 // Constants of the series.
 //
-// The base series is transcribed from Don Cross's Astronomy Engine (see LICENSE). The angle
-// constants keep the source's literals so that MDC_ORACLE_STRICT builds of tests/oracle_tests.cpp
-// can require bit-identical results.
+// The base series is transcribed from Don Cross's Astronomy Engine (see THIRD_PARTY_NOTICES.md).
+// The angle constants keep the source's literals so that MDC_ORACLE_STRICT builds of
+// tests/oracle_tests.cpp can require bit-identical results.
 // ---------------------------------------------------------------------------------------------
 
 // π to more digits than a double carries, so kTwoPi and kArcsecPerRad round to the intended value.

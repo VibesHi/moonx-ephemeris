@@ -56,4 +56,5 @@ source selection. [Performance](performance.md) explains the size measurement.
 
 The test-only Astronomy Engine copy checks shared arithmetic. The characterization
 snapshot detects output changes. Astronomical comparisons and their limits are in
-[accuracy](accuracy.md). See [LICENSE](../LICENSE) for notices.
+[accuracy](accuracy.md). See the
+[third-party notices](../THIRD_PARTY_NOTICES.md).

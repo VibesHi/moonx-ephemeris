@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when the documentation falls out of step with the code (CONTRIBUTING.md, steps 3-6).
 
-- Every relative link in a public Markdown file or LICENSE points to an existing file, and every
+- Every relative link in a public Markdown file points to an existing file, and every
   #anchor to a heading or an <a id> in that file. Every repository path these files name exists.
 - The public headers are the three below, and each MDC_API declaration is an int-returning mdc...
   function, the form the export, size and documentation checks read.
@@ -75,7 +75,7 @@ def anchors(path):
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 anchor_cache = {}
-for md in public_markdown() + ["LICENSE"]:
+for md in public_markdown():
     in_code = False
     for number, line in enumerate(text(md).splitlines(), 1):
         if line.lstrip().startswith("```"):
@@ -102,7 +102,7 @@ for md in public_markdown() + ["LICENSE"]:
 # --- Repository paths named in public files ----------------------------------------------------
 # A path under src/, tests/, tools/ or docs/ must exist, from the root or from the page's folder.
 # Build folders, globs and placeholders (XXXXXX, YEAR, a trailing _) are not paths.
-for page in public_markdown() + ["LICENSE"]:
+for page in public_markdown():
     for number, line in enumerate(text(page).splitlines(), 1):
         for named in re.findall(r"(?<![\w/.$-])((?:src|tests|tools|docs)/[\w./-]*\w)(?![\w/*-])", line):
             if named.startswith(("tests/.build", "tests/.usno_cache")) or re.search(r"XXXX|YEAR|_$", named):
@@ -125,7 +125,7 @@ for header in PUBLIC_HEADERS:
                           "export, size and documentation checks read only that form")
 functions = sorted(set(re.findall(r"MDC_API\s+int\s+(mdc[A-Za-z0-9]+)\s*\(",
                                   "".join(text(h) for h in PUBLIC_HEADERS))))
-for page in public_markdown() + ["LICENSE"]:
+for page in public_markdown():
     for number, line in enumerate(text(page).splitlines(), 1):
         for name in re.findall(r"\bmdc[A-Z]\w*", line):
             if name not in functions:

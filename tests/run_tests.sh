@@ -61,7 +61,7 @@ check "side builds" tests/check_side_builds.sh
 
 # MDC_SRCS lists all shipping sources for the core, astro and planets modules.
 # Parts of src/math/ and the Moon's base series are transcribed from astronomy-engine
-# (see LICENSE). The solar series is fitted to JPL DE441.
+# (see THIRD_PARTY_NOTICES.md). The solar series is fitted to JPL DE441.
 SRCS="$MDC_SRCS"
 TESTS="$MDC_TESTS"
 

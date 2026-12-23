@@ -30,8 +30,8 @@ work ready to push or merge, not at every commit.
    describe: documents, copyright notices, keys, machine paths, private words.
 2. Read what is about to be published, `git log -p origin/master..HEAD`, for what no rule can judge:
    - **Origin.** Each new file or long passage is the project's own work, or its licence allows
-     publishing it and [LICENSE](LICENSE) says so. This includes text and tables copied into `.txt`,
-     `.md` or code.
+     publishing it and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) says so. This includes text
+     and tables copied into `.txt`, `.md` or code.
    - **People.** No personal data in examples, tests or notes: names, birth dates and places,
      charts, addresses. Use invented or historical data.
    - **Internal matters.** The README names the MoonX products that use the library. Nothing

@@ -5,7 +5,7 @@ usage: python3 -I tests/check_publishable.py
 Reads every file git would publish (tracked, or new and not ignored) and, because a file deleted
 later stays in the history, every file version and message of the commits not pushed yet. It looks for:
 - documents, images, web pages, archives and other binary files, which are usually someone else's work;
-- copyright notices in files that LICENSE does not account for;
+- copyright notices in files that THIRD_PARTY_NOTICES.md does not account for;
 - keys and passwords, home directories, and links to private chats;
 - identifiers of commits that this repository does not have;
 - the private words of this clone, one regular expression per line in .git/info/private-words.
@@ -24,9 +24,9 @@ BINARY_OK = [
     "*/sources/kernels/*.dat",  # segments of JPL's public DE441 asteroid kernels
 ]
 COPYRIGHT_OK = [
-    "LICENSE",
-    "tests/third_party/*",  # vendored with their licences, listed in LICENSE
-    "tests/gen_de441_node.sh", "tests/goldens/de441_moon_node.h",  # the SOFA notice LICENSE describes
+    "LICENSE", "THIRD_PARTY_NOTICES.md",
+    "tests/third_party/*",  # vendored with their licences, listed in THIRD_PARTY_NOTICES.md
+    "tests/gen_de441_node.sh", "tests/goldens/de441_moon_node.h",  # the SOFA notice described there
     "tests/gen_sofa_goldens.c", "tests/goldens/sofa_astro.h",
 ]
 

@@ -27,7 +27,7 @@ struct LunarArgumentOffsets
 // The *Improved Lunar Ephemeris* (1954) is based on E. W. Brown's lunar theory. The series
 // follows the compact form published by O. Montenbruck and T. Pfleger in *Astronomy on the
 // Personal Computer* (Springer). The base series in lunar_series.cpp is transcribed from
-// Don Cross's Astronomy Engine (see LICENSE).
+// Don Cross's Astronomy Engine (see THIRD_PARTY_NOTICES.md).
 //
 // The 104 periodic terms in l, l′, F and D contribute to longitude, the latitude argument S
 // and amplitude Γ, and sine parallax. Ten more terms give the N component of latitude. The series
